@@ -1706,9 +1706,9 @@ const catalogue: Record<string, Translation> = {
     en: "Up to €20 off per booking",
     es: "Hasta 20 € de descuento por reserva",
   },
-  "Jusqu’à 24 € de remise fidélité cumulable": {
-    en: "Up to €24 in stackable loyalty rewards",
-    es: "Hasta 24 € de descuento de fidelidad acumulable",
+  "Jusqu’à 24 € de remise fidélité, non cumulable avec une autre remise": {
+    en: "Up to €24 loyalty discount, not combinable with another discount",
+    es: "Hasta 24 € de descuento de fidelidad, no acumulable con otro descuento",
   },
   "Nos gardes par besoin en Seine-et-Marne (77)": {
     en: "Our pet care options in Seine-et-Marne (77)",

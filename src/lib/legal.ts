@@ -1,4 +1,5 @@
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
+import { hasLiveOffer } from "@/lib/offers";
 
 export const LEGAL_INFORMATION = {
   brandName: "La Patte Dorée",
@@ -42,11 +43,25 @@ export const PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION = "2026-11-27";
 export const PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION_LABEL = "27 novembre 2026";
 export const STANDARD_LEGAL_DOCUMENT_VERSION = "2026-09-13";
 export const STANDARD_LEGAL_DOCUMENT_VERSION_LABEL = "13 septembre 2026";
+// CGV des offres ciblées (offre semaine, non-cumul étendu) : publiées seulement
+// quand une offre est active. Mettre la date à jour le jour de l'activation,
+// après relecture. Offres coupées : version actuelle inchangée.
+export const OFFERS_LEGAL_DOCUMENT_VERSION = "2026-11-30";
+export const OFFERS_LEGAL_DOCUMENT_VERSION_LABEL = "30 novembre 2026";
+
+// Version la plus récente parmi les clauses publiées.
+function getCurrentLegalVersion() {
+  const versions: Array<[string, string]> = [
+    isPaymentPlanEnabled()
+      ? [PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION, PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION_LABEL]
+      : [STANDARD_LEGAL_DOCUMENT_VERSION, STANDARD_LEGAL_DOCUMENT_VERSION_LABEL],
+  ];
+  if (hasLiveOffer()) versions.push([OFFERS_LEGAL_DOCUMENT_VERSION, OFFERS_LEGAL_DOCUMENT_VERSION_LABEL]);
+  return versions.reduce((latest, version) => version[0] > latest[0] ? version : latest);
+}
 // Fonctions (et non constantes) : la version suit l'environnement à l'appel.
-export const getLegalDocumentVersion = () =>
-  isPaymentPlanEnabled() ? PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION : STANDARD_LEGAL_DOCUMENT_VERSION;
-export const getLegalDocumentVersionLabel = () =>
-  isPaymentPlanEnabled() ? PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION_LABEL : STANDARD_LEGAL_DOCUMENT_VERSION_LABEL;
+export const getLegalDocumentVersion = () => getCurrentLegalVersion()[0];
+export const getLegalDocumentVersionLabel = () => getCurrentLegalVersion()[1];
 // Version des CGV qui a introduit l'engagement Premium de trois mois : ne suit
 // pas les versions ultérieures des CGV.
 export const PREMIUM_COMMITMENT_VERSION_LABEL = "13 septembre 2026";

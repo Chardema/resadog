@@ -43,6 +43,8 @@ export async function POST(request: NextRequest) {
       await assertBookingCapacity(tx, candidate);
       const audit = [`Réservation directe enregistrée par ${session.user.id} le ${new Date().toISOString()}`, `Accord client / CGV ${getLegalDocumentVersion()} :${input.agreementEvidence}`, `Paiement : ${input.paymentMethod}. Référence : ${input.paymentReference || "à recevoir"}`, `Dernière minute : ${price.lastMinuteFee.toFixed(2)} EUR inclus.`].join("\n");
       return tx.booking.create({ data: { ...candidate, clientId: client.id, petId: pets[0].id, pets: { connect: pets.map(pet => ({ id: pet.id })) }, status: "CONFIRMED", totalPrice: price.total, notes: audit,
+        // Réservation directe : remises de grille seulement (ni offre en ligne, ni code, ni Premium).
+        priceBeforeDiscounts: price.priceBeforeDiscounts, discountSource: price.gridDiscount.source, discountAmount: price.gridDiscount.amount,
         payment: { create: { amount: price.total, capturedAmount: input.paid ? price.total : 0, status: input.paid ? "SUCCEEDED" : "PENDING", paymentMethod: input.paymentMethod, paidAt: input.paid ? new Date(`${input.paidOn}T12:00:00Z`) : null } },
       } });
     }, { maxWait: 5000, timeout: 15000 });

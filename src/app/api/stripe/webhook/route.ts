@@ -820,6 +820,7 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
               endDate: bookingDetails.endDate,
               totalPrice: booking.totalPrice,
               serviceLabel: bookingDetails.serviceLabel,
+              pricingSummary: bookingDetails.pricingSummary,
             },
             { idempotencyKey: `new-booking-admin-${booking.id}` }
           );

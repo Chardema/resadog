@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 import { distributedRateLimit } from "@/lib/rate-limit";
 import { buildSpecialRequests, extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
-import { selectBestBookingDiscount } from "@/lib/booking-discounts";
+import { resolveBookingTotal } from "@/lib/booking-discounts";
+import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
 import { calculateCouponDiscount } from "@/lib/coupon-pricing";
@@ -285,15 +286,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Le tarif de cette réservation est invalide" }, { status: 400 });
     }
 
-    // Les remises automatiques de la grille, les coupons et Premium ne se cumulent pas.
-    // Toutes les options sont comparées au même prix public et la plus avantageuse est retenue.
-    const embeddedDiscountAmount = priceResult.pets.reduce(
-      (sum, pet) => sum + pet.lines
-        .filter((line) => line.type === "discount" && line.amount < 0)
-        .reduce((petSum, line) => petSum + Math.abs(line.amount), 0),
-      0
-    );
-    const priceBeforeDiscounts = Math.round((priceResult.total - priceResult.lastMinuteFee + embeddedDiscountAmount) * 100) / 100;
+    // Les remises de grille (long séjour, offres), les coupons et Premium ne se cumulent pas.
+    // Toutes les options sont comparées au même prix avant remises de toute la réservation
+    // et la plus avantageuse est retenue.
+    const priceBeforeDiscounts = priceResult.priceBeforeDiscounts;
     let couponCandidate: {
       code: string;
       discountType: "PERCENTAGE" | "FIXED_AMOUNT" | "CUSTOM_TOTAL";
@@ -338,13 +334,11 @@ export async function POST(request: NextRequest) {
       select: { status: true },
     });
     const isPremium = activePremium?.status === "ACTIVE";
-    const selectedDiscount = selectBestBookingDiscount({
-      originalAmount: priceBeforeDiscounts,
-      automaticFinalAmount: priceResult.total - priceResult.lastMinuteFee,
+    const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveBookingTotal({
+      price: priceResult,
       coupon: couponCandidate,
       isPremium,
     });
-    const finalTotal = Math.round((selectedDiscount.finalAmount + priceResult.lastMinuteFee) * 100) / 100;
     const premiumDiscount = selectedDiscount.premiumDiscount;
 
     // Conserver le détail des réductions au moment où le prix est calculé.
@@ -412,6 +406,7 @@ export async function POST(request: NextRequest) {
         data: {
           totalPrice: finalTotal,
           depositAmount: finalTotal,
+          ...storedDiscount,
         },
         include: {
           pets: { select: { name: true, breed: true } },
@@ -580,6 +575,7 @@ export async function POST(request: NextRequest) {
           totalPrice: finalTotal,
           depositPaid: false,
           depositAmount: finalTotal,
+          ...storedDiscount,
           specialRequests: bookingSpecialRequests,
           notes: bookingNotes,
           clientId: session.user.id,
@@ -721,6 +717,8 @@ export async function GET() {
         totalPrice: b.totalPrice,
         depositAmount: b.depositAmount,
         depositPaid: b.depositPaid,
+        // Remise enregistrée à la création ; null pour les anciennes réservations.
+        pricingSummary: getStoredPricingSummary(b),
         serviceDetails: extractServiceDetails(b.specialRequests),
         specialRequests: stripServiceDetails(b.specialRequests),
         // Combine old and new pets logic

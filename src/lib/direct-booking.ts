@@ -2,6 +2,7 @@ import { z } from "zod";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule } from "@/lib/pricing";
 import { getTodayDateKey, parisAppointment } from "@/lib/booking-dates";
 import { isHourlyServiceType, SERVICE_TYPES } from "@/lib/services";
+import type { OffersConfig } from "@/lib/offers";
 
 export const DIRECT_METHODS = { DIRECT_CASH: "Espèces", DIRECT_BANK_TRANSFER: "Virement" } as const;
 export const isDirectPayment = (method?: string | null) => !!method && Object.hasOwn(DIRECT_METHODS, method);
@@ -45,7 +46,8 @@ export type DirectBookingInput = z.infer<typeof directBookingSchema>;
 export function directVisitSlots(input: Pick<DirectBookingInput, "serviceType" | "startDate" | "startTime" | "endTime">) {
   return isHourlyServiceType(input.serviceType) ? [{ date: input.startDate, startTime: input.startTime, duration: calculateSameDayDurationMinutes(input) }] : undefined;
 }
-export function calculateDirectPrice(input: Pick<DirectBookingInput, "serviceType" | "startDate" | "endDate" | "startTime" | "endTime">, pets: Parameters<typeof calculateBookingPrice>[0]["pets"], requestedAt = new Date()) {
+// Remises de grille seulement (long séjour, offres semaine et forfait) : ni offre en ligne, ni code, ni Premium.
+export function calculateDirectPrice(input: Pick<DirectBookingInput, "serviceType" | "startDate" | "endDate" | "startTime" | "endTime">, pets: Parameters<typeof calculateBookingPrice>[0]["pets"], requestedAt = new Date(), offers?: OffersConfig) {
   if (input.serviceType === "DOG_WALKING" && pets.some(pet => pet.species === "CAT")) throw new Error("La promenade de chat nécessite un devis spécifique.");
-  return calculateBookingPrice({ ...input, pets, visitSlots: directVisitSlots(input), requestedAt });
+  return calculateBookingPrice({ ...input, pets, visitSlots: directVisitSlots(input), requestedAt, offers });
 }

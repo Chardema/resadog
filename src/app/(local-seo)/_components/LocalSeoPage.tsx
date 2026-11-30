@@ -25,6 +25,7 @@ import {
   buildMetadata,
   getBreadcrumbJsonLd,
   getFaqJsonLd,
+  getPageFaqs,
   getLocalSeoPage,
   getLocalServiceJsonLd,
   localSeoPages,
@@ -556,7 +557,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
           </div>
 
           <dl className="grid gap-4 lg:grid-cols-2">
-            {page.faqs.map((faq) => (
+            {getPageFaqs(page).map((faq) => (
               <div key={faq.question} className="rounded-lg border border-gray-200 bg-white p-6">
                 <dt>
                   <h3 className="text-base font-bold text-gray-950">{faq.question}</h3>

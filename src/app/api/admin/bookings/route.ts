@@ -3,7 +3,9 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { loadFinanceReport } from "@/lib/finance-server";
 import { extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
-import { calculateBookingPrice, type PriceRateGroup, type Species } from "@/lib/pricing";
+import { calculateBookingPrice, LAST_MINUTE_LABEL, type PriceRateGroup, type Species } from "@/lib/pricing";
+import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
+import { NO_OFFERS, type DiscountSource } from "@/lib/offers";
 import type { Prisma } from "@prisma/client";
 
 export const maxDuration = 60;
@@ -38,10 +40,18 @@ function buildPriceBreakdown(input: {
   endTime?: string | null;
   totalPrice: number;
   notes?: string | null;
+  priceBeforeDiscounts?: number | null;
+  discountSource?: DiscountSource | null;
+  discountAmount?: number | null;
   pets: PricingPet[];
   visitSlots?: { date: string; startTime: string; duration: number }[];
 }) {
   if (input.pets.length === 0) return null;
+
+  // Nouvelles réservations : remise unique enregistrée à la création, jamais
+  // recalculée avec les offres du jour.
+  const stored = getStoredPricingSummary(input);
+  if (stored) return buildStoredPriceBreakdown(input, stored);
 
   const priceResult = calculateBookingPrice({
     requestedAt: input.requestedAt,
@@ -107,6 +117,60 @@ function buildPriceBreakdown(input: {
           type: "surcharge" as const,
         }]
       : [],
+    adjustments,
+  };
+}
+
+function buildStoredPriceBreakdown(
+  input: Parameters<typeof buildPriceBreakdown>[0],
+  stored: NonNullable<ReturnType<typeof getStoredPricingSummary>>
+) {
+  // Lignes de grille brutes (sans remise) : seules les quantités et tarifs servent.
+  const priceResult = calculateBookingPrice({
+    requestedAt: input.requestedAt,
+    serviceType: input.serviceType,
+    pets: input.pets,
+    startDate: input.startDate.toISOString().slice(0, 10),
+    endDate: input.endDate.toISOString().slice(0, 10),
+    startTime: input.startTime || undefined,
+    endTime: input.endTime || undefined,
+    visitSlots: input.visitSlots,
+    offers: NO_OFFERS,
+  });
+  const petNames = new Map(input.pets.map((pet) => [pet.id, pet.name]));
+  const sharedLines: { label: string; unitPrice: number; quantity: number; total: number; type: "surcharge" }[] = [];
+  if (priceResult.durationExtra > 0) {
+    sharedLines.push({ label: "Supplément durée prolongée", unitPrice: priceResult.durationExtra, quantity: 1, total: priceResult.durationExtra, type: "surcharge" });
+  }
+  if (stored.lastMinuteFee > 0) {
+    sharedLines.push({ label: LAST_MINUTE_LABEL, unitPrice: stored.lastMinuteFee, quantity: 1, total: stored.lastMinuteFee, type: "surcharge" });
+  }
+  const adjustments: { label: string; amount: number }[] = [];
+  if (stored.discountLabel && stored.discountAmount > 0) {
+    adjustments.push({ label: stored.discountLabel, amount: -stored.discountAmount });
+  }
+  if (stored.adjustment !== 0) {
+    adjustments.push({ label: "Ajustement du tarif réservé", amount: stored.adjustment });
+  }
+  return {
+    subtotal: roundMoney(stored.priceBeforeDiscounts + stored.lastMinuteFee),
+    total: input.totalPrice,
+    pets: priceResult.pets.map((pet) => {
+      const groups = pet.rateGroups.filter((group: PriceRateGroup) => group.type !== "discount");
+      return {
+        petId: pet.petId,
+        petName: petNames.get(pet.petId) || "Animal",
+        subtotal: roundMoney(groups.reduce((sum, group) => sum + group.total, 0)),
+        lines: groups.map((group) => ({
+          label: group.label,
+          unitPrice: group.unitPrice,
+          quantity: group.quantity,
+          total: group.total,
+          type: group.type,
+        })),
+      };
+    }),
+    sharedLines,
     adjustments,
   };
 }
@@ -261,6 +325,9 @@ export async function GET(request: NextRequest) {
             endTime: booking.endTime,
             totalPrice: booking.totalPrice,
             notes: booking.notes,
+            priceBeforeDiscounts: booking.priceBeforeDiscounts,
+            discountSource: booking.discountSource,
+            discountAmount: booking.discountAmount,
             pets: pricingPets,
             visitSlots: serviceDetails?.visitSlots,
           }),

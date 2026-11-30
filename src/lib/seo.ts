@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isOfferLive } from "@/lib/offers";
 import { GOOGLE_MAPS_PLACE_URL } from "@/lib/google-reviews";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import { INSTAGRAM_URL } from "@/lib/social-links";
@@ -865,11 +866,31 @@ export function getLocalServiceJsonLd(page: LocalSeoPage) {
   };
 }
 
+// Offre semaine (offre 1) : question ajoutée aux pages qui proposent
+// l'hébergement, seulement quand l'offre est active.
+export const WEEKDAY_OFFER_FAQ = {
+  question: "Proposez-vous une offre en semaine pour l’hébergement ?",
+  answer: "Oui : 38,25 € du lundi au jeudi, hors vacances scolaires zone C et jours fériés, au lieu de 45 € pour un chien (chat 29,75 €, chiot 42,50 €), pour chaque période de 24 h qui commence ces jours-là. Offres non cumulables : la plus avantageuse est appliquée.",
+};
+const WEEKDAY_OFFER_FAQ_SLUGS = [
+  "garde-chien-disneyland-paris",
+  "garde-chat-77",
+  "garde-chien-77",
+  "pension-chien-77",
+  "garde-animaux-seine-et-marne",
+];
+
+export function getPageFaqs(page: LocalSeoPage, now = new Date()) {
+  return isOfferLive("WEEKDAY", now) && WEEKDAY_OFFER_FAQ_SLUGS.includes(page.slug)
+    ? [...page.faqs, WEEKDAY_OFFER_FAQ]
+    : page.faqs;
+}
+
 export function getFaqJsonLd(page: LocalSeoPage) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: page.faqs.map((faq) => ({
+    mainEntity: getPageFaqs(page).map((faq) => ({
       "@type": "Question",
       name: faq.question,
       acceptedAnswer: {

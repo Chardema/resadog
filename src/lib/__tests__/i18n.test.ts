@@ -197,7 +197,7 @@ describe("i18n translations & word boundary safety", () => {
       "Les remises ne se cumulent pas : la plus avantageuse est retenue.",
       "Les remises ne sont pas cumulables. Le système compare votre avantage fidélité ou Premium et les remises automatiques, puis conserve l’avantage le plus favorable.",
       "1 € = 1 Patte",
-      "Jusqu’à 24 € de remise fidélité cumulable",
+      "Jusqu’à 24 € de remise fidélité, non cumulable avec une autre remise",
       "Premium -10 %",
       "Jusqu’à 20 € de remise par réservation",
       "Pattes doublées & accès prioritaire aux périodes fortes",

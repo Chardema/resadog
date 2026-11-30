@@ -4377,10 +4377,6 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "en": "Up to €20 per reservation, without cumulation with another discount.",
     "es": "Hasta 20€ por reserva, sin acumulación con otro descuento."
   },
-  "Jusqu’à 24 € de remise fidélité cumulable": {
-    "en": "Up to €24 in stackable loyalty rewards",
-    "es": "Hasta 24 € de descuento de fidelidad acumulable"
-  },
   "Jusqu’à 6 h": {
     "en": "Until 6 a.m.",
     "es": "Hasta las 6 de la mañana"
@@ -9636,5 +9632,129 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
   "Identifiants invalides.": {
     "en": "Invalid credentials.",
     "es": "Credenciales no válidas."
+  },
+  "38,25 € du lundi au jeudi, hors vacances scolaires zone C et jours fériés": {
+    "en": "€38.25 Monday to Thursday, excluding zone C school holidays and public holidays",
+    "es": "38,25 € de lunes a jueves, fuera de las vacaciones escolares de la zona C y de los días festivos"
+  },
+  "Avantage Premium -10 %": {
+    "en": "Premium benefit -10%",
+    "es": "Ventaja Premium -10 %"
+  },
+  "calendrier non encore publié": {
+    "en": "calendar not yet published",
+    "es": "calendario aún no publicado"
+  },
+  "Code": {
+    "en": "Code",
+    "es": "Código"
+  },
+  "Code promo": {
+    "en": "Promo code",
+    "es": "Código promocional"
+  },
+  "conservé, non utilisé": {
+    "en": "kept, not used",
+    "es": "conservado, no utilizado"
+  },
+  "Dernière minute +": {
+    "en": "Last minute +",
+    "es": "Última hora +"
+  },
+  "Éligible -15 %": {
+    "en": "Eligible -15%",
+    "es": "Elegible -15 %"
+  },
+  "Forfait garderie 5 jours": {
+    "en": "5-day day care package",
+    "es": "Paquete de guardería de 5 días"
+  },
+  "Hébergement en semaine -15 % :": {
+    "en": "Weekday boarding -15%:",
+    "es": "Alojamiento entre semana -15 %:"
+  },
+  "jour férié": {
+    "en": "public holiday",
+    "es": "día festivo"
+  },
+  "Les remises et offres ne se cumulent pas : remise long hébergement, offre semaine, code promotionnel (y compris une récompense fidélité) et remise Premium sont comparés sur le prix avant remises de toute la réservation, et seul l’avantage le plus favorable est appliqué à l’ensemble de la réservation. Un code non retenu n’est pas consommé. Le supplément de dernière minute s’ajoute après la remise et n’est jamais remisé.": {
+    "en": "Discounts and offers cannot be combined: the long-stay discount, the weekday offer, promo codes (including loyalty rewards) and the Premium discount are compared on the price before discounts of the whole booking, and only the most favourable benefit is applied to the whole booking. A code that is not applied is not used up. The last-minute fee is added after the discount and is never discounted.",
+    "es": "Los descuentos y ofertas no son acumulables: el descuento por estancia larga, la oferta entre semana, los códigos promocionales (incluida una recompensa de fidelidad) y el descuento Premium se comparan sobre el precio antes de descuentos de toda la reserva, y solo se aplica la ventaja más favorable a toda la reserva. Un código no aplicado no se consume. El suplemento de última hora se añade después del descuento y nunca se descuenta."
+  },
+  "Offre 1re réservation -10 %": {
+    "en": "First booking offer -10%",
+    "es": "Oferta primera reserva -10 %"
+  },
+  "Offre semaine -15 %": {
+    "en": "Weekday offer -15%",
+    "es": "Oferta entre semana -15 %"
+  },
+  "Offre semaine -15 % : détail par période de 24 h": {
+    "en": "Weekday offer -15%: details per 24-hour period",
+    "es": "Oferta entre semana -15 %: detalle por período de 24 h"
+  },
+  "Offre semaine -15 % (lundi à jeudi hors vacances et jours fériés)": {
+    "en": "Weekday offer -15% (Monday to Thursday, excluding school and public holidays)",
+    "es": "Oferta entre semana -15 % (de lunes a jueves, fuera de vacaciones y días festivos)"
+  },
+  "Offre semaine en hébergement :": {
+    "en": "Weekday boarding offer:",
+    "es": "Oferta entre semana en alojamiento:"
+  },
+  "Offre semaine non retenue : un autre avantage est plus favorable.": {
+    "en": "Weekday offer not applied: another benefit is more favourable.",
+    "es": "Oferta entre semana no aplicada: otra ventaja es más favorable."
+  },
+  "Offres": {
+    "en": "Offers",
+    "es": "Ofertas"
+  },
+  "Offres non cumulables : la plus avantageuse est appliquée.": {
+    "en": "Offers cannot be combined: the most favourable one is applied.",
+    "es": "Ofertas no acumulables: se aplica la más ventajosa."
+  },
+  "Oui : 38,25 € du lundi au jeudi, hors vacances scolaires zone C et jours fériés, au lieu de 45 € pour un chien (chat 29,75 €, chiot 42,50 €), pour chaque période de 24 h qui commence ces jours-là. Offres non cumulables : la plus avantageuse est appliquée.": {
+    "en": "Yes: €38.25 Monday to Thursday, excluding zone C school holidays and public holidays, instead of €45 for a dog (cat €29.75, puppy €42.50), for each 24-hour period starting on those days. Offers cannot be combined: the most favourable one is applied.",
+    "es": "Sí: 38,25 € de lunes a jueves, fuera de las vacaciones escolares de la zona C y de los días festivos, en lugar de 45 € por un perro (gato 29,75 €, cachorro 42,50 €), por cada período de 24 h que empiece esos días. Ofertas no acumulables: se aplica la más ventajosa."
+  },
+  "Par période de 24 h commençant du lundi au jeudi, au lieu de 45 € pour un chien (chat 29,75 €, chiot 42,50 €).": {
+    "en": "Per 24-hour period starting Monday to Thursday, instead of €45 for a dog (cat €29.75, puppy €42.50).",
+    "es": "Por período de 24 h que empieza de lunes a jueves, en lugar de 45 € por un perro (gato 29,75 €, cachorro 42,50 €)."
+  },
+  "Proposez-vous une offre en semaine pour l’hébergement ?": {
+    "en": "Do you offer a weekday boarding discount?",
+    "es": "¿Ofrecen una oferta entre semana para el alojamiento?"
+  },
+  "remise automatique de 15 % sur chaque période de 24 h commencée dont la date de début (heure de Paris) est un lundi, mardi, mercredi ou jeudi, hors vacances scolaires de la zone C (académie de Créteil) et hors jours fériés, soit 38,25 € pour un chien, 29,75 € pour un chat et 42,50 € pour un chiot. Les périodes commençant un vendredi, un samedi ou un dimanche restent au plein tarif. L’offre s’applique aux demandes envoyées à partir de sa date de lancement ; le calendrier des vacances et jours fériés est celui publié par l’administration. Pour les dates dont le calendrier n’est pas encore publié, aucune remise n’est appliquée.": {
+    "en": "automatic 15% discount on each started 24-hour period whose start date (Paris time) is a Monday, Tuesday, Wednesday or Thursday, excluding zone C school holidays (Créteil academy) and public holidays, i.e. €38.25 for a dog, €29.75 for a cat and €42.50 for a puppy. Periods starting on a Friday, Saturday or Sunday remain at full price. The offer applies to requests sent from its launch date; the holiday and public holiday calendar is the one published by the authorities. No discount is applied to dates whose calendar has not yet been published.",
+    "es": "descuento automático del 15 % en cada período de 24 h iniciado cuya fecha de inicio (hora de París) sea lunes, martes, miércoles o jueves, fuera de las vacaciones escolares de la zona C (academia de Créteil) y de los días festivos, es decir, 38,25 € por un perro, 29,75 € por un gato y 42,50 € por un cachorro. Los períodos que empiezan en viernes, sábado o domingo siguen a tarifa completa. La oferta se aplica a las solicitudes enviadas a partir de su fecha de lanzamiento; el calendario de vacaciones y festivos es el publicado por la administración. No se aplica ningún descuento a las fechas cuyo calendario aún no se ha publicado."
+  },
+  "Remise long séjour -10 %": {
+    "en": "Long stay discount -10%",
+    "es": "Descuento por estancia larga -10 %"
+  },
+  "week-end (début vendredi, samedi ou dimanche)": {
+    "en": "weekend (starting Friday, Saturday or Sunday)",
+    "es": "fin de semana (inicio viernes, sábado o domingo)"
+  },
+  "Nous avons retenu le plus avantageux.": {
+    "en": "We applied the most favourable option.",
+    "es": "Hemos aplicado la opción más ventajosa."
+  },
+  "vacances scolaires zone C": {
+    "en": "zone C school holidays",
+    "es": "vacaciones escolares zona C"
+  },
+  "Plein tarif": {
+    "en": "Full price",
+    "es": "Tarifa completa"
+  },
+  "Une autre remise est plus avantageuse.": {
+    "en": "Another discount is more favourable.",
+    "es": "Otro descuento es más ventajoso."
+  },
+  "Jusqu’à 24 € de remise fidélité, non cumulable avec une autre remise": {
+    "en": "Up to €24 loyalty discount, not combinable with another discount",
+    "es": "Hasta 24 € de descuento de fidelidad, no acumulable con otro descuento"
   }
 } as const;

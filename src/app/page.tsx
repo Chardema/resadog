@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HomePageClient } from "@/components/home/HomePageClient";
 import { getInitialPublicReviews } from "@/lib/public-reviews";
+import { isOfferLive } from "@/lib/offers";
 
 export const metadata: Metadata = {
   alternates: {
@@ -16,6 +17,7 @@ export default async function Home() {
     <HomePageClient
       initialReviews={initialReviews}
       initialGooglePlace={initialGooglePlace}
+      weekdayOffer={isOfferLive("WEEKDAY")}
     />
   );
 }

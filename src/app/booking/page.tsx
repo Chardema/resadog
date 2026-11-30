@@ -26,6 +26,14 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { selectBestBookingDiscount } from "@/lib/booking-discounts";
 import {
+  BEST_ADVANTAGE_NOTICE,
+  COUPON_NOT_USED_NOTICE,
+  getDiscountSourceLabel,
+  NO_OFFERS,
+  WEEKDAY_EXCLUSION_LABELS,
+  type GridDiscountSource,
+} from "@/lib/offers";
+import {
   calculateBookingPrice,
   LAST_MINUTE_LABEL,
   LAST_MINUTE_DESCRIPTION,
@@ -45,6 +53,7 @@ import {
   LONG_BOARDING_MIN_PERIODS,
   MIN_DISPLAY_PRICE,
   YOUNG_ANIMAL_SURCHARGE,
+  type OfferPeriod,
   type Species,
   type PriceLine,
 } from "@/lib/pricing";
@@ -219,6 +228,14 @@ const formatShortDate = (dateKey: string) =>
   dateKeyToLocalDate(dateKey).toLocaleDateString("fr-FR", {
     day: "2-digit",
     month: "short",
+  });
+
+// Date de début d'une période de 24 h, avec le jour : « mer. 13/01 ».
+const formatPeriodDate = (dateKey: string) =>
+  dateKeyToLocalDate(dateKey).toLocaleDateString("fr-FR", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
   });
 
 const formatVisitDuration = (duration: number) => {
@@ -1362,6 +1379,8 @@ export default function BookingPage() {
         ? [{ date: refStart, startTime: "14:00", duration: 30 }]
         : [],
       requestedAt: new Date("2027-05-01T12:00:00.000Z"),
+      // Le prix de base reste le prix affiché : aucune offre dans l'aperçu.
+      offers: NO_OFFERS,
     });
 
     const amount = result.total - result.lastMinuteFee;
@@ -1388,6 +1407,9 @@ export default function BookingPage() {
         quantity: 0,
         unitPrice: 0,
         priceLines: [] as DisplayPriceLine[],
+        discountTotal: 0,
+        gridSource: "NONE" as GridDiscountSource | "NONE",
+        offerPeriods: [] as OfferPeriod[],
       };
       if (!service) return emptyDetail;
 
@@ -1501,6 +1523,11 @@ export default function BookingPage() {
         quantity: petPrice.quantity,
         unitPrice: petPrice.unitPrice,
         priceLines,
+        discountTotal: priceLines
+          .filter((line) => line.type === "discount" && line.amount < 0)
+          .reduce((sum, line) => sum + Math.abs(line.amount), 0),
+        gridSource: priceResult.gridDiscount.source,
+        offerPeriods: priceResult.offerPeriods,
       };
   };
 
@@ -1527,6 +1554,16 @@ export default function BookingPage() {
       : petConfigs[id];
     return sum + (pet && config ? calculatePriceDetailForPet(config, pet).surchargeTotal : 0);
   }, 0);
+
+  // Remise de grille retenue par le calcul serveur (long séjour, offre semaine…).
+  const calculateGridSource = () => activePetIds.reduce<GridDiscountSource | "NONE">((source, id) => {
+    if (source !== "NONE") return source;
+    const pet = activePets.find(p => p.id === id);
+    const config = useSameDates
+      ? { startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }
+      : petConfigs[id];
+    return pet && config ? calculatePriceDetailForPet(config, pet).gridSource : source;
+  }, "NONE");
 
   const calculateTotalBeforeDiscounts = () => {
       let total = 0;
@@ -1906,6 +1943,7 @@ export default function BookingPage() {
 
   const originalDisplayedTotal = calculateTotalBeforeDiscounts();
   const automaticDisplayedTotal = calculateTotalPrice();
+  // Un tarif personnalisé (CUSTOM_TOTAL) est comparé comme les autres codes.
   const hasCustomTotalCoupon = couponStatus.applied && couponStatus.data?.coupon.discountType === "CUSTOM_TOTAL";
   const couponCandidate = couponStatus.applied && couponStatus.data
     ? {
@@ -1914,21 +1952,26 @@ export default function BookingPage() {
         finalAmount: couponStatus.data.finalAmount,
       }
     : null;
+  const automaticSource = calculateGridSource();
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
+    automaticSource,
     coupon: couponCandidate,
     isPremium: false,
   });
   const premiumPreviewPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
+    automaticSource,
     coupon: couponCandidate,
     isPremium: true,
   });
   const selectedPricing = isPremium ? premiumPreviewPricing : standardPricing;
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
   const couponIsSelected = selectedPricing.source === "COUPON";
+  const customTotalKeptWithPremium = hasCustomTotalCoupon && premiumPreviewPricing.source === "COUPON";
+  const selectedDiscountLabel = getDiscountSourceLabel(selectedPricing.source, couponStatus.data?.coupon.code);
   const lastMinuteTotal = calculateLastMinuteTotal();
   const finalDisplayedTotal = selectedPricing.finalAmount + lastMinuteTotal;
   const estimatedPaws = calculatePawsEarned(finalDisplayedTotal, isPremium);
@@ -2576,8 +2619,12 @@ export default function BookingPage() {
                                 const durationExtraTotal = details.priceLines?.find((line) => line.label === "Durée prolongée")?.amount || 0;
                                 const otherSurchargeLines = details.priceLines?.filter((line) =>
                                   line.type === "surcharge" &&
-                                  line.label !== "Durée prolongée"
+                                  line.label !== "Durée prolongée" &&
+                                  line.label !== LAST_MINUTE_LABEL
                                 ) || [];
+                                // Sous-total avant remise : la remise unique et la dernière minute
+                                // apparaissent une seule fois, dans le total.
+                                const petSubtotalBeforeDiscounts = details.total - details.surchargeTotal + details.discountTotal;
                                 const uniformVisitDuration = isHourlyService(formData.serviceType) && selectedSlots.length > 0
                                   ? selectedSlots.every((slot) => slot.duration === selectedSlots[0].duration)
                                   : false;
@@ -2592,7 +2639,7 @@ export default function BookingPage() {
                                     <div key={id} className="border-b border-orange-200 pb-4">
                                         <div className="flex justify-between items-center mb-3">
                                             <div className="font-bold text-gray-900">🐾 {pet.name}</div>
-                                            <div className="font-bold text-gray-900">{formatPrice(details.total)}€</div>
+                                            <div className="font-bold text-gray-900">{formatPrice(petSubtotalBeforeDiscounts)}€</div>
                                         </div>
 
                                         <div className="rounded-2xl bg-white/80 border border-orange-100 p-4 space-y-2">
@@ -2662,9 +2709,26 @@ export default function BookingPage() {
 
                                           <div className="flex justify-between gap-4 pt-2 border-t border-orange-100 text-sm font-bold text-gray-900">
                                             <span>Sous-total {pet.name}</span>
-                                            <span>{formatPrice(details.total)}€</span>
+                                            <span>{formatPrice(petSubtotalBeforeDiscounts)}€</span>
                                           </div>
                                         </div>
+
+                                        {details.offerPeriods.length > 0 && (
+                                          <div className="mt-3 rounded-xl bg-emerald-50/70 p-3 text-xs text-emerald-950 space-y-1">
+                                            <p className="font-bold">Offre semaine -15 % : détail par période de 24 h</p>
+                                            {details.offerPeriods.map((period) => (
+                                              <div key={period.dateKey} className="flex justify-between gap-3">
+                                                <span>{formatPeriodDate(period.dateKey)}</span>
+                                                <span className={period.eligible ? "font-semibold" : "text-gray-600"}>
+                                                  {period.eligible ? "Éligible -15 %" : `Plein tarif (${WEEKDAY_EXCLUSION_LABELS[period.reason!]})`}
+                                                </span>
+                                              </div>
+                                            ))}
+                                            {selectedPricing.source !== "WEEKDAY" && details.offerPeriods.some((period) => period.eligible) && (
+                                              <p className="pt-1 text-gray-600">Offre semaine non retenue : un autre avantage est plus favorable.</p>
+                                            )}
+                                          </div>
+                                        )}
 
                                         {isHourlyService(formData.serviceType) && selectedSlots.length > 0 && (
                                           <div className="mt-3 rounded-xl bg-white/70 p-3 text-xs text-gray-600 space-y-1">
@@ -2683,39 +2747,35 @@ export default function BookingPage() {
                                 )
                             })}
 
-                            {/* Sous-total si coupon appliqué */}
-                            {selectedPricing.discountAmount > 0 && (
+                            {/* Prix avant remise, une seule remise, dernière minute, total */}
+                            {(selectedPricing.discountAmount > 0 || lastMinuteTotal > 0) && (
                                 <div className="flex justify-between pt-2 text-gray-500">
                                     <span>Prix avant remise</span>
-                                    <span className="line-through">{formatPrice(originalDisplayedTotal + lastMinuteTotal)}€</span>
+                                    <span>{formatPrice(originalDisplayedTotal)}€</span>
                                 </div>
                             )}
 
-                            {/* Réduction si coupon appliqué */}
-                            {couponIsSelected && couponStatus.data && (
-                                <div className="flex justify-between text-green-600 font-bold">
-                                    <span>Réduction ({couponStatus.data.coupon.code})</span>
+                            {selectedDiscountLabel && selectedPricing.discountAmount > 0 && (
+                                <div className={`flex justify-between font-bold ${premiumPricing ? "text-orange-700" : "text-green-600"}`}>
+                                    <span>{selectedDiscountLabel}</span>
                                     <span>-{formatPrice(selectedPricing.discountAmount)}€</span>
                                 </div>
                             )}
 
-                            {selectedPricing.source === "AUTOMATIC" && selectedPricing.discountAmount > 0 && (
-                                <div className="flex justify-between text-green-600 font-bold">
-                                    <span>Remise automatique la plus avantageuse</span>
-                                    <span>-{formatPrice(selectedPricing.discountAmount)}€</span>
+                            {selectedPricing.hasMultipleAdvantages && (
+                                <p className="text-xs font-medium text-green-700">{BEST_ADVANTAGE_NOTICE}</p>
+                            )}
+
+                            {lastMinuteTotal > 0 && (
+                                <div className="flex justify-between text-orange-700">
+                                    <span>{LAST_MINUTE_LABEL}</span>
+                                    <span>+{formatPrice(lastMinuteTotal)}€</span>
                                 </div>
                             )}
 
-                            {premiumPricing && premiumPricing.discountAmount > 0 && (
-                                <div className="flex justify-between text-orange-700 font-bold">
-                                    <span>Avantage Premium (-10%)</span>
-                                    <span>-{formatPrice(premiumPricing.discountAmount)}€</span>
-                                </div>
-                            )}
-
-                            {couponStatus.applied && couponStatus.data && !couponIsSelected && (
+                            {couponStatus.applied && couponStatus.data && selectedPricing.couponNotUsed && (
                                 <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
-                                  Le code {couponStatus.data.coupon.code} ne sera pas consommé : une autre remise est plus avantageuse.
+                                  Code {couponStatus.data.coupon.code} : {COUPON_NOT_USED_NOTICE}. Une autre remise est plus avantageuse.
                                 </p>
                             )}
 
@@ -2740,7 +2800,7 @@ export default function BookingPage() {
                                               ? premiumPricing
                                                 ? `Votre remise Premium est de ${formatPrice(premiumPricing.discountAmount)}€ et vos Pattes sont doublées.`
                                                 : "La remise la plus avantageuse est conservée et vos Pattes restent doublées."
-                                              : hasCustomTotalCoupon
+                                              : customTotalKeptWithPremium
                                                 ? `Avec Premium : ${premiumPreviewPaws} Pattes. Le tarif personnalisé reste à ${formatPrice(standardPricing.finalAmount + lastMinuteTotal)}€.`
                                                 : premiumPreviewSavings > 0
                                                   ? `Avec Premium : ${formatPrice(premiumPreviewSavings)}€ économisés et ${premiumPreviewPaws} Pattes.`
@@ -2765,7 +2825,7 @@ export default function BookingPage() {
                                     <p className="font-bold text-orange-700">Avec Premium</p>
                                     <p className="mt-1 text-base font-extrabold text-gray-950">
                                       {formatPrice(premiumPreviewTotal)}€
-                                      {!hasCustomTotalCoupon && premiumPreviewSavings > 0 && (
+                                      {!customTotalKeptWithPremium && premiumPreviewSavings > 0 && (
                                         <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
                                           -{formatPrice(premiumPreviewSavings)}€
                                         </span>

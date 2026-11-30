@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { OffersBlock } from "@/components/offers/OffersBlock";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { PhotoGallerySection } from "@/components/home/PhotoGallerySection";
@@ -33,11 +34,14 @@ const HERO_PHOTO_SRC = "/images/hero-famille.webp";
 interface HomePageClientProps {
   initialReviews: SerializedReview[];
   initialGooglePlace: PublicGooglePlaceSummary | null;
+  // Offre semaine active (interrupteur + lancement), décidée côté serveur.
+  weekdayOffer?: boolean;
 }
 
 export function HomePageClient({
   initialReviews,
   initialGooglePlace,
+  weekdayOffer = false,
 }: HomePageClientProps) {
   const { data: session } = useSession();
   const boardingPrice = getServiceDisplayPrice("BOARDING");
@@ -488,6 +492,7 @@ export function HomePageClient({
               </Link>
             </div>
           </div>
+          <OffersBlock weekdayOffer={weekdayOffer} className="mt-6" />
         </section>
 
         {/* Photo Gallery Section - Nos pensionnaires comme chez eux */}
@@ -543,7 +548,7 @@ export function HomePageClient({
                 <div className="rounded-2xl bg-white p-4 border border-orange-100 shadow-sm">
                   <Gift className="h-5 w-5 text-emerald-600 mb-1.5" aria-hidden="true" />
                   <p className="text-sm font-extrabold text-gray-900">Paliers fidélité</p>
-                  <p className="text-xs text-gray-600 mt-0.5">Jusqu’à 24 € de remise fidélité cumulable</p>
+                  <p className="text-xs text-gray-600 mt-0.5">Jusqu’à 24 € de remise fidélité, non cumulable avec une autre remise</p>
                 </div>
                 <div className="rounded-2xl bg-white p-4 border border-orange-100 shadow-sm">
                   <Sparkles className="h-5 w-5 text-amber-500 mb-1.5" aria-hidden="true" />

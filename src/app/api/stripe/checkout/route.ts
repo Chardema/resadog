@@ -1,4 +1,5 @@
 import { isDirectPayment } from "@/lib/direct-booking";
+import { getBookingPricingDetailLine } from "@/lib/booking-pricing-summary";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
@@ -277,9 +278,8 @@ export async function POST(request: NextRequest) {
             : (booking.pet?.name || "Animal");
         const bookingReference = `#${booking.id.slice(-8).toUpperCase()}`;
         const servicePeriod = formatServicePeriod(booking, "short");
-        const pricingDetail = booking.notes
-          ?.split("\n")
-          .find((line) => line.startsWith("Détail facturation:"));
+        // Remise enregistrée à la création (un seul nom de remise), sinon ligne d'origine.
+        const pricingDetail = getBookingPricingDetailLine(booking);
             
         return {
           price_data: {

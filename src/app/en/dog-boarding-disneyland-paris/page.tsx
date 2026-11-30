@@ -15,6 +15,7 @@ import {
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LocaleBookingLink, LocaleSync } from "@/components/seo/LocaleSync";
 import { LEGAL_INFORMATION } from "@/lib/legal";
+import { isOfferLive } from "@/lib/offers";
 import { absoluteUrl, buildMetadata, getSiteUrl, SITE_NAME } from "@/lib/seo";
 
 const EN_PATH = "/en/dog-boarding-disneyland-paris";
@@ -172,6 +173,17 @@ const enFaqs = [
   },
 ];
 
+// Weekday offer (offer 1): listed only while the offer is live.
+const weekdayOfferFaq = {
+  question: "Is there a weekday boarding offer?",
+  answer:
+    "Yes: €38.25 Monday to Thursday, excluding Paris-area (zone C) school holidays and public holidays, instead of €45 for a dog (cat €29.75, puppy €42.50), for each 24-hour period starting on those days. Offers cannot be combined: the most favourable one is applied.",
+};
+
+function getEnFaqs() {
+  return isOfferLive("WEEKDAY") ? [...enFaqs, weekdayOfferFaq] : enFaqs;
+}
+
 const priceHighlights = [
   {
     label: "Dog Day Care (up to 10 hrs)",
@@ -273,7 +285,7 @@ function getEnglishJsonLd() {
       "@context": "https://schema.org",
       "@type": "FAQPage",
       inLanguage: "en",
-      mainEntity: enFaqs.map((faq) => ({
+      mainEntity: getEnFaqs().map((faq) => ({
         "@type": "Question",
         name: faq.question,
         acceptedAnswer: {
@@ -570,7 +582,7 @@ export default function EnglishDisneyDogBoardingPage() {
           </div>
 
           <dl className="grid gap-4 lg:grid-cols-2">
-            {enFaqs.map((faq) => (
+            {getEnFaqs().map((faq) => (
               <div key={faq.question} className="rounded-lg border border-gray-200 bg-white p-6">
                 <dt>
                   <h3 className="text-base font-bold text-gray-950">{faq.question}</h3>

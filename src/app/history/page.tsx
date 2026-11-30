@@ -24,6 +24,13 @@ interface Booking {
   pets: { name: string; breed?: string }[];
   totalPrice: number;
   createdAt: string;
+  // Remise retenue à la création (absente pour les anciennes réservations).
+  pricingSummary?: {
+    priceBeforeDiscounts: number;
+    discountLabel: string | null;
+    discountAmount: number;
+    lastMinuteFee: number;
+  } | null;
   // Plan acompte + solde (spec 07) : absents pour une réservation payée en une fois.
   paymentPlan?: "DEPOSIT_BALANCE";
   balance?: {
@@ -32,6 +39,9 @@ interface Booking {
     state: "PAYABLE" | "PAID" | "SCHEDULED" | "IN_PROGRESS" | "CLOSED";
   } | null;
 }
+
+const formatHistoryAmount = (amount: number) =>
+  amount.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const SERVICE_LABELS: Record<string, string> = {
   BOARDING: "Pension",
@@ -240,6 +250,15 @@ export default function HistoryPage() {
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         <p className="font-bold text-gray-900">{booking.totalPrice}€</p>
+                        {booking.pricingSummary?.discountLabel && booking.pricingSummary.discountAmount > 0 && (
+                          <div className="mt-0.5 text-[11px] leading-4 text-gray-500">
+                            <p>Prix avant remise {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)} €</p>
+                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} -{formatHistoryAmount(booking.pricingSummary.discountAmount)} €</p>
+                            {booking.pricingSummary.lastMinuteFee > 0 && (
+                              <p>Dernière minute +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)} €</p>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-bold ${statusInfo.color}`}

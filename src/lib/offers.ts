@@ -1,0 +1,85 @@
+/**
+ * Offres ciblées : interrupteurs, dates de lancement et libellés.
+ *
+ * Les interrupteurs sont des constantes de code, désactivés par défaut. Une
+ * offre ne s'applique que si la demande a été créée à partir de son lancement
+ * (`requestedAt >= launchAt`). Les fonctions de calcul acceptent une
+ * configuration injectée pour que les tests activent une offre sans toucher
+ * aux constantes.
+ */
+
+import type { WeekdayOfferExclusion } from "@/lib/offer-calendar";
+
+export type OfferKey = "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK";
+export type OfferSwitch = { enabled: boolean; launchAt: Date | null };
+export type OffersConfig = Readonly<Record<OfferKey, OfferSwitch>>;
+
+// Activation : passer `enabled` à true et fixer `launchAt` (heure de Paris
+// explicite, par ex. new Date("2027-01-04T00:00:00+01:00")), avec accord.
+export const OFFERS: OffersConfig = {
+  // Offre 1 : -15 % du lundi au jeudi, hors vacances zone C et jours fériés.
+  WEEKDAY: { enabled: false, launchAt: null },
+  // Offre 2 : -10 % sur la 1re réservation en ligne (étape suivante).
+  FIRST_BOOKING: { enabled: false, launchAt: null },
+  // Offre 3 : forfait garderie chien 5 jours consécutifs (étape suivante).
+  DAY_PACK: { enabled: false, launchAt: null },
+};
+
+export const NO_OFFERS: OffersConfig = {
+  WEEKDAY: { enabled: false, launchAt: null },
+  FIRST_BOOKING: { enabled: false, launchAt: null },
+  DAY_PACK: { enabled: false, launchAt: null },
+};
+
+export const WEEKDAY_OFFER_RATE = 0.15;
+export const WEEKDAY_OFFER_SERVICES: readonly string[] = ["BOARDING"];
+// A1 : offre 2 limitée à l'hébergement.
+export const FIRST_BOOKING_OFFER_RATE = 0.1;
+export const FIRST_BOOKING_OFFER_SERVICES: readonly string[] = ["BOARDING"];
+
+/** L'offre s'applique-t-elle à une demande créée à `requestedAt` ? */
+export function isOfferApplicable(key: OfferKey, requestedAt: Date, config: OffersConfig = OFFERS) {
+  const offer = config[key];
+  return offer.enabled && offer.launchAt !== null && requestedAt.getTime() >= offer.launchAt.getTime();
+}
+
+/** Offre affichée publiquement (accueil, tarifs, FAQ, CGV) à `now`. */
+export function isOfferLive(key: OfferKey, now = new Date(), config: OffersConfig = OFFERS) {
+  return isOfferApplicable(key, now, config);
+}
+
+export function hasLiveOffer(now = new Date(), config: OffersConfig = OFFERS) {
+  return (Object.keys(config) as OfferKey[]).some((key) => isOfferLive(key, now, config));
+}
+
+// --- Sources et libellés de remise -----------------------------------------
+
+export type DiscountSource = "NONE" | "LONG_STAY" | "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK" | "PREMIUM" | "COUPON";
+export type GridDiscountSource = "LONG_STAY" | "WEEKDAY" | "DAY_PACK";
+
+export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, string> = {
+  LONG_STAY: "Remise long séjour -10 %",
+  WEEKDAY: "Offre semaine -15 %",
+  FIRST_BOOKING: "Offre 1re réservation -10 %",
+  DAY_PACK: "Forfait garderie 5 jours",
+  PREMIUM: "Avantage Premium -10 %",
+  COUPON: "Code promo",
+};
+
+export function getDiscountSourceLabel(source: DiscountSource | null | undefined, couponCode?: string | null) {
+  if (!source || source === "NONE") return null;
+  if (source === "COUPON" && couponCode) return `Code promo ${couponCode}`;
+  return DISCOUNT_SOURCE_LABELS[source];
+}
+
+export const WEEKDAY_OFFER_LINE_LABEL = "Offre semaine -15 % (lundi à jeudi hors vacances et jours fériés)";
+export const BEST_ADVANTAGE_NOTICE = "Nous avons retenu le plus avantageux.";
+export const COUPON_NOT_USED_NOTICE = "conservé, non utilisé";
+export const OFFERS_NON_CUMULATIVE_NOTICE = "Offres non cumulables : la plus avantageuse est appliquée.";
+
+export const WEEKDAY_EXCLUSION_LABELS: Record<WeekdayOfferExclusion, string> = {
+  WEEKEND: "week-end (début vendredi, samedi ou dimanche)",
+  OUT_OF_COVERAGE: "calendrier non encore publié",
+  PUBLIC_HOLIDAY: "jour férié",
+  SCHOOL_HOLIDAY: "vacances scolaires zone C",
+};
