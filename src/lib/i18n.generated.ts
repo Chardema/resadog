@@ -9884,5 +9884,13 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
   "Y a-t-il une remise sur la première réservation ?": {
     "en": "Is there a discount on the first booking?",
     "es": "¿Hay un descuento en la primera reserva?"
+  },
+  "Offre 1re réservation :": {
+    "en": "First booking offer:",
+    "es": "Oferta primera reserva:"
+  },
+  "pour vérifier l’éligibilité à la remise sur la première réservation et prévenir les abus, l’adresse électronique (en minuscules) et le numéro de téléphone (dans un format unifié) d’un compte peuvent être comparés à ceux des autres comptes, afin de détecter une réservation antérieure faite sous un autre compte. Aucune empreinte d’appareil ni adresse IP n’est utilisée pour ce contrôle. En cas de doute, l’équipe peut refuser la demande ; le prix n’est jamais modifié sans vous en informer. Base légale : intérêt légitime.": {
+    "en": "to check eligibility for the first booking discount and prevent abuse, an account’s email address (in lower case) and phone number (in a standard format) may be compared with those of other accounts, in order to detect an earlier booking made under another account. No device fingerprint or IP address is used for this check. If in doubt, the team may decline the request; the price is never changed without informing you. Legal basis: legitimate interest.",
+    "es": "para comprobar el derecho al descuento de la primera reserva y prevenir abusos, la dirección de correo electrónico (en minúsculas) y el número de teléfono (en un formato unificado) de una cuenta pueden compararse con los de otras cuentas, a fin de detectar una reserva anterior realizada con otra cuenta. Para este control no se utiliza ninguna huella del dispositivo ni dirección IP. En caso de duda, el equipo puede rechazar la solicitud; el precio nunca se modifica sin informarle. Base jurídica: interés legítimo."
   }
 } as const;
