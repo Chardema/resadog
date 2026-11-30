@@ -77,10 +77,19 @@ export default function AdminCalendarPage() {
   }, [session, status, router]);
 
   const fetchAvailabilities = useCallback(async (monthToFetch = selectedMonth) => {
+    const month = monthToFetch instanceof Date ? monthToFetch.getMonth() + 1 : NaN;
+    const year = monthToFetch instanceof Date ? monthToFetch.getFullYear() : NaN;
+
+    // Pas de requête tant que le mois et l'année ne sont pas définis
+    if (!Number.isFinite(month) || !Number.isFinite(year)) {
+      setIsLoading(false);
+      return;
+    }
+
     try {
       setIsLoading(true);
       const response = await fetch(
-        `/api/admin/availability?month=${monthToFetch.getMonth() + 1}&year=${monthToFetch.getFullYear()}&serviceType=${selectedServiceType}`
+        `/api/admin/availability?month=${month}&year=${year}&serviceType=${selectedServiceType}`
       );
 
       if (response.ok) {

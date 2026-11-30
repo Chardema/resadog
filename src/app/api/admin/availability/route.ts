@@ -94,8 +94,23 @@ export async function GET(request: Request) {
       );
     }
 
-    const monthNumber = parseInt(month);
-    const yearNumber = parseInt(year);
+    const monthNumber = Number(month);
+    const yearNumber = Number(year);
+
+    if (
+      !Number.isInteger(monthNumber) ||
+      monthNumber < 1 ||
+      monthNumber > 12 ||
+      !Number.isInteger(yearNumber) ||
+      yearNumber < 2000 ||
+      yearNumber > 2100
+    ) {
+      return NextResponse.json(
+        { error: "Mois ou année invalide" },
+        { status: 400 }
+      );
+    }
+
     const startDate = new Date(Date.UTC(yearNumber, monthNumber - 1, 1, 0, 0, 0, 0));
     const endDate = new Date(Date.UTC(yearNumber, monthNumber, 0, 23, 59, 59, 999));
     const monthDateKeys = new Set(
