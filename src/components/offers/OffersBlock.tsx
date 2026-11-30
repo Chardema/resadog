@@ -5,8 +5,16 @@ import { CalendarCheck } from "lucide-react";
  * est active : sans offre, rien ne change visuellement. Le prix de base reste
  * le prix principal des pages ; ce bloc n'en est qu'un complément.
  */
-export function OffersBlock({ weekdayOffer, className = "" }: { weekdayOffer: boolean; className?: string }) {
-  if (!weekdayOffer) return null;
+export function OffersBlock({
+  weekdayOffer = false,
+  dayPackOffer = false,
+  className = "",
+}: {
+  weekdayOffer?: boolean;
+  dayPackOffer?: boolean;
+  className?: string;
+}) {
+  if (!weekdayOffer && !dayPackOffer) return null;
 
   return (
     <section className={`rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 sm:p-6 ${className}`}>
@@ -17,11 +25,19 @@ export function OffersBlock({ weekdayOffer, className = "" }: { weekdayOffer: bo
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-gray-950">Offres</h2>
           <ul className="mt-2 space-y-2 text-sm leading-6 text-gray-700">
-            <li>
-              <strong className="text-gray-950">Hébergement en semaine -15 % :</strong>{" "}
-              <span>38,25 € du lundi au jeudi, hors vacances scolaires zone C et jours fériés</span>{" "}
-              <span>Par période de 24 h commençant du lundi au jeudi, au lieu de 45 € pour un chien (chat 29,75 €, chiot 42,50 €).</span>
-            </li>
+            {weekdayOffer && (
+              <li>
+                <strong className="text-gray-950">Hébergement en semaine -15 % :</strong>{" "}
+                <span>38,25 € du lundi au jeudi, hors vacances scolaires zone C et jours fériés</span>{" "}
+                <span>Par période de 24 h commençant du lundi au jeudi, au lieu de 45 € pour un chien (chat 29,75 €, chiot 42,50 €).</span>
+              </li>
+            )}
+            {dayPackOffer && (
+              <li>
+                <strong className="text-gray-950">Forfait 5 jours consécutifs, chien : 150 €</strong>{" "}
+                <span>Garderie jusqu’à 10 h par jour, mêmes horaires, réservée en une fois, au lieu de 175 € (chiot 175 € au lieu de 200 €). Jours restants au tarif habituel.</span>
+              </li>
+            )}
           </ul>
           <p className="mt-3 text-xs font-semibold text-emerald-900">Offres non cumulables : la plus avantageuse est appliquée.</p>
         </div>

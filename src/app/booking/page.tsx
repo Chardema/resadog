@@ -28,6 +28,8 @@ import { selectBestBookingDiscount } from "@/lib/booking-discounts";
 import {
   BEST_ADVANTAGE_NOTICE,
   COUPON_NOT_USED_NOTICE,
+  DAY_PACK_DAYS,
+  DAY_PACK_OFFER_NOTICE,
   getDiscountSourceLabel,
   NO_OFFERS,
   WEEKDAY_EXCLUSION_LABELS,
@@ -35,6 +37,7 @@ import {
 } from "@/lib/offers";
 import {
   calculateBookingPrice,
+  getDayPackHint,
   LAST_MINUTE_LABEL,
   LAST_MINUTE_DESCRIPTION,
   CAT_VISIT_PRICING_DESCRIPTION,
@@ -53,6 +56,7 @@ import {
   LONG_BOARDING_MIN_PERIODS,
   MIN_DISPLAY_PRICE,
   YOUNG_ANIMAL_SURCHARGE,
+  type DayPackStatus,
   type OfferPeriod,
   type Species,
   type PriceLine,
@@ -1410,6 +1414,7 @@ export default function BookingPage() {
         discountTotal: 0,
         gridSource: "NONE" as GridDiscountSource | "NONE",
         offerPeriods: [] as OfferPeriod[],
+        dayPack: { applies: false, days: 0 } as DayPackStatus,
       };
       if (!service) return emptyDetail;
 
@@ -1528,6 +1533,7 @@ export default function BookingPage() {
           .reduce((sum, line) => sum + Math.abs(line.amount), 0),
         gridSource: priceResult.gridDiscount.source,
         offerPeriods: priceResult.offerPeriods,
+        dayPack: priceResult.dayPack,
       };
   };
 
@@ -2729,6 +2735,30 @@ export default function BookingPage() {
                                             )}
                                           </div>
                                         )}
+
+                                        {(() => {
+                                          // Forfait garderie (offre 3) : seulement pour un chien, offre active.
+                                          if ((pet.species || "DOG") !== "DOG") return null;
+                                          const dayPackHint = getDayPackHint(details.dayPack, details.isPuppy);
+                                          const dayPackNotRetained = details.gridSource === "DAY_PACK" && selectedPricing.source !== "DAY_PACK";
+                                          if (!dayPackHint && !dayPackNotRetained) return null;
+                                          return (
+                                            <div className="mt-3 rounded-xl bg-emerald-50/70 p-3 text-xs text-emerald-950 space-y-1">
+                                              {dayPackHint?.kind === "OFFER" && <p className="font-semibold">{DAY_PACK_OFFER_NOTICE}</p>}
+                                              {dayPackHint?.kind === "NEXT_DAY" && (
+                                                <p className="font-semibold">
+                                                  {dayPackHint.day === DAY_PACK_DAYS
+                                                    ? "Le 5e jour consécutif porte le total à"
+                                                    : "Un jour consécutif de plus porte le total à"}{" "}
+                                                  {formatPrice(dayPackHint.totalAtNextDay)} €
+                                                </p>
+                                              )}
+                                              {dayPackNotRetained && (
+                                                <p className="text-gray-600">Forfait garderie non retenu : un autre avantage est plus favorable.</p>
+                                              )}
+                                            </div>
+                                          );
+                                        })()}
 
                                         {isHourlyService(formData.serviceType) && selectedSlots.length > 0 && (
                                           <div className="mt-3 rounded-xl bg-white/70 p-3 text-xs text-gray-600 space-y-1">

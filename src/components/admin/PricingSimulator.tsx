@@ -13,13 +13,14 @@ import {
   DOG_DAY_CARE_MAX_MINUTES,
   DOG_DAY_CARE_RATE,
   EXTENDED_DAY_CARE_NOTICE,
+  getDayPackHint,
   isExtendedDayCareDuration,
   isValidDayCareSchedule,
   YOUNG_ANIMAL_SURCHARGE,
 } from "@/lib/pricing";
 import { isPetUnderOneYearOn, isValidPetBirthDate } from "@/lib/pets";
 import { CatVisitSimulator } from "@/components/admin/CatVisitSimulator";
-import { getDiscountSourceLabel, WEEKDAY_EXCLUSION_LABELS } from "@/lib/offers";
+import { DAY_PACK_OFFER_NOTICE, getDiscountSourceLabel, WEEKDAY_EXCLUSION_LABELS } from "@/lib/offers";
 
 type SimulatorServiceType = "DAY_CARE" | "BOARDING";
 
@@ -141,6 +142,8 @@ export function PricingSimulator() {
     .reduce((total, group) => total + Math.abs(group.total), 0) || 0;
   // Même calcul que le serveur : une seule remise de grille (long séjour ou offre).
   const discountLabel = quote ? getDiscountSourceLabel(quote.gridDiscount.source) : null;
+  // Forfait garderie (offre 3), affiché seulement quand l'offre est active.
+  const dayPackHint = quote ? getDayPackHint(quote.dayPack, isPuppy) : null;
   const durationMinutes = serviceType === "DAY_CARE" ? dayCareDurationMinutes : boardingDurationMinutes;
   const hasPartialLastPeriod = serviceType === "BOARDING"
     && boardingDurationMinutes > 0
@@ -418,6 +421,14 @@ export function PricingSimulator() {
                     </div>
                   ))}
                 </div>
+              ) : null}
+
+              {dayPackHint ? (
+                <p className="mt-5 rounded-md bg-emerald-400/15 px-4 py-3 text-sm leading-6 text-emerald-100 ring-1 ring-emerald-300/20">
+                  {dayPackHint.kind === "OFFER"
+                    ? DAY_PACK_OFFER_NOTICE
+                    : `Le ${dayPackHint.day}e jour consécutif porte le total à ${formatAmount(dayPackHint.totalAtNextDay)} €`}
+                </p>
               ) : null}
 
               {hasPartialLastPeriod ? (

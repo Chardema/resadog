@@ -180,8 +180,19 @@ const weekdayOfferFaq = {
     "Yes: €38.25 Monday to Thursday, excluding Paris-area (zone C) school holidays and public holidays, instead of €45 for a dog (cat €29.75, puppy €42.50), for each 24-hour period starting on those days. Offers cannot be combined: the most favourable one is applied.",
 };
 
+// Day-care pack (offer 3): listed only while the offer is live.
+const dayPackOfferFaq = {
+  question: "Is there a multi-day dog day care package?",
+  answer:
+    "Yes: 5 consecutive days of day care for a dog for €150 instead of €175 (puppy €175 instead of €200), up to 10 hours a day with the same hours, booked in one go. Days beyond a package are charged at the usual rate. The whole booking can be cancelled under the usual terms; a single day cannot be cancelled or moved. Offers cannot be combined: the most favourable one is applied.",
+};
+
 function getEnFaqs() {
-  return isOfferLive("WEEKDAY") ? [...enFaqs, weekdayOfferFaq] : enFaqs;
+  return [
+    ...enFaqs,
+    ...(isOfferLive("WEEKDAY") ? [weekdayOfferFaq] : []),
+    ...(isOfferLive("DAY_PACK") ? [dayPackOfferFaq] : []),
+  ];
 }
 
 const priceHighlights = [

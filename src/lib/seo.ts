@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { isOfferLive } from "@/lib/offers";
+import { isOfferLive, OFFERS, type OffersConfig } from "@/lib/offers";
 import { GOOGLE_MAPS_PLACE_URL } from "@/lib/google-reviews";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import { INSTAGRAM_URL } from "@/lib/social-links";
@@ -880,10 +880,24 @@ const WEEKDAY_OFFER_FAQ_SLUGS = [
   "garde-animaux-seine-et-marne",
 ];
 
-export function getPageFaqs(page: LocalSeoPage, now = new Date()) {
-  return isOfferLive("WEEKDAY", now) && WEEKDAY_OFFER_FAQ_SLUGS.includes(page.slug)
-    ? [...page.faqs, WEEKDAY_OFFER_FAQ]
-    : page.faqs;
+// Forfait garderie (offre 3) : question ajoutée aux pages qui proposent la
+// garderie, seulement quand l'offre est active.
+export const DAY_PACK_OFFER_FAQ = {
+  question: "Proposez-vous un forfait pour plusieurs jours de garderie ?",
+  answer: "Oui : forfait 5 jours consécutifs, chien : 150 € au lieu de 175 € (chiot 175 € au lieu de 200 €), pour une garderie de 10 h maximum par jour, aux mêmes horaires, réservée en une seule fois. Les jours au-delà d’un forfait sont au tarif habituel. Annulation de toute la réservation selon les conditions habituelles ; un jour isolé ne peut être ni annulé ni reporté. Offres non cumulables : la plus avantageuse est appliquée.",
+};
+const DAY_PACK_OFFER_FAQ_SLUGS = [
+  "garde-chien-disneyland-paris",
+  "garde-chien-77",
+  "garde-animaux-seine-et-marne",
+];
+
+export function getPageFaqs(page: LocalSeoPage, now = new Date(), config: OffersConfig = OFFERS) {
+  const extra = [
+    ...(isOfferLive("WEEKDAY", now, config) && WEEKDAY_OFFER_FAQ_SLUGS.includes(page.slug) ? [WEEKDAY_OFFER_FAQ] : []),
+    ...(isOfferLive("DAY_PACK", now, config) && DAY_PACK_OFFER_FAQ_SLUGS.includes(page.slug) ? [DAY_PACK_OFFER_FAQ] : []),
+  ];
+  return extra.length > 0 ? [...page.faqs, ...extra] : page.faqs;
 }
 
 export function getFaqJsonLd(page: LocalSeoPage) {

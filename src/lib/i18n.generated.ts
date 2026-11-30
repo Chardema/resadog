@@ -9756,5 +9756,65 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
   "Jusqu’à 24 € de remise fidélité, non cumulable avec une autre remise": {
     "en": "Up to €24 loyalty discount, not combinable with another discount",
     "es": "Hasta 24 € de descuento de fidelidad, no acumulable con otro descuento"
+  },
+  ", code promotionnel (y compris une récompense fidélité) et remise Premium sont comparés sur le prix avant remises de toute la réservation, et seul l’avantage le plus favorable est appliqué à l’ensemble de la réservation. Un code non retenu n’est pas consommé. Le supplément de dernière minute s’ajoute après la remise et n’est jamais remisé.": {
+    "en": ", promo code (including a loyalty reward) and Premium discount are compared on the price before discounts of the whole booking, and only the most favourable advantage is applied to the entire booking. A code that is not used is not consumed. The last-minute surcharge is added after the discount and is never discounted.",
+    "es": ", código promocional (incluida una recompensa de fidelidad) y descuento Premium se comparan sobre el precio antes de descuentos de toda la reserva, y solo se aplica la ventaja más favorable a toda la reserva. Un código no utilizado no se consume. El suplemento de última hora se añade después del descuento y nunca se descuenta."
+  },
+  ", forfait garderie 5 jours": {
+    "en": ", 5-day day care package",
+    "es": ", paquete de guardería de 5 días"
+  },
+  "dans une même réservation de garderie aux mêmes horaires, de 10 h maximum par jour, chaque bloc complet de 5 dates consécutives (week-end compris) est facturé 150 € par chien au lieu de 175 €, supplément chiot conservé (175 € au lieu de 200 €). Les jours restants sont facturés au tarif habituel. Le forfait ne s’applique ni aux chats ni aux journées de plus de 10 h facturées au tarif 24 h ; dans une réservation qui comprend aussi un chat, seul le chien en bénéficie. Il ne s’agit pas d’un carnet : aucun solde de journées n’est constitué. L’offre s’applique aux demandes envoyées à partir de sa date de lancement.": {
+    "en": "within a single day care booking with the same hours, up to 10 hours a day, each full block of 5 consecutive dates (weekends included) is charged €150 per dog instead of €175, puppy surcharge kept (€175 instead of €200). Remaining days are charged at the usual rate. The package does not apply to cats or to days of more than 10 hours charged at the 24-hour rate; in a booking that also includes a cat, only the dog benefits. This is not a booklet of days: no day balance is built up. The offer applies to requests sent from its launch date.",
+    "es": "en una misma reserva de guardería con el mismo horario, de 10 h como máximo al día, cada bloque completo de 5 fechas consecutivas (fin de semana incluido) se factura a 150 € por perro en lugar de 175 €, manteniendo el suplemento de cachorro (175 € en lugar de 200 €). Los días restantes se facturan a la tarifa habitual. El paquete no se aplica a los gatos ni a las jornadas de más de 10 h facturadas a la tarifa de 24 h; en una reserva que incluya también un gato, solo se beneficia el perro. No se trata de un bono: no se acumula ningún saldo de días. La oferta se aplica a las solicitudes enviadas a partir de su fecha de lanzamiento."
+  },
+  "Forfait 5 jours consécutifs, chien : 150 €": {
+    "en": "5 consecutive days package, dog: €150",
+    "es": "Paquete de 5 días consecutivos, perro: 150 €"
+  },
+  "Forfait garderie 5 jours :": {
+    "en": "5-day day care package:",
+    "es": "Paquete de guardería de 5 días:"
+  },
+  "Forfait garderie 5 jours consécutifs (chien)": {
+    "en": "5 consecutive days day care package (dog)",
+    "es": "Paquete de guardería de 5 días consecutivos (perro)"
+  },
+  "Forfait garderie 5 jours consécutifs (chien) :": {
+    "en": "5 consecutive days day care package (dog):",
+    "es": "Paquete de guardería de 5 días consecutivos (perro):"
+  },
+  "Forfait garderie non retenu : un autre avantage est plus favorable.": {
+    "en": "Day care package not applied: another advantage is more favourable.",
+    "es": "Paquete de guardería no aplicado: otra ventaja es más favorable."
+  },
+  "Garderie jusqu’à 10 h par jour, mêmes horaires, réservée en une fois, au lieu de 175 € (chiot 175 € au lieu de 200 €). Jours restants au tarif habituel.": {
+    "en": "Day care up to 10 hours a day, same hours, booked in one go, instead of €175 (puppy €175 instead of €200). Remaining days at the usual rate.",
+    "es": "Guardería de hasta 10 h al día, mismo horario, reservada de una sola vez, en lugar de 175 € (cachorro 175 € en lugar de 200 €). Días restantes a la tarifa habitual."
+  },
+  "Le 5e jour consécutif porte le total à": {
+    "en": "The 5th consecutive day brings the total to",
+    "es": "El 5.º día consecutivo deja el total en"
+  },
+  "le forfait forme une seule réservation. Il ne peut être annulé qu’en totalité, selon les règles d’annulation du présent article applicables à cette réservation, calculées sur son montant total ; un jour isolé ne peut être ni annulé, ni reporté, ni remboursé séparément.": {
+    "en": "the package forms a single booking. It can only be cancelled in full, under the cancellation rules of this article that apply to the booking, calculated on its total amount; a single day cannot be cancelled, moved or refunded separately.",
+    "es": "el paquete constituye una sola reserva. Solo puede cancelarse en su totalidad, según las reglas de cancelación del presente artículo aplicables a esta reserva, calculadas sobre su importe total; un día aislado no puede cancelarse, aplazarse ni reembolsarse por separado."
+  },
+  "Les remises et offres ne se cumulent pas : remise long hébergement": {
+    "en": "Discounts and offers cannot be combined: long-stay boarding discount",
+    "es": "Los descuentos y ofertas no son acumulables: descuento por alojamiento largo"
+  },
+  "Oui : forfait 5 jours consécutifs, chien : 150 € au lieu de 175 € (chiot 175 € au lieu de 200 €), pour une garderie de 10 h maximum par jour, aux mêmes horaires, réservée en une seule fois. Les jours au-delà d’un forfait sont au tarif habituel. Annulation de toute la réservation selon les conditions habituelles ; un jour isolé ne peut être ni annulé ni reporté. Offres non cumulables : la plus avantageuse est appliquée.": {
+    "en": "Yes: 5 consecutive days package, dog: €150 instead of €175 (puppy €175 instead of €200), for day care of up to 10 hours a day, with the same hours, booked in one go. Days beyond a package are charged at the usual rate. The whole booking can be cancelled under the usual terms; a single day cannot be cancelled or moved. Offers cannot be combined: the most favourable one is applied.",
+    "es": "Sí: paquete de 5 días consecutivos, perro: 150 € en lugar de 175 € (cachorro 175 € en lugar de 200 €), para una guardería de 10 h como máximo al día, con el mismo horario, reservada de una sola vez. Los días que superan un paquete se facturan a la tarifa habitual. Cancelación de toda la reserva según las condiciones habituales; un día aislado no puede cancelarse ni aplazarse. Ofertas no acumulables: se aplica la más ventajosa."
+  },
+  "Proposez-vous un forfait pour plusieurs jours de garderie ?": {
+    "en": "Do you offer a package for several days of day care?",
+    "es": "¿Ofrecen un paquete para varios días de guardería?"
+  },
+  "Un jour consécutif de plus porte le total à": {
+    "en": "One more consecutive day brings the total to",
+    "es": "Un día consecutivo más deja el total en"
   }
 } as const;

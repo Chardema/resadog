@@ -383,9 +383,9 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {isOfferLive("WEEKDAY") && (
+        {(isOfferLive("WEEKDAY") || isOfferLive("DAY_PACK")) && (
           <div className="container mx-auto px-6 pt-14">
-            <OffersBlock weekdayOffer />
+            <OffersBlock weekdayOffer={isOfferLive("WEEKDAY")} dayPackOffer={isOfferLive("DAY_PACK")} />
           </div>
         )}
 

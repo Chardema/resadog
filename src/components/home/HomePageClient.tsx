@@ -36,12 +36,15 @@ interface HomePageClientProps {
   initialGooglePlace: PublicGooglePlaceSummary | null;
   // Offre semaine active (interrupteur + lancement), décidée côté serveur.
   weekdayOffer?: boolean;
+  // Forfait garderie 5 jours actif, décidé côté serveur.
+  dayPackOffer?: boolean;
 }
 
 export function HomePageClient({
   initialReviews,
   initialGooglePlace,
   weekdayOffer = false,
+  dayPackOffer = false,
 }: HomePageClientProps) {
   const { data: session } = useSession();
   const boardingPrice = getServiceDisplayPrice("BOARDING");
@@ -492,7 +495,7 @@ export function HomePageClient({
               </Link>
             </div>
           </div>
-          <OffersBlock weekdayOffer={weekdayOffer} className="mt-6" />
+          <OffersBlock weekdayOffer={weekdayOffer} dayPackOffer={dayPackOffer} className="mt-6" />
         </section>
 
         {/* Photo Gallery Section - Nos pensionnaires comme chez eux */}

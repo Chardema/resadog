@@ -43,7 +43,7 @@ export const PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION = "2026-11-27";
 export const PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION_LABEL = "27 novembre 2026";
 export const STANDARD_LEGAL_DOCUMENT_VERSION = "2026-09-13";
 export const STANDARD_LEGAL_DOCUMENT_VERSION_LABEL = "13 septembre 2026";
-// CGV des offres ciblées (offre semaine, non-cumul étendu) : publiées seulement
+// CGV des offres ciblées (offre semaine, forfait garderie, non-cumul étendu) : publiées seulement
 // quand une offre est active. Mettre la date à jour le jour de l'activation,
 // après relecture. Offres coupées : version actuelle inchangée.
 export const OFFERS_LEGAL_DOCUMENT_VERSION = "2026-11-30";

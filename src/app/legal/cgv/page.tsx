@@ -36,6 +36,7 @@ export default function CGVPage() {
   const depositPlan = isPaymentPlanEnabled();
   // Clauses des offres ciblées : publiées seulement avec l'offre active.
   const weekdayOffer = isOfferLive("WEEKDAY");
+  const dayPackOffer = isOfferLive("DAY_PACK");
 
   return (
     <div data-no-translate className="min-h-screen bg-[#FDFbf7] py-20">
@@ -95,6 +96,9 @@ export default function CGVPage() {
               <li><strong>Au moins 48 h avant :</strong> remboursement intégral ou libération de l’autorisation bancaire.</li>
               <li><strong>Moins de 48 h avant :</strong> 50 % du montant total est retenu.</li>
               <li><strong>Avantage Premium de report :</strong> le client Premium peut demander en priorité un report sans frais au moins 24 h avant le début. Le report dépend des disponibilités et ne constitue pas une annulation remboursable. Si aucun nouveau créneau n’est accepté, les règles d’annulation ci-dessus restent applicables.</li>
+              {dayPackOffer && (
+                <li><strong>Forfait garderie 5 jours :</strong> le forfait forme une seule réservation. Il ne peut être annulé qu’en totalité, selon les règles d’annulation du présent article applicables à cette réservation, calculées sur son montant total ; un jour isolé ne peut être ni annulé, ni reporté, ni remboursé séparément.</li>
+              )}
               <li><strong>Non-présentation :</strong> une indemnité correspondant au préjudice justifié (créneau immobilisé, temps mobilisé et impossibilité de réattribuer la place), déduction faite des coûts économisés et des sommes obtenues par une réattribution, peut être retenue dans la limite du prix réservé. Aucun remboursement n’est effectué si cette indemnité justifiée couvre la totalité du montant encaissé. Sinon, la différence est remboursée. Aucun prélèvement supplémentaire n’est automatique.</li>
             </ul>
             {depositPlan && (
@@ -166,6 +170,9 @@ export default function CGVPage() {
               {weekdayOffer && (
                 <li><strong>Offre semaine en hébergement :</strong> remise automatique de 15 % sur chaque période de 24 h commencée dont la date de début (heure de Paris) est un lundi, mardi, mercredi ou jeudi, hors vacances scolaires de la zone C (académie de Créteil) et hors jours fériés, soit 38,25 € pour un chien, 29,75 € pour un chat et 42,50 € pour un chiot. Les périodes commençant un vendredi, un samedi ou un dimanche restent au plein tarif. L’offre s’applique aux demandes envoyées à partir de sa date de lancement ; le calendrier des vacances et jours fériés est celui publié par l’administration. Pour les dates dont le calendrier n’est pas encore publié, aucune remise n’est appliquée.</li>
               )}
+              {dayPackOffer && (
+                <li><strong>Forfait garderie 5 jours consécutifs (chien) :</strong> dans une même réservation de garderie aux mêmes horaires, de 10 h maximum par jour, chaque bloc complet de 5 dates consécutives (week-end compris) est facturé 150 € par chien au lieu de 175 €, supplément chiot conservé (175 € au lieu de 200 €). Les jours restants sont facturés au tarif habituel. Le forfait ne s’applique ni aux chats ni aux journées de plus de 10 h facturées au tarif 24 h ; dans une réservation qui comprend aussi un chat, seul le chien en bénéficie. Il ne s’agit pas d’un carnet : aucun solde de journées n’est constitué. L’offre s’applique aux demandes envoyées à partir de sa date de lancement.</li>
+              )}
             </ul>
             <p className="mt-4">
               {LAST_MINUTE_DESCRIPTION} Le supplément de dernière minute est ajouté après les remises. Les jours fériés ne déclenchent aucune majoration automatique. Les frais exceptionnels nécessaires à la prestation, notamment parking, péages ou transports, sont facturés uniquement après accord préalable. Le total détaillé est affiché avant l’envoi de la réservation.
@@ -179,8 +186,8 @@ export default function CGVPage() {
               <li>Le programme de fidélité gratuit permet de gagner 1 Patte par euro dépensé.</li>
               <li>Les seuils de récompense sont affichés dans l’espace client et peuvent évoluer.</li>
               <li>L’abonnement Premium donne notamment 10 % de remise, plafonnée à {PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking.toFixed(2).replace(".00", "")} € par réservation, ainsi que des Pattes doublées.</li>
-              {weekdayOffer ? (
-                <li>Les remises et offres ne se cumulent pas : remise long hébergement, offre semaine, code promotionnel (y compris une récompense fidélité) et remise Premium sont comparés sur le prix avant remises de toute la réservation, et seul l’avantage le plus favorable est appliqué à l’ensemble de la réservation. Un code non retenu n’est pas consommé. Le supplément de dernière minute s’ajoute après la remise et n’est jamais remisé.</li>
+              {weekdayOffer || dayPackOffer ? (
+                <li>Les remises et offres ne se cumulent pas : remise long hébergement{weekdayOffer && ", offre semaine"}{dayPackOffer && ", forfait garderie 5 jours"}, code promotionnel (y compris une récompense fidélité) et remise Premium sont comparés sur le prix avant remises de toute la réservation, et seul l’avantage le plus favorable est appliqué à l’ensemble de la réservation. Un code non retenu n’est pas consommé. Le supplément de dernière minute s’ajoute après la remise et n’est jamais remisé.</li>
               ) : (
                 <li>La remise Premium ne se cumule pas avec un code promotionnel ni avec une remise automatique de la grille tarifaire. Le calcul retient automatiquement l’avantage le plus favorable ; un code non retenu n’est pas consommé.</li>
               )}
