@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 import { distributedRateLimit } from "@/lib/rate-limit";
 import { buildSpecialRequests, extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
-import { resolveBookingTotal } from "@/lib/booking-discounts";
+import { getFirstBookingOfferFinalAmount, resolveBookingTotal } from "@/lib/booking-discounts";
+import { getFirstBookingEligibility } from "@/lib/first-booking-offer";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
@@ -58,6 +59,9 @@ const createBookingSchema = z.object({
   // Conservés temporairement pour les anciens clients, mais jamais utilisés côté serveur.
   totalPrice: z.number().nonnegative().optional(),
   expectedLastMinuteFee: z.number().nonnegative().optional(),
+  // Offre 1re réservation affichée par le navigateur : seulement comparée à
+  // l'éligibilité calculée ici, jamais utilisée pour le prix.
+  expectFirstBookingOffer: z.boolean().optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -334,11 +338,35 @@ export async function POST(request: NextRequest) {
       select: { status: true },
     });
     const isPremium = activePremium?.status === "ACTIVE";
-    const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveBookingTotal({
+    // Offre 1re réservation : éligibilité décidée ici uniquement (compte, e-mail
+    // vérifié, aucune réservation consommante), en concurrence avec le reste.
+    const firstBooking = await getFirstBookingEligibility({ userId: session.user.id, serviceType, requestedAt });
+    const resolveWithFirstBooking = (eligible: boolean) => resolveBookingTotal({
       price: priceResult,
+      firstBookingFinalAmount: getFirstBookingOfferFinalAmount({ serviceType, priceBeforeDiscounts, eligible }),
       coupon: couponCandidate,
       isPremium,
     });
+    const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveWithFirstBooking(firstBooking.eligible);
+
+    // Le navigateur a affiché un autre total (droit perdu ou acquis entre-temps) :
+    // le client revalide le nouveau prix avant toute création.
+    const browserExpectsFirstBooking = validatedData.expectFirstBookingOffer === true;
+    if (
+      browserExpectsFirstBooking !== firstBooking.eligible
+      && resolveWithFirstBooking(browserExpectsFirstBooking).finalTotal !== finalTotal
+    ) {
+      return NextResponse.json(
+        {
+          error: firstBooking.eligible
+            ? "L'offre 1re réservation s'applique à votre demande : le total a changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau."
+            : "L'offre 1re réservation ne s'applique plus à votre compte : le total a changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau.",
+          code: "FIRST_BOOKING_OFFER_CHANGED",
+          firstBookingEligible: firstBooking.eligible,
+        },
+        { status: 409 }
+      );
+    }
     const premiumDiscount = selectedDiscount.premiumDiscount;
 
     // Conserver le détail des réductions au moment où le prix est calculé.

@@ -36,6 +36,7 @@ export default function CGVPage() {
   const depositPlan = isPaymentPlanEnabled();
   // Clauses des offres ciblées : publiées seulement avec l'offre active.
   const weekdayOffer = isOfferLive("WEEKDAY");
+  const firstBookingOffer = isOfferLive("FIRST_BOOKING");
   const dayPackOffer = isOfferLive("DAY_PACK");
 
   return (
@@ -170,6 +171,9 @@ export default function CGVPage() {
               {weekdayOffer && (
                 <li><strong>Offre semaine en hébergement :</strong> remise automatique de 15 % sur chaque période de 24 h commencée dont la date de début (heure de Paris) est un lundi, mardi, mercredi ou jeudi, hors vacances scolaires de la zone C (académie de Créteil) et hors jours fériés, soit 38,25 € pour un chien, 29,75 € pour un chat et 42,50 € pour un chiot. Les périodes commençant un vendredi, un samedi ou un dimanche restent au plein tarif. L’offre s’applique aux demandes envoyées à partir de sa date de lancement ; le calendrier des vacances et jours fériés est celui publié par l’administration. Pour les dates dont le calendrier n’est pas encore publié, aucune remise n’est appliquée.</li>
               )}
+              {firstBookingOffer && (
+                <li><strong>Offre 1re réservation en ligne :</strong> <span>remise de 10 % sur le prix avant remises de la première réservation d’hébergement faite en ligne, sans plafond. Elle est réservée à un compte connecté dont l’adresse e-mail est vérifiée et qui n’a aucune réservation antérieure acceptée, en cours, terminée, annulée par le client après acceptation ou dont le paiement est déjà autorisé, quelle que soit la prestation ou l’origine de la réservation (réservations enregistrées directement par La Patte Dorée comprises). Le contrôle porte aussi sur les autres comptes utilisant la même adresse e-mail ou le même numéro de téléphone.</span>{" "}<span>L’éligibilité est vérifiée à la demande puis au paiement : si l’offre a été utilisée entre-temps par une autre réservation, le nouveau prix est présenté avant tout paiement ; une demande payée au prix remisé alors que l’offre était déjà utilisée peut être refusée, son prix n’étant jamais modifié sans accord. Si un avantage plus favorable est retenu, l’offre n’est pas reportée. Elle ne s’applique pas aux réservations enregistrées directement par La Patte Dorée, et vaut pour les demandes envoyées à partir de sa date de lancement.</span></li>
+              )}
               {dayPackOffer && (
                 <li><strong>Forfait garderie 5 jours consécutifs (chien) :</strong> dans une même réservation de garderie aux mêmes horaires, de 10 h maximum par jour, chaque bloc complet de 5 dates consécutives (week-end compris) est facturé 150 € par chien au lieu de 175 €, supplément chiot conservé (175 € au lieu de 200 €). Les jours restants sont facturés au tarif habituel. Le forfait ne s’applique ni aux chats ni aux journées de plus de 10 h facturées au tarif 24 h ; dans une réservation qui comprend aussi un chat, seul le chien en bénéficie. Il ne s’agit pas d’un carnet : aucun solde de journées n’est constitué. L’offre s’applique aux demandes envoyées à partir de sa date de lancement.</li>
               )}
@@ -186,8 +190,8 @@ export default function CGVPage() {
               <li>Le programme de fidélité gratuit permet de gagner 1 Patte par euro dépensé.</li>
               <li>Les seuils de récompense sont affichés dans l’espace client et peuvent évoluer.</li>
               <li>L’abonnement Premium donne notamment 10 % de remise, plafonnée à {PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking.toFixed(2).replace(".00", "")} € par réservation, ainsi que des Pattes doublées.</li>
-              {weekdayOffer || dayPackOffer ? (
-                <li>Les remises et offres ne se cumulent pas : remise long hébergement{weekdayOffer && ", offre semaine"}{dayPackOffer && ", forfait garderie 5 jours"}, code promotionnel (y compris une récompense fidélité) et remise Premium sont comparés sur le prix avant remises de toute la réservation, et seul l’avantage le plus favorable est appliqué à l’ensemble de la réservation. Un code non retenu n’est pas consommé. Le supplément de dernière minute s’ajoute après la remise et n’est jamais remisé.</li>
+              {weekdayOffer || firstBookingOffer || dayPackOffer ? (
+                <li>Les remises et offres ne se cumulent pas : remise long hébergement{weekdayOffer && ", offre semaine"}{firstBookingOffer && ", offre 1re réservation"}{dayPackOffer && ", forfait garderie 5 jours"}, code promotionnel (y compris une récompense fidélité) et remise Premium sont comparés sur le prix avant remises de toute la réservation, et seul l’avantage le plus favorable est appliqué à l’ensemble de la réservation. Un code non retenu n’est pas consommé. Le supplément de dernière minute s’ajoute après la remise et n’est jamais remisé.</li>
               ) : (
                 <li>La remise Premium ne se cumule pas avec un code promotionnel ni avec une remise automatique de la grille tarifaire. Le calcul retient automatiquement l’avantage le plus favorable ; un code non retenu n’est pas consommé.</li>
               )}

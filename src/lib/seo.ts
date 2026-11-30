@@ -892,9 +892,17 @@ const DAY_PACK_OFFER_FAQ_SLUGS = [
   "garde-animaux-seine-et-marne",
 ];
 
+// Offre 1re réservation (offre 2) : question ajoutée aux pages qui proposent
+// l'hébergement, seulement quand l'offre est active.
+export const FIRST_BOOKING_OFFER_FAQ = {
+  question: "Y a-t-il une remise sur la première réservation ?",
+  answer: "Oui : -10 % sur votre première réservation d’hébergement faite en ligne, pour un compte connecté dont l’e-mail est vérifié et sans réservation antérieure (même e-mail ou même téléphone). La remise est vérifiée après connexion et s’applique au prix avant remises. Offres non cumulables : la plus avantageuse est appliquée.",
+};
+
 export function getPageFaqs(page: LocalSeoPage, now = new Date(), config: OffersConfig = OFFERS) {
   const extra = [
     ...(isOfferLive("WEEKDAY", now, config) && WEEKDAY_OFFER_FAQ_SLUGS.includes(page.slug) ? [WEEKDAY_OFFER_FAQ] : []),
+    ...(isOfferLive("FIRST_BOOKING", now, config) && WEEKDAY_OFFER_FAQ_SLUGS.includes(page.slug) ? [FIRST_BOOKING_OFFER_FAQ] : []),
     ...(isOfferLive("DAY_PACK", now, config) && DAY_PACK_OFFER_FAQ_SLUGS.includes(page.slug) ? [DAY_PACK_OFFER_FAQ] : []),
   ];
   return extra.length > 0 ? [...page.faqs, ...extra] : page.faqs;

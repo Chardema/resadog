@@ -1,6 +1,6 @@
 import type { CouponDiscountType } from "@/lib/coupon-pricing";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
-import type { DiscountSource, GridDiscountSource } from "@/lib/offers";
+import { FIRST_BOOKING_OFFER_RATE, FIRST_BOOKING_OFFER_SERVICES, type DiscountSource, type GridDiscountSource } from "@/lib/offers";
 
 export type BookingDiscountSource = DiscountSource;
 
@@ -28,6 +28,22 @@ const PRIORITY: Record<BookingDiscountSource, number> = {
   WEEKDAY: 4,
   DAY_PACK: 4,
 };
+
+/**
+ * Offre 2 : -10 % sur le prix avant remises, sans plafond, prestations de
+ * FIRST_BOOKING_OFFER_SERVICES seulement. Remise arrondie une fois, en
+ * centimes. Null si la prestation est exclue ou si le client n'est pas
+ * éligible (éligibilité décidée par le serveur).
+ */
+export function getFirstBookingOfferFinalAmount(input: {
+  serviceType: string;
+  priceBeforeDiscounts: number;
+  eligible: boolean;
+}) {
+  if (!input.eligible || !FIRST_BOOKING_OFFER_SERVICES.includes(input.serviceType)) return null;
+  const cents = toCents(input.priceBeforeDiscounts);
+  return (cents - Math.round(cents * FIRST_BOOKING_OFFER_RATE)) / 100;
+}
 
 /**
  * Non-cumul : tous les avantages sont comparés sur le même prix avant remises

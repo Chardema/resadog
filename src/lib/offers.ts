@@ -19,7 +19,7 @@ export type OffersConfig = Readonly<Record<OfferKey, OfferSwitch>>;
 export const OFFERS: OffersConfig = {
   // Offre 1 : -15 % du lundi au jeudi, hors vacances zone C et jours fériés.
   WEEKDAY: { enabled: false, launchAt: null },
-  // Offre 2 : -10 % sur la 1re réservation en ligne (étape suivante).
+  // Offre 2 : -10 % sur la 1re réservation en ligne (hébergement seul).
   FIRST_BOOKING: { enabled: false, launchAt: null },
   // Offre 3 : forfait garderie chien 5 jours consécutifs.
   DAY_PACK: { enabled: false, launchAt: null },
@@ -53,6 +53,14 @@ export function isOfferLive(key: OfferKey, now = new Date(), config: OffersConfi
   return isOfferApplicable(key, now, config);
 }
 
+/**
+ * Offre déjà programmée (date de lancement fixée), même coupée depuis : des
+ * réservations remisées peuvent exister et doivent rester contrôlées.
+ */
+export function isOfferConfigured(key: OfferKey, config: OffersConfig = OFFERS) {
+  return config[key].launchAt !== null;
+}
+
 export function hasLiveOffer(now = new Date(), config: OffersConfig = OFFERS) {
   return (Object.keys(config) as OfferKey[]).some((key) => isOfferLive(key, now, config));
 }
@@ -80,6 +88,7 @@ export function getDiscountSourceLabel(source: DiscountSource | null | undefined
 export const WEEKDAY_OFFER_LINE_LABEL = "Offre semaine -15 % (lundi à jeudi hors vacances et jours fériés)";
 export const DAY_PACK_LINE_LABEL = "Forfait garderie 5 jours consécutifs (chien)";
 export const DAY_PACK_OFFER_NOTICE = "Forfait 5 jours consécutifs, chien : 150 €";
+export const FIRST_BOOKING_VISITOR_NOTICE = "-10 % sur votre 1re réservation, sous conditions, vérifié après connexion";
 export const BEST_ADVANTAGE_NOTICE = "Nous avons retenu le plus avantageux.";
 export const COUPON_NOT_USED_NOTICE = "conservé, non utilisé";
 export const OFFERS_NON_CUMULATIVE_NOTICE = "Offres non cumulables : la plus avantageuse est appliquée.";

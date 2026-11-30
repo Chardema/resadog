@@ -383,9 +383,9 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {(isOfferLive("WEEKDAY") || isOfferLive("DAY_PACK")) && (
+        {(isOfferLive("WEEKDAY") || isOfferLive("FIRST_BOOKING") || isOfferLive("DAY_PACK")) && (
           <div className="container mx-auto px-6 pt-14">
-            <OffersBlock weekdayOffer={isOfferLive("WEEKDAY")} dayPackOffer={isOfferLive("DAY_PACK")} />
+            <OffersBlock weekdayOffer={isOfferLive("WEEKDAY")} firstBookingOffer={isOfferLive("FIRST_BOOKING")} dayPackOffer={isOfferLive("DAY_PACK")} />
           </div>
         )}
 

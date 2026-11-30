@@ -9816,5 +9816,73 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
   "Un jour consécutif de plus porte le total à": {
     "en": "One more consecutive day brings the total to",
     "es": "Un día consecutivo más deja el total en"
+  },
+  "-10 % sur votre 1re réservation, sous conditions, vérifié après connexion": {
+    "en": "10% off your 1st booking, conditions apply, checked after signing in",
+    "es": "-10 % en su 1.ª reserva, sujeto a condiciones, verificado tras iniciar sesión"
+  },
+  ", offre 1re réservation": {
+    "en": ", first booking offer",
+    "es": ", oferta 1.ª reserva"
+  },
+  "€ (non déduit du total)": {
+    "en": "€ (not deducted from the total)",
+    "es": "€ (no descontado del total)"
+  },
+  "1re réservation en ligne -10 % :": {
+    "en": "1st online booking 10% off:",
+    "es": "1.ª reserva en línea -10 %:"
+  },
+  "Éligibilité offre 1re réservation indisponible :": {
+    "en": "First booking offer eligibility unavailable:",
+    "es": "Elegibilidad de la oferta 1.ª reserva no disponible:"
+  },
+  "L’éligibilité est vérifiée à la demande puis au paiement : si l’offre a été utilisée entre-temps par une autre réservation, le nouveau prix est présenté avant tout paiement ; une demande payée au prix remisé alors que l’offre était déjà utilisée peut être refusée, son prix n’étant jamais modifié sans accord. Si un avantage plus favorable est retenu, l’offre n’est pas reportée. Elle ne s’applique pas aux réservations enregistrées directement par La Patte Dorée, et vaut pour les demandes envoyées à partir de sa date de lancement.": {
+    "en": "Eligibility is checked when the request is made and again at payment: if the offer has been used in the meantime by another booking, the new price is shown before any payment; a request paid at the discounted price when the offer had already been used may be declined, as its price is never changed without agreement. If a more favourable advantage is applied, the offer is not carried over. It does not apply to bookings recorded directly by La Patte Dorée, and is valid for requests sent from its launch date.",
+    "es": "La elegibilidad se comprueba al enviar la solicitud y de nuevo en el pago: si la oferta se ha utilizado entretanto en otra reserva, el nuevo precio se muestra antes de cualquier pago; una solicitud pagada al precio con descuento cuando la oferta ya se había utilizado puede ser rechazada, ya que su precio nunca se modifica sin acuerdo. Si se aplica una ventaja más favorable, la oferta no se traslada. No se aplica a las reservas registradas directamente por La Patte Dorée y es válida para las solicitudes enviadas a partir de su fecha de lanzamiento."
+  },
+  "L'offre 1re réservation ne s'applique plus : une autre réservation de votre compte a déjà été payée ou acceptée. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau.": {
+    "en": "The first booking offer no longer applies: another booking on your account has already been paid or accepted. Check the new price in the summary, then confirm again.",
+    "es": "La oferta 1.ª reserva ya no se aplica: otra reserva de su cuenta ya ha sido pagada o aceptada. Compruebe el nuevo precio en el resumen y vuelva a confirmar."
+  },
+  "L'offre 1re réservation ne s'applique plus à votre compte : le total a changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau.": {
+    "en": "The first booking offer no longer applies to your account: the total has changed. Check the new price in the summary, then confirm again.",
+    "es": "La oferta 1.ª reserva ya no se aplica a su cuenta: el total ha cambiado. Compruebe el nuevo precio en el resumen y vuelva a confirmar."
+  },
+  "L'offre 1re réservation s'applique à votre demande : le total a changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau.": {
+    "en": "The first booking offer applies to your request: the total has changed. Check the new price in the summary, then confirm again.",
+    "es": "La oferta 1.ª reserva se aplica a su solicitud: el total ha cambiado. Compruebe el nuevo precio en el resumen y vuelva a confirmar."
+  },
+  "Offre 1re réservation en ligne :": {
+    "en": "First online booking offer:",
+    "es": "Oferta 1.ª reserva en línea:"
+  },
+  "Oui : -10 % sur votre première réservation d’hébergement faite en ligne, pour un compte connecté dont l’e-mail est vérifié et sans réservation antérieure (même e-mail ou même téléphone). La remise est vérifiée après connexion et s’applique au prix avant remises. Offres non cumulables : la plus avantageuse est appliquée.": {
+    "en": "Yes: 10% off your first boarding booking made online, for a signed-in account with a verified email address and no previous booking (same email or same phone number). The discount is checked after signing in and applies to the price before discounts. Offers cannot be combined: the most favourable one is applied.",
+    "es": "Sí: -10 % en su primera reserva de alojamiento hecha en línea, para una cuenta con sesión iniciada, correo electrónico verificado y sin reserva anterior (mismo correo o mismo teléfono). El descuento se verifica tras iniciar sesión y se aplica al precio antes de descuentos. Ofertas no acumulables: se aplica la más ventajosa."
+  },
+  "Prix estimé avec l’offre :": {
+    "en": "Estimated price with the offer:",
+    "es": "Precio estimado con la oferta:"
+  },
+  "remise de 10 % sur le prix avant remises de la première réservation d’hébergement faite en ligne, sans plafond. Elle est réservée à un compte connecté dont l’adresse e-mail est vérifiée et qui n’a aucune réservation antérieure acceptée, en cours, terminée, annulée par le client après acceptation ou dont le paiement est déjà autorisé, quelle que soit la prestation ou l’origine de la réservation (réservations enregistrées directement par La Patte Dorée comprises). Le contrôle porte aussi sur les autres comptes utilisant la même adresse e-mail ou le même numéro de téléphone.": {
+    "en": "10% discount on the price before discounts of the first boarding booking made online, with no cap. It is reserved for a signed-in account whose email address is verified and which has no previous booking that was accepted, is in progress, completed, cancelled by the client after acceptance or whose payment is already authorised, whatever the service or the origin of the booking (including bookings recorded directly by La Patte Dorée). The check also covers other accounts using the same email address or the same phone number.",
+    "es": "descuento del 10 % sobre el precio antes de descuentos de la primera reserva de alojamiento hecha en línea, sin límite. Está reservado a una cuenta con sesión iniciada cuyo correo electrónico está verificado y que no tiene ninguna reserva anterior aceptada, en curso, terminada, cancelada por el cliente después de la aceptación o cuyo pago ya está autorizado, sea cual sea el servicio o el origen de la reserva (incluidas las reservas registradas directamente por La Patte Dorée). La comprobación abarca también las demás cuentas que usan el mismo correo electrónico o el mismo número de teléfono."
+  },
+  "Session Checkout non expirée après perte de l'offre 1re réservation:": {
+    "en": "Checkout session not expired after loss of the first booking offer:",
+    "es": "Sesión de Checkout no caducada tras la pérdida de la oferta 1.ª reserva:"
+  },
+  "Signalement offre 1re réservation impossible :": {
+    "en": "First booking offer flag failed:",
+    "es": "No se pudo señalar la oferta 1.ª reserva:"
+  },
+  "sur l’hébergement, pour un compte à l’e-mail vérifié sans réservation antérieure. Vérifié après connexion.": {
+    "en": "on boarding, for an account with a verified email and no previous booking. Checked after signing in.",
+    "es": "en el alojamiento, para una cuenta con correo verificado y sin reserva anterior. Verificado tras iniciar sesión."
+  },
+  "Y a-t-il une remise sur la première réservation ?": {
+    "en": "Is there a discount on the first booking?",
+    "es": "¿Hay un descuento en la primera reserva?"
   }
 } as const;

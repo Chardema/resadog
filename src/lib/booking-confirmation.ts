@@ -9,6 +9,7 @@ import {
 } from "@/lib/booking-availability";
 import { prisma } from "@/lib/db/prisma";
 import { isHourlyServiceType } from "@/lib/services";
+import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
 
 const bookingForConfirmation = Prisma.validator<Prisma.BookingDefaultArgs>()({
   include: {
@@ -21,7 +22,7 @@ const bookingForConfirmation = Prisma.validator<Prisma.BookingDefaultArgs>()({
 
 export class BookingConfirmationError extends Error {
   constructor(
-    public readonly code: "NOT_FOUND" | "BUSY" | "INVALID_STATUS" | "INVALID_PAYMENT" | "UNAVAILABLE",
+    public readonly code: "NOT_FOUND" | "BUSY" | "INVALID_STATUS" | "INVALID_PAYMENT" | "UNAVAILABLE" | "FIRST_BOOKING_CONFLICT",
     message: string,
     public readonly blockedDates: string[] = []
   ) {
@@ -106,6 +107,12 @@ export async function claimBookingForConfirmation(bookingId: string) {
     }
 
     await assertBookingCapacity(tx, booking);
+
+    // Offre 1re réservation : une seule demande remisée peut être acceptée,
+    // même si deux paiements ont été autorisés en parallèle.
+    if (booking.discountSource === "FIRST_BOOKING" && await findFirstBookingConflictForAcceptance(tx, booking)) {
+      throw new BookingConfirmationError("FIRST_BOOKING_CONFLICT", FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE);
+    }
 
     const claimed = await tx.booking.updateMany({
       where: {

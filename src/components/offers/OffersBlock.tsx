@@ -7,14 +7,16 @@ import { CalendarCheck } from "lucide-react";
  */
 export function OffersBlock({
   weekdayOffer = false,
+  firstBookingOffer = false,
   dayPackOffer = false,
   className = "",
 }: {
   weekdayOffer?: boolean;
+  firstBookingOffer?: boolean;
   dayPackOffer?: boolean;
   className?: string;
 }) {
-  if (!weekdayOffer && !dayPackOffer) return null;
+  if (!weekdayOffer && !firstBookingOffer && !dayPackOffer) return null;
 
   return (
     <section className={`rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 sm:p-6 ${className}`}>
@@ -30,6 +32,12 @@ export function OffersBlock({
                 <strong className="text-gray-950">Hébergement en semaine -15 % :</strong>{" "}
                 <span>38,25 € du lundi au jeudi, hors vacances scolaires zone C et jours fériés</span>{" "}
                 <span>Par période de 24 h commençant du lundi au jeudi, au lieu de 45 € pour un chien (chat 29,75 €, chiot 42,50 €).</span>
+              </li>
+            )}
+            {firstBookingOffer && (
+              <li>
+                <strong className="text-gray-950">1re réservation en ligne -10 % :</strong>{" "}
+                <span>sur l’hébergement, pour un compte à l’e-mail vérifié sans réservation antérieure. Vérifié après connexion.</span>
               </li>
             )}
             {dayPackOffer && (

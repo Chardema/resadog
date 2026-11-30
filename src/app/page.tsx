@@ -18,6 +18,7 @@ export default async function Home() {
       initialReviews={initialReviews}
       initialGooglePlace={initialGooglePlace}
       weekdayOffer={isOfferLive("WEEKDAY")}
+      firstBookingOffer={isOfferLive("FIRST_BOOKING")}
       dayPackOffer={isOfferLive("DAY_PACK")}
     />
   );

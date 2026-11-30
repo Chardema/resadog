@@ -13,6 +13,7 @@ import {
   failCheckoutAttempt,
 } from "@/lib/checkout-attempts";
 import { getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
+import { recheckFirstBookingAtCheckout } from "@/lib/first-booking-offer";
 import {
   BOOKING_INVOICE_VERSION,
   getLegalDocumentVersion,
@@ -179,6 +180,27 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
+    }
+
+    // Offre 1re réservation : droit revérifié sous verrou avant toute session,
+    // y compris la réutilisation d'une session ouverte. Droit perdu : la session
+    // ouverte est expirée et le client revalide le nouveau prix (nouvelle demande).
+    for (const booking of bookings) {
+      if (booking.discountSource !== "FIRST_BOOKING") continue;
+      if (await recheckFirstBookingAtCheckout(booking)) continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte de l'offre 1re réservation:", expireError);
+        });
+      }
+      return NextResponse.json(
+        {
+          error: "L'offre 1re réservation ne s'applique plus : une autre réservation de votre compte a déjà été payée ou acceptée. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau.",
+          code: "FIRST_BOOKING_OFFER_LOST",
+        },
+        { status: 409 }
+      );
     }
 
     // Plan acompte + solde (spec 07), décidé par le serveur au moment de la demande.

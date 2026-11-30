@@ -239,6 +239,10 @@ model Booking {
   priceBeforeDiscounts Float?
   discountSource       BookingDiscountSource?
   discountAmount       Float?
+  // Offre 1re réservation : une autre réservation consommante du même client
+  // (ou du même e-mail / téléphone) a été autorisée ou acceptée avant celle-ci.
+  // Signalée à l'équipe ; l'acceptation est bloquée, le prix n'est jamais modifié.
+  firstBookingConflictAt DateTime?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 

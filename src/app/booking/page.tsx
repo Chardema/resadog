@@ -24,13 +24,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { calculatePawsEarned } from "@/lib/loyalty";
-import { selectBestBookingDiscount } from "@/lib/booking-discounts";
+import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import {
   BEST_ADVANTAGE_NOTICE,
   COUPON_NOT_USED_NOTICE,
   DAY_PACK_DAYS,
   DAY_PACK_OFFER_NOTICE,
+  FIRST_BOOKING_OFFER_SERVICES,
+  FIRST_BOOKING_VISITOR_NOTICE,
   getDiscountSourceLabel,
+  isOfferLive,
   NO_OFFERS,
   WEEKDAY_EXCLUSION_LABELS,
   type GridDiscountSource,
@@ -1108,6 +1111,22 @@ export default function BookingPage() {
     visitSlots,
   ]); // Re-sync when switching mode
 
+  // Offre 1re réservation : éligibilité décidée par le serveur (compte, e-mail
+  // vérifié, aucune réservation consommante). Le calculateur ne fait qu'afficher.
+  const [firstBookingEligible, setFirstBookingEligible] = useState(false);
+  useEffect(() => {
+    if (status !== "authenticated" || !isOfferLive("FIRST_BOOKING")) {
+      setFirstBookingEligible(false);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/user/first-booking-offer")
+      .then((res) => (res.ok ? res.json() : { eligible: false }))
+      .then((data) => { if (!cancelled) setFirstBookingEligible(data.eligible === true); })
+      .catch(() => { if (!cancelled) setFirstBookingEligible(false); });
+    return () => { cancelled = true; };
+  }, [status]);
+
   useEffect(() => {
     const fetchPremiumStatus = async () => {
       try {
@@ -1826,6 +1845,7 @@ export default function BookingPage() {
             endTime: formData.endTime,
             serviceType: formData.serviceType,
             expectedLastMinuteFee: calculateLastMinuteTotal(),
+            expectFirstBookingOffer: firstBookingApplies,
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,
@@ -1862,6 +1882,7 @@ export default function BookingPage() {
                 endTime: config.endTime,
                 serviceType: formData.serviceType,
                 expectedLastMinuteFee: details.surchargeTotal,
+                expectFirstBookingOffer: firstBookingApplies,
                 totalPrice: finalPrice,
                 depositAmount: finalPrice,
                 notes: formData.notes,
@@ -1882,6 +1903,10 @@ export default function BookingPage() {
                 body: JSON.stringify(bookingData),
              });
              const data = await res.json();
+             if (!res.ok && data.code === "FIRST_BOOKING_OFFER_CHANGED") {
+               // Le serveur fait foi : le récapitulatif affiche le nouveau total.
+               setFirstBookingEligible(data.firstBookingEligible === true);
+             }
              if (!res.ok) throw new Error(data.error);
              createdBookingIds.push(data.booking.id);
         }
@@ -1919,6 +1944,12 @@ export default function BookingPage() {
           setError(dataCheckout.error);
           setIsLoading(false);
           return;
+        }
+        if (!resCheckout.ok && dataCheckout.code === "FIRST_BOOKING_OFFER_LOST") {
+          // Droit perdu avant paiement : nouveau prix affiché, le client revalide
+          // (une nouvelle demande est créée au prix sans l'offre).
+          setFirstBookingEligible(false);
+          setServerDepositPlan(null);
         }
         if (!resCheckout.ok) throw new Error(dataCheckout.error);
         window.location.href = dataCheckout.checkoutUrl;
@@ -1959,10 +1990,20 @@ export default function BookingPage() {
       }
     : null;
   const automaticSource = calculateGridSource();
+  // Offre 1re réservation : déduite seulement pour un compte connecté éligible.
+  // Visiteur : rien n'est déduit, le prix estimé avec l'offre est affiché à part.
+  const firstBookingOfferLive = isOfferLive("FIRST_BOOKING", pricingNow);
+  const firstBookingApplies = firstBookingOfferLive && status === "authenticated" && firstBookingEligible;
+  const firstBookingFinalAmount = getFirstBookingOfferFinalAmount({
+    serviceType: formData.serviceType,
+    priceBeforeDiscounts: originalDisplayedTotal,
+    eligible: firstBookingApplies,
+  });
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
     automaticSource,
+    firstBookingFinalAmount,
     coupon: couponCandidate,
     isPremium: false,
   });
@@ -1970,6 +2011,7 @@ export default function BookingPage() {
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
     automaticSource,
+    firstBookingFinalAmount,
     coupon: couponCandidate,
     isPremium: true,
   });
@@ -1987,6 +2029,23 @@ export default function BookingPage() {
     Math.max(0, standardPricing.finalAmount + lastMinuteTotal - premiumPreviewTotal) * 100
   ) / 100;
   const premiumPreviewPaws = calculatePawsEarned(premiumPreviewTotal, true);
+  const showFirstBookingVisitorNotice = firstBookingOfferLive
+    && status !== "authenticated"
+    && FIRST_BOOKING_OFFER_SERVICES.includes(formData.serviceType);
+  const visitorFirstBookingEstimate = showFirstBookingVisitorNotice
+    ? selectBestBookingDiscount({
+        originalAmount: originalDisplayedTotal,
+        automaticFinalAmount: automaticDisplayedTotal,
+        automaticSource,
+        firstBookingFinalAmount: getFirstBookingOfferFinalAmount({
+          serviceType: formData.serviceType,
+          priceBeforeDiscounts: originalDisplayedTotal,
+          eligible: true,
+        }),
+        coupon: couponCandidate,
+        isPremium,
+      }).finalAmount + lastMinuteTotal
+    : null;
 
   // Aperçu du plan acompte + solde ; le serveur recalcule et fait foi.
   const planLocale = toPaymentPlanLocale(locale);
@@ -2515,6 +2574,14 @@ export default function BookingPage() {
                                   <div className="text-3xl font-bold">{formatPrice(finalDisplayedTotal)}€</div>
                                 )}
                              </div>
+                             {showFirstBookingVisitorNotice && (
+                               <div className="mt-2 text-xs leading-5 text-emerald-200">
+                                 <p className="font-semibold">{FIRST_BOOKING_VISITOR_NOTICE}</p>
+                                 {visitorFirstBookingEstimate !== null && visitorFirstBookingEstimate < finalDisplayedTotal && (
+                                   <p>Prix estimé avec l’offre : {formatPrice(visitorFirstBookingEstimate)}€ (non déduit du total)</p>
+                                 )}
+                               </div>
+                             )}
                          </div>
                              <div className="flex flex-col items-start sm:items-end gap-1.5">
                                  <p className="max-w-xs sm:max-w-56 text-left sm:text-right text-[11px] leading-4 text-orange-200">

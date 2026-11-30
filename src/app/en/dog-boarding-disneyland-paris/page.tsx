@@ -187,10 +187,18 @@ const dayPackOfferFaq = {
     "Yes: 5 consecutive days of day care for a dog for €150 instead of €175 (puppy €175 instead of €200), up to 10 hours a day with the same hours, booked in one go. Days beyond a package are charged at the usual rate. The whole booking can be cancelled under the usual terms; a single day cannot be cancelled or moved. Offers cannot be combined: the most favourable one is applied.",
 };
 
+// First online booking (offer 2): listed only while the offer is live.
+const firstBookingOfferFaq = {
+  question: "Is there a discount on the first booking?",
+  answer:
+    "Yes: 10% off your first boarding booking made online, for a signed-in account with a verified email address and no previous booking (same email or same phone number). The discount is checked after signing in and applies to the price before discounts. Offers cannot be combined: the most favourable one is applied.",
+};
+
 function getEnFaqs() {
   return [
     ...enFaqs,
     ...(isOfferLive("WEEKDAY") ? [weekdayOfferFaq] : []),
+    ...(isOfferLive("FIRST_BOOKING") ? [firstBookingOfferFaq] : []),
     ...(isOfferLive("DAY_PACK") ? [dayPackOfferFaq] : []),
   ];
 }
