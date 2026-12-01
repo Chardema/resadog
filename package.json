@@ -42,7 +42,7 @@
     "dotenv": "^17.2.3",
     "framer-motion": "^12.23.26",
     "lucide-react": "^0.561.0",
-    "next": "^16.4.3",
+    "next": "^16.4.6",
     "next-auth": "5.0.0-beta.32",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
