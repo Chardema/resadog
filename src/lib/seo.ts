@@ -897,11 +897,6 @@ export function getLocalBusinessJsonLd(locale: RouteLocale = "fr") {
     description: LOCAL_BUSINESS_DESCRIPTIONS[locale],
     priceRange: "€€",
     address: getPublicPostalAddress(),
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: 48.849459,
-      longitude: 2.7521626,
-    },
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",

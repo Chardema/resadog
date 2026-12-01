@@ -49,11 +49,8 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
         closes: "20:30",
       },
     ]);
-    expect(jsonLd.geo).toEqual({
-      "@type": "GeoCoordinates",
-      latitude: 48.849459,
-      longitude: 2.7521626,
-    });
+    // Zone desservie uniquement : ni rue ni coordonnées GPS publiées.
+    expect(jsonLd).not.toHaveProperty("geo");
     expect(jsonLd.sameAs).toContain(
       "https://www.google.com/maps/place/?q=place_id:ChIJI-wflSG3oWUR3KMOStac4oo"
     );
