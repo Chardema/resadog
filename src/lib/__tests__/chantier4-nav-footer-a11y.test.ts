@@ -57,8 +57,8 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(jsonLd.sameAs).toContain("https://www.allovoisins.com/p/meganemelique-1#avis");
   });
 
-  it("includes og-image.jpg on Service and provider in getLocalServiceJsonLd for all 5 French local SEO pages", () => {
-    expect(localSeoPages).toHaveLength(5);
+  it("includes og-image.jpg on Service and provider in getLocalServiceJsonLd for all 7 French local SEO pages", () => {
+    expect(localSeoPages).toHaveLength(7);
     for (const page of localSeoPages) {
       const serviceJsonLd = getLocalServiceJsonLd(page);
       expect(serviceJsonLd.image).toBe(absoluteUrl("/og-image.jpg"));

@@ -64,6 +64,8 @@ const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
   "Garde chat Seine-et-Marne (77)": { en: "Cat sitting (77)", es: "Cuidado de gatos (77)", de: "Katzenbetreuung (77)", nl: "Kattenoppas (77)" },
   "Visite chat à domicile 77": { en: "Cat home visits (77)", es: "Visitas a gatos a domicilio (77)", de: "Katzenbesuche zu Hause (77)", nl: "Huisbezoeken voor katten (77)" },
   "Pet-sitting Seine-et-Marne": { en: "Pet sitting in Seine-et-Marne", es: "Cuidado de mascotas en Seine-et-Marne", de: "Tierbetreuung in Seine-et-Marne", nl: "Dierenoppas in Seine-et-Marne" },
+  "Garde animaux Bussy-Saint-Georges": { en: "Pet sitting in Bussy-Saint-Georges", es: "Cuidado de mascotas en Bussy-Saint-Georges", de: "Tierbetreuung in Bussy-Saint-Georges", nl: "Dierenoppas in Bussy-Saint-Georges" },
+  "Garde animaux Marne-la-Vallée": { en: "Pet sitting in Marne-la-Vallée", es: "Cuidado de mascotas en Marne-la-Vallée", de: "Tierbetreuung in Marne-la-Vallée", nl: "Dierenoppas in Marne-la-Vallée" },
   "Légal & Aide": { en: "Legal & help", es: "Legal y ayuda", de: "Rechtliches & Hilfe", nl: "Juridisch & hulp" },
   "Mentions légales": { en: "Legal notice", es: "Aviso legal", de: "Impressum", nl: "Juridische vermeldingen" },
   "CGV & Annulation": { en: "Terms & cancellation", es: "Condiciones y cancelación", de: "AGB & Stornierung", nl: "Voorwaarden & annulering" },

@@ -29,6 +29,8 @@ const SEO_LAST_MODIFIED_BY_PATH: Record<string, string> = {
   "/garde-chien-77": "2026-12-01",
   "/pension-chien-77": "2026-12-01",
   "/garde-animaux-seine-et-marne": "2026-12-01",
+  "/garde-animaux-bussy-saint-georges": "2026-12-01",
+  "/garde-animaux-marne-la-vallee": "2026-12-01",
 };
 
 export function getSeoLastModified(path: string) {
@@ -771,6 +773,224 @@ export const localSeoPages: LocalSeoPage[] = [
     relatedSlugs: ["pension-chien-77", "garde-chien-77", "garde-chat-77"],
     ctaLabel: "Réserver une garde animaux",
   },
+  {
+    slug: "garde-animaux-bussy-saint-georges",
+    path: "/garde-animaux-bussy-saint-georges",
+    title: "Garde de chiens et chats à Bussy-Saint-Georges (77600)",
+    metaTitle: "Garde Chien & Chat Bussy-Saint-Georges | La Patte Dorée",
+    description:
+      "Pet-sitter titulaire de l'ACACED à Bussy-Saint-Georges (77600) : hébergement familial 1 animal/nuit, garderie, visites chat et promenades. Réservation en ligne.",
+    eyebrow: "Pet-sitter à Bussy-Saint-Georges · 77600",
+    lead:
+      "La Patte Dorée accueille vos chiens et chats à Bussy-Saint-Georges même, dans un appartement calme de 45 m² où un seul animal est hébergé par nuit. Habitants de Bussy, vous déposez votre compagnon en quelques minutes avant le travail ou le RER A vers Paris, ou nous passons chez vous pour votre chat.",
+    intent:
+      "Hébergement, garderie de jour, visites à domicile et promenades dans les rues, espaces verts et bords d'étangs de la ville : la garde de proximité pour les habitants de Bussy-Saint-Georges.",
+    keywords: [
+      "garde chien Bussy-Saint-Georges",
+      "garde chat Bussy-Saint-Georges",
+      "pet-sitter Bussy-Saint-Georges",
+      "pension chien Bussy-Saint-Georges",
+      "visite chat Bussy-Saint-Georges",
+      "promenade chien Bussy-Saint-Georges",
+    ],
+    areas: localServiceAreas,
+    proofPoints: [
+      "Accueil à Bussy-Saint-Georges (77600)",
+      "Appartement de 45 m², 1 animal par nuit",
+      "Dépôt dès 6 h 30, avant le travail ou le RER A",
+      "Visites chat sans frais de déplacement à Bussy",
+    ],
+    services: [
+      {
+        title: "Hébergement à Bussy-Saint-Georges",
+        text: "Votre chien ou votre chat dort chez nous, en appartement, sans jardin ni box : un seul animal par nuit et deux chats habitués aux chiens à la maison.",
+        href: "/pension-chien-77",
+      },
+      {
+        title: "Garderie avant le travail",
+        text: "Déposez votre chien le matin sur le chemin du travail ou de la gare RER A, récupérez-le le soir : jusqu'à 10 h de garde le même jour.",
+        href: "/garde-chien-77",
+      },
+      {
+        title: "Visites chat dans tout Bussy",
+        text: "Repas, litière, soins simples et photos chez vous, de 30 minutes à 2 heures, deux chats inclus par visite.",
+        href: "/garde-chat-77",
+      },
+      {
+        title: "Promenades en ville",
+        text: "Sorties de 30 minutes à 2 heures dans les rues, espaces verts et autour des étangs de Bussy-Saint-Georges.",
+      },
+    ],
+    sections: [
+      {
+        title: "Une garde de proximité pour les habitants de Bussy",
+        body:
+          "Vivre dans la même ville que votre pet-sitter simplifie tout : un dépôt rapide le matin, une reprise le soir sans traverser le département, et un animal qui garde ses repères dans un environnement qu'il connaît déjà.",
+        bullets: [
+          "Accueil sur rendez-vous dès 6 h 30, avant votre journée de travail",
+          "Gare RER A de Bussy-Saint-Georges toute proche pour les trajets vers Paris",
+          "Promenades dans les espaces verts et autour des étangs de la ville",
+        ],
+      },
+      {
+        title: "Un appartement calme, sans jardin, pensé pour un seul animal",
+        body:
+          "L'accueil se fait dans un appartement de 45 m², sans jardin : votre animal sort en promenade plusieurs fois par jour et retrouve un intérieur calme, sans autre pensionnaire pour la nuit.",
+        bullets: [
+          "Un seul animal accueilli par nuit",
+          "Deux chats habitués aux chiens vivent à la maison, avec un espace séparé si nécessaire",
+          "Profil santé, habitudes et ententes vérifiés avant la confirmation",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Où se trouve La Patte Dorée à Bussy-Saint-Georges ?",
+        answer:
+          "L'accueil se fait à Bussy-Saint-Georges (77600). L'adresse exacte et le créneau de dépôt vous sont communiqués à la confirmation de la réservation.",
+      },
+      {
+        question: "Puis-je déposer mon chien avant de prendre le RER A pour Paris ?",
+        answer:
+          "Oui. Le dépôt se fait sur rendez-vous dès 6 h 30 : vous indiquez votre horaire lors de la réservation, puis vous rejoignez la gare de Bussy-Saint-Georges.",
+      },
+      {
+        question: "Facturez-vous des frais de déplacement pour une visite de chat à Bussy ?",
+        answer:
+          "Non, la visite à domicile est facturée au tarif affiché. Seuls des frais exceptionnels (parking payant, par exemple) peuvent s'ajouter, et uniquement après information et accord préalable.",
+      },
+      {
+        question: "Mon chien peut-il se dépenser alors que l'appartement n'a pas de jardin ?",
+        answer:
+          "Oui : les sorties et promenades rythment la journée, dans les rues, les espaces verts et autour des étangs de la ville. Le reste du temps, votre chien se repose au calme à l'intérieur.",
+      },
+      {
+        question: "Gardez-vous aussi les chats à Bussy-Saint-Georges ?",
+        answer:
+          "Oui, en visites à domicile (de 30 minutes à 2 heures, deux chats inclus) ou en hébergement après validation du profil de votre chat.",
+      },
+    ],
+    headings: {
+      gallery: "Nos pensionnaires à Bussy-Saint-Georges",
+      services: "Les gardes proposées aux habitants de Bussy-Saint-Georges",
+      areas: "Bussy-Saint-Georges et les communes voisines",
+      faq: "Vos questions sur la garde à Bussy-Saint-Georges",
+      cta: "Réserver une garde à Bussy-Saint-Georges",
+      related: "Nos services en détail",
+    },
+    priceKeys: ["dogBoarding", "catBoarding", "dogDayCare", "dogVisit", "catVisit", "dogWalk"],
+    serviceType: "Garde de chiens et chats à Bussy-Saint-Georges",
+    relatedSlugs: ["pension-chien-77", "garde-chien-77", "garde-chat-77"],
+    ctaLabel: "Réserver à Bussy-Saint-Georges",
+  },
+  {
+    slug: "garde-animaux-marne-la-vallee",
+    path: "/garde-animaux-marne-la-vallee",
+    title: "Garde de chiens et chats à Marne-la-Vallée, Val d'Europe et secteur Est 77",
+    metaTitle: "Garde Chien & Chat Marne-la-Vallée | La Patte Dorée",
+    description:
+      "Garde chien et chat à Marne-la-Vallée, Val d'Europe, Serris, Chessy, Torcy, Lagny-sur-Marne et Claye-Souilly : hébergement sans box, visites et promenades.",
+    eyebrow: "Marne-la-Vallée · Val d'Europe · Secteur Est 77",
+    lead:
+      "Vous habitez Torcy, Lognes, Serris, Chessy, Montévrain, Lagny-sur-Marne, Collégien ou Claye-Souilly ? La Patte Dorée accueille votre chien ou votre chat à Bussy-Saint-Georges, au cœur de Marne-la-Vallée, et se déplace chez vous pour les visites et promenades selon la distance.",
+    intent:
+      "Deux façons de faire garder votre animal dans le secteur : l'accueil chez La Patte Dorée, ouvert à tout Marne-la-Vallée, ou les passages à votre domicile, confirmés selon votre commune.",
+    keywords: [
+      "garde chien Marne-la-Vallée",
+      "garde chat Marne-la-Vallée",
+      "garde chien Val d'Europe",
+      "garde chien Torcy",
+      "garde chien Claye-Souilly",
+      "garde chien Lagny-sur-Marne",
+      "pet-sitter Serris",
+      "garde chat Chessy",
+    ],
+    areas: localServiceAreas,
+    proofPoints: [
+      "Accueil à Bussy-Saint-Georges, au centre du secteur",
+      "Hébergement sans box, 1 animal par nuit",
+      "Visites et promenades selon la distance",
+      "Réservation en ligne avec validation",
+    ],
+    services: [
+      {
+        title: "Hébergement et garderie chez nous",
+        text: "Ouverts à tout le secteur : vous déposez votre animal à Bussy-Saint-Georges pour une journée (jusqu'à 10 h) ou pour une ou plusieurs nuits.",
+        href: "/pension-chien-77",
+      },
+      {
+        title: "Visites à votre domicile",
+        text: "Pour les chats et les chiens qui restent chez eux : passage confirmé selon votre commune, la durée de trajet et les disponibilités.",
+        href: "/garde-chat-77",
+      },
+      {
+        title: "Promenades",
+        text: "Sorties de 30 minutes à 2 heures, proposées selon la distance entre votre domicile et Bussy-Saint-Georges.",
+        href: "/garde-chien-77",
+      },
+      {
+        title: "Visiteurs de Disneyland Paris",
+        text: "Vous logez à Val d'Europe ou à Chessy pour les parcs ? Une page dédiée détaille la garderie et l'hébergement pendant votre visite.",
+        href: "/garde-chien-disneyland-paris",
+      },
+    ],
+    sections: [
+      {
+        title: "Chez La Patte Dorée ou chez vous : ce qui change selon votre commune",
+        body:
+          "L'hébergement et la garderie se font à Bussy-Saint-Georges : ils sont accessibles depuis toutes les communes du secteur, il suffit de venir déposer votre animal. Les visites et promenades à domicile demandent un trajet : elles sont confirmées commune par commune.",
+        bullets: [
+          "Hébergement et garderie : toutes les communes du secteur",
+          "Visites et promenades : selon la distance et les disponibilités",
+          "Frais exceptionnels (parking, péage) uniquement après accord",
+        ],
+      },
+      {
+        title: "Un secteur relié par le RER A et l'A4",
+        body:
+          "Bussy-Saint-Georges est sur la ligne du RER A, comme Torcy, Lognes, Val d'Europe et Marne-la-Vallée Chessy, et proche de l'autoroute A4 : le dépôt et la reprise de votre animal s'intègrent facilement à vos trajets.",
+        bullets: [
+          "Gares RER A de Torcy, Lognes, Bussy-Saint-Georges, Val d'Europe et Chessy",
+          "Accès par l'A4 depuis Marne-la-Vallée et le Val d'Europe",
+          "Dépôt et reprise sur rendez-vous, dès 6 h 30",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Intervenez-vous à Claye-Souilly, Torcy ou Lagny-sur-Marne ?",
+        answer:
+          "Oui pour l'hébergement et la garderie, qui ont lieu à Bussy-Saint-Georges. Pour une visite ou une promenade à domicile dans ces communes, la demande est confirmée selon la distance et les disponibilités.",
+      },
+      {
+        question: "Je vis à Val d'Europe, Serris ou Chessy : comment se passe la garde ?",
+        answer:
+          "Vous pouvez déposer votre animal à Bussy-Saint-Georges pour une journée ou un séjour, ou demander des visites à domicile. Ces communes font partie du secteur le plus fréquemment desservi.",
+      },
+      {
+        question: "Y a-t-il des frais de déplacement selon ma commune ?",
+        answer:
+          "Le prix affiché est celui de la prestation. Seuls des frais exceptionnels, comme un parking payant ou un péage, peuvent être facturés, et uniquement après information et accord préalable.",
+      },
+      {
+        question: "Comment savoir si ma commune est desservie pour les visites ?",
+        answer:
+          "Envoyez votre demande en ligne avec votre adresse : la faisabilité est confirmée avant toute validation, selon la distance, les dates et les disponibilités.",
+      },
+    ],
+    headings: {
+      gallery: "Le cadre réel, au cœur de Marne-la-Vallée",
+      services: "Les gardes proposées dans le secteur de Marne-la-Vallée",
+      areas: "Communes du secteur Est 77",
+      faq: "Vos questions sur la garde à Marne-la-Vallée",
+      cta: "Organiser la garde de votre animal dans le secteur",
+      related: "Pages détaillées par service",
+    },
+    priceKeys: ["dogBoarding", "catBoarding", "dogDayCare", "dogVisit", "catVisit", "dogWalk"],
+    serviceType: "Garde de chiens et chats à Marne-la-Vallée et Val d'Europe",
+    relatedSlugs: ["garde-animaux-bussy-saint-georges", "garde-chien-disneyland-paris", "garde-animaux-seine-et-marne"],
+    ctaLabel: "Réserver une garde dans le secteur",
+  },
 ];
 
 export function getLocalSeoPage(slug: string) {
@@ -926,6 +1146,33 @@ export function getLocalBusinessJsonLd(locale: RouteLocale = "fr") {
       "https://www.google.com/maps/place/?q=place_id:ChIJI-wflSG3oWUR3KMOStac4oo",
     ],
   };
+}
+
+// /a-propos : schémas émis uniquement une fois la page publiée (photo et texte
+// validés dans src/lib/about-page.ts).
+export function getAboutPageJsonLd(photoSrc: string) {
+  const aboutUrl = absoluteUrl("/a-propos");
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": `${aboutUrl}#person`,
+      name: LEGAL_INFORMATION.ownerName,
+      jobTitle: "Pet-sitter professionnelle",
+      url: aboutUrl,
+      image: absoluteUrl(photoSrc),
+      hasCredential: getAcacedCredentialJsonLd(),
+      worksFor: { "@id": `${getSiteUrl()}/#localbusiness` },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Accueil", item: absoluteUrl("/") },
+        { "@type": "ListItem", position: 2, name: "À propos de Mégane", item: aboutUrl },
+      ],
+    },
+  ];
 }
 
 export function getWebSiteJsonLd() {
