@@ -17,7 +17,7 @@ const readSource = (relPath: string) =>
   fs.readFileSync(path.join(rootDir, relPath), "utf8");
 
 describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, NAP/JSON-LD, WCAG AA & real GBP photos", () => {
-  it("enriches getLocalBusinessJsonLd with email, hasMap, og-image.jpg, addressRegion, openingHoursSpecification and removes knowsAbout", () => {
+  it("enriches getLocalBusinessJsonLd with email, hasMap, og-image.jpg, addressRegion, openingHoursSpecification, knowsAbout and the ACACED credential", () => {
     const jsonLd = getLocalBusinessJsonLd();
 
     expect(jsonLd.email).toBe(LEGAL_INFORMATION.contactEmail);
@@ -25,7 +25,14 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(jsonLd.image).toBe(absoluteUrl("/og-image.jpg"));
     expect(jsonLd.logo).toBe(absoluteUrl("/logo-mark.png"));
     expect(jsonLd.address.addressRegion).toBe("Île-de-France");
-    expect("knowsAbout" in jsonLd).toBe(false);
+    expect(jsonLd.knowsAbout).toEqual([
+      "Garde de chien",
+      "Garde de chat",
+      "Pension canine sans box",
+      "Visite chat à domicile",
+      "Promenade canine",
+    ]);
+    expect(jsonLd.hasCredential.identifier).toBe(LEGAL_INFORMATION.acaced.number);
     expect(jsonLd.openingHoursSpecification).toEqual([
       {
         "@type": "OpeningHoursSpecification",
@@ -53,8 +60,8 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(jsonLd.sameAs).toContain("https://www.allovoisins.com/p/meganemelique-1#avis");
   });
 
-  it("includes og-image.jpg on Service and provider in getLocalServiceJsonLd for all 6 French local SEO pages", () => {
-    expect(localSeoPages).toHaveLength(6);
+  it("includes og-image.jpg on Service and provider in getLocalServiceJsonLd for all 5 French local SEO pages", () => {
+    expect(localSeoPages).toHaveLength(5);
     for (const page of localSeoPages) {
       const serviceJsonLd = getLocalServiceJsonLd(page);
       expect(serviceJsonLd.image).toBe(absoluteUrl("/og-image.jpg"));
@@ -112,7 +119,11 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(source).toContain("/pension-chien-77");
     expect(source).toContain("/garde-chien-77");
     expect(source).toContain("/garde-chat-77");
-    expect(source).toContain("/visite-chat-domicile-77");
+    // Fusionnée dans /garde-chat-77 (redirection 308).
+    expect(source).not.toContain("/visite-chat-domicile-77");
+    expect(source).toContain("/es/guarderia-perros-disneyland-paris");
+    expect(source).toContain("/de/hundebetreuung-disneyland-paris");
+    expect(source).toContain("/nl/hondenopvang-disneyland-parijs");
     expect(source).toContain("/garde-animaux-seine-et-marne");
     expect(source).toContain("/en/dog-boarding-disneyland-paris");
     expect(source).toContain("border-t border-gray-200");
@@ -149,31 +160,32 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     const localSeoSource = readSource("src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx");
     expect(localSeoSource).toContain("/images/hero-famille.webp");
     expect(localSeoSource).toContain("/images/galerie/chat-tigre-canape.webp");
-    expect(localSeoSource).toContain("/images/galerie/chat-soleil-jardin.webp");
+    expect(localSeoSource).toContain("/images/galerie/chat-soleil-herbe.webp");
     expect(localSeoSource).toContain("/images/galerie/salon-chien-chat.webp");
-    expect(localSeoSource).toContain("/images/galerie/jardin-golden.webp");
+    expect(localSeoSource).toContain("/images/galerie/promenade-golden-soleil.webp");
     expect(localSeoSource).toContain("/images/galerie/balade-golden-creme.webp");
     expect(localSeoSource).toContain("/images/galerie/interieur-chien-noir.webp");
     expect(localSeoSource).toContain("grid-cols-1 sm:grid-cols-3 gap-4");
 
-    const englishDisneySource = readSource("src/app/(en)/en/dog-boarding-disneyland-paris/page.tsx");
-    expect(englishDisneySource).toContain("/images/hero-famille.webp");
-    expect(englishDisneySource).toContain(
+    // Pages Disney étrangères : mise en page commune, texte par langue.
+    const disneyPagesSource = readSource("src/lib/disney-pages/index.ts");
+    expect(disneyPagesSource).toContain("/images/hero-famille.webp");
+    expect(readSource("src/lib/disney-pages/en.ts")).toContain(
       "Cavalier King Charles Spaniel sleeping peacefully in an armchair at La Patte Dorée near Disneyland Paris"
     );
-    expect(englishDisneySource).toContain("/images/galerie/jardin-golden.webp");
-    expect(englishDisneySource).toContain("/images/galerie/balade-golden-creme.webp");
-    expect(englishDisneySource).toContain("/images/galerie/interieur-chien-noir.webp");
-    expect(englishDisneySource).toContain('absoluteUrl("/og-image.jpg")');
-    expect(englishDisneySource).toContain("grid-cols-1 sm:grid-cols-3 gap-4");
+    expect(disneyPagesSource).toContain("/images/galerie/promenade-golden-soleil.webp");
+    expect(disneyPagesSource).toContain("/images/galerie/balade-golden-creme.webp");
+    expect(disneyPagesSource).toContain("/images/galerie/interieur-chien-noir.webp");
+    expect(disneyPagesSource).toContain('absoluteUrl("/og-image.jpg")');
+    expect(readSource("src/components/disney/DisneyLandingPage.tsx")).toContain("grid-cols-1 sm:grid-cols-3 gap-4");
 
     const expectedAssets = [
       "public/og-image.jpg",
       "public/images/hero-famille.webp",
       "public/images/galerie/salon-chien-chat.webp",
-      "public/images/galerie/jardin-golden.webp",
+      "public/images/galerie/promenade-golden-soleil.webp",
       "public/images/galerie/balade-golden-creme.webp",
-      "public/images/galerie/chat-soleil-jardin.webp",
+      "public/images/galerie/chat-soleil-herbe.webp",
       "public/images/galerie/interieur-chien-noir.webp",
       "public/images/galerie/chat-tigre-canape.webp",
     ];
@@ -186,7 +198,7 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
   it("integrates real gallery photos on /tarifs, /concept and /subscriptions", () => {
     const tarifsSource = readSource("src/app/(site)/tarifs/page.tsx");
     expect(tarifsSource).toContain("PRICING_PHOTOS");
-    expect(tarifsSource).toContain("/images/galerie/jardin-golden.webp");
+    expect(tarifsSource).toContain("/images/galerie/promenade-golden-soleil.webp");
     expect(tarifsSource).toContain("/images/galerie/chat-tigre-canape.webp");
     expect(tarifsSource).toContain("/images/galerie/balade-golden-creme.webp");
     expect(tarifsSource).toContain("Pension & Garderie chien");
@@ -206,9 +218,9 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
 
     const subscriptionsSource = readSource("src/app/(site)/subscriptions/page.tsx");
     expect(subscriptionsSource).toContain("SUBSCRIPTION_PHOTOS");
-    expect(subscriptionsSource).toContain("/images/galerie/jardin-golden.webp");
+    expect(subscriptionsSource).toContain("/images/galerie/promenade-golden-soleil.webp");
     expect(subscriptionsSource).toContain("/images/galerie/salon-chien-chat.webp");
-    expect(subscriptionsSource).toContain("/images/galerie/chat-soleil-jardin.webp");
+    expect(subscriptionsSource).toContain("/images/galerie/chat-soleil-herbe.webp");
     expect(subscriptionsSource).toContain("Habitués du club");
     expect(subscriptionsSource).toContain("Comme chez vous");
     expect(subscriptionsSource).toContain("Priorité vacances");

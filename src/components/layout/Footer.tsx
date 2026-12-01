@@ -130,9 +130,13 @@ export function Footer() {
               <li><Link href="/pension-chien-77" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Pension familiale chien 77")}</Link></li>
               <li><Link href="/garde-chien-77" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Garde chien Seine-et-Marne (77)")}</Link></li>
               <li><Link href="/garde-chat-77" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Garde chat Seine-et-Marne (77)")}</Link></li>
-              <li><Link href="/visite-chat-domicile-77" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Visite chat à domicile 77")}</Link></li>
               <li><Link href="/garde-animaux-seine-et-marne" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Pet-sitting Seine-et-Marne")}</Link></li>
               <li><Link href="/en/dog-boarding-disneyland-paris" hrefLang="en" data-no-translate className="hover:text-orange-600 transition-colors font-semibold text-orange-700">🇬🇧 Dog Boarding Disneyland Paris</Link></li>
+              <li data-no-translate className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <Link href="/es/guarderia-perros-disneyland-paris" hrefLang="es" lang="es" className="hover:text-orange-600 transition-colors">🇪🇸 Guardería perros</Link>
+                <Link href="/de/hundebetreuung-disneyland-paris" hrefLang="de" lang="de" className="hover:text-orange-600 transition-colors">🇩🇪 Hundebetreuung</Link>
+                <Link href="/nl/hondenopvang-disneyland-parijs" hrefLang="nl" lang="nl" className="hover:text-orange-600 transition-colors">🇳🇱 Hondenopvang</Link>
+              </li>
             </ul>
           </div>
 

@@ -14,12 +14,10 @@ import {
   PawPrint,
   ShieldCheck,
 } from "lucide-react";
+import { DisneyComparisonTable } from "@/components/disney/DisneyComparisonTable";
+import { DisneyLanguageVersions } from "@/components/disney/DisneyLanguageVersions";
 import { JsonLd } from "@/components/seo/JsonLd";
-import {
-  getServiceDisplayPrice,
-  getServiceDisplayPriceForDuration,
-  HOUSE_SITTING_DURATION_TIERS,
-} from "@/lib/pricing";
+import { getLocalSeoPriceItems } from "@/lib/local-seo-prices";
 import {
   buildMetadata,
   getBreadcrumbJsonLd,
@@ -61,32 +59,21 @@ type LocalPagePhotosConfig = {
     caption: string;
     alt: string;
   };
-  galleryHeading: string;
   gallerySubheading: string;
   gallery: [LocalPhotoCard, LocalPhotoCard, LocalPhotoCard];
 };
 
 function getLocalPagePhotos(slug: string): LocalPagePhotosConfig {
-  if (slug === "garde-chat-77" || slug === "visite-chat-domicile-77") {
+  if (slug === "garde-chat-77") {
     return {
       hero: {
-        src:
-          slug === "garde-chat-77"
-            ? "/images/galerie/chat-tigre-canape.webp"
-            : "/images/galerie/chat-soleil-jardin.webp",
+        src: "/images/galerie/chat-tigre-canape.webp",
         width: 800,
         height: 600,
         badge: "Garde chat · 100 % sereine",
-        caption:
-          slug === "garde-chat-77"
-            ? "Chat tigré détendu sur le canapé familial chez La Patte Dorée"
-            : "Chat profitant du soleil dans l'herbe pendant sa garde en Seine-et-Marne",
-        alt:
-          slug === "garde-chat-77"
-            ? "Chat tigré détendu sur le canapé familial chez La Patte Dorée en Seine-et-Marne (77)"
-            : "Chat profitant du soleil dans l'herbe pendant une garde chat en Seine-et-Marne (77)",
+        caption: "Chat tigré détendu sur le canapé familial chez La Patte Dorée",
+        alt: "Chat tigré détendu sur le canapé familial chez La Patte Dorée en Seine-et-Marne (77)",
       },
-      galleryHeading: "Un aperçu réel de nos gardes et visites chats dans le 77",
       gallerySubheading:
         "Vraies photos prises lors de nos gardes : respect des habitudes, calme, câlins et nouvelles envoyées à chaque passage.",
       gallery: [
@@ -97,7 +84,7 @@ function getLocalPagePhotos(slug: string): LocalPagePhotosConfig {
           alt: "Chat tigré détendu sur le canapé familial chez La Patte Dorée",
         },
         {
-          src: "/images/galerie/chat-soleil-jardin.webp",
+          src: "/images/galerie/chat-soleil-herbe.webp",
           badge: "Garde chat",
           caption: "Chat profitant du soleil dans l'herbe",
           alt: "Chat profitant du soleil dans l'herbe pendant sa garde",
@@ -122,7 +109,6 @@ function getLocalPagePhotos(slug: string): LocalPagePhotosConfig {
         caption: "Accueil familial chiens et chats à Bussy-Saint-Georges (77)",
         alt: "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée en Seine-et-Marne (77)",
       },
-      galleryHeading: "Le cadre réel chez La Patte Dorée en Seine-et-Marne",
       gallerySubheading:
         "Vraies photos de nos pensionnaires chiens et chats à Bussy-Saint-Georges : salon familial, sorties et repos au calme.",
       gallery: [
@@ -133,7 +119,7 @@ function getLocalPagePhotos(slug: string): LocalPagePhotosConfig {
           alt: "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée",
         },
         {
-          src: "/images/galerie/jardin-golden.webp",
+          src: "/images/galerie/promenade-golden-soleil.webp",
           badge: "Sorties au grand air",
           caption: "Golden Retriever en promenade au soleil",
           alt: "Golden Retriever en promenade au soleil avec La Patte Dorée",
@@ -163,15 +149,11 @@ function getLocalPagePhotos(slug: string): LocalPagePhotosConfig {
           ? "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à 10 min de Disneyland Paris"
           : "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée en Seine-et-Marne (77)",
     },
-    galleryHeading:
-      slug === "garde-chien-disneyland-paris"
-        ? "Le cadre réel pendant votre journée à Disneyland Paris"
-        : "Un cadre familial réel pour votre chien dans le 77",
     gallerySubheading:
       "Vraies photos de nos pensionnaires à Bussy-Saint-Georges : vraies promenades incluses et repos au salon sans cage.",
     gallery: [
       {
-        src: "/images/galerie/jardin-golden.webp",
+        src: "/images/galerie/promenade-golden-soleil.webp",
         badge: "Sorties au grand air",
         caption: "Golden Retriever en promenade au soleil",
         alt: "Golden Retriever en promenade au soleil avec La Patte Dorée",
@@ -198,6 +180,7 @@ export function getLocalSeoMetadata(slug: string): Metadata {
 
   return buildMetadata({
     title: page.metaTitle,
+    absoluteTitle: true,
     description: page.description,
     path: page.path,
     keywords: page.keywords,
@@ -209,88 +192,14 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
   const page = requireLocalSeoPage(slug);
 
   const isDisneyPage = page.slug === "garde-chien-disneyland-paris";
-  const isDogFocused = page.slug.includes("chien");
   const pagePhotos = getLocalPagePhotos(page.slug);
-
-  const boardingPrice = getServiceDisplayPrice("BOARDING");
-  const dayCarePrice = getServiceDisplayPrice("DAY_CARE");
-  const dropInPrice = getServiceDisplayPrice("DROP_IN");
-  const walkingPrice = getServiceDisplayPrice("DOG_WALKING");
-  const dropInTwoHourCatPrice = getServiceDisplayPriceForDuration("DROP_IN", "CAT", 120);
-
-  const relatedPages = localSeoPages
-    .filter((relatedPage) => relatedPage.slug !== page.slug)
-    .sort((a, b) => {
-      if (!isDogFocused) return 0;
-      const aScore = a.slug.includes("chien") ? 0 : a.slug.includes("animaux") ? 1 : 2;
-      const bScore = b.slug.includes("chien") ? 0 : b.slug.includes("animaux") ? 1 : 2;
-      return aScore - bScore;
-    })
-    .slice(0, 3);
+  const priceHighlights = getLocalSeoPriceItems(page.priceKeys);
+  const relatedPages = page.relatedSlugs.flatMap((relatedSlug) => {
+    const relatedPage = localSeoPages.find((candidate) => candidate.slug === relatedSlug);
+    return relatedPage ? [relatedPage] : [];
+  });
 
   const proofIcons = [ShieldCheck, Home, Camera, CalendarCheck];
-
-  const priceHighlights = isDisneyPage
-    ? [
-        {
-          label: "Garderie de jour chien (jusqu’à 10 h)",
-          value: `${dayCarePrice.dogPrice} €`,
-        },
-        {
-          label: "Hébergement familial 24 h",
-          value: `${boardingPrice.dogPrice} € / 24 h`,
-        },
-        {
-          label: "Promenade 30 min",
-          value: `${walkingPrice.dogPrice} € / ${walkingPrice.durationMinutes || 30} min`,
-        },
-        {
-          label: "Visite 30 min",
-          value: `${dropInPrice.dogPrice} € / ${dropInPrice.durationMinutes || 30} min`,
-        },
-        {
-          label: "Garde à votre domicile / hôtel",
-          value: `${HOUSE_SITTING_DURATION_TIERS[0].prices.DOG} à ${HOUSE_SITTING_DURATION_TIERS[2].prices.DOG} € / jour`,
-        },
-      ]
-    : [
-        {
-          label: "Hébergement chien",
-          value: `${boardingPrice.dogPrice} € / période de 24 h`,
-        },
-        {
-          label: "Hébergement chat",
-          value: `${boardingPrice.catPrice} € / période de 24 h`,
-        },
-        {
-          label: "Garderie chien",
-          value: `${dayCarePrice.dogPrice} € / jusqu’à 10 h`,
-        },
-        {
-          label: "Garderie chat",
-          value: `${dayCarePrice.catPrice} € / jusqu’à 10 h`,
-        },
-        {
-          label: "Visite chien",
-          value: `${dropInPrice.dogPrice} € / ${dropInPrice.durationMinutes || 30} min`,
-        },
-        {
-          label: "Visite chat",
-          value: `${dropInPrice.catPrice} € / ${dropInPrice.durationMinutes || 30} min`,
-        },
-        {
-          label: "Promenade chien",
-          value: `${walkingPrice.dogPrice} € / ${walkingPrice.durationMinutes || 30} min`,
-        },
-        {
-          label: "Visite 2 h chat",
-          value: dropInTwoHourCatPrice ? `${dropInTwoHourCatPrice} €` : "Sur demande",
-        },
-        {
-          label: "Garde à votre domicile",
-          value: `${HOUSE_SITTING_DURATION_TIERS[0].prices.CAT} à ${HOUSE_SITTING_DURATION_TIERS[2].prices.DOG} € / jour`,
-        },
-      ];
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] text-gray-950">
@@ -299,6 +208,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
         <section className="border-b border-orange-100 bg-white">
           <div className="container mx-auto grid gap-10 px-6 py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
             <div>
+              {isDisneyPage && <DisneyLanguageVersions current="fr" label="Cette page dans d'autres langues" />}
               {isDisneyPage && (
                 <div className="mb-4 flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">
@@ -441,7 +351,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               <Camera className="h-3.5 w-3.5 text-orange-700" aria-hidden="true" />
               <span>Vraies photos · Cadre 100 % familial</span>
             </p>
-            <h2 className="text-2xl font-bold text-gray-950 sm:text-3xl">{pagePhotos.galleryHeading}</h2>
+            <h2 className="text-2xl font-bold text-gray-950 sm:text-3xl">{page.headings.gallery}</h2>
             <p className="mt-2 text-sm leading-6 text-gray-600 sm:text-base">{pagePhotos.gallerySubheading}</p>
           </div>
 
@@ -478,11 +388,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">
                 {isDisneyPage ? "Formules & Tarifs clairs" : "Nos solutions"}
               </p>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950">
-                {isDisneyPage
-                  ? "Quelle garde choisir pendant votre séjour à Disneyland Paris ?"
-                  : "Une garde adaptée à votre compagnon"}
-              </h2>
+              <h2 className="mt-3 text-3xl font-bold text-gray-950">{page.headings.services}</h2>
               <p className="mt-4 text-base leading-7 text-gray-600">{page.intent}</p>
             </div>
 
@@ -490,13 +396,25 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               {page.services.map((service) => (
                 <article key={service.title} className="rounded-lg border border-gray-200 bg-[#FDFbf7] p-5">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-                  <h3 className="mt-3 text-lg font-bold text-gray-950">{service.title}</h3>
+                  <h3 className="mt-3 text-lg font-bold text-gray-950">
+                    {service.href ? (
+                      <Link href={service.href} className="underline-offset-4 hover:text-orange-800 hover:underline">
+                        {service.title}
+                      </Link>
+                    ) : (
+                      service.title
+                    )}
+                  </h3>
                   <p className="mt-2 text-sm leading-6 text-gray-600">{service.text}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
+
+        {isDisneyPage && (
+          <DisneyComparisonTable locale="fr" title="Chenil officiel de Disneyland Paris ou La Patte Dorée ?" />
+        )}
 
         <section className="container mx-auto px-6 py-14">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -524,7 +442,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
                 <MapPin className="h-5 w-5" aria-hidden="true" />
                 <p className="text-sm font-bold uppercase tracking-wide">Secteur desservi</p>
               </div>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950">Où nous intervenons</h2>
+              <h2 className="mt-3 text-3xl font-bold text-gray-950">{page.headings.areas}</h2>
               <p className="mt-4 text-sm leading-7 text-gray-600">
                 Chaque demande est confirmée selon les dates, la distance, le profil de l'animal et les disponibilités.
               </p>
@@ -543,7 +461,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
         <section className="container mx-auto px-6 py-14">
           <div className="mb-8 flex items-center gap-3">
             <Clock className="h-6 w-6 text-orange-600" aria-hidden="true" />
-            <h2 className="text-3xl font-bold text-gray-950">Questions fréquentes</h2>
+            <h2 className="text-3xl font-bold text-gray-950">{page.headings.faq}</h2>
           </div>
 
           <dl className="grid gap-4 lg:grid-cols-2">
@@ -562,7 +480,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
           <div className="rounded-lg bg-gray-950 p-6 text-white md:p-8">
             <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
               <div>
-                <h2 className="text-2xl font-bold">Besoin d'une garde fiable dans le 77 ?</h2>
+                <h2 className="text-2xl font-bold">{page.headings.cta}</h2>
                 <p className="mt-3 text-sm leading-6 text-gray-300">
                   Ajoutez votre animal, indiquez les dates et recevez une validation avant confirmation.
                 </p>
@@ -588,7 +506,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
 
         <section className="border-t border-gray-100 bg-white">
           <div className="container mx-auto px-6 py-12">
-            <h2 className="text-2xl font-bold text-gray-950">Découvrir aussi</h2>
+            <h2 className="text-2xl font-bold text-gray-950">{page.headings.related}</h2>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {relatedPages.map((relatedPage) => (
                 <Link

@@ -22,7 +22,7 @@ import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATIO
 
 const SUBSCRIPTION_PHOTOS = [
   {
-    src: "/images/galerie/jardin-golden.webp",
+    src: "/images/galerie/promenade-golden-soleil.webp",
     badge: "Habitués du club",
     caption: "Promenades et détente régulières",
     alt: "Golden Retriever en promenade au soleil avec La Patte Dorée",
@@ -34,7 +34,7 @@ const SUBSCRIPTION_PHOTOS = [
     alt: "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée",
   },
   {
-    src: "/images/galerie/chat-soleil-jardin.webp",
+    src: "/images/galerie/chat-soleil-herbe.webp",
     badge: "Priorité vacances",
     caption: "Séjours sereins toute l’année avec Pattes doublées",
     alt: "Chat profitant du soleil dans l’herbe pendant sa garde",
