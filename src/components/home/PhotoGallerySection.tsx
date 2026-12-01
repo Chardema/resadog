@@ -12,7 +12,7 @@ const GALLERY_PHOTOS = [
     alt: "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée",
   },
   {
-    src: "/images/galerie/jardin-golden.webp",
+    src: "/images/galerie/promenade-golden-soleil.webp",
     badge: "Sorties au grand air",
     caption: "Golden Retriever en promenade au soleil",
     alt: "Golden Retriever en promenade au soleil avec La Patte Dorée",
@@ -24,7 +24,7 @@ const GALLERY_PHOTOS = [
     alt: "Balade quotidienne en pleine nature avec un chien gardé par La Patte Dorée",
   },
   {
-    src: "/images/galerie/chat-soleil-jardin.webp",
+    src: "/images/galerie/chat-soleil-herbe.webp",
     badge: "Garde chat",
     caption: "Chat profitant du soleil dans l'herbe",
     alt: "Chat profitant du soleil dans l'herbe pendant sa garde",

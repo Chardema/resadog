@@ -61,7 +61,7 @@ export const metadata: Metadata = buildMetadata({
 
 const PRICING_PHOTOS = [
   {
-    src: "/images/galerie/jardin-golden.webp",
+    src: "/images/galerie/promenade-golden-soleil.webp",
     badge: "Pension & Garderie chien",
     caption: "Golden Retriever en promenade au soleil",
     alt: "Golden Retriever en promenade au soleil avec La Patte Dorée",

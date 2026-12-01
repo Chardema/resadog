@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/services", destination: "/#services", permanent: true },
       { source: "/contact", destination: "/#nous-trouver", permanent: true },
+      // Doublon fusionné dans la page pilier chat (cannibalisation) : 308.
+      { source: "/visite-chat-domicile-77", destination: "/garde-chat-77", permanent: true },
     ];
   },
   async headers() {
