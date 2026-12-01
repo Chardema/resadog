@@ -188,7 +188,7 @@ describe("pages Disneyland Paris en 5 langues", () => {
     }
     const titles = {
       en: "Dog Boarding Near Disneyland Paris | La Patte Dorée",
-      es: "Guardería de Perros Disneyland Paris | La Patte Dorée",
+      es: "Guardería de perros Disneyland Paris | La Patte Dorée",
       de: "Hundebetreuung Disneyland Paris | La Patte Dorée",
       nl: "Hondenopvang Disneyland Parijs | La Patte Dorée",
     } as const;

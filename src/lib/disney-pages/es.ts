@@ -5,7 +5,7 @@ export const spanishDisneyPage: DisneyPageContent = {
   bookingLocale: "es",
   metadata: {
     // Version courte de la spec (la version longue faisait 61 caractères).
-    title: "Guardería de Perros Disneyland Paris | La Patte Dorée",
+    title: "Guardería de perros Disneyland Paris | La Patte Dorée",
     description:
       "Alternativa familiar a la perrera de Disneyland Paris: guardería de día (35 €) y alojamiento 24 h sin jaulas (45 €) a 10 min en coche o 2 paradas de RER A.",
     keywords: [
