@@ -129,7 +129,7 @@ export const dutchDisneyPage: DisneyPageContent = {
       title: "Makkelijk bereikbaar met de auto (A4) of de RER A",
       body: "We wonen in Bussy-Saint-Georges (77600), op de route naar Disneyland Parijs. Brengen en ophalen gebeurt op afspraak, zodat u op tijd bent voor de opening van de parken.",
       bullets: [
-        "Met de auto: 10 minuten van de parkings van Disneyland Parijs en de hotels via de snelweg A4 (afrit 12, Bussy-Saint-Georges)",
+        "Met de auto: 10 minuten van de parkeerplaatsen van Disneyland Parijs en de hotels via de snelweg A4 (afrit 12, Bussy-Saint-Georges)",
         "Met de trein (RER A): station Bussy-Saint-Georges ligt op maar 2 haltes (8 minuten) van Marne-la-Vallée Chessy, het station van Disneyland Parijs",
         "Handig als u logeert in Val d'Europe, Serris, Chessy, Magny-le-Hongre, Coupvray, Bailly-Romainvilliers of Villages Nature Paris",
         "Het profiel van elke hond (gezondheid, vaccinaties, karakter) wordt vóór de bevestiging gecontroleerd",

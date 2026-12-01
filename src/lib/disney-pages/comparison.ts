@@ -78,7 +78,7 @@ export const DISNEY_COMPARISON: Record<RouteLocale, ComparisonTable> = {
       ["Vooraf reserveren", "Niet mogelijk (wie het eerst komt …)", "Online en bevestigd vóór uw vertrek"],
       ["Prijs dag / 24 uur", "ca. €25 per dag + ca. €25 per nacht (ca. €50)", "€35 dagopvang (≤ 10 uur) · €45 opvang 24 uur"],
       ["Foto's & berichtjes", "Nee", "Foto's en berichtjes tijdens het verblijf"],
-      ["Bereikbaarheid", "Bezoekersparking van Disney", "10 min met de auto (A4, afrit 12) · 2 haltes met de RER A (8 min)"],
+      ["Bereikbaarheid", "Bezoekersparkeerplaats van Disney", "10 min met de auto (A4, afrit 12) · 2 haltes met de RER A (8 min)"],
     ],
     note: "Onafhankelijke dienst, niet verbonden aan Disneyland Parijs. Prijzen van de officiële kennel zijn indicatief en kunnen wijzigen. Europees dierenpaspoort of gezondheidsboekje en actuele vaccinaties verplicht.",
   },
