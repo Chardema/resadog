@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { GOOGLE_MAPS_PLACE_URL } from "@/lib/google-reviews";
 import { LEGAL_INFORMATION } from "@/lib/legal";
+import { OPEN_GRAPH_LOCALES, type RouteLocale } from "@/lib/route-locale";
+import { DEFAULT_OG_IMAGE_ALT, LOCAL_BUSINESS_DESCRIPTIONS, ROOT_METADATA_COPY } from "@/lib/seo-i18n";
 import { INSTAGRAM_URL } from "@/lib/social-links";
 
 export const SITE_NAME = "La Patte Dorée";
@@ -77,6 +79,20 @@ export function absoluteUrl(path = "/") {
   return `${getSiteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+function getRouteLocaleFromOpenGraphLocale(openGraphLocale: string): RouteLocale {
+  const language = openGraphLocale.slice(0, 2).toLowerCase();
+  return (Object.keys(OPEN_GRAPH_LOCALES) as RouteLocale[]).find((locale) => locale === language) ?? "fr";
+}
+
+// og:locale:alternate des autres langues déclarées en hreflang (fr, en, es…).
+function getAlternateOpenGraphLocales(currentLocale: RouteLocale, alternatesLanguages?: Record<string, string>) {
+  if (!alternatesLanguages) return [];
+  const languages = new Set(Object.keys(alternatesLanguages).map((hreflang) => hreflang.slice(0, 2).toLowerCase()));
+  return (Object.keys(OPEN_GRAPH_LOCALES) as RouteLocale[])
+    .filter((locale) => locale !== currentLocale && languages.has(locale))
+    .map((locale) => OPEN_GRAPH_LOCALES[locale]);
+}
+
 export function buildMetadata({
   title,
   description,
@@ -85,18 +101,25 @@ export function buildMetadata({
   noIndex = false,
   locale = "fr_FR",
   alternatesLanguages,
+  absoluteTitle = false,
 }: {
   title: string;
   description: string;
   path: string;
   keywords?: string[];
   noIndex?: boolean;
+  /** Locale Open Graph (fr_FR, en_GB, es_ES, de_DE, nl_NL). */
   locale?: string;
   alternatesLanguages?: Record<string, string>;
+  /** Titre complet, sans le suffixe « | La Patte Dorée » du layout. */
+  absoluteTitle?: boolean;
 }): Metadata {
+  const routeLocale = getRouteLocaleFromOpenGraphLocale(locale);
+  const alternateLocale = getAlternateOpenGraphLocales(routeLocale, alternatesLanguages);
+
   return {
     metadataBase: new URL(getSiteUrl()),
-    title,
+    title: absoluteTitle ? { absolute: title } : title,
     description,
     keywords: [...keywords, ...coreKeywords],
     alternates: {
@@ -109,18 +132,14 @@ export function buildMetadata({
       url: path,
       siteName: SITE_NAME,
       locale,
-      ...(locale.startsWith("en")
-        ? { alternateLocale: ["en_US", "fr_FR"] }
-        : alternatesLanguages
-          ? { alternateLocale: ["en_GB", "en_US"] }
-          : {}),
+      ...(alternateLocale.length > 0 ? { alternateLocale } : {}),
       type: "website",
       images: [
         {
           url: "/og-image.jpg",
           width: 1200,
           height: 630,
-          alt: "La Patte Dorée — Garde familiale de chiens et chats près de Disneyland Paris",
+          alt: DEFAULT_OG_IMAGE_ALT[routeLocale],
         },
       ],
     },
@@ -735,7 +754,93 @@ export function getLocalSeoPage(slug: string) {
   return localSeoPages.find((page) => page.slug === slug);
 }
 
-export function getLocalBusinessJsonLd() {
+// Pages Disneyland Paris disponibles dans plusieurs langues : hreflang
+// réciproques, x-default sur la version anglaise (visiteurs internationaux).
+export const DISNEY_PAGE_PATHS = {
+  fr: "/garde-chien-disneyland-paris",
+  en: "/en/dog-boarding-disneyland-paris",
+} as const satisfies Partial<Record<RouteLocale, string>>;
+
+export function getDisneyHreflangAlternates(): Record<string, string> {
+  return {
+    fr: absoluteUrl(DISNEY_PAGE_PATHS.fr),
+    "fr-FR": absoluteUrl(DISNEY_PAGE_PATHS.fr),
+    en: absoluteUrl(DISNEY_PAGE_PATHS.en),
+    "en-GB": absoluteUrl(DISNEY_PAGE_PATHS.en),
+    "en-US": absoluteUrl(DISNEY_PAGE_PATHS.en),
+    "x-default": absoluteUrl(DISNEY_PAGE_PATHS.en),
+  };
+}
+
+/** Métadonnées par défaut d'un layout racine (src/app/(site), (en)…). */
+export function getRootMetadata(locale: RouteLocale = "fr"): Metadata {
+  const copy = ROOT_METADATA_COPY[locale];
+
+  return {
+    metadataBase: new URL(getSiteUrl()),
+    applicationName: SITE_NAME,
+    title: {
+      default: copy.title,
+      template: "%s | La Patte Dorée",
+    },
+    description: copy.description,
+    ...(locale === "fr" ? { keywords: coreKeywords } : {}),
+    // Pas de canonical ici : chaque page le déclare (buildMetadata, page.tsx),
+    // sinon la 404 et les pages sans métadonnées hériteraient de « / ».
+    openGraph: {
+      title: copy.title,
+      description: copy.ogDescription,
+      url: "/",
+      siteName: SITE_NAME,
+      locale: OPEN_GRAPH_LOCALES[locale],
+      type: "website",
+      images: [
+        {
+          url: "/og-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: DEFAULT_OG_IMAGE_ALT[locale],
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.title,
+      description: copy.twitterDescription,
+      images: ["/og-image.jpg"],
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-snippet": -1,
+        "max-image-preview": "large",
+        "max-video-preview": -1,
+      },
+    },
+    verification: {
+      google: "sDOJLIyeftnYcYjz2Sh_Oa_-NajprtUwAmtlWfiI8Gk",
+    },
+  };
+}
+
+// Adresse publique limitée à la ville : la rue n'est pas affichée sur la fiche
+// Google (arbitrage du 01/12/2026). Ne pas réintroduire streetAddress.
+const PUBLIC_POSTAL_ADDRESS = {
+  "@type": "PostalAddress",
+  postalCode: "77600",
+  addressLocality: "Bussy-Saint-Georges",
+  addressRegion: "Île-de-France",
+  addressCountry: "FR",
+} as const;
+
+export function getPublicPostalAddress() {
+  return { ...PUBLIC_POSTAL_ADDRESS };
+}
+
+export function getLocalBusinessJsonLd(locale: RouteLocale = "fr") {
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -748,22 +853,9 @@ export function getLocalBusinessJsonLd() {
     hasMap: GOOGLE_MAPS_PLACE_URL,
     image: absoluteUrl("/og-image.jpg"),
     logo: absoluteUrl("/logo-mark.png"),
-    description:
-      "Service de garde d'animaux pour chiens et chats près de Disneyland Paris, Bussy-Saint-Georges, Val d'Europe et en Seine-et-Marne.",
+    description: LOCAL_BUSINESS_DESCRIPTIONS[locale],
     priceRange: "€€",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "29 boulevard des 100 Arpents",
-      postalCode: "77600",
-      addressLocality: "Bussy-Saint-Georges",
-      addressRegion: "Île-de-France",
-      addressCountry: "FR",
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: 48.849459,
-      longitude: 2.7521626,
-    },
+    address: getPublicPostalAddress(),
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",
@@ -793,6 +885,20 @@ export function getLocalBusinessJsonLd() {
   };
 }
 
+export function getWebSiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${getSiteUrl()}/#website`,
+    url: absoluteUrl("/"),
+    name: SITE_NAME,
+    alternateName: LEGAL_INFORMATION.commercialName,
+    // de et nl s'ajoutent avec leurs pages Disneyland Paris (lot P1-B).
+    inLanguage: ["fr", "en", "es"],
+    publisher: { "@id": `${getSiteUrl()}/#localbusiness` },
+  };
+}
+
 export function getLocalServiceJsonLd(page: LocalSeoPage) {
   const isDisneyPage = page.slug === "garde-chien-disneyland-paris";
 
@@ -810,13 +916,7 @@ export function getLocalServiceJsonLd(page: LocalSeoPage) {
       name: SITE_NAME,
       image: absoluteUrl("/og-image.jpg"),
       telephone: LEGAL_INFORMATION.phoneE164,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "29 boulevard des 100 Arpents",
-        postalCode: "77600",
-        addressLocality: "Bussy-Saint-Georges",
-        addressCountry: "FR",
-      },
+      address: getPublicPostalAddress(),
     },
     serviceType: page.eyebrow,
     areaServed: page.areas.map((area) => ({

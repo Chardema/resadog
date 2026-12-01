@@ -17,8 +17,8 @@ function extractNoShowText(source: string) {
 }
 
 describe("/tarifs — non-présentation alignée sur les CGV", () => {
-  const tarifs = readSource("src/app/tarifs/page.tsx");
-  const cgv = readSource("src/app/legal/cgv/page.tsx");
+  const tarifs = readSource("src/app/(site)/tarifs/page.tsx");
+  const cgv = readSource("src/app/(site)/legal/cgv/page.tsx");
 
   it("no longer claims that 100 % of the service is due", () => {
     expect(tarifs).not.toContain("100 % de la prestation est due");

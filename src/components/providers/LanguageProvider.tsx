@@ -2,11 +2,17 @@
 
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isLocale, type Locale, translateFrenchText } from "@/lib/i18n";
+import type { RouteLocale } from "@/lib/route-locale";
+import { translateSiteChrome } from "@/lib/site-chrome-i18n";
 
 type LanguageContextValue = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   t: (value: string) => string;
+  /** Langue de l'en-tête et du pied de page, rendus traduits dès le HTML serveur. */
+  chromeLocale: RouteLocale;
+  /** Traduit un libellé de l'en-tête ou du pied de page (src/lib/site-chrome-i18n.ts). */
+  ct: (value: string) => string;
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -24,8 +30,20 @@ function storedLocale(): Locale | null {
   return isLocale(stored) ? stored : null;
 }
 
-export function LanguageProvider({ children, initialLocale }: { children: React.ReactNode; initialLocale: Locale }) {
+// Sur une page dont l'URL porte la langue (/en/..., /es/...), routeLocale
+// prime : la préférence enregistrée n'est pas restaurée au montage, mais un
+// changement manuel de langue ensuite reste possible.
+export function LanguageProvider({
+  children,
+  initialLocale,
+  routeLocale = "fr",
+}: {
+  children: React.ReactNode;
+  initialLocale: Locale;
+  routeLocale?: RouteLocale;
+}) {
   const [locale, updateLocale] = useState<Locale>(initialLocale);
+  const [chromeLocale, setChromeLocale] = useState<RouteLocale>(routeLocale === "fr" ? initialLocale : routeLocale);
   const textSnapshots = useRef(new WeakMap<Text, TextSnapshot>());
   const attributeSnapshots = useRef(new WeakMap<Element, AttributeSnapshot>());
   const titleSnapshot = useRef<TextSnapshot | null>(null);
@@ -34,11 +52,16 @@ export function LanguageProvider({ children, initialLocale }: { children: React.
     window.localStorage.setItem(STORAGE_KEY, nextLocale);
     document.cookie = `${COOKIE_NAME}=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
     updateLocale(nextLocale);
+    setChromeLocale(nextLocale);
   }, []);
 
   useLayoutEffect(() => {
+    if (routeLocale !== "fr") return;
     const stored = storedLocale();
-    if (stored && stored !== locale) updateLocale(stored);
+    if (stored && stored !== locale) {
+      updateLocale(stored);
+      setChromeLocale(stored);
+    }
     // Only restore once. Subsequent language changes are user initiated.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -129,7 +152,9 @@ export function LanguageProvider({ children, initialLocale }: { children: React.
     locale,
     setLocale,
     t: (text) => translateFrenchText(text, locale),
-  }), [locale, setLocale]);
+    chromeLocale,
+    ct: (text) => translateSiteChrome(text, chromeLocale),
+  }), [locale, setLocale, chromeLocale]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

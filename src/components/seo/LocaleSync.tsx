@@ -7,15 +7,16 @@ import type { Locale } from "@/lib/i18n";
 
 const STORAGE_KEY = "la-patte-doree-language";
 
+// <html lang> et la langue de l'interface viennent du layout racine de la page
+// (src/app/(en)/layout.tsx…), dès le HTML serveur. LocaleSync mémorise en plus
+// cette langue pour la suite de la visite (réservation, espace client), sauf
+// si le visiteur a déjà choisi une langue : son choix n'est jamais écrasé.
 export function LocaleSync({ locale }: { locale: Locale }) {
-  const { locale: currentLocale } = useLanguage();
+  const { setLocale } = useLanguage();
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-    return () => {
-      document.documentElement.lang = currentLocale;
-    };
-  }, [currentLocale, locale]);
+    if (window.localStorage.getItem(STORAGE_KEY) === null) setLocale(locale);
+  }, [locale, setLocale]);
 
   return null;
 }

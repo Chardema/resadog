@@ -8,6 +8,7 @@ import {
   absoluteUrl,
   getLocalBusinessJsonLd,
   getLocalServiceJsonLd,
+  getRootMetadata,
   localSeoPages,
 } from "@/lib/seo";
 
@@ -41,11 +42,8 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
         closes: "20:30",
       },
     ]);
-    expect(jsonLd.geo).toEqual({
-      "@type": "GeoCoordinates",
-      latitude: 48.849459,
-      longitude: 2.7521626,
-    });
+    // Zone desservie uniquement : ni rue ni coordonnées GPS publiées.
+    expect(jsonLd).not.toHaveProperty("geo");
     expect(jsonLd.sameAs).toContain(
       "https://www.google.com/maps/place/?q=place_id:ChIJI-wflSG3oWUR3KMOStac4oo"
     );
@@ -145,7 +143,7 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(gallerySource).not.toContain("@lapatte_doree");
     expect(readSource("src/lib/social-links.ts")).toContain(`INSTAGRAM_HANDLE = "@lapattedoree77"`);
 
-    const localSeoSource = readSource("src/app/(local-seo)/_components/LocalSeoPage.tsx");
+    const localSeoSource = readSource("src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx");
     expect(localSeoSource).toContain("/images/hero-famille.webp");
     expect(localSeoSource).toContain("/images/galerie/chat-tigre-canape.webp");
     expect(localSeoSource).toContain("/images/galerie/chat-soleil-jardin.webp");
@@ -155,7 +153,7 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(localSeoSource).toContain("/images/galerie/interieur-chien-noir.webp");
     expect(localSeoSource).toContain("grid-cols-1 sm:grid-cols-3 gap-4");
 
-    const englishDisneySource = readSource("src/app/en/dog-boarding-disneyland-paris/page.tsx");
+    const englishDisneySource = readSource("src/app/(en)/en/dog-boarding-disneyland-paris/page.tsx");
     expect(englishDisneySource).toContain("/images/hero-famille.webp");
     expect(englishDisneySource).toContain(
       "Cavalier King Charles Spaniel sleeping peacefully in an armchair at La Patte Dorée near Disneyland Paris"
@@ -183,7 +181,7 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     }
   });
   it("integrates real gallery photos on /tarifs, /concept and /subscriptions", () => {
-    const tarifsSource = readSource("src/app/tarifs/page.tsx");
+    const tarifsSource = readSource("src/app/(site)/tarifs/page.tsx");
     expect(tarifsSource).toContain("PRICING_PHOTOS");
     expect(tarifsSource).toContain("/images/galerie/jardin-golden.webp");
     expect(tarifsSource).toContain("/images/galerie/chat-tigre-canape.webp");
@@ -193,7 +191,7 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(tarifsSource).toContain("Promenades & sorties");
     expect(tarifsSource).toContain("grid-cols-1 sm:grid-cols-3 gap-4");
 
-    const conceptSource = readSource("src/app/concept/page.tsx");
+    const conceptSource = readSource("src/app/(site)/concept/page.tsx");
     expect(conceptSource).toContain("CONCEPT_PHOTOS");
     expect(conceptSource).toContain("/images/hero-famille.webp");
     expect(conceptSource).toContain("/images/galerie/salon-chien-chat.webp");
@@ -203,7 +201,7 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(conceptSource).toContain("Repos sans cage");
     expect(conceptSource).toContain("grid-cols-1 sm:grid-cols-3 gap-4");
 
-    const subscriptionsSource = readSource("src/app/subscriptions/page.tsx");
+    const subscriptionsSource = readSource("src/app/(site)/subscriptions/page.tsx");
     expect(subscriptionsSource).toContain("SUBSCRIPTION_PHOTOS");
     expect(subscriptionsSource).toContain("/images/galerie/jardin-golden.webp");
     expect(subscriptionsSource).toContain("/images/galerie/salon-chien-chat.webp");
@@ -240,10 +238,13 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     expect(dependabotSource).toContain("version-update:semver-major");
     expect(dependabotSource).not.toContain("npm-major");
   });
-  it("configures Google Search Console verification meta tag in layout.tsx and static HTML file in public/", () => {
-    const layoutSource = readSource("src/app/layout.tsx");
-    expect(layoutSource).toContain("verification:");
-    expect(layoutSource).toContain(`google: "sDOJLIyeftnYcYjz2Sh_Oa_-NajprtUwAmtlWfiI8Gk"`);
+  it("configures Google Search Console verification meta tag in every root layout and static HTML file in public/", () => {
+    for (const locale of ["fr", "en"] as const) {
+      expect(getRootMetadata(locale).verification).toEqual({ google: "sDOJLIyeftnYcYjz2Sh_Oa_-NajprtUwAmtlWfiI8Gk" });
+    }
+    for (const layout of ["src/app/(site)/layout.tsx", "src/app/(en)/layout.tsx"]) {
+      expect(readSource(layout)).toContain("getRootMetadata(");
+    }
 
     const gscHtml = readSource("public/google742954b21c94a53b.html");
     expect(gscHtml.trim()).toBe("google-site-verification: google742954b21c94a53b.html");

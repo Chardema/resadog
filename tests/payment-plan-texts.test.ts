@@ -81,7 +81,7 @@ describe("version des CGV", () => {
 
 describe("/legal/cgv", () => {
   it("plan fermé (coupe-circuit) : aucune clause d'acompte", async () => {
-    const html = await renderPage(false, () => import("@/app/legal/cgv/page"));
+    const html = await renderPage(false, () => import("@/app/(site)/legal/cgv/page"));
     expect(html).toContain("Version en vigueur au 13 septembre 2026");
     expect(html).not.toContain('id="acompte-solde"');
     expect(html).not.toContain('id="annulation-acompte"');
@@ -93,7 +93,7 @@ describe("/legal/cgv", () => {
   });
 
   it("aperçu (plan ouvert) : acompte, mandat, barème, intérêts, rétractation et carte enregistrée", async () => {
-    const html = await renderPage(true, () => import("@/app/legal/cgv/page"));
+    const html = await renderPage(true, () => import("@/app/(site)/legal/cgv/page"));
     expect(html).toContain('id="acompte-solde"');
     expect(html).toContain('id="annulation-acompte"');
     expect(html).toContain("30 % du montant total, arrondi à l’euro supérieur");
@@ -117,14 +117,14 @@ describe("/legal/cgv", () => {
 
 describe("/legal/confidentialite", () => {
   it("plan fermé (coupe-circuit) : liste des données et prestataires inchangée", async () => {
-    const html = await renderPage(false, () => import("@/app/legal/confidentialite/page"));
+    const html = await renderPage(false, () => import("@/app/(site)/legal/confidentialite/page"));
     expect(html).not.toContain("Carte enregistrée et autorisation de prélèvement");
     expect(html).toContain("pour les paiements, remboursements, abonnements et documents de facturation associés ;");
     expect(html).not.toContain("conservation de la carte enregistrée");
   });
 
   it("aperçu (plan ouvert) : carte conservée chez Stripe, finalité et durée", async () => {
-    const html = await renderPage(true, () => import("@/app/legal/confidentialite/page"));
+    const html = await renderPage(true, () => import("@/app/(site)/legal/confidentialite/page"));
     expect(html).toContain("Carte enregistrée et autorisation de prélèvement :");
     expect(html).toContain("enregistrée et conservée par Stripe");
     expect(html).toContain("quatre derniers chiffres");
@@ -152,7 +152,7 @@ describe("devis visites chat", () => {
 
 describe("textes conditionnels des pages client (source)", () => {
   it("/tarifs : lignes d'acompte derrière isPaymentPlanEnabled(), ligne standard intacte", () => {
-    const source = readSource("src/app/tarifs/page.tsx");
+    const source = readSource("src/app/(site)/tarifs/page.tsx");
     const gate = source.indexOf("{isPaymentPlanEnabled() && (");
     expect(gate).toBeGreaterThan(-1);
     expect(source.indexOf("Paiement en deux fois :")).toBeGreaterThan(gate);
@@ -163,7 +163,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("/history : barème 48 h conservé pour le paiement en une fois, barème acompte sinon", () => {
-    const source = readSource("src/app/history/page.tsx");
+    const source = readSource("src/app/(site)/history/page.tsx");
     const branch = source.indexOf('bookingToCancel.paymentPlan === "DEPOSIT_BALANCE" ? (');
     const depositText = source.indexOf("Réservation payée en deux fois :");
     const fullText = source.indexOf("Au moins 48 h avant la prestation, le paiement est restitué intégralement.");
@@ -174,7 +174,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("/dashboard et /history : « Régler le solde » mène à la page de paiement, seulement si le solde est payable", () => {
-    for (const file of ["src/app/dashboard/page.tsx", "src/app/history/page.tsx"]) {
+    for (const file of ["src/app/(site)/dashboard/page.tsx", "src/app/(site)/history/page.tsx"]) {
       const source = readSource(file);
       expect(source).toContain('balance?.state === "PAYABLE"');
       expect(source).toMatch(/href=\{`\/dashboard\/bookings\/\$\{[\w.]+\.id\}\/pay`\}/);
@@ -182,7 +182,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("réservation : rappel 48 h inchangé hors plan acompte", () => {
-    const source = readSource("src/app/booking/page.tsx");
+    const source = readSource("src/app/(site)/booking/page.tsx");
     expect(source).toContain(
       'const FULL_CANCELLATION_SUMMARY = "L\'annulation est gratuite au moins 48 h avant le début de la garde. Passé ce délai, 50 % du montant est retenu, sous réserve des droits légaux.";'
     );

@@ -26,19 +26,28 @@ import {
   getServiceDisplayPrice,
   getServiceDisplayPriceForDuration,
   HOUSE_SITTING_DURATION_TIERS,
+  LAST_MINUTE_FEE,
   LONG_BOARDING_DISCOUNT_RATE,
   LONG_BOARDING_MIN_PERIODS,
   YOUNG_ANIMAL_SURCHARGE,
 } from "@/lib/pricing";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  getFaqPageJsonLd,
+  getPricingBreadcrumbJsonLd,
+  getPricingServiceJsonLd,
+  PRICING_PAGE_PATH,
+} from "@/lib/pricing-structured-data";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  title: "Tarifs de garde d’animaux",
+  title: "Tarifs garde chien & chat 77 · Disney | La Patte Dorée",
+  absoluteTitle: true,
   description:
-    "Tous les tarifs de La Patte Dorée : hébergement, garderie, garde à domicile, visites, promenades, suppléments, remises et annulation.",
-  path: "/tarifs",
+    "Tarifs clairs de garde chien et chat à Bussy-Saint-Georges (77), près de Disneyland Paris : hébergement 24 h (45 €), garderie (35 €), visites (dès 15 €).",
+  path: PRICING_PAGE_PATH,
   keywords: [
     "tarif garde chien 77",
     "tarif garde chat 77",
@@ -66,6 +75,33 @@ const PRICING_PHOTOS = [
     caption: "Sorties quotidiennes en pleine nature incluses dans l’accueil",
     alt: "Balade quotidienne en pleine nature avec un chien gardé par La Patte Dorée",
   },
+] as const;
+
+// Réponses construites à partir de la grille (src/lib/pricing.ts) et des CGV :
+// aucun montant n'est saisi à la main.
+const PRICING_FAQS = [
+  {
+    question: "Comment fonctionne la facturation par période de 24 h ?",
+    answer: `En hébergement, le compteur démarre à l’heure de dépôt : chaque période de 24 h commencée est facturée (${DOG_24_HOUR_RATE} € pour un chien, ${CAT_24_HOUR_RATE} € pour un chat). Le passage de minuit ne déclenche jamais de double facturation : un dépôt le samedi à 9 h et une reprise le dimanche avant 9 h font une seule période.`,
+  },
+  {
+    question: "Quelle formule choisir pour une journée complète à Disneyland Paris ?",
+    answer: `Si votre chien reste au plus 10 h le même jour, la garderie de jour suffit (${DOG_DAY_CARE_RATE} €). Si vous restez pour le spectacle nocturne ou au-delà de 10 h, la journée passe au tarif 24 h (${DOG_24_HOUR_RATE} €), qui permet aussi de reprendre votre chien le lendemain matin.`,
+  },
+  {
+    question: "Y a-t-il des frais de plateforme ou de commission cachés ?",
+    answer: `Non. Vous réservez directement auprès de La Patte Dorée, sans commission d’intermédiaire. Les seuls suppléments possibles sont annoncés avant validation : chiot de moins d’un an (+${YOUNG_ANIMAL_SURCHARGE} € par jour de garderie ou période de 24 h), réservation moins de 24 h à l’avance (+${LAST_MINUTE_FEE} € une fois par réservation) et frais réels de déplacement uniquement après accord.`,
+  },
+  {
+    question: "Quelles sont les conditions d’annulation et les remises disponibles ?",
+    answer: `L’annulation est gratuite au moins 48 h avant le début ; à moins de 48 h, 50 % du montant est retenu. Les conditions complètes, y compris en cas de paiement avec acompte, figurent dans les CGV. Côté remises : -${LONG_BOARDING_DISCOUNT_RATE * 100} % automatiques à partir de ${LONG_BOARDING_MIN_PERIODS} périodes de 24 h d’hébergement, programme de fidélité gratuit et abonnement Premium (-10 % jusqu’à ${PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking} € par réservation). Les remises ne se cumulent pas : la plus avantageuse est appliquée.`,
+  },
+] as const;
+
+const RELATED_LOCAL_PAGES = [
+  { href: "/garde-chien-disneyland-paris", label: "Garde chien près de Disneyland Paris" },
+  { href: "/pension-chien-77", label: "Pension chien familiale dans le 77" },
+  { href: "/garde-chat-77", label: "Garde et visite de chat dans le 77" },
 ] as const;
 
 const formatPrice = (amount: number) =>
@@ -132,9 +168,9 @@ export default function PricingPage() {
         <section className="border-b border-orange-100 bg-white">
           <div className="container mx-auto grid gap-8 px-6 py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
-              <p className="text-sm font-extrabold uppercase tracking-wide text-orange-700">Tarifs en vigueur</p>
+              <p className="text-sm font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
               <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">
-                Tous les prix, avant de réserver
+                Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">
                 La grille ci-dessous reprend les prix réellement utilisés par le calculateur de réservation. Le total exact dépend des dates, horaires, animaux et options choisis, puis reste affiché avant l’envoi de la demande.
@@ -414,7 +450,38 @@ export default function PricingPage() {
             </Link>
           </article>
         </section>
+
+        <section className="border-t border-orange-100 bg-white">
+          <div className="container mx-auto px-6 py-14">
+            <h2 className="text-3xl font-bold">Questions fréquentes sur les tarifs</h2>
+            <dl className="mt-8 grid gap-4 lg:grid-cols-2">
+              {PRICING_FAQS.map((faq) => (
+                <div key={faq.question} className="rounded-xl border border-gray-200 bg-[#FDFbf7] p-6">
+                  <dt>
+                    <h3 className="text-base font-bold text-gray-950">{faq.question}</h3>
+                  </dt>
+                  <dd className="mt-3 text-sm leading-6 text-gray-600">{faq.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="container mx-auto px-6 py-10">
+          <h2 className="text-lg font-bold text-gray-950">Nos services près de chez vous</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {RELATED_LOCAL_PAGES.map((page) => (
+              <li key={page.href}>
+                <Link href={page.href} className="font-semibold text-orange-700 underline-offset-4 hover:underline">
+                  {page.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
+
+      <JsonLd data={[getPricingServiceJsonLd(), getFaqPageJsonLd(PRICING_FAQS), getPricingBreadcrumbJsonLd()]} />
     </div>
   );
 }

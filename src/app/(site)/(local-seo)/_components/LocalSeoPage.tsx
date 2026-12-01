@@ -21,16 +21,16 @@ import {
   HOUSE_SITTING_DURATION_TIERS,
 } from "@/lib/pricing";
 import {
-  absoluteUrl,
   buildMetadata,
   getBreadcrumbJsonLd,
+  getDisneyHreflangAlternates,
   getFaqJsonLd,
   getLocalSeoPage,
   getLocalServiceJsonLd,
   localSeoPages,
 } from "@/lib/seo";
 
-// Chaque page locale a sa propre route statique (src/app/(local-seo)/<slug>/page.tsx)
+// Chaque page locale a sa propre route statique (src/app/(site)/(local-seo)/<slug>/page.tsx)
 // plutôt qu'une route [slug] : avec le layout racine dynamique (cookies, headers),
 // un notFound() levé par une page fait servir à Next sa coquille d'erreur
 // (<html id="__next_error__">, sans lang ni en-tête/pied de page). Une URL qui
@@ -201,18 +201,7 @@ export function getLocalSeoMetadata(slug: string): Metadata {
     description: page.description,
     path: page.path,
     keywords: page.keywords,
-    ...(isDisneyPage
-      ? {
-          alternatesLanguages: {
-            fr: absoluteUrl("/garde-chien-disneyland-paris"),
-            "fr-FR": absoluteUrl("/garde-chien-disneyland-paris"),
-            en: absoluteUrl("/en/dog-boarding-disneyland-paris"),
-            "en-GB": absoluteUrl("/en/dog-boarding-disneyland-paris"),
-            "en-US": absoluteUrl("/en/dog-boarding-disneyland-paris"),
-            "x-default": absoluteUrl("/garde-chien-disneyland-paris"),
-          },
-        }
-      : {}),
+    ...(isDisneyPage ? { alternatesLanguages: getDisneyHreflangAlternates() } : {}),
   });
 }
 
@@ -337,11 +326,13 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
                   {page.ctaLabel}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
+                {/* Jamais /auth/signup : ces pages sont en noindex et ne doivent
+                    pas recevoir de liens depuis les pages SEO. */}
                 <Link
-                  href={isDisneyPage ? "/tarifs" : "/auth/signup"}
+                  href="/tarifs"
                   className="inline-flex min-h-12 items-center justify-center rounded-lg border border-gray-200 bg-white px-6 text-sm font-bold text-gray-800 transition-colors hover:border-orange-200 hover:text-orange-700"
                 >
-                  {isDisneyPage ? "Simuler mon tarif" : "Créer mon espace client"}
+                  {isDisneyPage ? "Simuler mon tarif" : "Voir tous les tarifs"}
                 </Link>
               </div>
 
