@@ -1,5 +1,8 @@
 import { getLocalSeoMetadata, LocalSeoPage } from "../_components/LocalSeoPage";
 
+// Page publique statique, régénérée au plus toutes les heures (ISR).
+export const revalidate = 3600;
+
 const slug = "garde-animaux-seine-et-marne";
 
 export const metadata = getLocalSeoMetadata(slug);

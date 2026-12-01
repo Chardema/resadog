@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { Languages } from "lucide-react";
-import { localeNames, supportedLocales, type Locale } from "@/lib/i18n";
+import { localeNames, supportedLocales, type Locale } from "@/lib/i18n-core";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { cn } from "@/lib/utils";
 

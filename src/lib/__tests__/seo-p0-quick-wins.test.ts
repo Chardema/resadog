@@ -6,7 +6,8 @@ import nextConfig from "../../../next.config";
 import { generateMetadata as generateEnglishDisneyMetadata } from "@/app/(en)/en/dog-boarding-disneyland-paris/page";
 import { metadata as pricingMetadata } from "@/app/(site)/tarifs/page";
 import { translateFrenchText } from "@/lib/i18n";
-import { generatedCatalogue } from "@/lib/i18n.generated";
+import { generatedEnCatalogue } from "@/lib/i18n.en.generated";
+import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
 import { getFaqPageJsonLd, getPricingOffers, getPricingServiceJsonLd } from "@/lib/pricing-structured-data";
 import { getServiceDisplayPrice, HOUSE_SITTING_DURATION_TIERS } from "@/lib/pricing";
 import { getInterfaceLocale, getLocaleFromPathname } from "@/lib/route-locale";
@@ -213,11 +214,12 @@ describe("crawl, en-têtes et région", () => {
 describe("traductions", () => {
   it("ne traduit plus « garde » par guard / guardia", () => {
     const forbidden = /\b(guard|guards|guardian|guardians|guardia|guardias)\b/i;
-    const offenders = Object.entries(generatedCatalogue)
-      .filter(([, value]) => forbidden.test(value.en) || forbidden.test(value.es))
+    const offenders = [...Object.entries(generatedEnCatalogue), ...Object.entries(generatedEsCatalogue)]
+      .filter(([, value]) => forbidden.test(value))
       .map(([source]) => source);
     expect(offenders).toEqual([]);
-    expect(readSource("src/lib/i18n.ts")).not.toMatch(forbidden);
+    expect(readSource("src/lib/i18n.en.ts")).not.toMatch(forbidden);
+    expect(readSource("src/lib/i18n.es.ts")).not.toMatch(forbidden);
   });
 
   it("corrige les contresens relevés dans GA4", () => {

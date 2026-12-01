@@ -1,0 +1,140 @@
+// Cœur du traducteur client (texte français → EN/ES), sans aucun dictionnaire :
+// importable partout sans alourdir le JavaScript des visiteurs français. Les
+// dictionnaires sont dans src/lib/i18n.en.ts et src/lib/i18n.es.ts.
+
+export const supportedLocales = ["fr", "en", "es"] as const;
+
+export type Locale = (typeof supportedLocales)[number];
+
+export const localeNames: Record<Locale, string> = {
+  fr: "Français",
+  en: "English",
+  es: "Español",
+};
+
+export function isLocale(value: string | null | undefined): value is Locale {
+  return supportedLocales.includes(value as Locale);
+}
+
+export type Translator = (value: string) => string;
+
+const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
+const NON_PARTIAL_SOURCES = new Set([
+  "de",
+  "De",
+  "du",
+  "des",
+  "au",
+  "aux",
+  "ou",
+  "ou à",
+  "et",
+  "et la",
+  "à",
+  "en",
+  "par",
+  "pour",
+  "sur",
+  "dans",
+  "avec",
+  "sans",
+  "sous",
+  "vers",
+  "chez",
+  "mais",
+  "donc",
+  "or",
+  "ni",
+  "car",
+  "enter",
+  "exit",
+  "ghost",
+  "green",
+  "amber",
+  "icon",
+  "name",
+  "none",
+  "round",
+  "service",
+  "sm",
+  "true",
+  "wait",
+]);
+
+function isWordChar(char: string | undefined): boolean {
+  return Boolean(char && WORD_CHAR_RE.test(char));
+}
+
+/**
+ * Traducteur pour un dictionnaire (texte français → langue cible). Les entrées
+ * longues sont essayées avant les fragments courts ; un texte n'est traduit
+ * que si tous ses mots sont couverts.
+ */
+export function createTranslator(dictionary: Record<string, string>): Translator {
+  const orderedEntries = Object.entries(dictionary)
+    .filter(([source]) => source.length >= 2 && !NON_PARTIAL_SOURCES.has(source))
+    .sort(([a], [b]) => b.length - a.length);
+
+  return (value: string) => {
+    if (!value.trim()) return value;
+
+    const leading = value.match(/^\s*/)?.[0] ?? "";
+    const trailing = value.match(/\s*$/)?.[0] ?? "";
+    const core = value.slice(leading.length, value.length - trailing.length || undefined);
+    const exact = Object.hasOwn(dictionary, core) ? dictionary[core] : undefined;
+    if (exact) return `${leading}${exact}${trailing}`;
+
+    const matches: Array<{ start: number; end: number; source: string; replacement: string }> = [];
+    for (const [source, replacement] of orderedEntries) {
+      const startsWithWord = isWordChar(source[0]);
+      const endsWithWord = isWordChar(source[source.length - 1]);
+      let start = core.indexOf(source);
+      while (start !== -1) {
+        const end = start + source.length;
+        const prevChar = start > 0 ? core[start - 1] : undefined;
+        const nextChar = end < core.length ? core[end] : undefined;
+        const hasValidStartBoundary = !startsWithWord || !isWordChar(prevChar);
+        const hasValidEndBoundary = !endsWithWord || !isWordChar(nextChar);
+        const overlapsLongerMatch = matches.some((match) => start < match.end && end > match.start);
+        if (hasValidStartBoundary && hasValidEndBoundary && !overlapsLongerMatch) {
+          matches.push({ start, end, source, replacement });
+          start = core.indexOf(source, end);
+        } else {
+          start = core.indexOf(source, start + 1);
+        }
+      }
+    }
+
+    if (matches.length === 0) return value;
+
+    matches.sort((a, b) => a.start - b.start);
+
+    let unmatched = "";
+    let checkCursor = 0;
+    for (const match of matches) {
+      unmatched += " " + core.slice(checkCursor, match.start);
+      checkCursor = match.end;
+    }
+    unmatched += " " + core.slice(checkCursor);
+
+    const allowedUnmatchedTokens =
+      /^(min|mins|h|hr|hrs|j|kg|km|max|ttc|ht|rer|tgv|a4|acaced|siren|siret|bussy|saint|georges|st|disneyland|paris|disney|val|europe|marne|vallée|chessy|serris|coupvray|montévrain|magny|hongre|bailly|romainvilliers|seine|patte|dorée)$/i;
+    const unmatchedWords = (unmatched.match(/\p{L}{2,}/gu) ?? []).filter(
+      (word) => !allowedUnmatchedTokens.test(word)
+    );
+
+    if (unmatchedWords.length > 0) {
+      return value;
+    }
+
+    let cursor = 0;
+    let translated = "";
+    for (const match of matches) {
+      translated += core.slice(cursor, match.start);
+      translated += match.replacement;
+      cursor = match.end;
+    }
+    translated += core.slice(cursor);
+    return `${leading}${translated}${trailing}`;
+  };
+}

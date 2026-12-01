@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link, { type LinkProps } from "next/link";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n-core";
 
 const STORAGE_KEY = "la-patte-doree-language";
 

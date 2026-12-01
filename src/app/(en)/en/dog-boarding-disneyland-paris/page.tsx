@@ -25,6 +25,9 @@ import {
   SITE_NAME,
 } from "@/lib/seo";
 
+// Page publique statique, régénérée au plus toutes les heures (ISR).
+export const revalidate = 3600;
+
 const EN_PATH = DISNEY_PAGE_PATHS.en;
 const FR_PATH = DISNEY_PAGE_PATHS.fr;
 

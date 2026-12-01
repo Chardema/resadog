@@ -3,6 +3,9 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { getInitialPublicReviews } from "@/lib/public-reviews";
 import { absoluteUrl, getWebSiteJsonLd } from "@/lib/seo";
 
+// Page publique statique, régénérée au plus toutes les heures (ISR).
+export const revalidate = 3600;
+
 // Canonical avec la barre finale, comme dans sitemap.xml et Search Console.
 // Rendu ici plutôt que via metadata.alternates : Next retire toujours la barre
 // finale d'une URL racine (https://…fr/ → https://…fr). React le place dans <head>.
