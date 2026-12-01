@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { buildMetadata } from "@/lib/seo";
 
+// Page publique statique, régénérée au plus toutes les heures (ISR).
+export const revalidate = 3600;
+
 export const metadata = buildMetadata({
   title: "Programme fidélité et Premium",
   description:

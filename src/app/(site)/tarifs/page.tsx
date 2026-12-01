@@ -42,6 +42,9 @@ import {
 } from "@/lib/pricing-structured-data";
 import { buildMetadata } from "@/lib/seo";
 
+// Page publique statique, régénérée au plus toutes les heures (ISR).
+export const revalidate = 3600;
+
 export const metadata: Metadata = buildMetadata({
   title: "Tarifs garde chien & chat 77 · Disney | La Patte Dorée",
   absoluteTitle: true,

@@ -281,8 +281,11 @@ describe("i18n translations & word boundary safety", () => {
     expect(provider).toContain('window.localStorage.getItem(STORAGE_KEY)');
     expect(provider).toContain("document.cookie = `${COOKIE_NAME}=${nextLocale}");
 
+    // Le HTML du site français est toujours rendu en français (pages statiques) :
+    // la langue choisie est restaurée côté client depuis localStorage.
     const layout = fs.readFileSync(path.join(root, "src/app/(site)/layout.tsx"), "utf8");
-    expect(layout).toContain('const initialLocale = isLocale(cookieLocale) ? cookieLocale : "fr";');
+    expect(layout).not.toContain("next/headers");
+    expect(layout).toContain('<SiteShell routeLocale="fr">');
     for (const relPath of ["src/app/(site)/layout.tsx", "src/app/_components/SiteShell.tsx", "src/components/providers/LanguageProvider.tsx"]) {
       expect(fs.readFileSync(path.join(root, relPath), "utf8").toLowerCase()).not.toContain("accept-language");
     }

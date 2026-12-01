@@ -10,7 +10,7 @@ import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { TwoFactorGuard } from "@/components/auth/TwoFactorGuard";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n-core";
 import { getGoogleConsentBootstrap } from "@/lib/google-analytics";
 import { getInterfaceLocale, type RouteLocale } from "@/lib/route-locale";
 import { getLocalBusinessJsonLd } from "@/lib/seo";
@@ -33,7 +33,6 @@ type SiteShellProps = {
   initialLocale?: Locale;
   /** Consentement Google et gtag.js : désactivés sur l'administration. */
   googleTag?: boolean;
-  promptForGoogleConsent?: boolean;
 };
 
 // Coquille commune aux layouts racine (src/app/(site), (en), (admin)…). Chaque
@@ -45,7 +44,6 @@ export function SiteShell({
   routeLocale,
   initialLocale = getInterfaceLocale(routeLocale),
   googleTag = true,
-  promptForGoogleConsent = true,
 }: SiteShellProps) {
   const htmlLang = routeLocale === "fr" ? initialLocale : routeLocale;
 
@@ -59,7 +57,8 @@ export function SiteShell({
             <AppNav />
             <div className="flex-1">{children}</div>
             <BetaBanner />
-            {googleTag && <CookieConsent promptOnFirstVisit={promptForGoogleConsent} />}
+            {/* Bandeau proposé à tout nouveau visiteur (consentement requis par défaut). */}
+            {googleTag && <CookieConsent promptOnFirstVisit />}
             <Footer />
             <LanguageSwitcher />
           </SessionProvider>

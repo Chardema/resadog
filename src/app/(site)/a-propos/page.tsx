@@ -4,6 +4,9 @@ import { BadgeCheck, GraduationCap, Home, MapPin, MoonStar, type LucideIcon } fr
 import { ABOUT_PAGE_PATH, getAboutPageRobotsOptions, getPublishedAboutPageContent } from "@/lib/about-page";
 import { buildMetadata } from "@/lib/seo";
 
+// Page publique statique, régénérée au plus toutes les heures (ISR).
+export const revalidate = 3600;
+
 // La photo et le texte personnel se renseignent dans src/lib/about-page.ts.
 // Tant qu'ils ne le sont pas tous les deux, la page reste en noindex (canonical
 // conservé) et n'affiche que le contenu déjà validé ci-dessous.
