@@ -76,6 +76,12 @@ describe("pages locales : intentions distinctes", () => {
       "pension-chien-77": ["Pension Chien Familiale 77 Sans Box | La Patte Dorée", "Pension chien familiale sans box en Seine-et-Marne (77)"],
       "garde-chien-77": ["Garderie & Promenade Chien 77 | La Patte Dorée", "Garderie de jour, promenades et garde chien dans le 77"],
       "garde-animaux-seine-et-marne": ["Pet-sitter & Garde Animaux 77 | La Patte Dorée", "Garde d'animaux chiens et chats en Seine-et-Marne (77)"],
+      // Lot P2.
+      "garde-animaux-bussy-saint-georges": ["Garde Chien & Chat Bussy-Saint-Georges | La Patte Dorée", "Garde de chiens et chats à Bussy-Saint-Georges (77600)"],
+      "garde-animaux-marne-la-vallee": [
+        "Garde Chien & Chat Marne-la-Vallée | La Patte Dorée",
+        "Garde de chiens et chats à Marne-la-Vallée, Val d'Europe et secteur Est 77",
+      ],
     };
     for (const entry of localSeoPages) {
       const title = titleText(getLocalSeoMetadata(entry.slug).title);

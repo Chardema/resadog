@@ -2,7 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, GraduationCap, Home, MapPin, MoonStar, type LucideIcon } from "lucide-react";
 import { ABOUT_PAGE_PATH, getAboutPageRobotsOptions, getPublishedAboutPageContent } from "@/lib/about-page";
-import { buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildMetadata, getAboutPageJsonLd } from "@/lib/seo";
 
 // Page publique statique, régénérée au plus toutes les heures (ISR).
 export const revalidate = 3600;
@@ -31,6 +32,8 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] selection:bg-orange-200">
+      {/* Person et BreadcrumbList : seulement une fois la page publiée. */}
+      {content && <JsonLd data={getAboutPageJsonLd(content.photo.src)} />}
       <main className="pt-32 pb-24 container mx-auto px-6 max-w-5xl">
         <div className="text-center max-w-3xl mx-auto mb-14">
           <p className="inline-block bg-orange-100 text-orange-700 px-4 py-1.5 rounded-full font-bold text-sm mb-6">

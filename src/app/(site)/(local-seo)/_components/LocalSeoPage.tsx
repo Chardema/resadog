@@ -99,7 +99,7 @@ function getLocalPagePhotos(slug: string): LocalPagePhotosConfig {
     };
   }
 
-  if (slug === "garde-animaux-seine-et-marne") {
+  if (slug.startsWith("garde-animaux-")) {
     return {
       hero: {
         src: "/images/hero-famille.webp",
