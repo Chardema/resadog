@@ -60,7 +60,7 @@ export default function ConceptPage() {
             transition={{ delay: 0.1 }}
             className="text-5xl md:text-7xl font-extrabold text-gray-900 mb-6 leading-tight"
           >
-            Des récompenses claires,<br />
+            Des récompenses claires,{" "}<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-600">
               faciles à suivre.
             </span>

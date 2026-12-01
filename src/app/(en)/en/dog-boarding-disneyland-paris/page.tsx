@@ -15,10 +15,18 @@ import {
 import { JsonLd } from "@/components/seo/JsonLd";
 import { LocaleBookingLink, LocaleSync } from "@/components/seo/LocaleSync";
 import { LEGAL_INFORMATION } from "@/lib/legal";
-import { absoluteUrl, buildMetadata, getSiteUrl, SITE_NAME } from "@/lib/seo";
+import {
+  absoluteUrl,
+  buildMetadata,
+  DISNEY_PAGE_PATHS,
+  getDisneyHreflangAlternates,
+  getPublicPostalAddress,
+  getSiteUrl,
+  SITE_NAME,
+} from "@/lib/seo";
 
-const EN_PATH = "/en/dog-boarding-disneyland-paris";
-const FR_PATH = "/garde-chien-disneyland-paris";
+const EN_PATH = DISNEY_PAGE_PATHS.en;
+const FR_PATH = DISNEY_PAGE_PATHS.fr;
 
 const EN_HERO_PHOTO = {
   src: "/images/hero-famille.webp",
@@ -199,20 +207,15 @@ const priceHighlights = [
 
 export function generateMetadata(): Metadata {
   return buildMetadata({
-    title: "Dog Boarding & Daycare Near Disneyland Paris (Cage-Free)",
+    // 51 caractères : la version précédente (73) était tronquée dans Google.
+    title: "Dog Boarding Near Disneyland Paris | La Patte Dorée",
+    absoluteTitle: true,
     description:
       "Looking for a cage-free alternative to the Disneyland Paris kennel? Family dog daycare (€35/10h) & 24h boarding (€45) just 10 mins from the parks. Walks included.",
     path: EN_PATH,
     keywords: enKeywords,
     locale: "en_GB",
-    alternatesLanguages: {
-      fr: absoluteUrl(FR_PATH),
-      "fr-FR": absoluteUrl(FR_PATH),
-      en: absoluteUrl(EN_PATH),
-      "en-GB": absoluteUrl(EN_PATH),
-      "en-US": absoluteUrl(EN_PATH),
-      "x-default": absoluteUrl(FR_PATH),
-    },
+    alternatesLanguages: getDisneyHreflangAlternates(),
   });
 }
 
@@ -237,13 +240,7 @@ function getEnglishJsonLd() {
         name: SITE_NAME,
         image: absoluteUrl("/og-image.jpg"),
         telephone: LEGAL_INFORMATION.phoneE164,
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: "29 boulevard des 100 Arpents",
-          postalCode: "77600",
-          addressLocality: "Bussy-Saint-Georges",
-          addressCountry: "FR",
-        },
+        address: getPublicPostalAddress(),
       },
       serviceType: "Dog Boarding and Daycare near Disneyland Paris",
       areaServed: enAreas.slice(0, 9).map((name) => ({

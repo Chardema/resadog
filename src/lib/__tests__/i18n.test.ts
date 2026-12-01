@@ -258,8 +258,8 @@ describe("i18n translations & word boundary safety", () => {
 
     const filesToCheck = [
       "src/components/home/HomePageClient.tsx",
-      "src/app/booking/page.tsx",
-      "src/app/tarifs/page.tsx",
+      "src/app/(site)/booking/page.tsx",
+      "src/app/(site)/tarifs/page.tsx",
       "src/lib/email.ts",
       "src/app/api/coupons/validate/route.ts",
       "src/app/api/bookings/route.ts",
@@ -281,9 +281,9 @@ describe("i18n translations & word boundary safety", () => {
     expect(provider).toContain('window.localStorage.getItem(STORAGE_KEY)');
     expect(provider).toContain("document.cookie = `${COOKIE_NAME}=${nextLocale}");
 
-    const layout = fs.readFileSync(path.join(root, "src/app/layout.tsx"), "utf8");
+    const layout = fs.readFileSync(path.join(root, "src/app/(site)/layout.tsx"), "utf8");
     expect(layout).toContain('const initialLocale = isLocale(cookieLocale) ? cookieLocale : "fr";');
-    for (const relPath of ["src/app/layout.tsx", "src/components/providers/LanguageProvider.tsx"]) {
+    for (const relPath of ["src/app/(site)/layout.tsx", "src/app/_components/SiteShell.tsx", "src/components/providers/LanguageProvider.tsx"]) {
       expect(fs.readFileSync(path.join(root, relPath), "utf8").toLowerCase()).not.toContain("accept-language");
     }
   });

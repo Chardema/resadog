@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
-import { absoluteUrl, getSiteUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 
+// /auth/ n'est pas bloqué : Google doit pouvoir lire le noindex de ces pages
+// (en-tête X-Robots-Tag, next.config.ts) pour les retirer de son index. Une URL
+// bloquée ici reste indexable sans contenu dès qu'elle reçoit des liens.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -9,7 +12,6 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         "/admin/",
-        "/auth/",
         "/dashboard",
         "/history",
         "/pets",
@@ -18,6 +20,5 @@ export default function robots(): MetadataRoute.Robots {
       ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
-    host: getSiteUrl(),
   };
 }

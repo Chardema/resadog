@@ -522,8 +522,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "1. Servicio"
   },
   "10 h 01 à 24 h de garde": {
-    "en": "10:01 a.m. to 24 hours on call",
-    "es": "10:01 am a 24 horas de guardia"
+    "en": "10h01 to 24 hours of care",
+    "es": "De 10 h 01 a 24 h de cuidado"
   },
   "100 % sans box": {
     "en": "100% kennel-free",
@@ -2214,8 +2214,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Confort familiar"
   },
   "Connectez-vous pour gérer vos gardes.": {
-    "en": "Log in to manage your guards.",
-    "es": "Inicia sesión para administrar tus guardias."
+    "en": "Sign in to manage your bookings.",
+    "es": "Inicie sesión para gestionar sus reservas."
   },
   "Connexion": {
     "en": "Connection",
@@ -2338,8 +2338,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Copiar códigos"
   },
   "création du compte, préparation et gestion des réservations, coordination des gardes, paiements, remboursements et abonnement Premium.": {
-    "en": "account creation, preparation and management of reservations, coordination of custody, payments, refunds and Premium subscription.",
-    "es": "creación de cuentas, preparación y gestión de reservas, coordinación de custodia, pagos, reembolsos y suscripción Premium."
+    "en": "account creation, preparation and management of bookings, coordination of pet care, payments, refunds and Premium subscription.",
+    "es": "creación de la cuenta, preparación y gestión de las reservas, coordinación de los cuidados, pagos, reembolsos y suscripción Premium."
   },
   "Création...": {
     "en": "Creation...",
@@ -2574,8 +2574,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Desconectar..."
   },
   "Découvrez le programme de fidélité La Patte Dorée et les avantages Premium pour vos gardes de chiens et chats en Seine-et-Marne.": {
-    "en": "Discover the La Patte Dorée loyalty program and the Premium benefits for your dogs and cats guards in Seine-et-Marne.",
-    "es": "Descubra el programa de fidelización La Patte Dorée y las ventajas Premium para sus guardias perros y gatos en Sena y Marne."
+    "en": "Discover the La Patte Dorée loyalty programme and Premium benefits for your dog and cat bookings in Seine-et-Marne.",
+    "es": "Descubra el programa de fidelidad de La Patte Dorée y las ventajas Premium para sus reservas para perros y gatos en Seine-et-Marne."
   },
   "Découvrez les retours de nos clients sur nos plateformes partenaires. Votre compagnon mérite ce qu'il y a de mieux.": {
     "en": "Discover our customers’ feedback on our partner platforms. Your companion deserves the best.",
@@ -2758,8 +2758,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Sus palabras después del cuidado"
   },
   "Des nouvelles pour savoir comment se passe la garde et repérer rapidement tout changement inhabituel.": {
-    "en": "News to find out how custody is going and quickly spot any unusual changes.",
-    "es": "News para saber cómo va la custodia y detectar rápidamente cualquier cambio inusual."
+    "en": "Updates so you know how the stay is going and any unusual change is spotted quickly.",
+    "es": "Noticias para saber cómo va el cuidado y detectar rápidamente cualquier cambio inusual."
   },
   "Des passages à domicile ajustés aux habitudes de votre chat, de ses repas à ses moments de jeu ou de calme.": {
     "en": "Visits at home adjusted to the habits of your cat, from his meals to his moments of play or calm.",
@@ -2842,8 +2842,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Noche Disney +"
   },
   "Disponibilités du gardien": {
-    "en": "Guardian availability",
-    "es": "Disponibilidad de tutor"
+    "en": "Pet sitter availability",
+    "es": "Disponibilidad de la cuidadora"
   },
   "Disponibilités ouvertes pour 2026": {
     "en": "Availability open for 2026",
@@ -3102,8 +3102,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Envía una solicitud con tu dirección o sector. Se confirma la viabilidad dependiendo de distancia, fechas y disponibilidad."
   },
   "Envoyez-vous des nouvelles pendant la garde ?": {
-    "en": "Do you send news while on call?",
-    "es": "¿Envían noticias mientras están de guardia?"
+    "en": "Do you send updates during the stay?",
+    "es": "¿Envían noticias durante la estancia?"
   },
   "Erreur 404": {
     "en": "Error 404",
@@ -3546,16 +3546,16 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Gana gratis 1 punto Patita por cada euro gastado desde tu primera estancia (hasta 24 € de descuento por fidelidad). ¿Necesitas cuidados regulares? La suscripción Premium ofrece un -10 % hasta 20 € por reserva, puntos Patita dobles y prioridad en vacaciones."
   },
   "garde": {
-    "en": "guard",
-    "es": "guardia"
+    "en": "pet care",
+    "es": "cuidado"
   },
   "Garde à domicile": {
     "en": "Home care",
     "es": "cuidado en el hogar"
   },
   "Garde à votre domicile": {
-    "en": "Guard at your home",
-    "es": "Guardia en tu casa"
+    "en": "In-home pet sitting",
+    "es": "Cuidado en su domicilio"
   },
   "Garde à votre domicile / hôtel": {
     "en": "Sitting at your home / hotel",
@@ -3602,16 +3602,16 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Atención en casa del cliente"
   },
   "Garde au domicile du client, par jour :": {
-    "en": "On-call at the client's home, per day:",
-    "es": "Guardia en domicilio del cliente, por día:"
+    "en": "In-home pet sitting at the client's home, per day:",
+    "es": "Cuidado en el domicilio del cliente, por día:"
   },
   "Garde chat": {
     "en": "Cat boarding",
     "es": "Guardería felina"
   },
   "garde chat 77": {
-    "en": "guard cat 77",
-    "es": "guardia gato 77"
+    "en": "cat sitting 77",
+    "es": "cuidado de gatos 77"
   },
   "Garde chat 77": {
     "en": "Cat sitting 77",
@@ -3622,24 +3622,24 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Cuidado de gatos 77 | Visitas a domicilio en Seine-et-Marne"
   },
   "garde chat domicile 77": {
-    "en": "guard cat home 77",
-    "es": "guardia gato casa 77"
+    "en": "in-home cat sitting 77",
+    "es": "cuidado de gatos a domicilio 77"
   },
   "Garde chat en Seine-et-Marne 77": {
     "en": "Cat sitting in Seine-et-Marne (77)",
     "es": "Cuidado de gatos en Seine-et-Marne (77)"
   },
   "garde chat Seine-et-Marne": {
-    "en": "guard cat Seine-et-Marne",
-    "es": "guardia gato Sena y Marne"
+    "en": "cat sitting Seine-et-Marne",
+    "es": "cuidado de gatos Seine-et-Marne"
   },
   "Garde chat Seine-et-Marne (77)": {
     "en": "Cat boarding Seine-et-Marne (77)",
     "es": "Guardería de gatos Seine-et-Marne (77)"
   },
   "garde chien 77": {
-    "en": "guard dog 77",
-    "es": "guardia perro 77"
+    "en": "dog sitting 77",
+    "es": "cuidado de perros 77"
   },
   "Garde chien 77": {
     "en": "Dog sitting 77",
@@ -3662,16 +3662,16 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "cuidado de perros Bussy-Saint-Georges"
   },
   "garde chien chat 77": {
-    "en": "guard dog cat 77",
-    "es": "guardia perro gato 77"
+    "en": "dog and cat sitting 77",
+    "es": "cuidado de perros y gatos 77"
   },
   "garde chien Disneyland Paris": {
-    "en": "guard dog Disneyland Paris",
-    "es": "guardia perro Disneyland Paris"
+    "en": "dog sitting Disneyland Paris",
+    "es": "cuidado de perros Disneyland Paris"
   },
   "Garde chien Disneyland Paris": {
-    "en": "Guard dog Disneyland Paris",
-    "es": "Guardia perro Disneyland Paris"
+    "en": "Dog sitting near Disneyland Paris",
+    "es": "Cuidado de perros cerca de Disneyland Paris"
   },
   "Garde Chien Disneyland Paris : Alternative au Chenil (Sans Box)": {
     "en": "Dog Boarding Near Disneyland Paris: Cage-Free Alternative to the Kennel",
@@ -3682,12 +3682,12 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Cuidado de perros Disneyland Paris · A 10 min de los parques (Bussy-Saint-Georges)"
   },
   "Garde chien Disneyland Paris | Petsitter ACACED 77": {
-    "en": "Guard dog Disneyland Paris | Petsitter ACACED 77",
-    "es": "Guardia perro Disneyland Paris | Cuidador de mascotas ACACED 77"
+    "en": "Dog sitting near Disneyland Paris | ACACED pet sitter 77",
+    "es": "Cuidado de perros cerca de Disneyland Paris | Cuidadora ACACED 77"
   },
   "Garde chien Disneyland Paris | Petsitter familial 77": {
-    "en": "Guard dog Disneyland Paris | Family pet sitter 77",
-    "es": "Guardia perro Disneyland Paris | Cuidador de mascotas familiar 77"
+    "en": "Dog sitting near Disneyland Paris | Family pet sitter 77",
+    "es": "Cuidado de perros cerca de Disneyland Paris | Cuidadora familiar 77"
   },
   "Garde chien en Seine-et-Marne 77": {
     "en": "Dog boarding & sitting in Seine-et-Marne (77)",
@@ -3698,28 +3698,28 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Cuidado de perros y gatos en Seine-et-Marne (77)"
   },
   "Garde chien près de Disneyland Paris": {
-    "en": "dog guard near Disneyland Paris",
-    "es": "perro guardia cerca de Disneyland París"
+    "en": "Dog sitting near Disneyland Paris",
+    "es": "Cuidado de perros cerca de Disneyland Paris"
   },
   "garde chien sans box Disneyland Paris": {
     "en": "cage-free dog boarding Disneyland Paris",
     "es": "alojamiento canino sin jaulas Disneyland Paris"
   },
   "garde chien Seine-et-Marne": {
-    "en": "guard dog Seine-et-Marne",
-    "es": "guardia perro Sena y Marne"
+    "en": "dog sitting Seine-et-Marne",
+    "es": "cuidado de perros Seine-et-Marne"
   },
   "Garde chien Seine-et-Marne (77)": {
     "en": "Dog boarding Seine-et-Marne (77)",
     "es": "Guardería de perros Seine-et-Marne (77)"
   },
   "garde chien Val d'Europe": {
-    "en": "guard dog Val d'Europe",
-    "es": "guardia perro Val d'Europe"
+    "en": "dog sitting Val d'Europe",
+    "es": "cuidado de perros Val d'Europe"
   },
   "Garde de": {
-    "en": "Guard",
-    "es": "Guardia"
+    "en": "Care for",
+    "es": "Cuidado de"
   },
   "Garde de chat en Seine-et-Marne (77) : visites à domicile, repas, litière, soins simples, photos et nouvelles. Réservation en ligne avec La Patte Dorée.": {
     "en": "Care of cat in Seine-et-Marne (77): home visits, meals, litter, simple care, photos and news. Book online with La Patte Dorée.",
@@ -3762,8 +3762,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Cuidado nocturno"
   },
   "Garde encadrée par une titulaire de l’ACACED": {
-    "en": "Guard supervised by an ACACED holder",
-    "es": "Guardia supervisada por un titular de ACACED"
+    "en": "Care provided by an ACACED certificate holder",
+    "es": "Cuidado a cargo de una titular del certificado ACACED"
   },
   "Garde familiale chien · À 10 min de Disneyland Paris": {
     "en": "Family dog boarding · 10 min from Disneyland Paris",
@@ -3798,20 +3798,20 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Un solo animal por noche, aceptado tras validar la compatibilidad"
   },
   "garde-animaux-seine-et-marne": {
-    "en": "animal guard-seine-et-marne",
-    "es": "guardia de animales-sena-y-marne"
+    "en": "garde-animaux-seine-et-marne",
+    "es": "garde-animaux-seine-et-marne"
   },
   "garde-chat-77": {
-    "en": "guard-cat-77",
-    "es": "guardia-gato-77"
+    "en": "garde-chat-77",
+    "es": "garde-chat-77"
   },
   "garde-chien-77": {
-    "en": "guard-dog-77",
-    "es": "guardia-perro-77"
+    "en": "garde-chien-77",
+    "es": "garde-chien-77"
   },
   "garde-chien-disneyland-paris": {
-    "en": "guard-dog-disneyland-paris",
-    "es": "guardia-perro-disneyland-paris"
+    "en": "garde-chien-disneyland-paris",
+    "es": "garde-chien-disneyland-paris"
   },
   "Garder": {
     "en": "Keep",
@@ -4230,8 +4230,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "No disponible"
   },
   "Information utile pour les gardes avec d'autres animaux.": {
-    "en": "Useful information for guards with other animals.",
-    "es": "Información útil para guardias con otros animales."
+    "en": "Useful information for stays alongside other animals.",
+    "es": "Información útil para estancias con otros animales."
   },
   "Informations de santé centralisées": {
     "en": "Centralized health information",
@@ -4314,8 +4314,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "día"
   },
   "Jour de garde": {
-    "en": "On-call day",
-    "es": "día de guardia"
+    "en": "Care day",
+    "es": "Día de cuidado"
   },
   "Jour de garderie": {
     "en": "Daycare day",
@@ -5874,8 +5874,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Número de reserva"
   },
   "Numéro de téléphone (pour la coordination des gardes).": {
-    "en": "Telephone number (for guard coordination).",
-    "es": "Número de teléfono (para coordinación de guardia)."
+    "en": "Phone number (to coordinate bookings).",
+    "es": "Número de teléfono (para coordinar las reservas)."
   },
   "Numéro de TVA intracommunautaire": {
     "en": "Intracommunity VAT number",
@@ -6366,8 +6366,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Fotos y noticias tras la visita"
   },
   "Photos et nouvelles pendant la garde": {
-    "en": "Photos and news during custody",
-    "es": "Fotos y novedades durante la custodia."
+    "en": "Photos and updates during the stay",
+    "es": "Fotos y noticias durante la estancia"
   },
   "Photos pendant le séjour": {
     "en": "Photos during the stay",
@@ -6974,8 +6974,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Unos pasos para unas vacaciones de ensueño."
   },
   "Quelques informations bien rangées suffisent pour préparer une garde adaptée.": {
-    "en": "A few well-organized pieces of information are enough to prepare a suitable guard.",
-    "es": "Unos pocos datos bien organizados son suficientes para preparar una guardia adecuada."
+    "en": "A few well-organised details are enough to prepare the right care.",
+    "es": "Unos pocos datos bien organizados bastan para preparar un cuidado adaptado."
   },
   "Quels animaux pouvez-vous garder ?": {
     "en": "What animals can you keep?",
@@ -7194,8 +7194,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Reserva bloqueada — validación de edad pendiente"
   },
   "Réservation créée avec succès! En attente de confirmation du gardien.": {
-    "en": "Reservation created successfully! Awaiting confirmation from guardian.",
-    "es": "¡Reserva creada exitosamente! A la espera de confirmación del tutor."
+    "en": "Booking created! Awaiting confirmation from the pet sitter.",
+    "es": "¡Reserva creada! Pendiente de confirmación por parte de la cuidadora."
   },
   "Réservation de dernière minute": {
     "en": "Last-minute booking",
@@ -7270,8 +7270,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Reserva una estancia"
   },
   "Réserver une garde": {
-    "en": "Book a guard",
-    "es": "reservar una guardia"
+    "en": "Book pet care",
+    "es": "Reservar cuidado"
   },
   "Réserver une garde animaux": {
     "en": "Book a pet sitter",
@@ -7814,8 +7814,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "tarifa de cuidado infantil gato 77"
   },
   "tarif garde chien 77": {
-    "en": "guard rate dog 77",
-    "es": "tasa de guardia perro 77"
+    "en": "dog sitting price 77",
+    "es": "precio cuidado de perros 77"
   },
   "Tarif par jour, selon la durée quotidienne choisie. La présence comprend la compagnie, les repas, les sorties et le respect de la routine habituelle.": {
     "en": "Price per day, depending on the daily duration chosen. Presence includes companionship, meals, outings, and following the usual routine.",
@@ -8826,8 +8826,8 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
     "es": "Ya te beneficias del 10% de descuento, el doble de puntos Patita y la insignia Premium."
   },
   "Vous contacter pour la validation des gardes ou en cas d'urgence.": {
-    "en": "Contact you for validation of guards or in case of emergency.",
-    "es": "Contactarle para validación de guardas o en caso de emergencia."
+    "en": "To contact you to confirm bookings or in an emergency.",
+    "es": "Para contactarle al confirmar las reservas o en caso de urgencia."
   },
   "Vous devez accepter la version en vigueur des conditions générales de vente.": {
     "en": "You must accept the current version of the general conditions of sale.",
@@ -8999,7 +8999,7 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
   },
   "Vraies photos prises lors de nos gardes : respect des habitudes, calme, câlins et nouvelles envoyées à chaque passage.": {
     "en": "Real photos taken during our stays: routines respected, calm environment, cuddles, and updates sent at every visit.",
-    "es": "Fotos reales tomadas durante nuestras guardias: respeto de las rutinas, calma, mimos y noticias enviadas en cada visita."
+    "es": "Fotos reales tomadas durante nuestras estancias: respeto de las rutinas, calma, mimos y noticias enviadas en cada visita."
   },
   "Cadre réel · Accueil familial sans box": {
     "en": "Real setting · Cage-free family care",
@@ -9636,5 +9636,109 @@ export const generatedCatalogue: Record<string, { en: string; es: string }> = {
   "Identifiants invalides.": {
     "en": "Invalid credentials.",
     "es": "Credenciales no válidas."
+  },
+  "% automatiques à partir de": {
+    "en": "% off automatically from",
+    "es": "% automático a partir de"
+  },
+  "€ par jour de garderie ou période de 24 h), réservation moins de 24 h à l’avance (+": {
+    "en": "€ per day-care day or 24-hour period), booking less than 24 hours ahead (+",
+    "es": "€ por día de guardería o periodo de 24 h), reserva con menos de 24 h de antelación (+"
+  },
+  "€ par réservation). Les remises ne se cumulent pas : la plus avantageuse est appliquée.": {
+    "en": "€ per booking). Discounts cannot be combined: the most favourable one is applied.",
+    "es": "€ por reserva). Los descuentos no son acumulables: se aplica el más ventajoso."
+  },
+  "€ pour un chat). Le passage de minuit ne déclenche jamais de double facturation : un dépôt le samedi à 9 h et une reprise le dimanche avant 9 h font une seule période.": {
+    "en": "€ for a cat). Passing midnight never triggers a second charge: drop-off on Saturday at 9am and pick-up on Sunday before 9am count as a single period.",
+    "es": "€ por un gato). Pasar la medianoche nunca genera un doble cobro: una entrega el sábado a las 9 h y una recogida el domingo antes de las 9 h cuentan como un solo periodo."
+  },
+  "€ une fois par réservation) et frais réels de déplacement uniquement après accord.": {
+    "en": "€ once per booking) and actual travel costs only with your prior agreement.",
+    "es": "€ una sola vez por reserva) y gastos reales de desplazamiento solo con su acuerdo previo."
+  },
+  "€), qui permet aussi de reprendre votre chien le lendemain matin.": {
+    "en": "€), which also lets you collect your dog the next morning.",
+    "es": "€), que también le permite recoger a su perro a la mañana siguiente."
+  },
+  "€). Si vous restez pour le spectacle nocturne ou au-delà de 10 h, la journée passe au tarif 24 h (": {
+    "en": "€). If you stay for the night-time show or longer than 10 hours, the day switches to the 24-hour rate (",
+    "es": "€). Si se queda al espectáculo nocturno o más de 10 h, el día pasa a la tarifa de 24 h ("
+  },
+  "Comment fonctionne la facturation par période de 24 h ?": {
+    "en": "How does billing per 24-hour period work?",
+    "es": "¿Cómo funciona la facturación por periodos de 24 h?"
+  },
+  "En hébergement, le compteur démarre à l’heure de dépôt : chaque période de 24 h commencée est facturée (": {
+    "en": "For boarding, the clock starts at drop-off time: each 24-hour period started is charged (",
+    "es": "En el alojamiento, el contador empieza a la hora de entrega: cada periodo de 24 h iniciado se factura ("
+  },
+  "est une activité de": {
+    "en": "is a business of",
+    "es": "es una actividad de"
+  },
+  "Garde et visite de chat dans le 77": {
+    "en": "Cat sitting and home visits in the 77",
+    "es": "Cuidado y visitas a gatos en el 77"
+  },
+  "L’annulation est gratuite au moins 48 h avant le début ; à moins de 48 h, 50 % du montant est retenu. Les conditions complètes, y compris en cas de paiement avec acompte, figurent dans les CGV. Côté remises : -": {
+    "en": "Cancellation is free up to 48 hours before the start; within 48 hours, 50% of the amount is retained. The full conditions, including for payment with a deposit, are set out in the terms and conditions. Discounts: -",
+    "es": "La cancelación es gratuita hasta 48 h antes del inicio; con menos de 48 h, se retiene el 50 % del importe. Las condiciones completas, incluido el pago con anticipo, figuran en las condiciones generales. Descuentos: -"
+  },
+  "La Patte Dorée.": {
+    "en": "La Patte Dorée.",
+    "es": "La Patte Dorée."
+  },
+  "Non. Vous réservez directement auprès de La Patte Dorée, sans commission d’intermédiaire. Les seuls suppléments possibles sont annoncés avant validation : chiot de moins d’un an (+": {
+    "en": "No. You book directly with La Patte Dorée, with no intermediary commission. The only possible surcharges are shown before you confirm: puppy under one year old (+",
+    "es": "No. Reserva directamente con La Patte Dorée, sin comisión de intermediarios. Los únicos suplementos posibles se indican antes de confirmar: cachorro de menos de un año (+"
+  },
+  "Nos services près de chez vous": {
+    "en": "Our services near you",
+    "es": "Nuestros servicios cerca de usted"
+  },
+  "Pension chien familiale dans le 77": {
+    "en": "Family dog boarding in the 77",
+    "es": "Alojamiento familiar para perros en el 77"
+  },
+  "périodes de 24 h d’hébergement, programme de fidélité gratuit et abonnement Premium (-10 % jusqu’à": {
+    "en": "24-hour boarding periods, a free loyalty programme and the Premium subscription (10% off up to",
+    "es": "periodos de alojamiento de 24 h, programa de fidelidad gratuito y suscripción Premium (-10 % hasta"
+  },
+  "Quelle formule choisir pour une journée complète à Disneyland Paris ?": {
+    "en": "Which option should I choose for a full day at Disneyland Paris?",
+    "es": "¿Qué fórmula elegir para un día completo en Disneyland Paris?"
+  },
+  "Quelles sont les conditions d’annulation et les remises disponibles ?": {
+    "en": "What are the cancellation terms and available discounts?",
+    "es": "¿Cuáles son las condiciones de cancelación y los descuentos disponibles?"
+  },
+  "Questions fréquentes sur les tarifs": {
+    "en": "Pricing FAQ",
+    "es": "Preguntas frecuentes sobre las tarifas"
+  },
+  "Si votre chien reste au plus 10 h le même jour, la garderie de jour suffit (": {
+    "en": "If your dog stays no more than 10 hours on the same day, day care is enough (",
+    "es": "Si su perro se queda como máximo 10 h el mismo día, basta con la guardería de día ("
+  },
+  "Tarifs clairs de garde chien et chat à Bussy-Saint-Georges (77), près de Disneyland Paris : hébergement 24 h (45 €), garderie (35 €), visites (dès 15 €).": {
+    "en": "Clear dog and cat care prices in Bussy-Saint-Georges (77), near Disneyland Paris: 24-hour boarding (€45), day care (€35), home visits (from €15).",
+    "es": "Tarifas claras de cuidado de perros y gatos en Bussy-Saint-Georges (77), cerca de Disneyland Paris: alojamiento 24 h (45 €), guardería (35 €), visitas (desde 15 €)."
+  },
+  "Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)": {
+    "en": "Dog and cat care prices in Bussy-Saint-Georges (77)",
+    "es": "Tarifas de cuidado de perros y gatos en Bussy-Saint-Georges (77)"
+  },
+  "Tarifs garde chien & chat 77 · Disney | La Patte Dorée": {
+    "en": "Dog & cat care prices 77 · Disney | La Patte Dorée",
+    "es": "Tarifas cuidado perros y gatos 77 · Disney | La Patte Dorée"
+  },
+  "Tous droits réservés.": {
+    "en": "All rights reserved.",
+    "es": "Todos los derechos reservados."
+  },
+  "Y a-t-il des frais de plateforme ou de commission cachés ?": {
+    "en": "Are there any hidden platform fees or commissions?",
+    "es": "¿Hay gastos de plataforma o comisiones ocultas?"
   }
 } as const;

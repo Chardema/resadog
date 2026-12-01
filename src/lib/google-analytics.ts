@@ -44,6 +44,18 @@ export function getGoogleAdsId() {
 
 export const DEFAULT_BOOKING_CONVERSION_VALUE = 45;
 
+// Pages jamais mesurées (sessions internes) : l'administration. Sa racine de
+// layout (src/app/(admin)/layout.tsx) n'injecte déjà ni consentement ni
+// gtag.js ; ce garde-fou couvre aussi tout appel direct au chargement.
+export const GOOGLE_ANALYTICS_EXCLUDED_PATH_PREFIXES = ["/admin"] as const;
+
+export function isGoogleAnalyticsExcludedPath(pathname: string | null | undefined) {
+  if (!pathname) return false;
+  return GOOGLE_ANALYTICS_EXCLUDED_PATH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
 // Stub dataLayer + Consent Mode v2 : aucune requête réseau ici. Le script
 // gtag.js n'est injecté que par window.__lpdLoadGoogleTag(), appelé
 // uniquement si le visiteur a choisi « Tout accepter ». Hors production,
@@ -85,7 +97,18 @@ export function getGoogleConsentBootstrap() {
   gtag('set', 'url_passthrough', true);
   gtag('set', 'ads_data_redaction', true);
 
+  var excludedPathPrefixes = ${JSON.stringify(GOOGLE_ANALYTICS_EXCLUDED_PATH_PREFIXES)};
+  function isExcludedPath() {
+    var pathname = (window.location && window.location.pathname) || '';
+    for (var i = 0; i < excludedPathPrefixes.length; i++) {
+      var prefix = excludedPathPrefixes[i];
+      if (pathname === prefix || pathname.indexOf(prefix + '/') === 0) return true;
+    }
+    return false;
+  }
+
   window.__lpdLoadGoogleTag = function () {
+    if (isExcludedPath()) return;
     var tagIds = ${JSON.stringify(tagIds)};
     for (var i = 0; i < tagIds.length; i++) {
       window['ga-disable-' + tagIds[i]] = false;
@@ -133,6 +156,7 @@ export function hasGoogleConsent() {
 
 export function loadGoogleTag() {
   if (typeof window === "undefined" || !isProductionDeployment()) return;
+  if (isGoogleAnalyticsExcludedPath(window.location?.pathname)) return;
   window.__lpdLoadGoogleTag?.();
 }
 

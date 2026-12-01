@@ -936,7 +936,7 @@ const catalogue: Record<string, Translation> = {
   "· SIREN": { en: "· SIREN", es: "· SIREN" },
   "Historique": { en: "History", es: "Historial" },
 
-  // Local SEO & Disneyland Paris (src/lib/seo.ts & src/app/(local-seo)/_components/LocalSeoPage.tsx)
+  // Local SEO & Disneyland Paris (src/lib/seo.ts & src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx)
   "Page introuvable": { en: "Page not found", es: "Página no encontrada" },
   "Cette page n'existe pas.": {
     en: "This page does not exist.",
@@ -1913,7 +1913,7 @@ const catalogue: Record<string, Translation> = {
   },
   "Vraies photos prises lors de nos gardes : respect des habitudes, calme, câlins et nouvelles envoyées à chaque passage.": {
     en: "Real photos taken during our stays: routines respected, calm environment, cuddles, and updates sent at every visit.",
-    es: "Fotos reales tomadas durante nuestras guardias: respeto de las rutinas, calma, mimos y noticias enviadas en cada visita.",
+    es: "Fotos reales tomadas durante nuestras estancias: respeto de las rutinas, calma, mimos y noticias enviadas en cada visita.",
   },
   "Tarif public :": {
     en: "Public rate:",

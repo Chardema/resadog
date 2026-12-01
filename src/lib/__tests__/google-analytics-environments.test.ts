@@ -6,6 +6,7 @@ import {
   getGoogleAdsId,
   getGoogleAnalyticsId,
   getGoogleConsentBootstrap,
+  isGoogleAnalyticsExcludedPath,
   loadGoogleTag,
   PENDING_BOOKING_CONVERSIONS_KEY,
   resetBookingConversionInFlight,
@@ -17,11 +18,12 @@ const SEND_TO = "AW-18330125361/npEsCPa2zLAdELGIvqRE";
 
 // Exécute le script inline du layout dans un faux navigateur, avec un
 // consentement « accepted » déjà enregistré, puis simule « Tout accepter ».
-function runBootstrap(source: string) {
+function runBootstrap(source: string, pathname = "/") {
   const dataLayer: unknown[][] = [];
   const appended: Array<{ src?: string }> = [];
   const fakeWindow: Record<string, unknown> = {
     dataLayer,
+    location: { pathname },
     localStorage: {
       getItem: (key: string) => (key === GOOGLE_CONSENT_STORAGE_KEY ? "accepted" : null),
     },
@@ -160,6 +162,30 @@ describe("Google Analytics / Ads en production (inchangé)", () => {
     vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production");
     loadGoogleTag();
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne charge jamais gtag.js sur /admin, même avec un consentement accepté", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ANALYTICS_ID", undefined);
+
+    for (const pathname of ["/admin", "/admin/bookings", "/admin/clients"]) {
+      const { appended, commands } = runBootstrap(getGoogleConsentBootstrap(), pathname);
+      expect(appended).toHaveLength(0);
+      expect(commands.some(([cmd]) => cmd === "config")).toBe(false);
+    }
+
+    // /administration ou /tarifs ne sont pas concernés.
+    expect(runBootstrap(getGoogleConsentBootstrap(), "/tarifs").appended).toHaveLength(1);
+    expect(isGoogleAnalyticsExcludedPath("/administration")).toBe(false);
+    expect(isGoogleAnalyticsExcludedPath("/admin/dashboard")).toBe(true);
+  });
+
+  it("navigateur en prod : loadGoogleTag ne délègue pas sur /admin", () => {
+    const load = vi.fn();
+    vi.stubGlobal("window", { __lpdLoadGoogleTag: load, location: { pathname: "/admin/bookings" } });
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production");
+    loadGoogleTag();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("navigateur en prod : sans consentement, la conversion reste en attente", async () => {

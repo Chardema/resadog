@@ -158,7 +158,7 @@ describe("traductions des erreurs du parcours d'inscription", () => {
 });
 
 describe("/booking : identifiants d'animaux stables", () => {
-  const source = fs.readFileSync(path.join(process.cwd(), "src/app/booking/page.tsx"), "utf8");
+  const source = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
 
   it("activePetIds et simulatedPets sont mémoïsés", () => {
     expect(source).toMatch(/const simulatedPets = useMemo\(/);
