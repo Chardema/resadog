@@ -308,11 +308,16 @@ function pricingSummaryRows(summary: BookingPricingSummary | null | undefined, l
   if (!summary || (summary.discountAmount <= 0 && summary.lastMinuteFee <= 0)) return [];
   const amount = (value: number) => locale === "fr" ? `${formatCurrency(value)} €` : `€${formatCurrency(value)}`;
   return [
-    { label: locale === "fr" ? "Prix avant remise" : "Price before discount", value: amount(summary.priceBeforeDiscounts) },
+    {
+      label: summary.discountAmount > 0
+        ? (locale === "fr" ? "Prix avant remise" : "Price before discount")
+        : (locale === "fr" ? "Prix de base" : "Base price"),
+      value: amount(summary.priceBeforeDiscounts),
+    },
     ...(summary.discountLabel && summary.discountAmount > 0
       ? [{
-          label: locale === "fr" ? "Remise" : "Discount",
-          value: `${locale === "fr" ? summary.discountLabel : translateFrenchText(summary.discountLabel, "en")} : -${amount(summary.discountAmount)}`,
+          label: locale === "fr" ? summary.discountLabel : translateFrenchText(summary.discountLabel, "en"),
+          value: `-${amount(summary.discountAmount)}`,
         }]
       : []),
     ...(summary.lastMinuteFee > 0

@@ -63,7 +63,7 @@ export function getBookingPricingDetailLine(booking: StoredBookingPricing) {
     return booking.notes?.split("\n").find((line) => line.startsWith("Détail facturation:"));
   }
   return [
-    `Détail facturation : prix avant remise ${formatEur(summary.priceBeforeDiscounts)} EUR`,
+    `Détail facturation : ${summary.discountLabel ? "prix avant remise" : "prix de base"} ${formatEur(summary.priceBeforeDiscounts)} EUR`,
     summary.discountLabel ? `${summary.discountLabel} : -${formatEur(summary.discountAmount)} EUR` : null,
     summary.lastMinuteFee > 0 ? `supplément dernière minute : +${formatEur(summary.lastMinuteFee)} EUR` : null,
     summary.adjustment !== 0 ? `ajustement : ${formatEur(summary.adjustment)} EUR` : null,

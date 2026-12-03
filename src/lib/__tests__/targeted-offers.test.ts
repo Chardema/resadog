@@ -368,7 +368,7 @@ describe("Affichage : remise enregistrée, jamais réinterprétée (critères 7 
       totalPrice: 108, priceBeforeDiscounts: 135, discountSource: "COUPON", discountAmount: 27, notes: "Code promo: P20",
     })).toBe("Détail facturation : prix avant remise 135,00 EUR ; Code promo P20 : -27,00 EUR ; prix net : 108,00 EUR");
     expect(getBookingPricingDetailLine({ totalPrice: 90, priceBeforeDiscounts: 90, discountSource: "NONE", discountAmount: 0 }))
-      .toBe("Détail facturation : prix avant remise 90,00 EUR ; prix net : 90,00 EUR");
+      .toBe("Détail facturation : prix de base 90,00 EUR ; prix net : 90,00 EUR");
   });
 
   it("le serveur ignore un total envoyé par le navigateur : seul le calcul fait foi", () => {

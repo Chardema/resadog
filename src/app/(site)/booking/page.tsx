@@ -2798,7 +2798,7 @@ export default function BookingPage() {
                                               </div>
                                             ))}
                                             {selectedPricing.source !== "WEEKDAY" && details.offerPeriods.some((period) => period.eligible) && (
-                                              <p className="pt-1 text-gray-600">L’offre semaine n’est pas appliquée : une autre remise vous revient moins cher.</p>
+                                              <p className="pt-1 text-gray-600">L’offre semaine n’est pas appliquée : une autre remise est plus intéressante pour vous.</p>
                                             )}
                                           </div>
                                         )}
@@ -2821,7 +2821,7 @@ export default function BookingPage() {
                                                 </p>
                                               )}
                                               {dayPackNotRetained && (
-                                                <p className="text-gray-600">Le forfait garderie n’est pas appliqué : une autre remise vous revient moins cher.</p>
+                                                <p className="text-gray-600">Le forfait garderie n’est pas appliqué : une autre remise est plus intéressante pour vous.</p>
                                               )}
                                             </div>
                                           );
@@ -2847,7 +2847,7 @@ export default function BookingPage() {
                             {/* Prix avant remise, une seule remise, dernière minute, total */}
                             {(selectedPricing.discountAmount > 0 || lastMinuteTotal > 0) && (
                                 <div className="flex justify-between pt-2 text-gray-500">
-                                    <span>Prix avant remise</span>
+                                    <span>{selectedPricing.discountAmount > 0 ? "Prix avant remise" : "Prix de base"}</span>
                                     <span>{formatPrice(originalDisplayedTotal)}€</span>
                                 </div>
                             )}

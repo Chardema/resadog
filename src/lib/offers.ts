@@ -90,7 +90,7 @@ export const DAY_PACK_LINE_LABEL = "Forfait garderie 5 jours consécutifs (chien
 export const DAY_PACK_OFFER_NOTICE = "Forfait 5 jours de garderie consécutifs pour un chien : 150 €";
 export const FIRST_BOOKING_VISITOR_NOTICE = "-10 % sur votre 1re réservation, sous conditions. Connectez-vous pour savoir si vous y avez droit.";
 export const BEST_ADVANTAGE_NOTICE = "Une seule remise s’applique : celle qui vous fait payer le moins.";
-export const COUPON_NOT_USED_NOTICE = "n’est pas utilisé pour cette réservation, vous le gardez pour la prochaine";
+export const COUPON_NOT_USED_NOTICE = "n’est pas utilisé pour cette réservation. Il n’est donc pas consommé";
 export const OFFERS_NON_CUMULATIVE_NOTICE = "Offres non cumulables : la plus avantageuse est appliquée.";
 
 export const WEEKDAY_EXCLUSION_LABELS: Record<WeekdayOfferExclusion, string> = {
