@@ -2,6 +2,8 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 import { extractServiceDetails } from "@/lib/booking-details";
 import { isDropOffService } from "@/lib/booking-attendance";
 import { getServiceLabel } from "@/lib/services";
+import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
+import type { DiscountSource } from "@/lib/offers";
 
 type BookingForEmail = {
   id: string;
@@ -12,6 +14,10 @@ type BookingForEmail = {
   specialRequests?: string | null;
   totalPrice: number;
   serviceType: string;
+  notes?: string | null;
+  priceBeforeDiscounts?: number | null;
+  discountSource?: DiscountSource | null;
+  discountAmount?: number | null;
   pets?: { name: string }[];
   pet?: { name: string | null } | null;
 };
@@ -68,5 +74,7 @@ export function getBookingEmailDetails(booking: BookingForEmail) {
     period: formatServicePeriod(booking),
     serviceAddress: isDropOffService(booking.serviceType) ? LEGAL_INFORMATION.address : extractServiceDetails(booking.specialRequests)?.serviceAddress || "Adresse à convenir avec notre équipe",
     totalPrice: booking.totalPrice,
+    // Remise enregistrée à la création (null pour les anciennes réservations).
+    pricingSummary: getStoredPricingSummary(booking),
   };
 }

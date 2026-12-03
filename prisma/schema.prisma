@@ -233,6 +233,16 @@ model Booking {
   // Consentement au prélèvement hors session du solde (MIT).
   mandateAcceptedAt   DateTime?
   mandateLegalVersion String?
+  // Remise figée à la création de la demande (offres ciblées). Null pour les
+  // réservations antérieures : leur affichage reste celui d'origine.
+  // priceBeforeDiscounts exclut le supplément de dernière minute.
+  priceBeforeDiscounts Float?
+  discountSource       BookingDiscountSource?
+  discountAmount       Float?
+  // Offre 1re réservation : une autre réservation consommante du même client
+  // (ou du même e-mail / téléphone) a été autorisée ou acceptée avant celle-ci.
+  // Signalée à l'équipe ; l'acceptation est bloquée, le prix n'est jamais modifié.
+  firstBookingConflictAt DateTime?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
@@ -268,6 +278,17 @@ enum BookingStatus {
   COMPLETED
   CANCELLED
   EXPIRED // Demande dont l'autorisation bancaire a expiré avant acceptation
+}
+
+// Avantage unique retenu pour une réservation (non-cumul).
+enum BookingDiscountSource {
+  NONE
+  LONG_STAY
+  WEEKDAY // Offre 1 : -15 % lundi-jeudi hors vacances zone C et jours fériés
+  FIRST_BOOKING // Offre 2 : -10 % 1re réservation en ligne
+  DAY_PACK // Offre 3 : forfait garderie chien 5 jours
+  PREMIUM
+  COUPON
 }
 
 enum CancellationOrigin {

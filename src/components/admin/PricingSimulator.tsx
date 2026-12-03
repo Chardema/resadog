@@ -13,12 +13,14 @@ import {
   DOG_DAY_CARE_MAX_MINUTES,
   DOG_DAY_CARE_RATE,
   EXTENDED_DAY_CARE_NOTICE,
+  getDayPackHint,
   isExtendedDayCareDuration,
   isValidDayCareSchedule,
   YOUNG_ANIMAL_SURCHARGE,
 } from "@/lib/pricing";
 import { isPetUnderOneYearOn, isValidPetBirthDate } from "@/lib/pets";
 import { CatVisitSimulator } from "@/components/admin/CatVisitSimulator";
+import { DAY_PACK_OFFER_NOTICE, getDiscountSourceLabel, WEEKDAY_EXCLUSION_LABELS } from "@/lib/offers";
 
 type SimulatorServiceType = "DAY_CARE" | "BOARDING";
 
@@ -138,6 +140,10 @@ export function PricingSimulator() {
   const discountTotal = quote?.pets[0]?.rateGroups
     .filter((group) => group.type === "discount")
     .reduce((total, group) => total + Math.abs(group.total), 0) || 0;
+  // Même calcul que le serveur : une seule remise de grille (long séjour ou offre).
+  const discountLabel = quote ? getDiscountSourceLabel(quote.gridDiscount.source) : null;
+  // Forfait garderie (offre 3), affiché seulement quand l'offre est active.
+  const dayPackHint = quote ? getDayPackHint(quote.dayPack, isPuppy) : null;
   const durationMinutes = serviceType === "DAY_CARE" ? dayCareDurationMinutes : boardingDurationMinutes;
   const hasPartialLastPeriod = serviceType === "BOARDING"
     && boardingDurationMinutes > 0
@@ -387,16 +393,16 @@ export function PricingSimulator() {
                     <span className="font-bold">{billedQuantity} × {YOUNG_ANIMAL_SURCHARGE} € = {formatAmount(billedQuantity * YOUNG_ANIMAL_SURCHARGE)} €</span>
                   </div>
                 ) : null}
+                {discountTotal > 0 ? (
+                  <div className="flex items-center justify-between gap-4 text-emerald-200">
+                    <span>{discountLabel || "Remise"}</span>
+                    <span className="font-bold">− {formatAmount(discountTotal)} €</span>
+                  </div>
+                ) : null}
                 {quote.lastMinuteFee > 0 ? (
                   <div className="flex items-center justify-between gap-4 text-orange-200">
                     <span>Supplément réservation de dernière minute</span>
                     <span className="font-bold">+ {formatAmount(quote.lastMinuteFee)} €</span>
-                  </div>
-                ) : null}
-                {discountTotal > 0 ? (
-                  <div className="flex items-center justify-between gap-4 text-emerald-200">
-                    <span>Remise longue durée</span>
-                    <span className="font-bold">− {formatAmount(discountTotal)} €</span>
                   </div>
                 ) : null}
                 <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-2">
@@ -404,6 +410,26 @@ export function PricingSimulator() {
                   <span className="font-extrabold">{formatAmount(quote.total)} €</span>
                 </div>
               </div>
+
+              {quote.offerPeriods.length > 0 ? (
+                <div className="mt-5 space-y-1 rounded-md bg-white/5 px-4 py-3 text-sm text-gray-200 ring-1 ring-white/10">
+                  <p className="font-bold">Offre semaine : détail par période</p>
+                  {quote.offerPeriods.map((period) => (
+                    <div key={period.dateKey} className="flex justify-between gap-4">
+                      <span>{period.dateKey}</span>
+                      <span>{period.discounted ? "-15 %" : period.eligible ? "éligible, remise non appliquée" : `plein tarif (${WEEKDAY_EXCLUSION_LABELS[period.reason!]})`}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {dayPackHint ? (
+                <p className="mt-5 rounded-md bg-emerald-400/15 px-4 py-3 text-sm leading-6 text-emerald-100 ring-1 ring-emerald-300/20">
+                  {dayPackHint.kind === "OFFER"
+                    ? DAY_PACK_OFFER_NOTICE
+                    : `Le ${dayPackHint.day}e jour consécutif porte le total à ${formatAmount(dayPackHint.totalAtNextDay)} €`}
+                </p>
+              ) : null}
 
               {hasPartialLastPeriod ? (
                 <p className="mt-5 rounded-md bg-amber-400/15 px-4 py-3 text-sm leading-6 text-amber-100 ring-1 ring-amber-300/20">

@@ -2,6 +2,8 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/db/prisma";
 import { sendBookingInvoiceEmail } from "@/lib/email";
 import { formatServicePeriod, getBookingEmailDetails } from "@/lib/booking-email-details";
+import { getBookingPricingDetailLine } from "@/lib/booking-pricing-summary";
+import type { DiscountSource } from "@/lib/offers";
 import { stripe } from "@/lib/stripe/config";
 import {
   BOOKING_INVOICE_VERSION,
@@ -26,14 +28,16 @@ function getInvoiceLineDescription(booking: {
   startTime: string | null;
   endTime: string | null;
   notes: string | null;
+  priceBeforeDiscounts?: number | null;
+  discountSource?: DiscountSource | null;
+  discountAmount?: number | null;
   pets: { name: string }[];
   pet: { name: string | null } | null;
 }) {
   const details = getBookingEmailDetails(booking);
   const reference = `#${booking.id.slice(-8).toUpperCase()}`;
-  const pricingDetail = booking.notes
-    ?.split("\n")
-    .find((line) => line.startsWith("Détail facturation:"));
+  // Remise enregistrée à la création, jamais recalculée avec les offres du jour.
+  const pricingDetail = getBookingPricingDetailLine(booking);
 
   return [
     `${details.serviceLabel} – ${details.petName}`,

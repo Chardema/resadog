@@ -15,6 +15,7 @@ import {
 import { getLegalDocumentVersionLabel, LEGAL_INFORMATION, PREMIUM_COMMITMENT_VERSION_LABEL } from "@/lib/legal";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
+import { isOfferLive } from "@/lib/offers";
 
 export const metadata = buildMetadata({
   title: "Conditions générales de vente (CGV)",
@@ -33,6 +34,10 @@ export default function CGVPage() {
   const mediatorUrl = process.env.CONSUMER_MEDIATOR_URL;
   // Clauses du paiement en deux fois (spec 07) : publiées seulement avec le plan.
   const depositPlan = isPaymentPlanEnabled();
+  // Clauses des offres ciblées : publiées seulement avec l'offre active.
+  const weekdayOffer = isOfferLive("WEEKDAY");
+  const firstBookingOffer = isOfferLive("FIRST_BOOKING");
+  const dayPackOffer = isOfferLive("DAY_PACK");
 
   return (
     <div data-no-translate className="min-h-screen bg-[#FDFbf7] py-20">
@@ -92,6 +97,9 @@ export default function CGVPage() {
               <li><strong>Au moins 48 h avant :</strong> remboursement intégral ou libération de l’autorisation bancaire.</li>
               <li><strong>Moins de 48 h avant :</strong> 50 % du montant total est retenu.</li>
               <li><strong>Avantage Premium de report :</strong> le client Premium peut demander en priorité un report sans frais au moins 24 h avant le début. Le report dépend des disponibilités et ne constitue pas une annulation remboursable. Si aucun nouveau créneau n’est accepté, les règles d’annulation ci-dessus restent applicables.</li>
+              {dayPackOffer && (
+                <li><strong>Forfait garderie 5 jours :</strong> le forfait forme une seule réservation. Il ne peut être annulé qu’en totalité, selon les règles d’annulation du présent article applicables à cette réservation, calculées sur son montant total. Un jour isolé ne peut être ni annulé, ni reporté, ni remboursé séparément.</li>
+              )}
               <li><strong>Non-présentation :</strong> une indemnité correspondant au préjudice justifié (créneau immobilisé, temps mobilisé et impossibilité de réattribuer la place), déduction faite des coûts économisés et des sommes obtenues par une réattribution, peut être retenue dans la limite du prix réservé. Aucun remboursement n’est effectué si cette indemnité justifiée couvre la totalité du montant encaissé. Sinon, la différence est remboursée. Aucun prélèvement supplémentaire n’est automatique.</li>
             </ul>
             {depositPlan && (
@@ -160,6 +168,15 @@ export default function CGVPage() {
               <li><strong>Chiot de moins d’un an :</strong> supplément de {YOUNG_ANIMAL_SURCHARGE} € par jour de garderie ou période de 24 h commencée en hébergement. Ce supplément ne s’applique pas aux chats ni aux autres services.</li>
               <li><strong>Animal supplémentaire :</strong> {CAT_VISIT_PRICING_DESCRIPTION} {OTHER_ANIMAL_PRICING_DESCRIPTION}</li>
               <li><strong>Long hébergement :</strong> remise automatique de {LONG_BOARDING_DISCOUNT_RATE * 100} % à partir de {LONG_BOARDING_MIN_PERIODS} périodes de 24 h commencées.</li>
+              {weekdayOffer && (
+                <li><strong>Offre semaine en hébergement :</strong> remise automatique de 15 % sur chaque période de 24 h commencée dont la date de début (heure de Paris) est un lundi, un mardi, un mercredi ou un jeudi, hors vacances scolaires de la zone C (académie de Créteil) et hors jours fériés. Une telle période coûte alors 38,25 € pour un chien, 29,75 € pour un chat et 42,50 € pour un chiot. Les périodes qui commencent un vendredi, un samedi ou un dimanche restent au plein tarif. L’offre s’applique aux demandes envoyées à partir de sa date de lancement. Le calendrier des vacances et des jours fériés retenu est celui publié par l’administration. Aucune remise n’est appliquée aux dates dont le calendrier n’est pas encore publié.</li>
+              )}
+              {firstBookingOffer && (
+                <li><strong>Offre 1re réservation en ligne :</strong> <span>remise de 10 %, sans plafond, sur le prix avant remises de la première réservation d’hébergement faite en ligne. Elle est réservée à un compte connecté dont l’adresse e-mail est vérifiée. Ce compte ne doit avoir aucune réservation antérieure acceptée, en cours, terminée, annulée par le client après acceptation ou dont le paiement est déjà autorisé. Toutes les prestations et toutes les origines de réservation comptent, y compris les réservations enregistrées directement par La Patte Dorée. Le contrôle porte aussi sur les autres comptes qui utilisent la même adresse e-mail ou le même numéro de téléphone.</span>{" "}<span>L’éligibilité est vérifiée à l’envoi de la demande, puis au paiement. Si une autre réservation a utilisé l’offre entre-temps, le nouveau prix est présenté avant tout paiement. Une demande payée au prix remisé alors que l’offre était déjà utilisée peut être refusée : son prix n’est jamais modifié sans accord. Si un avantage plus favorable est retenu, l’offre n’est pas reportée. Elle ne s’applique pas aux réservations enregistrées directement par La Patte Dorée. Elle vaut pour les demandes envoyées à partir de sa date de lancement.</span></li>
+              )}
+              {dayPackOffer && (
+                <li><strong>Forfait garderie 5 jours consécutifs (chien) :</strong> dans une même réservation de garderie, aux mêmes horaires et pour 10 h maximum par jour, chaque bloc complet de 5 dates consécutives (week-end compris) est facturé 150 € par chien au lieu de 175 €. Le supplément chiot reste dû : 175 € au lieu de 200 €. Les jours restants sont facturés au tarif habituel. Le forfait ne s’applique ni aux chats ni aux journées de plus de 10 h facturées au tarif 24 h. Dans une réservation qui comprend aussi un chat, seul le chien en bénéficie. Il ne s’agit pas d’un carnet : aucun solde de journées n’est constitué. L’offre s’applique aux demandes envoyées à partir de sa date de lancement.</li>
+              )}
             </ul>
             <p className="mt-4">
               {LAST_MINUTE_DESCRIPTION} Le supplément de dernière minute est ajouté après les remises. Les jours fériés ne déclenchent aucune majoration automatique. Les frais exceptionnels nécessaires à la prestation, notamment parking, péages ou transports, sont facturés uniquement après accord préalable. Le total détaillé est affiché avant l’envoi de la réservation.
@@ -173,7 +190,11 @@ export default function CGVPage() {
               <li>Le programme de fidélité gratuit permet de gagner 1 Patte par euro dépensé.</li>
               <li>Les seuils de récompense sont affichés dans l’espace client et peuvent évoluer.</li>
               <li>L’abonnement Premium donne notamment 10 % de remise, plafonnée à {PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking.toFixed(2).replace(".00", "")} € par réservation, ainsi que des Pattes doublées.</li>
-              <li>La remise Premium ne se cumule pas avec un code promotionnel ni avec une remise automatique de la grille tarifaire. Le calcul retient automatiquement l’avantage le plus favorable ; un code non retenu n’est pas consommé.</li>
+              {weekdayOffer || firstBookingOffer || dayPackOffer ? (
+                <li>Les remises et offres ne se cumulent pas. La remise long hébergement{weekdayOffer && ", l’offre semaine"}{firstBookingOffer && ", l’offre 1re réservation"}{dayPackOffer && ", le forfait garderie 5 jours"}, le code promotionnel (y compris une récompense fidélité) et la remise Premium sont comparés sur le prix avant remises de toute la réservation. Seul l’avantage le plus favorable est appliqué, à l’ensemble de la réservation. Un code non retenu n’est pas consommé. Le supplément de dernière minute s’ajoute après la remise et n’est jamais remisé.</li>
+              ) : (
+                <li>La remise Premium ne se cumule pas avec un code promotionnel ni avec une remise automatique de la grille tarifaire. Le calcul retient automatiquement l’avantage le plus favorable ; un code non retenu n’est pas consommé.</li>
+              )}
               <li>Son prix est de {PREMIUM_SUBSCRIPTION.monthlyPrice.toFixed(2).replace(".", ",")} € par mois.</li>
               <li><strong>Engagement initial : trois mois, soit un montant minimum total de {PREMIUM_SUBSCRIPTION.minimumCommitmentTotal.toFixed(2).replace(".", ",")} €.</strong> Premium reste facturé mensuellement à raison de {PREMIUM_SUBSCRIPTION.monthlyPrice.toFixed(2).replace(".", ",")} € au début de chaque période.</li>
               <li>La résiliation peut être demandée à tout moment depuis le profil. Pendant l’engagement initial, elle est programmée pour sa date de fin et les échéances mensuelles prévues restent dues. Après ces trois mois, l’abonnement est renouvelé mensuellement sans engagement et la résiliation prend effet à la fin de la période déjà payée.</li>

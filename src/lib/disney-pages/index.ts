@@ -5,6 +5,7 @@ import { spanishDisneyPage } from "@/lib/disney-pages/es";
 import { dutchDisneyPage } from "@/lib/disney-pages/nl";
 import type { DisneyPageContent, InternationalDisneyLocale } from "@/lib/disney-pages/types";
 import { LEGAL_INFORMATION } from "@/lib/legal";
+import { isOfferLive, type OfferKey } from "@/lib/offers";
 import { getDayCarePrice, getBoardingPrice } from "@/lib/disney-pages/prices";
 import { OPEN_GRAPH_LOCALES, type RouteLocale } from "@/lib/route-locale";
 import {
@@ -41,6 +42,19 @@ export const DISNEY_GALLERY_PHOTO_SRCS = [
 ] as const;
 
 const AREA_SERVED_LIMIT = 9;
+
+// Ordre d'affichage des questions d'offre, comme sur les pages françaises.
+const OFFER_FAQ_ORDER: OfferKey[] = ["WEEKDAY", "FIRST_BOOKING", "DAY_PACK"];
+
+// FAQ de la page, avec les questions des offres actives à la fin.
+export function getDisneyFaqItems(locale: InternationalDisneyLocale) {
+  const { faq, offerFaqs } = INTERNATIONAL_DISNEY_PAGES[locale];
+  const extra = OFFER_FAQ_ORDER.flatMap((key) => {
+    const item = offerFaqs?.[key];
+    return item && isOfferLive(key) ? [item] : [];
+  });
+  return extra.length > 0 ? [...faq.items, ...extra] : faq.items;
+}
 
 export function getInternationalDisneyMetadata(locale: InternationalDisneyLocale): Metadata {
   const content = INTERNATIONAL_DISNEY_PAGES[locale];
@@ -103,7 +117,7 @@ export function getInternationalDisneyJsonLd(locale: InternationalDisneyLocale) 
       "@context": "https://schema.org",
       "@type": "FAQPage",
       inLanguage: locale,
-      mainEntity: content.faq.items.map((faq) => ({
+      mainEntity: getDisneyFaqItems(locale).map((faq) => ({
         "@type": "Question",
         name: faq.question,
         acceptedAnswer: { "@type": "Answer", text: faq.answer },

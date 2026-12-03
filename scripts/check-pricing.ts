@@ -712,7 +712,7 @@ assert(
     originalAmount: 630,
     automaticFinalAmount: 567,
     isPremium: true,
-  }).source === "AUTOMATIC",
+  }).source === "LONG_STAY",
   "La remise long séjour plus avantageuse doit remplacer Premium sans cumul"
 );
 assert(

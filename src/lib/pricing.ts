@@ -12,6 +12,20 @@
 import { isHourlyServiceType, isOvernightServiceType, SERVICE_UNITS } from "@/lib/services";
 import { parisAppointment } from "@/lib/booking-dates";
 import { isPetUnderOneYearOn } from "@/lib/pets";
+import { getWeekdayOfferEligibility, type WeekdayOfferExclusion } from "@/lib/offer-calendar";
+import {
+  DAY_PACK_DAYS,
+  DAY_PACK_LINE_LABEL,
+  DAY_PACK_PRICE,
+  DAY_PACK_SERVICES,
+  isOfferApplicable,
+  OFFERS,
+  WEEKDAY_OFFER_LINE_LABEL,
+  WEEKDAY_OFFER_RATE,
+  WEEKDAY_OFFER_SERVICES,
+  type GridDiscountSource,
+  type OffersConfig,
+} from "@/lib/offers";
 
 // --- GRILLE TARIFAIRE ---
 
@@ -455,9 +469,46 @@ function addRateGroup(
   });
 }
 
+export interface OfferPeriod {
+  dateKey: string;
+  eligible: boolean;
+  reason: WeekdayOfferExclusion | null;
+  discounted: boolean;
+}
+
+export interface GridDiscount {
+  // Remise de grille retenue (une seule pour toute la réservation).
+  source: GridDiscountSource | "NONE";
+  amount: number;
+  // Montant de chaque remise de grille possible, avant arbitrage.
+  candidates: Record<GridDiscountSource, number>;
+}
+
+export interface DayPackStatus {
+  // Offre active pour cette garderie (chien, 10 h maximum par jour).
+  applies: boolean;
+  // Dates consécutives de la réservation.
+  days: number;
+}
+
+const NO_DAY_PACK: DayPackStatus = { applies: false, days: 0 };
+
+const NO_GRID_DISCOUNT: GridDiscount = {
+  source: "NONE",
+  amount: 0,
+  candidates: { LONG_STAY: 0, WEEKDAY: 0, DAY_PACK: 0 },
+};
+
+const LONG_STAY_LINE_LABEL = `Remise ${PRICING_ADJUSTMENTS.longBoarding.minPeriods} périodes de 24 h et +`;
+
 /**
  * Authoritative booking calculation. The API must use this result instead of
  * trusting a total sent by the browser.
+ *
+ * Les remises de grille (long séjour, offre semaine, forfait garderie) ne se
+ * cumulent pas : elles sont comparées sur le prix avant remises de toute la
+ * réservation et une seule est retenue. Les offres ne s'appliquent qu'aux
+ * demandes créées à partir de leur lancement (`requestedAt`).
  */
 export function calculateBookingPrice(input: {
   serviceType: string;
@@ -469,6 +520,7 @@ export function calculateBookingPrice(input: {
   endTime?: string;
   visitSlots?: BookingVisitSlot[];
   requestedAt?: Date;
+  offers?: OffersConfig;
 }) {
   const contextPets = input.pricingContextPets?.length ? input.pricingContextPets : input.pets;
   // Only cats actually booked together share the allowance. Client-supplied
@@ -484,13 +536,18 @@ export function calculateBookingPrice(input: {
   const durationTier = input.serviceType === "HOUSE_SITTING"
     ? getHouseSittingDurationTier(serviceDurationMinutes)
     : null;
+  const emptyResult = {
+    total: 0, quantity: 0, durationExtra: 0, lastMinuteFee: 0, serviceDurationMinutes, durationTier: null, pets: [],
+    priceBeforeDiscounts: 0, gridDiscount: NO_GRID_DISCOUNT, offerPeriods: [] as OfferPeriod[],
+    dayPack: NO_DAY_PACK,
+  };
 
   if (input.serviceType === "HOUSE_SITTING" && !durationTier) {
-    return { total: 0, quantity: 0, durationExtra: 0, lastMinuteFee: 0, serviceDurationMinutes, durationTier: null, pets: [] };
+    return emptyResult;
   }
 
   if (input.serviceType === "BOARDING" && serviceDurationMinutes <= 0) {
-    return { total: 0, quantity: 0, durationExtra: 0, lastMinuteFee: 0, serviceDurationMinutes, durationTier: null, pets: [] };
+    return emptyResult;
   }
 
   let quantity = 0;
@@ -502,8 +559,7 @@ export function calculateBookingPrice(input: {
     quantity = calendarDayDifference(input.startDate, input.endDate) + 1;
   }
 
-  let total = 0;
-  const pets = input.pets.map((pet) => {
+  const grossPets = input.pets.map((pet) => {
     const sameSpecies = contextPets.filter((candidate) => candidate.species === pet.species);
     const isAdditional = sameSpecies.findIndex((candidate) => candidate.id === pet.id) > 0;
     const petInput = {
@@ -536,22 +592,87 @@ export function calculateBookingPrice(input: {
       });
     }
 
-    let petTotal = rateGroups.reduce((sum, group) => sum + group.total, 0);
+    return {
+      pet,
+      isYoung: petInput.isYoung,
+      rateGroups,
+      grossTotal: rateGroups.reduce((sum, group) => sum + group.total, 0),
+    };
+  });
 
-    if (
-      isOvernightServiceType(input.serviceType) &&
-      quantity >= PRICING_ADJUSTMENTS.longBoarding.minPeriods
-    ) {
-      const discount = Math.round(petTotal * PRICING_ADJUSTMENTS.longBoarding.discountRate * 100) / 100;
-      if (discount > 0) {
-        petTotal = Math.round((petTotal - discount) * 100) / 100;
-        addRateGroup(
-          rateGroups,
-          `Remise ${PRICING_ADJUSTMENTS.longBoarding.minPeriods} périodes de 24 h et +`,
-          -discount,
-          "discount"
-        );
-      }
+  // --- Remises de grille : une seule pour toute la réservation -------------
+  const requestedAt = input.requestedAt || new Date();
+  const offers = input.offers || OFFERS;
+
+  const longStayByPet = grossPets.map(({ grossTotal }) => (
+    isOvernightServiceType(input.serviceType) && quantity >= PRICING_ADJUSTMENTS.longBoarding.minPeriods
+      ? Math.round(grossTotal * PRICING_ADJUSTMENTS.longBoarding.discountRate * 100) / 100
+      : 0
+  ));
+
+  // Offre semaine : chaque période commencée est datée startDate + index (dates
+  // civiles de Paris) ; seule sa date de début compte.
+  const weekdayOfferApplies = WEEKDAY_OFFER_SERVICES.includes(input.serviceType)
+    && isOfferApplicable("WEEKDAY", requestedAt, offers);
+  const eligibleCentsByPet = grossPets.map(({ rateGroups }) => (
+    weekdayOfferApplies
+      ? rateGroups
+          .filter((group) => group.type === "base")
+          .reduce((sum, group) => sum + group.dateKeys
+            .filter((dateKey) => getWeekdayOfferEligibility(dateKey).eligible)
+            .length * Math.round(group.unitPrice * 100), 0)
+      : 0
+  ));
+  const weekdayCents = Math.round(eligibleCentsByPet.reduce((sum, cents) => sum + cents, 0) * WEEKDAY_OFFER_RATE);
+  const weekdayByPet = allocateCents(weekdayCents, eligibleCentsByPet);
+
+  // Forfait garderie : par chien, chaque bloc complet de 5 dates consécutives
+  // coûte 150 € (supplément chiot conservé), les jours restants au tarif du
+  // jour. Chats et journées de plus de 10 h (tarif 24 h) exclus.
+  const dayPack: DayPackStatus = {
+    applies: DAY_PACK_SERVICES.includes(input.serviceType)
+      && serviceDurationMinutes > 0
+      && !isExtendedDayCareDuration(serviceDurationMinutes)
+      && isOfferApplicable("DAY_PACK", requestedAt, offers),
+    days: quantity,
+  };
+  const dayPackBlocks = dayPack.applies ? Math.floor(quantity / DAY_PACK_DAYS) : 0;
+  const dayPackByPet = grossPets.map(({ pet, isYoung, grossTotal }) => {
+    if (dayPackBlocks === 0 || pet.species !== "DOG" || quantity <= 0) return 0;
+    const dayCents = Math.round(grossTotal * 100 / quantity);
+    const puppyCents = isYoung ? YOUNG_ANIMAL_SURCHARGE * 100 : 0;
+    const blockCents = DAY_PACK_PRICE * 100 + DAY_PACK_DAYS * puppyCents;
+    return Math.max(0, dayPackBlocks * (DAY_PACK_DAYS * dayCents - blockCents)) / 100;
+  });
+
+  const candidates: Record<GridDiscountSource, number> = {
+    LONG_STAY: Math.round(longStayByPet.reduce((sum, amount) => sum + amount, 0) * 100) / 100,
+    WEEKDAY: weekdayCents / 100,
+    DAY_PACK: Math.round(dayPackByPet.reduce((sum, amount) => sum + amount, 0) * 100) / 100,
+  };
+  // Égalité entre remises de grille : l'ordre ci-dessous est conservé.
+  const gridSource = (["LONG_STAY", "WEEKDAY", "DAY_PACK"] as const).reduce<GridDiscountSource | "NONE">(
+    (best, source) => candidates[source] > (best === "NONE" ? 0 : candidates[best]) ? source : best,
+    "NONE"
+  );
+  const gridByPet = gridSource === "LONG_STAY" ? longStayByPet
+    : gridSource === "WEEKDAY" ? weekdayByPet
+      : gridSource === "DAY_PACK" ? dayPackByPet
+        : grossPets.map(() => 0);
+  const gridLabel = gridSource === "WEEKDAY" ? WEEKDAY_OFFER_LINE_LABEL
+    : gridSource === "DAY_PACK" ? DAY_PACK_LINE_LABEL
+      : LONG_STAY_LINE_LABEL;
+
+  let total = 0;
+  let priceBeforeDiscounts = 0;
+  const pets = grossPets.map(({ pet, rateGroups, grossTotal }, index) => {
+    let petTotal = grossTotal;
+    priceBeforeDiscounts += grossTotal;
+
+    const discount = gridByPet[index];
+    if (discount > 0) {
+      petTotal = Math.round((petTotal - discount) * 100) / 100;
+      addRateGroup(rateGroups, gridLabel, -discount, "discount");
     }
 
     total += petTotal;
@@ -580,18 +701,73 @@ export function calculateBookingPrice(input: {
       return sum + getSharedDurationSurcharge(input.serviceType, input.pets, slot.duration);
     }, 0);
     total += durationExtra;
+    priceBeforeDiscounts += durationExtra;
   }
 
+  // Dernière minute : ajoutée après la remise, jamais remisée.
   const lastMinuteFee = total > 0 ? getLastMinuteFee(input) : 0;
   total += lastMinuteFee;
+
+  const firstPetBaseGroups = grossPets[0]?.rateGroups.filter((group) => group.type === "base") || [];
+  const offerPeriods: OfferPeriod[] = weekdayOfferApplies
+    ? firstPetBaseGroups
+        .flatMap((group) => group.dateKeys)
+        .sort()
+        .map((dateKey) => {
+          const { eligible, reason } = getWeekdayOfferEligibility(dateKey);
+          return { dateKey, eligible, reason, discounted: eligible && gridSource === "WEEKDAY" };
+        })
+    : [];
 
   return {
     lastMinuteFee,
     total: Math.round(total * 100) / 100,
     quantity,
-      durationExtra,
-      serviceDurationMinutes,
-      durationTier,
-      pets,
+    durationExtra,
+    serviceDurationMinutes,
+    durationTier,
+    pets,
+    // Prix avant toute remise, hors dernière minute.
+    priceBeforeDiscounts: Math.round(priceBeforeDiscounts * 100) / 100,
+    gridDiscount: {
+      source: gridSource,
+      amount: gridSource === "NONE" ? 0 : candidates[gridSource],
+      candidates,
+    } satisfies GridDiscount,
+    offerPeriods,
+    dayPack,
   };
+}
+
+export type DayPackHint =
+  | { kind: "OFFER" }
+  | { kind: "NEXT_DAY"; day: number; totalAtNextDay: number };
+
+/**
+ * Indication du calculateur pour un chien en garderie, offre active : avant
+ * 5 jours, le forfait est signalé ; quand il ne manque qu'un jour pour
+ * compléter un bloc, le prix du jour suivant est donné (4 jours : « le 5e jour
+ * consécutif porte le total à 150 € »).
+ */
+export function getDayPackHint(dayPack: DayPackStatus, isPuppy: boolean): DayPackHint | null {
+  if (!dayPack.applies || dayPack.days <= 0) return null;
+  const nextDay = dayPack.days + 1;
+  if (nextDay % DAY_PACK_DAYS === 0) {
+    const blockPrice = DAY_PACK_PRICE + (isPuppy ? DAY_PACK_DAYS * YOUNG_ANIMAL_SURCHARGE : 0);
+    return { kind: "NEXT_DAY", day: nextDay, totalAtNextDay: (nextDay / DAY_PACK_DAYS) * blockPrice };
+  }
+  return dayPack.days < DAY_PACK_DAYS ? { kind: "OFFER" } : null;
+}
+
+/** Répartit un montant en centimes au prorata, le reste sur la dernière part non nulle. */
+function allocateCents(totalCents: number, weights: number[]) {
+  const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
+  if (totalCents <= 0 || weightTotal <= 0) return weights.map(() => 0);
+  const lastIndex = weights.reduce((last, weight, index) => weight > 0 ? index : last, -1);
+  let allocated = 0;
+  return weights.map((weight, index) => {
+    const cents = index === lastIndex ? totalCents - allocated : Math.round(totalCents * weight / weightTotal);
+    allocated += cents;
+    return cents / 100;
+  });
 }

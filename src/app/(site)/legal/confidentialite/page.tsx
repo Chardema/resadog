@@ -2,6 +2,7 @@ import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
+import { isOfferLive } from "@/lib/offers";
 
 export const metadata = buildMetadata({
   title: "Politique de confidentialité",
@@ -12,6 +13,7 @@ export const metadata = buildMetadata({
 
 export default function PrivacyPolicyPage() {
   const depositPlan = isPaymentPlanEnabled();
+  const firstBookingOffer = isOfferLive("FIRST_BOOKING");
   return (
     <div data-no-translate className="min-h-screen bg-[#FDFbf7] py-20">
       <div className="container mx-auto max-w-4xl px-6">
@@ -50,6 +52,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>Exécution du contrat et mesures précontractuelles :</strong> création du compte, préparation et gestion des réservations, coordination des gardes, paiements, remboursements et abonnement Premium.</li>
               <li><strong>Obligations légales :</strong> conservation des pièces comptables et transactionnelles, réponse aux autorités compétentes et respect des obligations professionnelles.</li>
               <li><strong>Intérêt légitime :</strong> sécurisation du service, prévention de la fraude et des abus, gestion des incidents, amélioration du fonctionnement et défense des droits de {LEGAL_INFORMATION.commercialName}.</li>
+              {firstBookingOffer && <li><strong>Offre 1re réservation :</strong> pour vérifier l’éligibilité à la remise sur la première réservation et prévenir les abus, l’adresse électronique (en minuscules) et le numéro de téléphone (dans un format unifié) d’un compte peuvent être comparés à ceux des autres comptes. Le but est de détecter une réservation antérieure faite sous un autre compte. Aucune empreinte d’appareil ni adresse IP n’est utilisée pour ce contrôle. En cas de doute, l’équipe peut refuser la demande. Le prix n’est jamais modifié sans vous en informer. Base légale : intérêt légitime.</li>}
               <li><strong>Consentement :</strong> mesure d’audience et publicitaire non essentielle, ainsi que tout autre traitement présenté comme facultatif au moment de la collecte. Le consentement peut être retiré à tout moment.</li>
             </ul>
             <p className="mt-4">

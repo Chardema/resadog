@@ -1,4 +1,5 @@
 import { isDirectPayment } from "@/lib/direct-booking";
+import { getBookingPricingDetailLine } from "@/lib/booking-pricing-summary";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
@@ -12,6 +13,7 @@ import {
   failCheckoutAttempt,
 } from "@/lib/checkout-attempts";
 import { getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
+import { recheckFirstBookingAtCheckout } from "@/lib/first-booking-offer";
 import {
   BOOKING_INVOICE_VERSION,
   getLegalDocumentVersion,
@@ -180,6 +182,27 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Offre 1re réservation : droit revérifié sous verrou avant toute session,
+    // y compris la réutilisation d'une session ouverte. Droit perdu : la session
+    // ouverte est expirée et le client revalide le nouveau prix (nouvelle demande).
+    for (const booking of bookings) {
+      if (booking.discountSource !== "FIRST_BOOKING") continue;
+      if (await recheckFirstBookingAtCheckout(booking)) continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte de l'offre 1re réservation:", expireError);
+        });
+      }
+      return NextResponse.json(
+        {
+          error: "L’offre 1re réservation ne s’applique plus : une autre de vos réservations a déjà été payée ou acceptée. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
+          code: "FIRST_BOOKING_OFFER_LOST",
+        },
+        { status: 409 }
+      );
+    }
+
     // Plan acompte + solde (spec 07), décidé par le serveur au moment de la demande.
     // Plan fermé (production) : le plan FULL s'applique, même si le navigateur
     // envoie un consentement au prélèvement du solde.
@@ -277,9 +300,8 @@ export async function POST(request: NextRequest) {
             : (booking.pet?.name || "Animal");
         const bookingReference = `#${booking.id.slice(-8).toUpperCase()}`;
         const servicePeriod = formatServicePeriod(booking, "short");
-        const pricingDetail = booking.notes
-          ?.split("\n")
-          .find((line) => line.startsWith("Détail facturation:"));
+        // Remise enregistrée à la création (un seul nom de remise), sinon ligne d'origine.
+        const pricingDetail = getBookingPricingDetailLine(booking);
             
         return {
           price_data: {

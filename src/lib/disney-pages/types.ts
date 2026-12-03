@@ -1,3 +1,4 @@
+import type { OfferKey } from "@/lib/offers";
 import type { RouteLocale } from "@/lib/route-locale";
 
 // Contenu d'une version étrangère de la page Disneyland Paris (EN, ES, DE, NL).
@@ -45,6 +46,8 @@ export type DisneyPageContent = {
   sections: Array<{ title: string; body: string; bullets: string[] }>;
   areas: { eyebrow: string; title: string; text: string; list: string[] };
   faq: { title: string; items: Array<{ question: string; answer: string }> };
+  /** Questions ajoutées à la FAQ seulement quand l'offre correspondante est active. */
+  offerFaqs?: Partial<Record<OfferKey, { question: string; answer: string }>>;
   finalCta: { title: string; text: string; button: string; frenchButton: string };
   jsonLd: {
     serviceName: string;

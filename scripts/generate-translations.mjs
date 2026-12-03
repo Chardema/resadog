@@ -10,6 +10,7 @@ const extraFiles = [
   "src/lib/auth/api-error.ts",
   "src/lib/auth/password.ts",
   "src/lib/auth/register-schema.ts",
+  "src/lib/offers.ts",
   "src/lib/pets.ts",
   "src/lib/local-seo-prices.ts",
   "src/lib/pricing.ts",

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isOfferLive, OFFERS, type OffersConfig } from "@/lib/offers";
 import { GOOGLE_MAPS_PLACE_URL } from "@/lib/google-reviews";
 import { DISNEY_PAGE_PATHS } from "@/lib/disney-paths";
 import { LEGAL_INFORMATION } from "@/lib/legal";
@@ -1242,11 +1243,53 @@ export function getLocalServiceJsonLd(page: LocalSeoPage) {
   };
 }
 
+// Offre semaine (offre 1) : question ajoutée aux pages qui proposent
+// l'hébergement, seulement quand l'offre est active.
+export const WEEKDAY_OFFER_FAQ = {
+  question: "Proposez-vous une offre en semaine pour l’hébergement ?",
+  answer: "Oui. Une période de 24 h qui commence du lundi au jeudi coûte 38,25 € au lieu de 45 € pour un chien (chat : 29,75 €, chiot : 42,50 €). L’offre ne s’applique pas pendant les vacances scolaires de la zone C ni les jours fériés. Elle ne se cumule pas avec une autre remise : la plus avantageuse est retenue.",
+};
+const WEEKDAY_OFFER_FAQ_SLUGS = [
+  "garde-chien-disneyland-paris",
+  "garde-chat-77",
+  "garde-chien-77",
+  "pension-chien-77",
+  "garde-animaux-seine-et-marne",
+];
+
+// Forfait garderie (offre 3) : question ajoutée aux pages qui proposent la
+// garderie, seulement quand l'offre est active.
+export const DAY_PACK_OFFER_FAQ = {
+  question: "Proposez-vous un forfait pour plusieurs jours de garderie ?",
+  answer: "Oui : 5 jours de garderie consécutifs coûtent 150 € pour un chien au lieu de 175 € (chiot : 175 € au lieu de 200 €). Les 5 jours sont réservés en une seule fois, aux mêmes horaires, 10 h maximum par jour. Les jours en plus restent au tarif habituel. La réservation s’annule en entier, aux conditions habituelles : un jour seul ne peut être ni annulé ni reporté. Ce forfait ne se cumule pas avec une autre offre.",
+};
+const DAY_PACK_OFFER_FAQ_SLUGS = [
+  "garde-chien-disneyland-paris",
+  "garde-chien-77",
+  "garde-animaux-seine-et-marne",
+];
+
+// Offre 1re réservation (offre 2) : question ajoutée aux pages qui proposent
+// l'hébergement, seulement quand l'offre est active.
+export const FIRST_BOOKING_OFFER_FAQ = {
+  question: "Y a-t-il une remise sur la première réservation ?",
+  answer: "Oui : -10 % sur votre première réservation d’hébergement faite en ligne. Il faut un compte avec une adresse e-mail vérifiée et aucune réservation antérieure, y compris sur un autre compte avec le même e-mail ou le même téléphone. Nous le vérifions après connexion. La remise porte sur le prix avant remises et ne se cumule avec aucune autre : vous gardez la plus intéressante.",
+};
+
+export function getPageFaqs(page: LocalSeoPage, now = new Date(), config: OffersConfig = OFFERS) {
+  const extra = [
+    ...(isOfferLive("WEEKDAY", now, config) && WEEKDAY_OFFER_FAQ_SLUGS.includes(page.slug) ? [WEEKDAY_OFFER_FAQ] : []),
+    ...(isOfferLive("FIRST_BOOKING", now, config) && WEEKDAY_OFFER_FAQ_SLUGS.includes(page.slug) ? [FIRST_BOOKING_OFFER_FAQ] : []),
+    ...(isOfferLive("DAY_PACK", now, config) && DAY_PACK_OFFER_FAQ_SLUGS.includes(page.slug) ? [DAY_PACK_OFFER_FAQ] : []),
+  ];
+  return extra.length > 0 ? [...page.faqs, ...extra] : page.faqs;
+}
+
 export function getFaqJsonLd(page: LocalSeoPage) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: page.faqs.map((faq) => ({
+    mainEntity: getPageFaqs(page).map((faq) => ({
       "@type": "Question",
       name: faq.question,
       acceptedAnswer: {

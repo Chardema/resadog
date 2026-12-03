@@ -5,6 +5,8 @@ import { GOOGLE_REVIEW_URL } from "@/lib/google-reviews";
 import { getServiceDisplayPrice } from "@/lib/pricing";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
+import type { BookingPricingSummary } from "@/lib/booking-pricing-summary";
+import { translateFrenchText } from "@/lib/i18n";
 import {
   AUTHORIZATION_EXPIRED_SUBJECT,
   BALANCE_EMAIL_SUBJECTS,
@@ -300,6 +302,30 @@ function detailRows(rows: { label: string; value: string }[]) {
   `;
 }
 
+// Détail de la remise unique (prix avant remise, remise, dernière minute),
+// affiché avant la ligne du montant. Rien pour les anciennes réservations.
+function pricingSummaryRows(summary: BookingPricingSummary | null | undefined, locale: "fr" | "en") {
+  if (!summary || (summary.discountAmount <= 0 && summary.lastMinuteFee <= 0)) return [];
+  const amount = (value: number) => locale === "fr" ? `${formatCurrency(value)} €` : `€${formatCurrency(value)}`;
+  return [
+    {
+      label: summary.discountAmount > 0
+        ? (locale === "fr" ? "Prix avant remise" : "Price before discount")
+        : (locale === "fr" ? "Prix de base" : "Base price"),
+      value: amount(summary.priceBeforeDiscounts),
+    },
+    ...(summary.discountLabel && summary.discountAmount > 0
+      ? [{
+          label: locale === "fr" ? summary.discountLabel : translateFrenchText(summary.discountLabel, "en"),
+          value: `-${amount(summary.discountAmount)}`,
+        }]
+      : []),
+    ...(summary.lastMinuteFee > 0
+      ? [{ label: locale === "fr" ? "Dernière minute" : "Last-minute fee", value: `+${amount(summary.lastMinuteFee)}` }]
+      : []),
+  ];
+}
+
 function actionButton(label: string, href: string, background = "#171717") {
   return `
     <p style="margin:24px 0 0;">
@@ -445,6 +471,7 @@ export const sendBookingConfirmationEmail = async (
     serviceLabel?: string;
     bookingId?: string;
     serviceAddress?: string;
+    pricingSummary?: BookingPricingSummary | null;
   },
   options?: { idempotencyKey?: string }
 ) => {
@@ -458,6 +485,7 @@ export const sendBookingConfirmationEmail = async (
       { label: "Fin", value: bookingDetails.endDate },
       { label: "Adresse", value: bookingDetails.serviceAddress || BOOKING_ADDRESS },
       { label: "Téléphone", value: LEGAL_INFORMATION.phone },
+      ...pricingSummaryRows(bookingDetails.pricingSummary, "fr"),
       { label: "Paiement", value: `${formatCurrency(bookingDetails.totalPrice)} € validés` },
     ];
     const rowsEn = [
@@ -469,6 +497,7 @@ export const sendBookingConfirmationEmail = async (
       { label: "End", value: bookingDetails.endDate },
       { label: "Address", value: bookingDetails.serviceAddress || BOOKING_ADDRESS },
       { label: "Phone", value: LEGAL_INFORMATION.phone },
+      ...pricingSummaryRows(bookingDetails.pricingSummary, "en"),
       { label: "Payment", value: `€${formatCurrency(bookingDetails.totalPrice)} confirmed` },
     ];
 
@@ -684,6 +713,7 @@ export const sendBookingRequestEmail = async (
     bookingId?: string;
     // Plan acompte + solde (spec 07) : absent pour un paiement en une fois.
     depositPlan?: BalanceMandateTerms | null;
+    pricingSummary?: BookingPricingSummary | null;
   },
   options?: { idempotencyKey?: string }
 ) => {
@@ -696,6 +726,7 @@ export const sendBookingRequestEmail = async (
       { label: "Statut", value: "En attente de validation" },
       ...(bookingDetails?.startDate ? [{ label: "Début", value: bookingDetails.startDate }] : []),
       ...(bookingDetails?.endDate ? [{ label: "Fin", value: bookingDetails.endDate }] : []),
+      ...pricingSummaryRows(bookingDetails?.pricingSummary, "fr"),
       ...(depositPlan
         ? [{ label: "Paiement", value: getDepositRequestPaymentRow(depositPlan, "fr") }]
         : typeof bookingDetails?.totalPrice === "number"
@@ -709,6 +740,7 @@ export const sendBookingRequestEmail = async (
       { label: "Status", value: "Awaiting confirmation" },
       ...(bookingDetails?.startDate ? [{ label: "Start", value: bookingDetails.startDate }] : []),
       ...(bookingDetails?.endDate ? [{ label: "End", value: bookingDetails.endDate }] : []),
+      ...pricingSummaryRows(bookingDetails?.pricingSummary, "en"),
       ...(depositPlan
         ? [{ label: "Payment", value: getDepositRequestPaymentRow(depositPlan, "en") }]
         : typeof bookingDetails?.totalPrice === "number"
@@ -1131,6 +1163,7 @@ export const sendNewBookingAdminEmail = async (
     endDate: string;
     totalPrice: number;
     serviceLabel?: string;
+    pricingSummary?: BookingPricingSummary | null;
   },
   options?: { idempotencyKey?: string }
 ) => {
@@ -1144,6 +1177,7 @@ export const sendNewBookingAdminEmail = async (
       { label: "Statut", value: "En attente de validation" },
       { label: "Début", value: bookingDetails.startDate },
       { label: "Fin", value: bookingDetails.endDate },
+      ...pricingSummaryRows(bookingDetails.pricingSummary, "fr"),
       { label: "Montant", value: `${formatCurrency(bookingDetails.totalPrice)} €` },
     ];
 

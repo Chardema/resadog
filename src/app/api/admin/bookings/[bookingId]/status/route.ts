@@ -179,6 +179,13 @@ export async function PATCH(
         }
       } catch (error) {
         if (error instanceof BookingConfirmationError) {
+          if (error.code === "FIRST_BOOKING_CONFLICT") {
+            // Signalement conservé pour la liste admin ; le prix n'est pas modifié.
+            await prisma.booking.updateMany({
+              where: { id: bookingId, firstBookingConflictAt: null },
+              data: { firstBookingConflictAt: new Date() },
+            });
+          }
           return NextResponse.json(
             { error: error.message, blockedDates: error.blockedDates },
             { status: error.code === "NOT_FOUND" ? 404 : 409 }

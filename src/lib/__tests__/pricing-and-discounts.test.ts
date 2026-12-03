@@ -321,7 +321,7 @@ describe("Non-stacking discount rule & Premium subscription pricing (src/lib/boo
       coupon: { code: "PROMO10", discountType: "PERCENTAGE", finalAmount: 567 },
       isPremium: true,
     });
-    expect(autoWins.source).toBe("AUTOMATIC");
+    expect(autoWins.source).toBe("LONG_STAY");
     expect(autoWins.finalAmount).toBe(567);
     expect(autoWins.discountAmount).toBe(63);
     expect(autoWins.appliedCouponCode).toBeNull();

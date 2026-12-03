@@ -4,7 +4,9 @@ import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 import { distributedRateLimit } from "@/lib/rate-limit";
 import { buildSpecialRequests, extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
-import { selectBestBookingDiscount } from "@/lib/booking-discounts";
+import { getFirstBookingOfferFinalAmount, resolveBookingTotal } from "@/lib/booking-discounts";
+import { getFirstBookingEligibility } from "@/lib/first-booking-offer";
+import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
 import { calculateCouponDiscount } from "@/lib/coupon-pricing";
@@ -57,6 +59,9 @@ const createBookingSchema = z.object({
   // Conservés temporairement pour les anciens clients, mais jamais utilisés côté serveur.
   totalPrice: z.number().nonnegative().optional(),
   expectedLastMinuteFee: z.number().nonnegative().optional(),
+  // Offre 1re réservation affichée par le navigateur : seulement comparée à
+  // l'éligibilité calculée ici, jamais utilisée pour le prix.
+  expectFirstBookingOffer: z.boolean().optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -285,15 +290,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Le tarif de cette réservation est invalide" }, { status: 400 });
     }
 
-    // Les remises automatiques de la grille, les coupons et Premium ne se cumulent pas.
-    // Toutes les options sont comparées au même prix public et la plus avantageuse est retenue.
-    const embeddedDiscountAmount = priceResult.pets.reduce(
-      (sum, pet) => sum + pet.lines
-        .filter((line) => line.type === "discount" && line.amount < 0)
-        .reduce((petSum, line) => petSum + Math.abs(line.amount), 0),
-      0
-    );
-    const priceBeforeDiscounts = Math.round((priceResult.total - priceResult.lastMinuteFee + embeddedDiscountAmount) * 100) / 100;
+    // Les remises de grille (long séjour, offres), les coupons et Premium ne se cumulent pas.
+    // Toutes les options sont comparées au même prix avant remises de toute la réservation
+    // et la plus avantageuse est retenue.
+    const priceBeforeDiscounts = priceResult.priceBeforeDiscounts;
     let couponCandidate: {
       code: string;
       discountType: "PERCENTAGE" | "FIXED_AMOUNT" | "CUSTOM_TOTAL";
@@ -338,13 +338,35 @@ export async function POST(request: NextRequest) {
       select: { status: true },
     });
     const isPremium = activePremium?.status === "ACTIVE";
-    const selectedDiscount = selectBestBookingDiscount({
-      originalAmount: priceBeforeDiscounts,
-      automaticFinalAmount: priceResult.total - priceResult.lastMinuteFee,
+    // Offre 1re réservation : éligibilité décidée ici uniquement (compte, e-mail
+    // vérifié, aucune réservation consommante), en concurrence avec le reste.
+    const firstBooking = await getFirstBookingEligibility({ userId: session.user.id, serviceType, requestedAt });
+    const resolveWithFirstBooking = (eligible: boolean) => resolveBookingTotal({
+      price: priceResult,
+      firstBookingFinalAmount: getFirstBookingOfferFinalAmount({ serviceType, priceBeforeDiscounts, eligible }),
       coupon: couponCandidate,
       isPremium,
     });
-    const finalTotal = Math.round((selectedDiscount.finalAmount + priceResult.lastMinuteFee) * 100) / 100;
+    const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveWithFirstBooking(firstBooking.eligible);
+
+    // Le navigateur a affiché un autre total (droit perdu ou acquis entre-temps) :
+    // le client revalide le nouveau prix avant toute création.
+    const browserExpectsFirstBooking = validatedData.expectFirstBookingOffer === true;
+    if (
+      browserExpectsFirstBooking !== firstBooking.eligible
+      && resolveWithFirstBooking(browserExpectsFirstBooking).finalTotal !== finalTotal
+    ) {
+      return NextResponse.json(
+        {
+          error: firstBooking.eligible
+            ? "L’offre 1re réservation s’applique à votre demande, le total a donc changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau."
+            : "L’offre 1re réservation ne s’applique plus à votre compte, le total a donc changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
+          code: "FIRST_BOOKING_OFFER_CHANGED",
+          firstBookingEligible: firstBooking.eligible,
+        },
+        { status: 409 }
+      );
+    }
     const premiumDiscount = selectedDiscount.premiumDiscount;
 
     // Conserver le détail des réductions au moment où le prix est calculé.
@@ -412,6 +434,7 @@ export async function POST(request: NextRequest) {
         data: {
           totalPrice: finalTotal,
           depositAmount: finalTotal,
+          ...storedDiscount,
         },
         include: {
           pets: { select: { name: true, breed: true } },
@@ -580,6 +603,7 @@ export async function POST(request: NextRequest) {
           totalPrice: finalTotal,
           depositPaid: false,
           depositAmount: finalTotal,
+          ...storedDiscount,
           specialRequests: bookingSpecialRequests,
           notes: bookingNotes,
           clientId: session.user.id,
@@ -721,6 +745,8 @@ export async function GET() {
         totalPrice: b.totalPrice,
         depositAmount: b.depositAmount,
         depositPaid: b.depositPaid,
+        // Remise enregistrée à la création ; null pour les anciennes réservations.
+        pricingSummary: getStoredPricingSummary(b),
         serviceDetails: extractServiceDetails(b.specialRequests),
         specialRequests: stripServiceDetails(b.specialRequests),
         // Combine old and new pets logic

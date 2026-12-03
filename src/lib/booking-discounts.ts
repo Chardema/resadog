@@ -1,7 +1,8 @@
 import type { CouponDiscountType } from "@/lib/coupon-pricing";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
+import { FIRST_BOOKING_OFFER_RATE, FIRST_BOOKING_OFFER_SERVICES, type DiscountSource, type GridDiscountSource } from "@/lib/offers";
 
-export type BookingDiscountSource = "NONE" | "AUTOMATIC" | "COUPON" | "PREMIUM";
+export type BookingDiscountSource = DiscountSource;
 
 type CouponCandidate = {
   code: string;
@@ -11,64 +12,125 @@ type CouponCandidate = {
 
 type DiscountCandidate = {
   source: BookingDiscountSource;
-  finalAmount: number;
+  finalCents: number;
   priority: number;
 };
 
-const roundMoney = (amount: number) => Math.round(Math.max(0, amount) * 100) / 100;
+const toCents = (amount: number) => Math.round(Math.max(0, amount) * 100);
 
+// Égalité : remise de grille > offre 1re réservation > Premium > code.
+const PRIORITY: Record<BookingDiscountSource, number> = {
+  NONE: 0,
+  COUPON: 1,
+  PREMIUM: 2,
+  FIRST_BOOKING: 3,
+  LONG_STAY: 4,
+  WEEKDAY: 4,
+  DAY_PACK: 4,
+};
+
+/**
+ * Offre 2 : -10 % sur le prix avant remises, sans plafond, prestations de
+ * FIRST_BOOKING_OFFER_SERVICES seulement. Remise arrondie une fois, en
+ * centimes. Null si la prestation est exclue ou si le client n'est pas
+ * éligible (éligibilité décidée par le serveur).
+ */
+export function getFirstBookingOfferFinalAmount(input: {
+  serviceType: string;
+  priceBeforeDiscounts: number;
+  eligible: boolean;
+}) {
+  if (!input.eligible || !FIRST_BOOKING_OFFER_SERVICES.includes(input.serviceType)) return null;
+  const cents = toCents(input.priceBeforeDiscounts);
+  return (cents - Math.round(cents * FIRST_BOOKING_OFFER_RATE)) / 100;
+}
+
+/**
+ * Non-cumul : tous les avantages sont comparés sur le même prix avant remises
+ * de toute la réservation (hors dernière minute) et un seul est retenu, le
+ * prix le plus bas. Un code non retenu n'est pas consommé. Les montants sont
+ * comparés en centimes.
+ */
 export function selectBestBookingDiscount(input: {
   originalAmount: number;
+  // Prix après la remise de grille retenue par calculateBookingPrice.
   automaticFinalAmount: number;
+  automaticSource?: GridDiscountSource | "NONE";
+  // Offre 2 (1re réservation en ligne), déjà vérifiée par le serveur.
+  firstBookingFinalAmount?: number | null;
   coupon?: CouponCandidate | null;
   isPremium: boolean;
 }) {
-  const originalAmount = roundMoney(input.originalAmount);
-  const automaticFinalAmount = Math.min(originalAmount, roundMoney(input.automaticFinalAmount));
-  const couponFinalAmount = input.coupon
-    ? Math.min(originalAmount, roundMoney(input.coupon.finalAmount))
-    : null;
-
-  if (input.coupon?.discountType === "CUSTOM_TOTAL" && couponFinalAmount !== null) {
-    return {
-      source: "COUPON" as const,
-      originalAmount,
-      finalAmount: couponFinalAmount,
-      discountAmount: roundMoney(originalAmount - couponFinalAmount),
-      appliedCouponCode: input.coupon.code,
-      premiumDiscount: null,
-    };
-  }
+  const originalCents = toCents(input.originalAmount);
+  const capped = (amount: number) => Math.min(originalCents, toCents(amount));
 
   const candidates: DiscountCandidate[] = [
-    { source: "NONE", finalAmount: originalAmount, priority: 0 },
+    { source: "NONE", finalCents: originalCents, priority: PRIORITY.NONE },
   ];
+  const add = (source: BookingDiscountSource, finalCents: number) => {
+    if (finalCents < originalCents) candidates.push({ source, finalCents, priority: PRIORITY[source] });
+  };
 
-  if (automaticFinalAmount < originalAmount) {
-    candidates.push({ source: "AUTOMATIC", finalAmount: automaticFinalAmount, priority: 3 });
-  }
+  const automaticSource = input.automaticSource && input.automaticSource !== "NONE" ? input.automaticSource : "LONG_STAY";
+  add(automaticSource, capped(input.automaticFinalAmount));
+  if (typeof input.firstBookingFinalAmount === "number") add("FIRST_BOOKING", capped(input.firstBookingFinalAmount));
+  // Tous les codes, y compris CUSTOM_TOTAL, passent par la même comparaison.
+  if (input.coupon) add("COUPON", capped(input.coupon.finalAmount));
 
-  if (couponFinalAmount !== null && couponFinalAmount < originalAmount) {
-    candidates.push({ source: "COUPON", finalAmount: couponFinalAmount, priority: 1 });
-  }
-
-  const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalAmount) : null;
-  if (premiumDiscount && premiumDiscount.discountAmount > 0) {
-    candidates.push({ source: "PREMIUM", finalAmount: premiumDiscount.finalAmount, priority: 2 });
-  }
+  const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalCents / 100) : null;
+  if (premiumDiscount && premiumDiscount.discountAmount > 0) add("PREMIUM", toCents(premiumDiscount.finalAmount));
 
   const selected = candidates.reduce((best, candidate) => {
-    if (candidate.finalAmount < best.finalAmount) return candidate;
-    if (candidate.finalAmount === best.finalAmount && candidate.priority > best.priority) return candidate;
+    if (candidate.finalCents < best.finalCents) return candidate;
+    if (candidate.finalCents === best.finalCents && candidate.priority > best.priority) return candidate;
     return best;
   });
 
   return {
     source: selected.source,
-    originalAmount,
-    finalAmount: selected.finalAmount,
-    discountAmount: roundMoney(originalAmount - selected.finalAmount),
+    originalAmount: originalCents / 100,
+    finalAmount: selected.finalCents / 100,
+    discountAmount: (originalCents - selected.finalCents) / 100,
     appliedCouponCode: selected.source === "COUPON" ? input.coupon?.code || null : null,
     premiumDiscount: selected.source === "PREMIUM" ? premiumDiscount : null,
+    // Plusieurs avantages possibles : « Une seule remise s’applique… ».
+    hasMultipleAdvantages: candidates.length > 2,
+    // Code valide mais non retenu : conservé, non utilisé.
+    couponNotUsed: Boolean(input.coupon) && selected.source !== "COUPON",
+  };
+}
+
+/**
+ * Total d'une demande à partir du calcul de grille : un seul avantage retenu,
+ * puis le supplément de dernière minute ajouté après la remise (jamais
+ * remisé). Renvoie aussi les champs de remise à enregistrer sur la réservation.
+ */
+export function resolveBookingTotal(input: {
+  price: {
+    priceBeforeDiscounts: number;
+    total: number;
+    lastMinuteFee: number;
+    gridDiscount: { source: GridDiscountSource | "NONE" };
+  };
+  firstBookingFinalAmount?: number | null;
+  coupon?: CouponCandidate | null;
+  isPremium: boolean;
+}) {
+  const selected = selectBestBookingDiscount({
+    originalAmount: input.price.priceBeforeDiscounts,
+    automaticFinalAmount: (toCents(input.price.total) - toCents(input.price.lastMinuteFee)) / 100,
+    automaticSource: input.price.gridDiscount.source,
+    firstBookingFinalAmount: input.firstBookingFinalAmount,
+    coupon: input.coupon,
+    isPremium: input.isPremium,
+  });
+  return {
+    selected,
+    finalTotal: (toCents(selected.finalAmount) + toCents(input.price.lastMinuteFee)) / 100,
+    storedDiscount: {
+      priceBeforeDiscounts: selected.originalAmount,
+      discountSource: selected.source,
+      discountAmount: selected.discountAmount,
+    },
   };
 }

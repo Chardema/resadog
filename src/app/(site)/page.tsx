@@ -1,6 +1,7 @@
 import { HomePageClient } from "@/components/home/HomePageClient";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getInitialPublicReviews } from "@/lib/public-reviews";
+import { isOfferLive } from "@/lib/offers";
 import { absoluteUrl, getWebSiteJsonLd } from "@/lib/seo";
 
 // Page publique statique, régénérée au plus toutes les heures (ISR).
@@ -22,6 +23,9 @@ export default async function Home() {
       <HomePageClient
         initialReviews={initialReviews}
         initialGooglePlace={initialGooglePlace}
+        weekdayOffer={isOfferLive("WEEKDAY")}
+        firstBookingOffer={isOfferLive("FIRST_BOOKING")}
+        dayPackOffer={isOfferLive("DAY_PACK")}
       />
     </>
   );

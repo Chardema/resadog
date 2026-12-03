@@ -18,6 +18,7 @@ import { LocaleBookingLink, LocaleSync } from "@/components/seo/LocaleSync";
 import {
   DISNEY_GALLERY_PHOTO_SRCS,
   DISNEY_HERO_PHOTO_SRC,
+  getDisneyFaqItems,
   getInternationalDisneyJsonLd,
   INTERNATIONAL_DISNEY_PAGES,
 } from "@/lib/disney-pages";
@@ -301,7 +302,7 @@ export function DisneyLandingPage({ locale }: { locale: InternationalDisneyLocal
           </div>
 
           <dl className="grid gap-4 lg:grid-cols-2">
-            {faq.items.map((item) => (
+            {getDisneyFaqItems(locale).map((item) => (
               <div key={item.question} className="rounded-lg border border-gray-200 bg-white p-6">
                 <dt>
                   <h3 className="text-base font-bold text-gray-950">{item.question}</h3>

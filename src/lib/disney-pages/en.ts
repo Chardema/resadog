@@ -195,6 +195,26 @@ export const englishDisneyPage: DisneyPageContent = {
       },
     ],
   },
+  offerFaqs: {
+    // Weekday offer (offer 1): listed only while the offer is live.
+    WEEKDAY: {
+      question: "Is there a weekday boarding offer?",
+      answer:
+        "Yes. A 24-hour period starting Monday to Thursday costs €38.25 instead of €45 for a dog (cat: €29.75, puppy: €42.50). The offer does not apply during Paris-area (zone C) school holidays or on public holidays. It cannot be combined with another discount: the better one is applied.",
+    },
+    // First online booking (offer 2): listed only while the offer is live.
+    FIRST_BOOKING: {
+      question: "Is there a discount on the first booking?",
+      answer:
+        "Yes: 10% off your first boarding booking made online. You need an account with a verified email address and no previous booking, including on another account with the same email or phone number. We check this once you sign in. The discount applies to the price before discounts and cannot be combined with any other: you keep the best one.",
+    },
+    // Day-care pack (offer 3): listed only while the offer is live.
+    DAY_PACK: {
+      question: "Is there a multi-day dog day care package?",
+      answer:
+        "Yes: 5 consecutive days of day care cost €150 for a dog instead of €175 (puppy: €175 instead of €200). The 5 days are booked in one go, with the same hours, up to 10 hours a day. Extra days are charged at the usual rate. The booking is cancelled as a whole, under the usual terms: a single day cannot be cancelled or moved. This package cannot be combined with another offer.",
+    },
+  },
   finalCta: {
     title: "Ready to enjoy Disneyland Paris worry-free?",
     text: "Select your dates and times online, create your dog's profile, and book your cage-free stay in minutes.",

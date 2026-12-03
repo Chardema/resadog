@@ -775,7 +775,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Hébergement familial chez nous ou visites et promenades à domicile dans tout le secteur de Marne-la-Vallée :": "Alojamiento familiar en nuestro hogar o visitas y paseos a domicilio en todo el sector de Marne-la-Vallée:",
   "Idéal journée Disneyland Paris": "Ideal para un día en Disneyland Paris",
   "Jusqu’à 20 € de remise par réservation": "Hasta 20 € de descuento por reserva",
-  "Jusqu’à 24 € de remise fidélité cumulable": "Hasta 24 € de descuento de fidelidad acumulable",
+  "Jusqu’à 24 € de remise, non cumulable": "Hasta 24 € de descuento, no acumulable",
   "Nos gardes par besoin en Seine-et-Marne (77)": "Nuestros cuidados según tu necesidad en Seine-et-Marne (77)",
   "Nos prestations & tarifs": "Nuestros servicios y tarifas",
   "Nous veillons sur vos animaux directement chez vous pour préserver toutes leurs habitudes (paliers jusqu’à 6 h, 10 h ou +10 h).": "Cuidamos de tus mascotas directamente en tu casa para conservar todas sus rutinas (tramos de hasta 6 h, 10 h o +10 h).",

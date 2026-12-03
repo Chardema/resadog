@@ -36,6 +36,8 @@ import {
   settleBalanceSucceeded,
 } from "@/lib/balance-collection";
 import { getDepositPlanTeamRefundState, syncBalanceRefund } from "@/lib/deposit-cancellation";
+import { flagFirstBookingConflicts } from "@/lib/first-booking-offer";
+import { isOfferConfigured } from "@/lib/offers";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
@@ -767,6 +769,22 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
 
   await storeCheckoutDepositPlan(session, paymentIntentId, bookingIds);
 
+  // Offre 1re réservation : à la 2e autorisation (deux paiements ouverts en
+  // parallèle), la demande remisée qui a perdu le droit est signalée ;
+  // l'acceptation admin la bloquera. Le prix n'est jamais modifié.
+  const clientId = session.metadata?.userId;
+  if (clientId && isOfferConfigured("FIRST_BOOKING")) {
+    try {
+      const conflicted = await flagFirstBookingConflicts(clientId);
+      if (conflicted.length > 0) {
+        console.warn("[offre 1re réservation] demandes signalées :", conflicted);
+      }
+    } catch (error) {
+      // L'acceptation admin revérifie de toute façon le droit.
+      console.error("Signalement offre 1re réservation impossible :", error);
+    }
+  }
+
   // Incrémenter le coupon si utilisé (le code est stocké dans les metadata)
   const promoCode = session.metadata?.promoCode;
   if (promoCode) {
@@ -820,6 +838,7 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
               endDate: bookingDetails.endDate,
               totalPrice: booking.totalPrice,
               serviceLabel: bookingDetails.serviceLabel,
+              pricingSummary: bookingDetails.pricingSummary,
             },
             { idempotencyKey: `new-booking-admin-${booking.id}` }
           );

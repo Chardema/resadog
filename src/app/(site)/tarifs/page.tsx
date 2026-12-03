@@ -41,6 +41,8 @@ import {
   PRICING_PAGE_PATH,
 } from "@/lib/pricing-structured-data";
 import { buildMetadata } from "@/lib/seo";
+import { isOfferLive } from "@/lib/offers";
+import { OffersBlock } from "@/components/offers/OffersBlock";
 
 // Page publique statique, régénérée au plus toutes les heures (ISR).
 export const revalidate = 3600;
@@ -419,6 +421,12 @@ export default function PricingPage() {
             </div>
           </div>
         </section>
+
+        {(isOfferLive("WEEKDAY") || isOfferLive("FIRST_BOOKING") || isOfferLive("DAY_PACK")) && (
+          <div className="container mx-auto px-6 pt-14">
+            <OffersBlock weekdayOffer={isOfferLive("WEEKDAY")} firstBookingOffer={isOfferLive("FIRST_BOOKING")} dayPackOffer={isOfferLive("DAY_PACK")} />
+          </div>
+        )}
 
         <section className="container mx-auto grid gap-6 px-6 py-14 lg:grid-cols-2">
           <article className="rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 p-7 text-white sm:p-8">
