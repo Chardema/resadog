@@ -2662,7 +2662,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "calendrier des vacances pas encore publié": "calendario de vacaciones aún no publicado",
   "Code": "Código",
   "Code promo": "Código promocional",
-  "n’est pas appliqué ici, il n’est donc pas consommé": "no se aplica aquí, por lo que no se consume",
+  "n’est pas utilisé pour cette réservation, vous le gardez pour la prochaine": "no se usa en esta reserva, así que lo conserva para la próxima",
   "Dernière minute : +": "Última hora: +",
   "Forfait garderie 5 jours": "Paquete de guardería de 5 días",
   "Hébergement en semaine -15 % :": "Alojamiento entre semana -15 %:",
