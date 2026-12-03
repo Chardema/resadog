@@ -30,24 +30,24 @@ export function OffersBlock({
             {weekdayOffer && (
               <li>
                 <strong className="text-gray-950">Hébergement en semaine -15 % :</strong>{" "}
-                <span>38,25 € du lundi au jeudi, hors vacances scolaires zone C et jours fériés</span>{" "}
-                <span>Par période de 24 h commençant du lundi au jeudi, au lieu de 45 € pour un chien (chat 29,75 €, chiot 42,50 €).</span>
+                <span>38,25 € au lieu de 45 € la période de 24 h pour un chien (chat : 29,75 €, chiot : 42,50 €).</span>{" "}
+                <span>Valable pour les périodes qui commencent du lundi au jeudi, hors vacances scolaires de la zone C et jours fériés.</span>
               </li>
             )}
             {firstBookingOffer && (
               <li>
                 <strong className="text-gray-950">1re réservation en ligne -10 % :</strong>{" "}
-                <span>sur l’hébergement, pour un compte à l’e-mail vérifié sans réservation antérieure. Vérifié après connexion.</span>
+                <span>sur l’hébergement, pour un compte avec une adresse e-mail vérifiée et sans réservation antérieure. Nous le vérifions après connexion.</span>
               </li>
             )}
             {dayPackOffer && (
               <li>
-                <strong className="text-gray-950">Forfait 5 jours consécutifs, chien : 150 €</strong>{" "}
-                <span>Garderie jusqu’à 10 h par jour, mêmes horaires, réservée en une fois, au lieu de 175 € (chiot 175 € au lieu de 200 €). Jours restants au tarif habituel.</span>
+                <strong className="text-gray-950">Garderie 5 jours consécutifs, chien : 150 €</strong>{" "}
+                <span>au lieu de 175 € (chiot : 175 € au lieu de 200 €). Les 5 jours sont réservés en une seule fois, aux mêmes horaires, 10 h maximum par jour. Les jours en plus restent au tarif habituel.</span>
               </li>
             )}
           </ul>
-          <p className="mt-3 text-xs font-semibold text-emerald-900">Offres non cumulables : la plus avantageuse est appliquée.</p>
+          <p className="mt-3 text-xs font-semibold text-emerald-900">Une seule remise par réservation : vous payez toujours le prix le plus bas.</p>
         </div>
       </div>
     </section>

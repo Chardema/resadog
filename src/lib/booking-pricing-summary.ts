@@ -28,7 +28,7 @@ export type BookingPricingSummary = {
 };
 
 const toCents = (amount: number) => Math.round(amount * 100);
-const formatEur = (amount: number) => amount.toFixed(2);
+const formatEur = (amount: number) => amount.toFixed(2).replace(".", ",");
 
 function getStoredCouponCode(notes?: string | null) {
   return notes?.match(/(?:^|\n)Code promo: ([A-Z0-9_-]+)/)?.[1] || null;
@@ -63,10 +63,10 @@ export function getBookingPricingDetailLine(booking: StoredBookingPricing) {
     return booking.notes?.split("\n").find((line) => line.startsWith("Détail facturation:"));
   }
   return [
-    `Détail facturation: prix avant remise ${formatEur(summary.priceBeforeDiscounts)} EUR`,
-    summary.discountLabel ? `${summary.discountLabel} -${formatEur(summary.discountAmount)} EUR` : null,
-    summary.lastMinuteFee > 0 ? `supplément dernière minute ${formatEur(summary.lastMinuteFee)} EUR` : null,
-    summary.adjustment !== 0 ? `ajustement ${formatEur(summary.adjustment)} EUR` : null,
-    `prix net ${formatEur(summary.total)} EUR`,
+    `Détail facturation : prix avant remise ${formatEur(summary.priceBeforeDiscounts)} EUR`,
+    summary.discountLabel ? `${summary.discountLabel} : -${formatEur(summary.discountAmount)} EUR` : null,
+    summary.lastMinuteFee > 0 ? `supplément dernière minute : +${formatEur(summary.lastMinuteFee)} EUR` : null,
+    summary.adjustment !== 0 ? `ajustement : ${formatEur(summary.adjustment)} EUR` : null,
+    `prix net : ${formatEur(summary.total)} EUR`,
   ].filter(Boolean).join(" ; ");
 }

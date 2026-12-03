@@ -359,8 +359,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: firstBooking.eligible
-            ? "L'offre 1re réservation s'applique à votre demande : le total a changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau."
-            : "L'offre 1re réservation ne s'applique plus à votre compte : le total a changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau.",
+            ? "L’offre 1re réservation s’applique à votre demande, le total a donc changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau."
+            : "L’offre 1re réservation ne s’applique plus à votre compte, le total a donc changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
           code: "FIRST_BOOKING_OFFER_CHANGED",
           firstBookingEligible: firstBooking.eligible,
         },

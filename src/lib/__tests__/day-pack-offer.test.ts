@@ -203,7 +203,7 @@ describe("Offre 3 : non-cumul (critère 6)", () => {
 
   it("facture et Checkout : un seul nom de remise", () => {
     expect(getBookingPricingDetailLine({ totalPrice: 150, priceBeforeDiscounts: 175, discountSource: "DAY_PACK", discountAmount: 25 }))
-      .toBe("Détail facturation: prix avant remise 175.00 EUR ; Forfait garderie 5 jours -25.00 EUR ; prix net 150.00 EUR");
+      .toBe("Détail facturation : prix avant remise 175,00 EUR ; Forfait garderie 5 jours : -25,00 EUR ; prix net : 150,00 EUR");
   });
 });
 

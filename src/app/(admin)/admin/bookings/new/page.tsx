@@ -51,7 +51,7 @@ export default function NewDirectBookingPage() {
       const price = calculateDirectPrice({ serviceType: service, startDate, endDate, startTime, endTime }, pets);
       total = price.total; lastMinuteFee = price.lastMinuteFee;
       const label = getDiscountSourceLabel(price.gridDiscount.source);
-      if (label) gridDiscountText = `Prix avant remise ${price.priceBeforeDiscounts.toFixed(2)} € ; ${label} : -${price.gridDiscount.amount.toFixed(2)} €.`;
+      if (label) gridDiscountText = `Prix avant remise : ${price.priceBeforeDiscounts.toFixed(2)} €. ${label} : -${price.gridDiscount.amount.toFixed(2)} €.`;
     }
   } catch (error) { priceError = error instanceof Error ? error.message : "Tarif indisponible."; }
   async function submit(event: React.FormEvent<HTMLFormElement>) {

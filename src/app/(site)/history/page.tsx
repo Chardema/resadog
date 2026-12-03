@@ -252,10 +252,10 @@ export default function HistoryPage() {
                         <p className="font-bold text-gray-900">{booking.totalPrice}€</p>
                         {booking.pricingSummary?.discountLabel && booking.pricingSummary.discountAmount > 0 && (
                           <div className="mt-0.5 text-[11px] leading-4 text-gray-500">
-                            <p>Prix avant remise {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)} €</p>
-                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} -{formatHistoryAmount(booking.pricingSummary.discountAmount)} €</p>
+                            <p>Prix avant remise : {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)} €</p>
+                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : -{formatHistoryAmount(booking.pricingSummary.discountAmount)} €</p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
-                              <p>Dernière minute +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)} €</p>
+                              <p>Dernière minute : +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)} €</p>
                             )}
                           </div>
                         )}

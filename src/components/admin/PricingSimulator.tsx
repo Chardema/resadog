@@ -417,7 +417,7 @@ export function PricingSimulator() {
                   {quote.offerPeriods.map((period) => (
                     <div key={period.dateKey} className="flex justify-between gap-4">
                       <span>{period.dateKey}</span>
-                      <span>{period.discounted ? "−15 %" : period.eligible ? "éligible (remise non retenue)" : `plein tarif : ${WEEKDAY_EXCLUSION_LABELS[period.reason!]}`}</span>
+                      <span>{period.discounted ? "-15 %" : period.eligible ? "éligible, remise non appliquée" : `plein tarif (${WEEKDAY_EXCLUSION_LABELS[period.reason!]})`}</span>
                     </div>
                   ))}
                 </div>

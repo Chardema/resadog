@@ -554,7 +554,7 @@ export function HomePageClient({
                 <div className="rounded-2xl bg-white p-4 border border-orange-100 shadow-sm">
                   <Gift className="h-5 w-5 text-emerald-600 mb-1.5" aria-hidden="true" />
                   <p className="text-sm font-extrabold text-gray-900">Paliers fidélité</p>
-                  <p className="text-xs text-gray-600 mt-0.5">Jusqu’à 24 € de remise fidélité, non cumulable avec une autre remise</p>
+                  <p className="text-xs text-gray-600 mt-0.5">Jusqu’à 24 € de remise, non cumulable</p>
                 </div>
                 <div className="rounded-2xl bg-white p-4 border border-orange-100 shadow-sm">
                   <Sparkles className="h-5 w-5 text-amber-500 mb-1.5" aria-hidden="true" />

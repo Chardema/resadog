@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json(
         {
-          error: "L'offre 1re réservation ne s'applique plus : une autre réservation de votre compte a déjà été payée ou acceptée. Vérifiez le nouveau prix dans le récapitulatif, puis validez à nouveau.",
+          error: "L’offre 1re réservation ne s’applique plus : une autre de vos réservations a déjà été payée ou acceptée. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
           code: "FIRST_BOOKING_OFFER_LOST",
         },
         { status: 409 }

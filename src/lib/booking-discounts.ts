@@ -93,7 +93,7 @@ export function selectBestBookingDiscount(input: {
     discountAmount: (originalCents - selected.finalCents) / 100,
     appliedCouponCode: selected.source === "COUPON" ? input.coupon?.code || null : null,
     premiumDiscount: selected.source === "PREMIUM" ? premiumDiscount : null,
-    // Plusieurs avantages possibles : « Nous avons retenu le plus avantageux ».
+    // Plusieurs avantages possibles : « Une seule remise s’applique… ».
     hasMultipleAdvantages: candidates.length > 2,
     // Code valide mais non retenu : conservé, non utilisé.
     couponNotUsed: Boolean(input.coupon) && selected.source !== "COUPON",

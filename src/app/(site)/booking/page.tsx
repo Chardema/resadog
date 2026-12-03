@@ -2793,12 +2793,12 @@ export default function BookingPage() {
                                               <div key={period.dateKey} className="flex justify-between gap-3">
                                                 <span>{formatPeriodDate(period.dateKey)}</span>
                                                 <span className={period.eligible ? "font-semibold" : "text-gray-600"}>
-                                                  {period.eligible ? "Éligible -15 %" : `Plein tarif (${WEEKDAY_EXCLUSION_LABELS[period.reason!]})`}
+                                                  {period.eligible ? "-15 %" : `Plein tarif (${WEEKDAY_EXCLUSION_LABELS[period.reason!]})`}
                                                 </span>
                                               </div>
                                             ))}
                                             {selectedPricing.source !== "WEEKDAY" && details.offerPeriods.some((period) => period.eligible) && (
-                                              <p className="pt-1 text-gray-600">Offre semaine non retenue : un autre avantage est plus favorable.</p>
+                                              <p className="pt-1 text-gray-600">L’offre semaine n’est pas appliquée : une autre remise vous revient moins cher.</p>
                                             )}
                                           </div>
                                         )}
@@ -2821,7 +2821,7 @@ export default function BookingPage() {
                                                 </p>
                                               )}
                                               {dayPackNotRetained && (
-                                                <p className="text-gray-600">Forfait garderie non retenu : un autre avantage est plus favorable.</p>
+                                                <p className="text-gray-600">Le forfait garderie n’est pas appliqué : une autre remise vous revient moins cher.</p>
                                               )}
                                             </div>
                                           );
@@ -2872,7 +2872,7 @@ export default function BookingPage() {
 
                             {couponStatus.applied && couponStatus.data && selectedPricing.couponNotUsed && (
                                 <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
-                                  Code {couponStatus.data.coupon.code} : {COUPON_NOT_USED_NOTICE}. Une autre remise est plus avantageuse.
+                                  Le code {couponStatus.data.coupon.code} {COUPON_NOT_USED_NOTICE}.
                                 </p>
                             )}
 

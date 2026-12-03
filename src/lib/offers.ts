@@ -85,17 +85,17 @@ export function getDiscountSourceLabel(source: DiscountSource | null | undefined
   return DISCOUNT_SOURCE_LABELS[source];
 }
 
-export const WEEKDAY_OFFER_LINE_LABEL = "Offre semaine -15 % (lundi à jeudi hors vacances et jours fériés)";
+export const WEEKDAY_OFFER_LINE_LABEL = "Offre semaine -15 % (du lundi au jeudi, hors vacances scolaires et jours fériés)";
 export const DAY_PACK_LINE_LABEL = "Forfait garderie 5 jours consécutifs (chien)";
-export const DAY_PACK_OFFER_NOTICE = "Forfait 5 jours consécutifs, chien : 150 €";
-export const FIRST_BOOKING_VISITOR_NOTICE = "-10 % sur votre 1re réservation, sous conditions, vérifié après connexion";
-export const BEST_ADVANTAGE_NOTICE = "Nous avons retenu le plus avantageux.";
-export const COUPON_NOT_USED_NOTICE = "conservé, non utilisé";
+export const DAY_PACK_OFFER_NOTICE = "Forfait 5 jours de garderie consécutifs pour un chien : 150 €";
+export const FIRST_BOOKING_VISITOR_NOTICE = "-10 % sur votre 1re réservation, sous conditions. Connectez-vous pour savoir si vous y avez droit.";
+export const BEST_ADVANTAGE_NOTICE = "Une seule remise s’applique : celle qui vous fait payer le moins.";
+export const COUPON_NOT_USED_NOTICE = "n’est pas appliqué ici, il n’est donc pas consommé";
 export const OFFERS_NON_CUMULATIVE_NOTICE = "Offres non cumulables : la plus avantageuse est appliquée.";
 
 export const WEEKDAY_EXCLUSION_LABELS: Record<WeekdayOfferExclusion, string> = {
-  WEEKEND: "week-end (début vendredi, samedi ou dimanche)",
-  OUT_OF_COVERAGE: "calendrier non encore publié",
+  WEEKEND: "début un vendredi, un samedi ou un dimanche",
+  OUT_OF_COVERAGE: "calendrier des vacances pas encore publié",
   PUBLIC_HOLIDAY: "jour férié",
-  SCHOOL_HOLIDAY: "vacances scolaires zone C",
+  SCHOOL_HOLIDAY: "vacances scolaires de la zone C",
 };

@@ -363,12 +363,12 @@ describe("Affichage : remise enregistrée, jamais réinterprétée (critères 7 
       totalPrice: 131.5, priceBeforeDiscounts: 135, discountSource: "WEEKDAY", discountAmount: 13.5,
       notes: "Détail facturation: ancienne ligne",
     });
-    expect(line).toBe("Détail facturation: prix avant remise 135.00 EUR ; Offre semaine -15 % -13.50 EUR ; supplément dernière minute 10.00 EUR ; prix net 131.50 EUR");
+    expect(line).toBe("Détail facturation : prix avant remise 135,00 EUR ; Offre semaine -15 % : -13,50 EUR ; supplément dernière minute : +10,00 EUR ; prix net : 131,50 EUR");
     expect(getBookingPricingDetailLine({
       totalPrice: 108, priceBeforeDiscounts: 135, discountSource: "COUPON", discountAmount: 27, notes: "Code promo: P20",
-    })).toBe("Détail facturation: prix avant remise 135.00 EUR ; Code promo P20 -27.00 EUR ; prix net 108.00 EUR");
+    })).toBe("Détail facturation : prix avant remise 135,00 EUR ; Code promo P20 : -27,00 EUR ; prix net : 108,00 EUR");
     expect(getBookingPricingDetailLine({ totalPrice: 90, priceBeforeDiscounts: 90, discountSource: "NONE", discountAmount: 0 }))
-      .toBe("Détail facturation: prix avant remise 90.00 EUR ; prix net 90.00 EUR");
+      .toBe("Détail facturation : prix avant remise 90,00 EUR ; prix net : 90,00 EUR");
   });
 
   it("le serveur ignore un total envoyé par le navigateur : seul le calcul fait foi", () => {
