@@ -21,6 +21,11 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Plusieurs layouts racine (src/app/(site), (en), (admin)) : la 404 des
+    // URL inconnues est src/app/global-not-found.tsx.
+    globalNotFound: true,
+  },
   outputFileTracingIncludes: {
     "/api/admin/quotes/cat-visits/*": ["./public/logo-mark.png", "./public/fonts/devis/**"],
   },
@@ -38,6 +43,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/services", destination: "/#services", permanent: true },
       { source: "/contact", destination: "/#nous-trouver", permanent: true },
+      // Doublon fusionné dans la page pilier chat (cannibalisation) : 308.
+      { source: "/visite-chat-domicile-77", destination: "/garde-chat-77", permanent: true },
     ];
   },
   async headers() {
@@ -48,6 +55,21 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "no-store, max-age=0, must-revalidate",
+          },
+          // Non bloqué dans robots.txt : Google doit pouvoir lire ce noindex
+          // pour retirer de l'index les /auth/signup?rwg_token=...
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
+        source: "/booking/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
           },
         ],
       },
@@ -90,7 +112,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Referrer-Policy",
-            value: "no-referrer",
+            value: "strict-origin-when-cross-origin",
           },
           {
             key: "Permissions-Policy",

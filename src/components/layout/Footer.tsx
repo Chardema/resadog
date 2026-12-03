@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { Instagram, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { OPEN_BUG_REPORT_EVENT } from "@/components/layout/BetaBanner";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { ABOUT_PAGE_PATH, filterAboutPageLinks } from "@/lib/about-page";
 import { OPEN_COOKIE_SETTINGS_EVENT } from "@/lib/google-consent";
 import { LEGAL_INFORMATION } from "@/lib/legal";
@@ -19,6 +20,10 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
   const pathname = usePathname();
   const { status } = useSession();
+  const { ct, chromeLocale } = useLanguage();
+  // Les pages locales du pied de page sont en français : signalé aux lecteurs
+  // d'écran et aux moteurs depuis une page dans une autre langue.
+  const frenchPageLinkLang = chromeLocale === "fr" ? undefined : "fr";
   const isAuthenticated = status === "authenticated";
   const authenticatedAppPath = [
     "/dashboard",
@@ -51,9 +56,9 @@ export function Footer() {
               <span className="text-xl font-bold text-gray-900">La Patte Dorée</span>
             </Link>
             <p className="text-gray-600 text-sm max-w-xs">
-              Garde familiale de chiens et chats à Bussy-Saint-Georges, visites et promenades près de Disneyland Paris. Des photos et des nouvelles pendant la garde.
+              {ct("Garde familiale de chiens et chats à Bussy-Saint-Georges, visites et promenades près de Disneyland Paris. Des photos et des nouvelles pendant la garde.")}
             </p>
-            <p className="mt-3 text-sm font-semibold text-emerald-700">{LEGAL_INFORMATION.commercialName} · entreprise individuelle</p>
+            <p className="mt-3 text-sm font-semibold text-emerald-700">{LEGAL_INFORMATION.commercialName} · {ct("entreprise individuelle")}</p>
             <ul className="mt-4 space-y-2 text-sm text-gray-600">
               <li className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 shrink-0 text-orange-700" aria-hidden="true" />
@@ -82,7 +87,7 @@ export function Footer() {
               <li className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                 <span>
-                  Attestation de connaissances ACACED Chien &amp; Chat n° <span data-no-translate>{LEGAL_INFORMATION.acaced.number}</span>
+                  {ct("Attestation de connaissances ACACED Chien & Chat n°")} <span data-no-translate>{LEGAL_INFORMATION.acaced.number}</span>
                 </span>
               </li>
             </ul>
@@ -97,55 +102,61 @@ export function Footer() {
 
           {/* Liens Rapides */}
           <div>
-            <h3 className="font-bold text-gray-900 mb-4">Navigation</h3>
+            <h3 className="font-bold text-gray-900 mb-4">{ct("Navigation")}</h3>
             <ul className="space-y-2 text-sm text-gray-600">
-              <li><Link href="/booking" className="hover:text-orange-600 transition-colors">Simuler &amp; Réserver</Link></li>
-              <li><Link href="/tarifs" className="hover:text-orange-600 transition-colors">Tarifs &amp; Conditions</Link></li>
+              <li><Link href="/booking" className="hover:text-orange-600 transition-colors">{ct("Simuler & Réserver")}</Link></li>
+              <li><Link href="/tarifs" className="hover:text-orange-600 transition-colors">{ct("Tarifs & Conditions")}</Link></li>
               {aboutPageFooterLinks.map(({ href, label }) => (
-                <li key={href}><Link href={href} className="hover:text-orange-600 transition-colors">{label}</Link></li>
+                <li key={href}><Link href={href} className="hover:text-orange-600 transition-colors">{ct(label)}</Link></li>
               ))}
-              <li><Link href="/concept" className="hover:text-orange-600 transition-colors">Programme Fidélité</Link></li>
-              <li><Link href="/subscriptions" className="hover:text-orange-800 transition-colors font-bold text-orange-700">Premium ✨</Link></li>
+              <li><Link href="/concept" className="hover:text-orange-600 transition-colors">{ct("Programme Fidélité")}</Link></li>
+              <li><Link href="/subscriptions" className="hover:text-orange-800 transition-colors font-bold text-orange-700">{ct("Premium ✨")}</Link></li>
               {isAuthenticated ? (
                 <>
-                  <li><Link href="/dashboard" className="hover:text-orange-600 transition-colors">Mon Espace</Link></li>
-                  <li><Link href="/pets" className="hover:text-orange-600 transition-colors">Mes Animaux</Link></li>
+                  <li><Link href="/dashboard" className="hover:text-orange-600 transition-colors">{ct("Mon Espace")}</Link></li>
+                  <li><Link href="/pets" className="hover:text-orange-600 transition-colors">{ct("Mes Animaux")}</Link></li>
                 </>
               ) : (
-                <li><Link href="/auth/signin" className="hover:text-orange-600 transition-colors">Connexion client</Link></li>
+                <li><Link href="/auth/signin" className="hover:text-orange-600 transition-colors">{ct("Connexion client")}</Link></li>
               )}
             </ul>
           </div>
 
           {/* Zone de service */}
           <div>
-            <h3 className="font-bold text-gray-900 mb-4">Près de chez vous</h3>
+            <h3 className="font-bold text-gray-900 mb-4">{ct("Près de chez vous")}</h3>
             <ul className="space-y-2 text-sm text-gray-600">
-              <li><Link href="/garde-chien-disneyland-paris" className="hover:text-orange-600 transition-colors">Garde chien Disneyland Paris</Link></li>
-              <li><Link href="/pension-chien-77" className="hover:text-orange-600 transition-colors">Pension familiale chien 77</Link></li>
-              <li><Link href="/garde-chien-77" className="hover:text-orange-600 transition-colors">Garde chien Seine-et-Marne (77)</Link></li>
-              <li><Link href="/garde-chat-77" className="hover:text-orange-600 transition-colors">Garde chat Seine-et-Marne (77)</Link></li>
-              <li><Link href="/visite-chat-domicile-77" className="hover:text-orange-600 transition-colors">Visite chat à domicile 77</Link></li>
-              <li><Link href="/garde-animaux-seine-et-marne" className="hover:text-orange-600 transition-colors">Pet-sitting Seine-et-Marne</Link></li>
-              <li><Link href="/en/dog-boarding-disneyland-paris" data-no-translate className="hover:text-orange-600 transition-colors font-semibold text-orange-700">🇬🇧 Dog Boarding Disneyland Paris</Link></li>
+              <li><Link href="/garde-chien-disneyland-paris" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Garde chien Disneyland Paris")}</Link></li>
+              <li><Link href="/pension-chien-77" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Pension familiale chien 77")}</Link></li>
+              <li><Link href="/garde-chien-77" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Garde chien Seine-et-Marne (77)")}</Link></li>
+              <li><Link href="/garde-chat-77" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Garde chat Seine-et-Marne (77)")}</Link></li>
+              <li><Link href="/garde-animaux-seine-et-marne" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Pet-sitting Seine-et-Marne")}</Link></li>
+              <li><Link href="/garde-animaux-bussy-saint-georges" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Garde animaux Bussy-Saint-Georges")}</Link></li>
+              <li><Link href="/garde-animaux-marne-la-vallee" hrefLang={frenchPageLinkLang} className="hover:text-orange-600 transition-colors">{ct("Garde animaux Marne-la-Vallée")}</Link></li>
+              <li><Link href="/en/dog-boarding-disneyland-paris" hrefLang="en" data-no-translate className="hover:text-orange-600 transition-colors font-semibold text-orange-700">🇬🇧 Dog Boarding Disneyland Paris</Link></li>
+              <li data-no-translate className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <Link href="/es/guarderia-perros-disneyland-paris" hrefLang="es" lang="es" className="hover:text-orange-600 transition-colors">🇪🇸 Guardería perros</Link>
+                <Link href="/de/hundebetreuung-disneyland-paris" hrefLang="de" lang="de" className="hover:text-orange-600 transition-colors">🇩🇪 Hundebetreuung</Link>
+                <Link href="/nl/hondenopvang-disneyland-parijs" hrefLang="nl" lang="nl" className="hover:text-orange-600 transition-colors">🇳🇱 Hondenopvang</Link>
+              </li>
             </ul>
           </div>
 
           {/* Légal & Aide */}
           <div>
-            <h3 className="font-bold text-gray-900 mb-4">Légal &amp; Aide</h3>
+            <h3 className="font-bold text-gray-900 mb-4">{ct("Légal & Aide")}</h3>
             <ul className="space-y-2 text-sm text-gray-600">
-              <li><Link href="/legal/mentions-legales" className="hover:text-orange-600 transition-colors">Mentions légales</Link></li>
-              <li><Link href="/legal/cgv" className="hover:text-orange-600 transition-colors">CGV &amp; Annulation</Link></li>
-              <li><Link href="/legal/confidentialite" className="hover:text-orange-600 transition-colors">Politique de Confidentialité</Link></li>
-              <li><Link href="/legal/cookies" className="hover:text-orange-600 transition-colors">Cookies</Link></li>
+              <li><Link href="/legal/mentions-legales" className="hover:text-orange-600 transition-colors">{ct("Mentions légales")}</Link></li>
+              <li><Link href="/legal/cgv" className="hover:text-orange-600 transition-colors">{ct("CGV & Annulation")}</Link></li>
+              <li><Link href="/legal/confidentialite" className="hover:text-orange-600 transition-colors">{ct("Politique de Confidentialité")}</Link></li>
+              <li><Link href="/legal/cookies" className="hover:text-orange-600 transition-colors">{ct("Cookies")}</Link></li>
               <li>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT))}
                   className="hover:text-orange-600 transition-colors"
                 >
-                  Gérer mes cookies
+                  {ct("Gérer mes cookies")}
                 </button>
               </li>
               <li>
@@ -154,7 +165,7 @@ export function Footer() {
                   onClick={() => window.dispatchEvent(new Event(OPEN_BUG_REPORT_EVENT))}
                   className="hover:text-orange-600 transition-colors"
                 >
-                  Signaler un problème
+                  {ct("Signaler un problème")}
                 </button>
               </li>
             </ul>
@@ -162,9 +173,9 @@ export function Footer() {
         </div>
 
         <div className="border-t border-gray-200 mt-12 pt-8 text-center text-sm text-gray-600">
-          <p>© {currentYear} La Patte Dorée. Tous droits réservés.</p>
+          <p>© {currentYear} La Patte Dorée. {ct("Tous droits réservés.")}</p>
           <p data-no-translate className="mt-2">
-            La Patte Dorée est une activité de {LEGAL_INFORMATION.commercialName}, {LEGAL_INFORMATION.legalForm.toLowerCase()} · SIREN {LEGAL_INFORMATION.siren}
+            La Patte Dorée {ct("est une activité de")} {LEGAL_INFORMATION.commercialName}, {LEGAL_INFORMATION.legalForm.toLowerCase()} · SIREN {LEGAL_INFORMATION.siren}
           </p>
         </div>
       </div>

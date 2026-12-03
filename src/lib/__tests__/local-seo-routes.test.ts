@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { localSeoPages } from "@/lib/seo";
 
-const groupDir = path.join(process.cwd(), "src/app/(local-seo)");
+const groupDir = path.join(process.cwd(), "src/app/(site)/(local-seo)");
 
 // Routes statiques et non [slug] : une URL inconnue à un segment doit tomber sur
 // la 404 rendue dans le layout (lang, en-tête, pied de page), pas sur un

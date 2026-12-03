@@ -2,24 +2,26 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { Languages } from "lucide-react";
-import { localeNames, supportedLocales, type Locale } from "@/lib/i18n";
+import { localeNames, supportedLocales, type Locale } from "@/lib/i18n-core";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { DISNEY_PAGE_PATHS } from "@/lib/disney-paths";
 import { cn } from "@/lib/utils";
 
 const shortLabels: Record<Locale, string> = { fr: "FR", en: "EN", es: "ES" };
+const disneyPaths = new Set<string>(Object.values(DISNEY_PAGE_PATHS));
 
 export function LanguageSwitcher({ inline = false }: { inline?: boolean }) {
-  const { locale, setLocale } = useLanguage();
+  const { chromeLocale, setLocale } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
+  const isDisneyPage = disneyPaths.has(pathname);
 
+  // Sur une page Disneyland Paris, changer de langue ouvre la version de la
+  // page dans cette langue (contenu natif) au lieu de traduire le texte.
   const handleSelectLocale = (nextLocale: Locale) => {
     setLocale(nextLocale);
-    if (nextLocale === "fr" && pathname === "/en/dog-boarding-disneyland-paris") {
-      router.push("/garde-chien-disneyland-paris");
-    } else if (nextLocale === "en" && pathname === "/garde-chien-disneyland-paris") {
-      router.push("/en/dog-boarding-disneyland-paris");
-    }
+    const target = DISNEY_PAGE_PATHS[nextLocale];
+    if (isDisneyPage && target !== pathname) router.push(target);
   };
 
   return (
@@ -40,10 +42,10 @@ export function LanguageSwitcher({ inline = false }: { inline?: boolean }) {
           type="button"
           onClick={() => handleSelectLocale(item)}
           aria-label={`${shortLabels[item]} – ${localeNames[item]}`}
-          aria-pressed={locale === item}
+          aria-pressed={chromeLocale === item}
           title={localeNames[item]}
           className={`min-h-9 rounded-full px-2.5 text-xs font-extrabold transition-colors sm:px-3 ${
-            locale === item
+            chromeLocale === item
               ? "bg-gray-950 text-white shadow-sm"
               : "text-gray-600 hover:bg-orange-50 hover:text-orange-700"
           }`}

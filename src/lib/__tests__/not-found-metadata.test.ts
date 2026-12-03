@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { metadata } from "@/app/not-found";
+import { metadata } from "@/app/(site)/not-found";
 import { translateFrenchText } from "@/lib/i18n";
 
 describe("metadata de la page 404", () => {

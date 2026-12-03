@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
-import { metadata as aboutPageMetadata } from "@/app/a-propos/page";
+import { metadata as aboutPageMetadata } from "@/app/(site)/a-propos/page";
 import {
   ABOUT_PAGE_PATH,
   MEGANE_PERSONAL_TEXT,
@@ -78,7 +78,7 @@ describe("Page /a-propos : publication conditionnée à la photo ET au texte de 
     expect(aboutPageMetadata.alternates?.canonical).toBe(ABOUT_PAGE_PATH);
 
     // Source de la page : aucun placeholder inachevé.
-    const page = readSource("src/app/a-propos/page.tsx");
+    const page = readSource("src/app/(site)/a-propos/page.tsx");
     for (const forbidden of ["à valider", "data-a-valider", "Emplacement réservé", "border-dashed"]) {
       expect(page).not.toContain(forbidden);
     }
