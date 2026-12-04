@@ -20,7 +20,7 @@ import {
   type BalanceEmailInput,
   type BalanceEmailKind,
   type DepositConfirmationSchedule,
-  type PaymentPlanLocale,
+  type PlanEmailLocale,
   type PlanEmailSection,
 } from "@/lib/payment-plan-text";
 import { isProductionDeployment } from "@/lib/runtime-env";
@@ -378,6 +378,11 @@ function plainTextEmail({
 
 type PlainTextEmailOptions = Parameters<typeof plainTextEmail>[0];
 
+// Pas de version allemande des e-mails : une ligne en tête de la partie
+// anglaise renvoie les clients germanophones vers le texte anglais.
+const GERMAN_POINTER = "Deutsch: Die englische Fassung dieser Nachricht steht unten.";
+const germanPointerHtml = `<p lang="de" style="margin:0 0 14px; color:#5f6b76; font-size:14px; line-height:1.6;">${GERMAN_POINTER}</p>`;
+
 function bilingualPlainTextEmail({
   fr,
   en,
@@ -389,6 +394,8 @@ function bilingualPlainTextEmail({
     plainTextEmail({ ...fr, locale: "fr" }),
     "",
     "────────── ENGLISH ──────────",
+    "",
+    GERMAN_POINTER,
     "",
     plainTextEmail({ ...en, locale: "en" }),
   ].join("\n");
@@ -427,6 +434,7 @@ function bilingualEmailLayout({
       </section>
       <div style="margin:32px 0; border-top:2px solid #eadfce;"></div>
       <section lang="en">
+        ${germanPointerHtml}
         <h2 style="margin:0; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(titleEn)}</h2>
         <p style="margin:10px 0 22px; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(subtitleEn)}</p>
         ${childrenEn}
@@ -1898,17 +1906,17 @@ export async function sendGoogleReviewEmail(email: string, userName: string, pet
 // Plan acompte + solde (spec 07) : e-mails trilingues FR / EN / ES
 // ---------------------------------------------------------------------------
 
-const PLAN_GREETING: Record<PaymentPlanLocale, (name: string) => string> = {
+const PLAN_GREETING: Record<PlanEmailLocale, (name: string) => string> = {
   fr: (name) => `Bonjour ${name},`,
   en: (name) => `Hello ${name},`,
   es: (name) => `Hola ${name}:`,
 };
-const PLAN_SUPPORT_LINE: Record<PaymentPlanLocale, string> = {
+const PLAN_SUPPORT_LINE: Record<PlanEmailLocale, string> = {
   fr: `Pour toute question, répondez à cet email ou écrivez à ${SUPPORT_EMAIL}.`,
   en: `If you have any questions, reply to this email or write to ${SUPPORT_EMAIL}.`,
   es: `Si tiene alguna pregunta, responda a este correo o escriba a ${SUPPORT_EMAIL}.`,
 };
-const PLAN_SECTION_HEADER: Record<PaymentPlanLocale, string> = { fr: "", en: "ENGLISH", es: "ESPAÑOL" };
+const PLAN_SECTION_HEADER: Record<PlanEmailLocale, string> = { fr: "", en: "ENGLISH", es: "ESPAÑOL" };
 
 export function buildPaymentPlanEmail({
   subject,
@@ -1919,7 +1927,7 @@ export function buildPaymentPlanEmail({
 }: {
   subject: string;
   userName: string;
-  sections: Record<PaymentPlanLocale, PlanEmailSection>;
+  sections: Record<PlanEmailLocale, PlanEmailSection>;
   url: string;
   accent?: string;
 }) {
@@ -1927,6 +1935,7 @@ export function buildPaymentPlanEmail({
     const section = sections[locale];
     return [
       ...(PLAN_SECTION_HEADER[locale] ? [`────────── ${PLAN_SECTION_HEADER[locale]} ──────────`, ""] : ["La Patte Dorée"]),
+      ...(locale === "en" ? [GERMAN_POINTER, ""] : []),
       section.title,
       "",
       PLAN_GREETING[locale](userName),
@@ -1941,7 +1950,7 @@ export function buildPaymentPlanEmail({
     ].join("\n");
   }).join("\n\n");
 
-  const sectionHtml = (locale: PaymentPlanLocale) => {
+  const sectionHtml = (locale: PlanEmailLocale) => {
     const section = sections[locale];
     const heading = locale === "fr" ? "" : `
       <h2 style="margin:0; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(section.title)}</h2>
@@ -1949,6 +1958,7 @@ export function buildPaymentPlanEmail({
     `;
     return `
       <section lang="${locale}">
+        ${locale === "en" ? germanPointerHtml : ""}
         ${heading}
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(PLAN_GREETING[locale](userName))}</p>
         ${section.rows.length > 0 ? detailRows(section.rows) : ""}
@@ -1974,8 +1984,8 @@ export function buildPaymentPlanEmail({
   };
 }
 
-const planSections = <T,>(build: (input: T, locale: PaymentPlanLocale) => PlanEmailSection, input: T) =>
-  Object.fromEntries(PAYMENT_PLAN_LOCALES.map((locale) => [locale, build(input, locale)])) as Record<PaymentPlanLocale, PlanEmailSection>;
+const planSections = <T,>(build: (input: T, locale: PlanEmailLocale) => PlanEmailSection, input: T) =>
+  Object.fromEntries(PAYMENT_PLAN_LOCALES.map((locale) => [locale, build(input, locale)])) as Record<PlanEmailLocale, PlanEmailSection>;
 
 // Confirmation d'une réservation en plan acompte + solde, avec le calendrier.
 export const sendBookingDepositConfirmationEmail = async (
