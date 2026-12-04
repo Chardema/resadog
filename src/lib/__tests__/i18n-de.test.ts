@@ -29,6 +29,9 @@ import {
 } from "@/lib/booking-legal-de";
 import { buildGoogleReviewEmail, buildPaymentPlanEmail } from "@/lib/email";
 import { deDictionary, untranslatedDeSources } from "@/lib/i18n.de";
+import { bookingDateCaseClass, formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
+import { germanDisneyPage } from "@/lib/disney-pages/de";
+import { DISNEY_COMPARISON } from "@/lib/disney-pages/comparison";
 
 const terms = { depositAmount: 90, balanceAmount: 210, balanceDueDate: "2027-04-19" };
 const GERMAN_POINTER = "Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.";
@@ -176,5 +179,43 @@ describe("langue allemande (DE)", () => {
       /^M\d/.test(key) || (/^[a-z0-9_.-]+$/.test(key) && /[-_]|\w\.\w/.test(key)) || /^__|^[a-z]+\.[a-z-]+\.[a-z-]+$/.test(key);
     const translated = Object.entries(deDictionary).filter(([key, value]) => technicalKey(key) && value !== key);
     expect(translated).toEqual([]);
+  });
+
+  it("n'écrit jamais d'espace avant les deux-points en allemand", () => {
+    const spaceBeforeColon = /[\s\u00a0\u202f]:/;
+    // Dictionnaire (catalogue généré compris), textes juridiques, plan de paiement et page Disney.
+    expect(Object.entries(deDictionary).filter(([, value]) => spaceBeforeColon.test(value))).toEqual([]);
+    const legal = [GERMAN_REPLY_NOTE, GERMAN_FULL_CANCELLATION_SUMMARY, GERMAN_DEPOSIT_CANCELLATION_SUMMARY, GERMAN_ATTENDANCE_SUMMARY, GERMAN_PREMIUM_POSTPONEMENT];
+    const plan = [getBalanceMandateLabel(terms, "de"), getPaymentPlanSummary(terms, "de").title, ...getPaymentPlanSummary(terms, "de").lines];
+    const disney = JSON.stringify([germanDisneyPage, DISNEY_COMPARISON.de]);
+    for (const text of [...legal, ...plan, disney]) expect(text).not.toMatch(spaceBeforeColon);
+
+    // Fragments assemblés par le code avec un libellé français.
+    expect(translateFrenchText("Votre sélection :", "de")).not.toMatch(spaceBeforeColon);
+    expect(translateFrenchText(" : 🐕 35 €", "de")).toBe(": 🐕 35\u00a0€");
+    expect(labelColon("de")).toBe(":");
+    // Le français garde son espace.
+    expect(translateFrenchText("Votre sélection :", "fr")).toBe("Votre sélection :");
+    expect(labelColon("fr")).toBe(" :");
+  });
+
+  it("écrit les montants allemands avec virgule et espace avant €", () => {
+    expect(formatBookingAmount(13.8, "de")).toBe("13,80\u00a0€");
+    expect(formatBookingAmount(45, "de", true)).toBe("45\u00a0€");
+    expect(translateFrenchText("Avec Premium : 13.80€ économisés et 26 Pattes.", "de")).toMatch(/^Mit Premium: 13,80\s€ gespart und 26 /);
+    // Français, anglais et espagnol inchangés.
+    for (const locale of ["fr", "en", "es"] as const) {
+      expect(formatBookingAmount(13.8, locale)).toBe("13.80€");
+      expect(formatBookingAmount(13.8, locale, true)).toBe("13.80 €");
+    }
+    expect(translateFrenchText("Avec Premium : 13.80€ économisés", "fr")).toBe("Avec Premium : 13.80€ économisés");
+  });
+
+  it("écrit « um » en minuscule dans le résumé du séjour (étape 2)", () => {
+    const moment = formatStayMoment("2027-01-15", "18:00", "de", translateFrenchText("à", "de"));
+    expect(moment).toBe("Freitag, 15. Januar um 18:00");
+    // Pas de majuscule CSS en allemand : elle donnerait « Um ».
+    expect(bookingDateCaseClass("de")).toBe("");
+    expect(bookingDateCaseClass("fr")).toBe("capitalize");
   });
 });

@@ -49,7 +49,7 @@ const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
     nl: "Frans kennisattest ACACED (hond & kat) nr.",
   },
   Navigation: { en: "Navigation", es: "Navegación", de: "Navigation", nl: "Navigatie" },
-  "Simuler & Réserver": { en: "Get a quote & book", es: "Calcular y reservar", de: "Preis berechnen & buchen (EN)", nl: "Prijs berekenen & reserveren (EN)" },
+  "Simuler & Réserver": { en: "Get a quote & book", es: "Calcular y reservar", de: "Preis berechnen & buchen", nl: "Prijs berekenen & reserveren (EN)" },
   "Tarifs & Conditions": { en: "Prices & terms", es: "Precios y condiciones", de: "Preise & Bedingungen (FR)", nl: "Prijzen & voorwaarden (FR)" },
   "À propos de Mégane": { en: "About Mégane", es: "Sobre Mégane", de: "Über Mégane", nl: "Over Mégane" },
   "Programme Fidélité": { en: "Loyalty programme", es: "Programa de fidelidad", de: "Treueprogramm (FR)", nl: "Klantenprogramma (FR)" },

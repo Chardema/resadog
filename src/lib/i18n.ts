@@ -11,7 +11,7 @@ export { isLocale, localeNames, supportedLocales, type Locale } from "@/lib/i18n
 const translators = {
   en: createTranslator(enDictionary),
   es: createTranslator(esDictionary),
-  de: createTranslator(deDictionary),
+  de: createTranslator(deDictionary, "de"),
 };
 
 export function translateFrenchText(value: string, locale: Locale): string {

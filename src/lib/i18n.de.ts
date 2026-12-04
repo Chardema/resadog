@@ -115,6 +115,16 @@ const curatedDeCatalogue: Record<string, string> = {
   "Journées :": "Tage:",
   "Horaires quotidiens :": "Tägliche Uhrzeiten:",
   "Adresse :": "Adresse:",
+  // Libellés « X : » du catalogue généré, sans espace avant les deux-points.
+  "Acompte :": "Anzahlung:",
+  "Solde :": "Restzahlung:",
+  "Paiement :": "Zahlung:",
+  "Facture :": "Rechnung:",
+  "Chien :": "Hund:",
+  "Visite :": "Besuch:",
+  "Téléphone :": "Telefon:",
+  "Consentement :": "Zustimmung:",
+  "· prochain :": "· nächster:",
   "Vous devez accepter les conditions contractuelles avant de continuer.": "Bitte akzeptieren Sie die Vertragsbedingungen, um fortzufahren.",
 
   // Animaux
@@ -635,6 +645,7 @@ const curatedDeCatalogue: Record<string, string> = {
   "€ en garderie et hébergement.": "€ für Tagesbetreuung und Übernachtung.",
   "€ en garderie et hébergement)": "€ bei Tagesbetreuung und Übernachtung)",
   "€ et vos Pattes sont doublées.": "€ und Ihre Pfotenpunkte werden verdoppelt.",
+  "et vos Pattes sont doublées.": "und Ihre Pfotenpunkte werden verdoppelt.",
   "€ jusqu’à 6 h,": "€ bis 6 Std.,",
   "€ par jour de garderie ou par période de 24 h commencée en hébergement. Aucun supplément jeune animal pour les chats ni pour les autres services.": "€ pro Tag Tagesbetreuung oder pro angefangenem 24-Stunden-Zeitraum bei Übernachtung. Kein Jungtierzuschlag für Katzen und andere Leistungen.",
   "€ par jour de garderie ou période de 24 h commencée en hébergement. Ce supplément ne s’applique pas aux chats ni aux autres services.": "€ pro Tag Tagesbetreuung oder pro angefangenem 24-Stunden-Zeitraum bei Übernachtung. Dieser Zuschlag gilt nicht für Katzen und nicht für andere Leistungen.",
