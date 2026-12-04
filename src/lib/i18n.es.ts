@@ -857,7 +857,91 @@ const curatedEsCatalogue: Record<string, string> = {
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Cero jaulas ni perreras: tus perros y gatos disfrutan del salón familiar y de verdaderos paseos diarios en Bussy-Saint-Georges (77).",
 };
 
+// Chaînes techniques et noms propres présents dans le catalogue généré, qui
+// doivent rester identiques en espagnol (« pensión-perro-77 », « raya » pour
+// Stripe, « Vagabundo » pour Rover…). Le traducteur du DOM ne touche ni href,
+// ni className, ni d, et les pages Cookies et Confidentialité sont en
+// data-no-translate : seuls « AlloVoisins », « Rover » (liens des avis de
+// l'accueil, filtre des avis en admin) et « Stripe » (lien « Tarifs Stripe »
+// en admin) étaient réellement abîmés. Même liste que pour l'allemand.
+export const untranslatedEsSources = [
+  // Chemins SVG et valeurs d'attributs (d, stroke, autoComplete, referrerPolicy, inputMode)
+  "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
+  "M4 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1v-3z",
+  "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
+  "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
+  "M9 5l7 7-7 7",
+  "M0 5 Q 50 10 100 5",
+  "currentColor",
+  "current-password",
+  "new-password",
+  "one-time-code",
+  "street-address",
+  "no-referrer",
+  "decimal",
+  "numeric",
+  // Classes, identifiants et variantes de composants
+  "nav-pill-desktop",
+  "nav-pill-mobile",
+  "round",
+  "location-title",
+  "review-list",
+  "reviews-title",
+  "amber",
+  "green",
+  "orange",
+  "ghost",
+  "destructive",
+  "outline",
+  "center",
+  "sm",
+  "icon",
+  "name",
+  "none",
+  "true",
+  "enter",
+  "exit",
+  "wait",
+  "petAgeProof",
+  "petImage",
+  // Cookies et clés de stockage
+  "site-locale",
+  "__stripe_mid / __stripe_sid",
+  "next-auth.session-token",
+  "authjs.session-token / __Secure-authjs.session-token",
+  "la-patte-doree-google-consent-v2",
+  "la-patte-doree-google-maps-session",
+  // Slugs d'URL
+  "garde-animaux-",
+  "garde-animaux-bussy-saint-georges",
+  "garde-animaux-marne-la-vallee",
+  "garde-animaux-seine-et-marne",
+  "garde-chat-77",
+  "garde-chien-77",
+  "garde-chien-disneyland-paris",
+  "pension-chien-77",
+  "visite-chat-domicile-77",
+  // Codes, adresses, unités et noms propres
+  "Statut: PAST_DUE",
+  "X-WR-CALNAME:La Patte Dorée — Planning",
+  "verify-email:",
+  "s...",
+  "www.lapatte-doree.fr",
+  "vercel.com",
+  "@lapattedoree77",
+  "Stripe",
+  "Resend",
+  "AlloVoisins",
+  "Montévrain",
+  "Supabase",
+  "UploadThing",
+  "Vercel",
+  "Rover",
+  "Google Maps Platform",
+] as const;
+
 export const esDictionary: Record<string, string> = {
   ...generatedEsCatalogue,
   ...curatedEsCatalogue,
+  ...Object.fromEntries(untranslatedEsSources.map((source) => [source, source])),
 };
