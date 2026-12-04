@@ -51,7 +51,7 @@ const curatedDeCatalogue: Record<string, string> = {
   "Hébergement Familial": "Familiäre Übernachtung ohne Zwinger",
   "Hébergement familial (24 h)": "Familiäre Übernachtung ohne Zwinger (24 Std.)",
   "Hébergement familial 24 h": "Familiäre Übernachtung ohne Zwinger, 24 Std.",
-  "Hébergement chien": "Hundepension",
+  "Hébergement chien": "Übernachtung für Hunde",
   "Hébergement chat": "Katzenpension",
   "Hébergement et garderie": "Übernachtung und Tagesbetreuung",
   "Hébergement avec nuit": "Übernachtung bei der Tiersitterin",
