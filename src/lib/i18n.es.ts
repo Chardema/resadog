@@ -14,6 +14,9 @@ import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
 const curatedEsCatalogue: Record<string, string> = {
+  // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
+  "Visite chat de": "Visita (gato), duración",
+  "Visite chien de": "Visita (perro), duración",
   // Brand and high-visibility local landing-page copy are curated by hand.
   "La Patte": "La Patte",
   "Garde chien près de Disneyland Paris": "Cuidado de perros cerca de Disneyland Paris",

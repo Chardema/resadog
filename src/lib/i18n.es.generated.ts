@@ -2726,5 +2726,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "Un solo descuento por reserva: siempre paga el precio más bajo.",
   "La réservation n’a pas pu s’afficher": "No se pudo mostrar la reserva",
   "Recharger la réservation": "Volver a cargar la reserva",
-  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Vuelva a cargar la página para empezar de nuevo. Si el problema se repite, contáctenos y haremos la reserva con usted."
+  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Vuelva a cargar la página para empezar de nuevo. Si el problema se repite, contáctenos y haremos la reserva con usted.",
+  "Visite chat de": "Visita gato",
+  "Visite chien de": "Visita perro desde"
 };

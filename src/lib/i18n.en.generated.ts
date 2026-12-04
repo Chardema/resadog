@@ -2726,5 +2726,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "One discount per booking: you always pay the lowest price.",
   "La réservation n’a pas pu s’afficher": "The booking page could not load",
   "Recharger la réservation": "Reload the booking",
-  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Reload the page to start again. If it happens again, contact us and we will book with you."
+  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Reload the page to start again. If it happens again, contact us and we will book with you.",
+  "Visite chat de": "Visit cat",
+  "Visite chien de": "Visit dog from"
 };
