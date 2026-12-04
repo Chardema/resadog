@@ -28,6 +28,7 @@ import {
   GERMAN_REPLY_NOTE,
 } from "@/lib/booking-legal-de";
 import { buildGoogleReviewEmail, buildPaymentPlanEmail } from "@/lib/email";
+import { deDictionary, untranslatedDeSources } from "@/lib/i18n.de";
 
 const terms = { depositAmount: 90, balanceAmount: 210, balanceDueDate: "2027-04-19" };
 const GERMAN_POINTER = "Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.";
@@ -145,5 +146,35 @@ describe("langue allemande (DE)", () => {
     expect(plan.text.indexOf(GERMAN_POINTER)).toBeGreaterThan(plan.text.indexOf("ENGLISH"));
     expect(plan.text.indexOf(GERMAN_POINTER)).toBeLessThan(plan.text.indexOf("ESPAÑOL"));
     expect(plan.html.split(GERMAN_POINTER)).toHaveLength(2);
+  });
+
+  it("ne traduit jamais les chaînes techniques (slugs, chemins SVG, classes, cookies, codes)", async () => {
+    // Relevées par la relecture de La Patte Dorée (de-corrections-relecture-2.md).
+    const reported = [
+      "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
+      "M9 5l7 7-7 7",
+      "nav-pill-desktop",
+      "nav-pill-mobile",
+      "round",
+      "__stripe_mid / __stripe_sid",
+      "next-auth.session-token",
+      "site-locale",
+      "visite-chat-domicile-77",
+      "pension-chien-77",
+      "garde-chien-77",
+      "Statut: PAST_DUE",
+      "Stripe",
+    ];
+    const de = await loadTranslator("de");
+    for (const source of [...reported, ...untranslatedDeSources]) {
+      expect(translateFrenchText(source, "de"), source).toBe(source);
+      expect(de(source), source).toBe(source);
+    }
+    // Garde-fou pour les prochains catalogues générés : toute clé en forme de
+    // slug, d'identifiant ou de chemin SVG reste identique en allemand.
+    const technicalKey = (key: string) =>
+      /^M\d/.test(key) || (/^[a-z0-9_.-]+$/.test(key) && /[-_]|\w\.\w/.test(key)) || /^__|^[a-z]+\.[a-z-]+\.[a-z-]+$/.test(key);
+    const translated = Object.entries(deDictionary).filter(([key, value]) => technicalKey(key) && value !== key);
+    expect(translated).toEqual([]);
   });
 });
