@@ -258,6 +258,7 @@ const curatedDeCatalogue: Record<string, string> = {
   "Vider": "Leeren",
   "jours": "Tage",
   "Visites de chats au même domicile : 2 chats inclus, puis +3 € par chat supplémentaire et par visite. La durée est commune à tous les chats.": "Katzenbesuche im selben Haushalt: 2 Katzen inklusive, danach +3 € pro weitere Katze und Besuch. Die Dauer gilt für alle Katzen.",
+  "Tout accepter": "Alle akzeptieren",
   "Tout 30 min": "Alle auf 30 Min.",
   "Tout 1 h": "Alle auf 1 Std.",
   "Tout 2 h": "Alle auf 2 Std.",
