@@ -2723,5 +2723,8 @@ export const generatedEsCatalogue: Record<string, string> = {
   "pour vérifier l’éligibilité à la remise sur la première réservation et prévenir les abus, l’adresse électronique (en minuscules) et le numéro de téléphone (dans un format unifié) d’un compte peuvent être comparés à ceux des autres comptes. Le but est de détecter une réservation antérieure faite sous un autre compte. Aucune empreinte d’appareil ni adresse IP n’est utilisée pour ce contrôle. En cas de doute, l’équipe peut refuser la demande. Le prix n’est jamais modifié sans votre accord. Base légale : intérêt légitime.": "para comprobar la elegibilidad al descuento en la primera reserva y prevenir abusos, la dirección de correo electrónico (en minúsculas) y el número de teléfono (en un formato unificado) de una cuenta pueden compararse con los de otras cuentas. El objetivo es detectar una reserva anterior hecha con otra cuenta. No se utiliza ninguna huella del dispositivo ni dirección IP para este control. En caso de duda, el equipo puede rechazar la solicitud. El precio nunca se modifica sin su consentimiento. Base legal: interés legítimo.",
   "Prix avant remise :": "Precio antes del descuento:",
   "Garderie 5 jours consécutifs, chien : 150 €": "Guardería 5 días consecutivos, perro: 150 €",
-  "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "Un solo descuento por reserva: siempre paga el precio más bajo."
+  "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "Un solo descuento por reserva: siempre paga el precio más bajo.",
+  "La réservation n’a pas pu s’afficher": "No se pudo mostrar la reserva",
+  "Recharger la réservation": "Volver a cargar la reserva",
+  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Vuelva a cargar la página para empezar de nuevo. Si el problema se repite, contáctenos y haremos la reserva con usted."
 };

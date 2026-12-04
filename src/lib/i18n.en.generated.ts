@@ -2723,5 +2723,8 @@ export const generatedEnCatalogue: Record<string, string> = {
   "pour vérifier l’éligibilité à la remise sur la première réservation et prévenir les abus, l’adresse électronique (en minuscules) et le numéro de téléphone (dans un format unifié) d’un compte peuvent être comparés à ceux des autres comptes. Le but est de détecter une réservation antérieure faite sous un autre compte. Aucune empreinte d’appareil ni adresse IP n’est utilisée pour ce contrôle. En cas de doute, l’équipe peut refuser la demande. Le prix n’est jamais modifié sans votre accord. Base légale : intérêt légitime.": "to check eligibility for the first booking discount and prevent abuse, an account’s email address (in lower case) and phone number (in a standard format) may be compared with those of other accounts. The aim is to detect an earlier booking made under another account. No device fingerprint or IP address is used for this check. If in doubt, the team may decline the request. The price is never changed without your consent. Legal basis: legitimate interest.",
   "Prix avant remise :": "Price before discount:",
   "Garderie 5 jours consécutifs, chien : 150 €": "5 consecutive days of day care, dog: €150",
-  "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "One discount per booking: you always pay the lowest price."
+  "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "One discount per booking: you always pay the lowest price.",
+  "La réservation n’a pas pu s’afficher": "The booking page could not load",
+  "Recharger la réservation": "Reload the booking",
+  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Reload the page to start again. If it happens again, contact us and we will book with you."
 };
