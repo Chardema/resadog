@@ -13,6 +13,7 @@ const catalogues: Record<Exclude<Locale, "fr">, { dictionary: Record<string, str
 // Relevées par La Patte Dorée dans les catalogues générés EN et ES.
 const reported = [
   "Stripe",
+  "Google Maps Platform",
   "AlloVoisins",
   "Resend",
   "Rover",

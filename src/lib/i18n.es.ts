@@ -932,6 +932,7 @@ export const untranslatedEsSources = [
   "UploadThing",
   "Vercel",
   "Rover",
+  "Google Maps Platform",
 ] as const;
 
 export const esDictionary: Record<string, string> = {
