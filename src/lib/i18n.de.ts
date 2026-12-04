@@ -1116,6 +1116,7 @@ export const untranslatedDeSources = [
   "UploadThing",
   "Vercel",
   "Rover",
+  "Google Maps Platform",
 ] as const;
 
 export const deDictionary: Record<string, string> = {
