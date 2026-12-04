@@ -380,7 +380,7 @@ type PlainTextEmailOptions = Parameters<typeof plainTextEmail>[0];
 
 // Pas de version allemande des e-mails : une ligne en tête de la partie
 // anglaise renvoie les clients germanophones vers le texte anglais.
-const GERMAN_POINTER = "Deutsch: Die englische Fassung dieser Nachricht steht unten.";
+const GERMAN_POINTER = "Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.";
 const germanPointerHtml = `<p lang="de" style="margin:0 0 14px; color:#5f6b76; font-size:14px; line-height:1.6;">${GERMAN_POINTER}</p>`;
 
 function bilingualPlainTextEmail({

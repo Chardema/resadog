@@ -30,7 +30,7 @@ import {
 import { buildGoogleReviewEmail, buildPaymentPlanEmail } from "@/lib/email";
 
 const terms = { depositAmount: 90, balanceAmount: 210, balanceDueDate: "2027-04-19" };
-const GERMAN_POINTER = "Deutsch: Die englische Fassung dieser Nachricht steht unten.";
+const GERMAN_POINTER = "Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.";
 
 const requestWithLocale = (locale: string) =>
   ({ cookies: { get: (name: string) => (name === "site-locale" ? { value: locale } : undefined) } }) as unknown as NextRequest;
@@ -52,7 +52,7 @@ describe("langue allemande (DE)", () => {
       "Garde chien": "Hundebetreuung",
       "Garde chat": "Katzenbetreuung",
       "Garderie de jour": "Tagesbetreuung",
-      Hébergement: "Pension mit Übernachtung",
+      Hébergement: "Übernachtung bei der Tiersitterin",
       Promenade: "Gassirunde",
       "Visite à domicile": "Hausbesuch",
       Annulation: "Stornierung",
@@ -96,7 +96,7 @@ describe("langue allemande (DE)", () => {
     const summary = getPaymentPlanSummary(terms, "de");
     expect(summary.title).toMatch(/^Zahlung in zwei Raten: 90,00\s€ \+ 210,00\s€$/);
     expect(summary.lines.join(" ")).toMatch(/Anzahlung von 90,00\s€ \(30 %\)/);
-    expect(summary.lines.join(" ")).toMatch(/Kostenlose Stornierung bis 7 Tage vor Beginn/);
+    expect(summary.lines.join(" ")).toMatch(/Kostenlose Stornierung bis spätestens 7 Tage vor Beginn/);
 
     expect(getCheckoutSubmitMessage(terms, "de")).toMatch(/Anzahlung von 90,00\s€/);
     expect(getDepositLineItemDetail(terms, "de")).toMatch(/Gesamtbetrag von 300,00\s€/);

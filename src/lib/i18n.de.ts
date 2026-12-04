@@ -19,7 +19,7 @@ import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 //
 // Vocabulaire fixé à la main, à garder partout : Anzahlung (acompte),
 // Restzahlung (solde), AGB (CGV), Hundebetreuung, Katzenbetreuung,
-// Tagesbetreuung (garderie), Übernachtung/Pension (hébergement), Gassirunde
+// Tagesbetreuung (garderie), Übernachtung bei der Tiersitterin (hébergement, jamais « Pension » : évoque la pension à box), Gassirunde
 // (promenade), Hausbesuch (visite), Stornierung (annulation).
 const curatedDeCatalogue: Record<string, string> = {
   "La Patte": "La Patte",
@@ -46,15 +46,15 @@ const curatedDeCatalogue: Record<string, string> = {
   "Garderie chat": "Tagesbetreuung für Katzen",
   "Jour de garderie": "Tag der Tagesbetreuung",
   "Choisir le jour de garderie": "Tag der Tagesbetreuung wählen",
-  "Hébergement": "Pension mit Übernachtung",
-  "Hébergement familial": "Familiäre Pension mit Übernachtung",
-  "Hébergement Familial": "Familiäre Pension mit Übernachtung",
-  "Hébergement familial (24 h)": "Familiäre Pension mit Übernachtung (24 Std.)",
-  "Hébergement familial 24 h": "Familiäre Pension mit Übernachtung, 24 Std.",
+  "Hébergement": "Übernachtung bei der Tiersitterin",
+  "Hébergement familial": "Familiäre Übernachtung ohne Zwinger",
+  "Hébergement Familial": "Familiäre Übernachtung ohne Zwinger",
+  "Hébergement familial (24 h)": "Familiäre Übernachtung ohne Zwinger (24 Std.)",
+  "Hébergement familial 24 h": "Familiäre Übernachtung ohne Zwinger, 24 Std.",
   "Hébergement chien": "Hundepension",
   "Hébergement chat": "Katzenpension",
-  "Hébergement et garderie": "Pension und Tagesbetreuung",
-  "Hébergement avec nuit": "Pension mit Übernachtung",
+  "Hébergement et garderie": "Übernachtung und Tagesbetreuung",
+  "Hébergement avec nuit": "Übernachtung bei der Tiersitterin",
   "Promenade": "Gassirunde",
   "Promenades": "Gassirunden",
   "promenade": "Gassirunde",
@@ -82,10 +82,10 @@ const curatedDeCatalogue: Record<string, string> = {
 
   // Règles de prix affichées dans le tunnel (montants repris de src/lib/pricing.ts)
   [LAST_MINUTE_LABEL]: "Zuschlag für Last-Minute-Buchung",
-  [LAST_MINUTE_DESCRIPTION]: `Alle Leistungen: einmaliger Zuschlag von ${LAST_MINUTE_FEE} € pro Buchung, die weniger als 24 Std. vor Beginn angefragt wird, unabhängig von der Anzahl der Tiere oder Besuche. Ab 24 Std. vor Beginn kein Zuschlag. Es gilt die Pariser Uhrzeit, je nach Verfügbarkeit.`,
+  [LAST_MINUTE_DESCRIPTION]: `Alle Leistungen: einmaliger Zuschlag von ${LAST_MINUTE_FEE} € pro Buchung, die weniger als 24 Std. vor Beginn angefragt wird, unabhängig von der Anzahl der Tiere oder Besuche. Bei Anfragen mindestens 24 Std. vor Beginn fällt kein Zuschlag an. Maßgeblich ist die Pariser Zeit; je nach Verfügbarkeit.`,
   [YOUNG_ANIMAL_AGE_LABEL]: "Unter 1 Jahr",
-  [PUPPY_AGE_LABEL]: `Unter 1 Jahr (+${YOUNG_ANIMAL_SURCHARGE} € bei Tagesbetreuung und Pension)`,
-  [PUPPY_SURCHARGE_NOTICE]: `Welpenzuschlag (unter einem Jahr): +${YOUNG_ANIMAL_SURCHARGE} € bei Tagesbetreuung und Pension.`,
+  [PUPPY_AGE_LABEL]: `Unter 1 Jahr (+${YOUNG_ANIMAL_SURCHARGE} € bei Tagesbetreuung und Übernachtung)`,
+  [PUPPY_SURCHARGE_NOTICE]: `Welpenzuschlag (unter einem Jahr): +${YOUNG_ANIMAL_SURCHARGE} € bei Tagesbetreuung und Übernachtung.`,
   [EXTENDED_DAY_CARE_NOTICE]: `Bei mehr als 10 Std. am selben Tag wird der Tag zum 24-Std.-Tarif berechnet: ${DOG_24_HOUR_RATE} € für einen Hund, ${CAT_24_HOUR_RATE} € für eine Katze.`,
   "Le supplément de dernière minute est ajouté après les remises.": "Der Last-Minute-Zuschlag wird nach den Rabatten hinzugefügt.",
 

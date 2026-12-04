@@ -9,23 +9,23 @@
 export const GERMAN_REPLY_NOTE = "Mégane antwortet auf Französisch oder Englisch.";
 
 export const GERMAN_FULL_CANCELLATION_SUMMARY =
-  "Die Stornierung ist bis mindestens 48 Std. vor Beginn der Betreuung kostenlos. Danach werden 50 % des Betrags einbehalten, vorbehaltlich der gesetzlichen Rechte.";
+  "Eine Stornierung ist bis spätestens 48 Std. vor Beginn der Betreuung kostenlos. Danach werden 50 % des Betrags einbehalten. Ihre gesetzlichen Rechte bleiben unberührt.";
 
 export const GERMAN_DEPOSIT_CANCELLATION_SUMMARY =
-  "Für diese in zwei Raten bezahlte Buchung ist die Stornierung bis mindestens 7 Tage vor Beginn der Betreuung kostenlos; danach wird die Anzahlung einbehalten, und bei weniger als 48 Std. vor Beginn werden 50 % des Gesamtbetrags einbehalten, vorbehaltlich der gesetzlichen Rechte.";
+  "Bei dieser Buchung mit Zahlung in zwei Raten ist eine Stornierung bis spätestens 7 Tage vor Beginn der Betreuung kostenlos. Danach wird die Anzahlung einbehalten; bei einer Stornierung weniger als 48 Std. vor Beginn werden 50 % des Gesamtbetrags einbehalten. Ihre gesetzlichen Rechte bleiben unberührt.";
 
 export const GERMAN_ATTENDANCE_SUMMARY =
-  "Bitte informieren Sie uns, sobald eine Verspätung absehbar ist. Bei der Abgabe kann die Buchung manuell storniert werden, wenn Sie nach 30 Minuten weder erschienen sind noch sich gemeldet haben und auf eine schriftliche Nachfrage nicht geantwortet haben. Eine dem Schaden angemessene Entschädigung kann einbehalten werden, höchstens bis zum gebuchten Preis; keine Erstattung, wenn der berechtigte Einbehalt diesen Preis abdeckt, vorbehaltlich der gesetzlichen Rechte. Bei der Abholung: 15 Minuten Toleranz, danach eine Verlängerung, die vorher zu vereinbaren und zu beziffern ist, ohne automatische Abbuchung.";
+  "Bitte informieren Sie uns, sobald eine Verspätung absehbar ist. Bei der Abgabe: Wenn Sie 30 Minuten nach der vereinbarten Uhrzeit weder erschienen sind noch sich gemeldet haben und auf eine schriftliche Nachfrage nicht antworten, kann die Buchung manuell storniert werden. Es kann eine dem entstandenen Schaden angemessene Entschädigung einbehalten werden, höchstens in Höhe des gebuchten Preises. Deckt der berechtigte Einbehalt diesen Preis vollständig ab, erfolgt keine Erstattung. Ihre gesetzlichen Rechte bleiben unberührt. Bei der Abholung gilt eine Toleranz von 15 Minuten. Danach ist eine Verlängerung möglich, deren Preis vorher vereinbart wird; es erfolgt keine automatische Abbuchung.";
 
 export const GERMAN_PREMIUM_POSTPONEMENT =
-  "Mit Premium können Sie bevorzugt eine Verschiebung beantragen, mindestens 24 Std. vorher und je nach Verfügbarkeit.";
+  "Mit Premium können Sie vorrangig eine Verschiebung beantragen, spätestens 24 Std. vorher und je nach Verfügbarkeit.";
 
 // Case à cocher : « J'accepte les CGV de … dans leur version du … ». Les liens
 // sont posés par la page entre ces morceaux.
 export const GERMAN_LEGAL_CONSENT = {
   before: "Ich akzeptiere die ",
   terms: (commercialName: string) => `Allgemeinen Geschäftsbedingungen (AGB) von ${commercialName}`,
-  version: (versionDate: string) => ` in der Fassung vom ${versionDate} (französischer Originaltext) und bestätige, dass ich die `,
+  version: (versionDate: string) => ` in der Fassung vom ${versionDate} (maßgeblich ist der französische Originaltext) und bestätige, dass ich die `,
   privacy: "Datenschutzerklärung",
   after: " zur Kenntnis genommen habe.",
 };

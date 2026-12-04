@@ -33,7 +33,7 @@ const MANDATE_LABEL: Record<PaymentPlanLocale, (v: Values) => string> = {
   fr: (v) => `J'autorise La Patte Dorée (MM Services) à prélever le solde de ${v.balance} le ${v.date} sur la carte enregistrée lors de ce paiement, sans autre action de ma part. Je peux annuler gratuitement jusqu'à 7 jours avant le début de la garde : le solde n'est alors pas prélevé.`,
   en: (v) => `I authorise La Patte Dorée (MM Services) to charge the balance of ${v.balance} on ${v.date} to the card saved during this payment, with no further action on my part. I can cancel free of charge up to 7 days before the start of the pet sitting, in which case the balance is not charged.`,
   es: (v) => `Autorizo a La Patte Dorée (MM Services) a cobrar el saldo de ${v.balance} el ${v.date} en la tarjeta registrada durante este pago, sin ninguna otra acción por mi parte. Puedo cancelar gratuitamente hasta 7 días antes del inicio del cuidado: en ese caso, el saldo no se cobra.`,
-  de: (v) => `Ich ermächtige La Patte Dorée (MM Services), die Restzahlung von ${v.balance} am ${v.date} ohne weiteres Zutun meinerseits von der bei dieser Zahlung hinterlegten Karte abzubuchen. Ich kann bis 7 Tage vor Beginn der Betreuung kostenlos stornieren: Die Restzahlung wird dann nicht abgebucht.`,
+  de: (v) => `Ich ermächtige La Patte Dorée (MM Services), die Restzahlung von ${v.balance} am ${v.date} ohne weiteres Zutun meinerseits von der bei dieser Zahlung hinterlegten Karte abzubuchen. Ich kann bis spätestens 7 Tage vor Beginn der Betreuung kostenlos stornieren; in diesem Fall wird die Restzahlung nicht abgebucht.`,
 };
 
 const SUMMARY: Record<PaymentPlanLocale, (v: Values) => string[]> = {
@@ -53,9 +53,9 @@ const SUMMARY: Record<PaymentPlanLocale, (v: Values) => string[]> = {
     "Cancelación gratuita hasta 7 días antes del inicio; después se conserva el anticipo; con menos de 48 h, se retiene el 50 % del total, sin perjuicio de los derechos legales.",
   ],
   de: (v) => [
-    `Anzahlung von ${v.deposit} (30 %) heute autorisiert, abgebucht nur, wenn die Buchung angenommen wird.`,
+    `Anzahlung von ${v.deposit} (30 %): heute autorisiert, abgebucht erst, wenn die Buchung angenommen wird.`,
     `Restzahlung von ${v.balance} wird am ${v.date}, 7 Tage vor Beginn, automatisch abgebucht.`,
-    "Kostenlose Stornierung bis 7 Tage vor Beginn; danach wird die Anzahlung einbehalten; bei weniger als 48 Std. vor Beginn werden 50 % des Gesamtbetrags einbehalten, vorbehaltlich der gesetzlichen Rechte.",
+    "Kostenlose Stornierung bis spätestens 7 Tage vor Beginn; danach wird die Anzahlung einbehalten; bei weniger als 48 Std. vor Beginn werden 50 % des Gesamtbetrags einbehalten. Ihre gesetzlichen Rechte bleiben unberührt.",
   ],
 };
 
