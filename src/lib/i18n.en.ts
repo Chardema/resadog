@@ -395,6 +395,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "nuit": "night",
   "jour": "day",
   "visite": "visit",
+  "visites": "visits",
+  "autres": "others",
   // Customer area and pet profiles
   "Toutes vos réservations": "All your bookings",
   "Confirmée": "Confirmed",

@@ -1,16 +1,19 @@
 import { formatPlanDate, type BalanceMandateTerms } from "@/lib/payment-plan";
 
-// Textes du plan acompte + solde, rédigés directement en FR/EN/ES : ils portent
-// des montants et une date (consentement MIT) qui ne doivent pas passer par la
-// traduction automatique du DOM. Toujours « acompte », jamais « arrhes ».
+// Textes du plan acompte + solde, rédigés directement en FR/EN/ES/DE : ils
+// portent des montants et une date (consentement MIT) qui ne doivent pas passer
+// par la traduction automatique du DOM. Toujours « acompte », jamais « arrhes »
+// (en allemand : Anzahlung et Restzahlung). L'allemand ne sert qu'au tunnel et à
+// Stripe Checkout : les e-mails restent en FR/EN/ES (PlanEmailLocale).
 
-export type PaymentPlanLocale = "fr" | "en" | "es";
+export type PaymentPlanLocale = "fr" | "en" | "es" | "de";
+export type PlanEmailLocale = Exclude<PaymentPlanLocale, "de">;
 
 export function toPaymentPlanLocale(locale: string | null | undefined): PaymentPlanLocale {
-  return locale === "en" || locale === "es" ? locale : "fr";
+  return locale === "en" || locale === "es" || locale === "de" ? locale : "fr";
 }
 
-const NUMBER_LOCALES: Record<PaymentPlanLocale, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES" };
+const NUMBER_LOCALES: Record<PaymentPlanLocale, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" };
 
 export function formatPlanAmount(amount: number, locale: PaymentPlanLocale) {
   return new Intl.NumberFormat(NUMBER_LOCALES[locale], { style: "currency", currency: "EUR" }).format(amount);
@@ -22,13 +25,15 @@ const values = (terms: BalanceMandateTerms, locale: PaymentPlanLocale): Values =
   deposit: formatPlanAmount(terms.depositAmount, locale),
   balance: formatPlanAmount(terms.balanceAmount, locale),
   total: formatPlanAmount(terms.depositAmount + terms.balanceAmount, locale),
-  date: formatPlanDate(terms.balanceDueDate),
+  // 13/01/2027 ; en allemand 13.01.2027.
+  date: locale === "de" ? formatPlanDate(terms.balanceDueDate).replaceAll("/", ".") : formatPlanDate(terms.balanceDueDate),
 });
 
 const MANDATE_LABEL: Record<PaymentPlanLocale, (v: Values) => string> = {
   fr: (v) => `J'autorise La Patte Dorée (MM Services) à prélever le solde de ${v.balance} le ${v.date} sur la carte enregistrée lors de ce paiement, sans autre action de ma part. Je peux annuler gratuitement jusqu'à 7 jours avant le début de la garde : le solde n'est alors pas prélevé.`,
   en: (v) => `I authorise La Patte Dorée (MM Services) to charge the balance of ${v.balance} on ${v.date} to the card saved during this payment, with no further action on my part. I can cancel free of charge up to 7 days before the start of the pet sitting, in which case the balance is not charged.`,
   es: (v) => `Autorizo a La Patte Dorée (MM Services) a cobrar el saldo de ${v.balance} el ${v.date} en la tarjeta registrada durante este pago, sin ninguna otra acción por mi parte. Puedo cancelar gratuitamente hasta 7 días antes del inicio del cuidado: en ese caso, el saldo no se cobra.`,
+  de: (v) => `Ich ermächtige La Patte Dorée (MM Services), die Restzahlung von ${v.balance} am ${v.date} ohne weiteres Zutun meinerseits von der bei dieser Zahlung hinterlegten Karte abzubuchen. Ich kann bis 7 Tage vor Beginn der Betreuung kostenlos stornieren: Die Restzahlung wird dann nicht abgebucht.`,
 };
 
 const SUMMARY: Record<PaymentPlanLocale, (v: Values) => string[]> = {
@@ -47,30 +52,39 @@ const SUMMARY: Record<PaymentPlanLocale, (v: Values) => string[]> = {
     `Saldo de ${v.balance} cobrado automáticamente el ${v.date}, 7 días antes del inicio.`,
     "Cancelación gratuita hasta 7 días antes del inicio; después se conserva el anticipo; con menos de 48 h, se retiene el 50 % del total, sin perjuicio de los derechos legales.",
   ],
+  de: (v) => [
+    `Anzahlung von ${v.deposit} (30 %) heute autorisiert, abgebucht nur, wenn die Buchung angenommen wird.`,
+    `Restzahlung von ${v.balance} wird am ${v.date}, 7 Tage vor Beginn, automatisch abgebucht.`,
+    "Kostenlose Stornierung bis 7 Tage vor Beginn; danach wird die Anzahlung einbehalten; bei weniger als 48 Std. vor Beginn werden 50 % des Gesamtbetrags einbehalten, vorbehaltlich der gesetzlichen Rechte.",
+  ],
 };
 
 const SUMMARY_TITLE: Record<PaymentPlanLocale, (v: Values) => string> = {
   fr: (v) => `Paiement en deux fois : ${v.deposit} + ${v.balance}`,
   en: (v) => `Payment in two instalments: ${v.deposit} + ${v.balance}`,
   es: (v) => `Pago en dos plazos: ${v.deposit} + ${v.balance}`,
+  de: (v) => `Zahlung in zwei Raten: ${v.deposit} + ${v.balance}`,
 };
 
 const CHECKOUT_SUBMIT_MESSAGE: Record<PaymentPlanLocale, (v: Values) => string> = {
   fr: (v) => `Aujourd'hui : autorisation de l'acompte de ${v.deposit}, débité seulement après acceptation de votre demande. Le solde de ${v.balance} sera prélevé automatiquement le ${v.date} sur cette carte, conformément à l'autorisation que vous avez donnée.`,
   en: (v) => `Today: authorisation of the ${v.deposit} deposit, charged only once your request is accepted. The balance of ${v.balance} will be charged automatically to this card on ${v.date}, as you have authorised.`,
   es: (v) => `Hoy: autorización del anticipo de ${v.deposit}, cobrado solo después de aceptar su solicitud. El saldo de ${v.balance} se cobrará automáticamente en esta tarjeta el ${v.date}, según la autorización que ha dado.`,
+  de: (v) => `Heute: Autorisierung der Anzahlung von ${v.deposit}, abgebucht erst nach Annahme Ihrer Anfrage. Die Restzahlung von ${v.balance} wird am ${v.date} gemäß der von Ihnen erteilten Ermächtigung automatisch von dieser Karte abgebucht.`,
 };
 
 const LINE_ITEM_DETAIL: Record<PaymentPlanLocale, (v: Values) => string> = {
   fr: (v) => `Acompte de ${v.deposit} sur un total de ${v.total} · Solde de ${v.balance} prélevé le ${v.date}`,
   en: (v) => `Deposit of ${v.deposit} out of a total of ${v.total} · Balance of ${v.balance} charged on ${v.date}`,
   es: (v) => `Anticipo de ${v.deposit} de un total de ${v.total} · Saldo de ${v.balance} cobrado el ${v.date}`,
+  de: (v) => `Anzahlung von ${v.deposit} bei einem Gesamtbetrag von ${v.total} · Restzahlung von ${v.balance}, abgebucht am ${v.date}`,
 };
 
 const MANDATE_REQUIRED_ERROR: Record<PaymentPlanLocale, string> = {
   fr: "Vérifiez le montant et la date du solde, puis cochez l'autorisation de prélèvement pour continuer.",
   en: "Please check the balance amount and date, then tick the payment authorisation to continue.",
   es: "Compruebe el importe y la fecha del saldo y marque la autorización de cobro para continuar.",
+  de: "Bitte prüfen Sie Betrag und Datum der Restzahlung und setzen Sie dann das Häkchen bei der Abbuchungsermächtigung, um fortzufahren.",
 };
 
 export const getBalanceMandateLabel = (terms: BalanceMandateTerms, locale: PaymentPlanLocale) =>
@@ -90,29 +104,29 @@ export const getDepositLineItemDetail = (terms: BalanceMandateTerms, locale: Pay
 export const getBalanceMandateRequiredError = (locale: PaymentPlanLocale) => MANDATE_REQUIRED_ERROR[locale];
 
 // E-mail « demande reçue » (lot 7) : ligne de paiement et rappel du calendrier.
-const REQUEST_PAYMENT_ROW: Record<PaymentPlanLocale, (v: Values) => string> = {
+const REQUEST_PAYMENT_ROW: Record<PlanEmailLocale, (v: Values) => string> = {
   fr: (v) => `Acompte de ${v.deposit} autorisé, en attente de validation · solde de ${v.balance} le ${v.date}`,
   en: (v) => `Deposit of ${v.deposit} authorised, awaiting confirmation · balance of ${v.balance} on ${v.date}`,
   es: (v) => `Anticipo de ${v.deposit} autorizado, pendiente de validación · saldo de ${v.balance} el ${v.date}`,
 };
 
-const REQUEST_SCHEDULE: Record<PaymentPlanLocale, (v: Values) => string> = {
+const REQUEST_SCHEDULE: Record<PlanEmailLocale, (v: Values) => string> = {
   fr: (v) => `Paiement en deux fois : l'acompte de ${v.deposit} n'est débité qu'après acceptation de votre demande. Le solde de ${v.balance} sera prélevé automatiquement le ${v.date} sur la carte enregistrée, comme vous l'avez autorisé. Annulation gratuite jusqu'au ${v.date}.`,
   en: (v) => `Payment in two instalments: the ${v.deposit} deposit is only charged once your request is accepted. The balance of ${v.balance} will be charged automatically on ${v.date} to the saved card, as you authorised. Free cancellation until ${v.date}.`,
   es: (v) => `Pago en dos plazos: el anticipo de ${v.deposit} solo se cobra después de aceptar su solicitud. El saldo de ${v.balance} se cobrará automáticamente el ${v.date} en la tarjeta registrada, según lo autorizado. Cancelación gratuita hasta el ${v.date}.`,
 };
 
-export const getDepositRequestPaymentRow = (terms: BalanceMandateTerms, locale: PaymentPlanLocale) =>
+export const getDepositRequestPaymentRow = (terms: BalanceMandateTerms, locale: PlanEmailLocale) =>
   REQUEST_PAYMENT_ROW[locale](values(terms, locale));
 
-export const getDepositRequestSchedule = (terms: BalanceMandateTerms, locale: PaymentPlanLocale) =>
+export const getDepositRequestSchedule = (terms: BalanceMandateTerms, locale: PlanEmailLocale) =>
   REQUEST_SCHEDULE[locale](values(terms, locale));
 
 // ---------------------------------------------------------------------------
 // E-mail de confirmation avec calendrier (lot 3) et demande expirée (lot 4)
 // ---------------------------------------------------------------------------
 
-export const PAYMENT_PLAN_LOCALES: readonly PaymentPlanLocale[] = ["fr", "en", "es"];
+export const PAYMENT_PLAN_LOCALES: readonly PlanEmailLocale[] = ["fr", "en", "es"];
 
 export type DepositConfirmationSchedule = BalanceMandateTerms & {
   // Date calendaire (AAAA-MM-JJ, heure de Paris) de la capture de l'acompte.
@@ -130,7 +144,7 @@ export type PlanEmailSection = {
   buttonLabel: string;
 };
 
-const SAVED_CARD: Record<PaymentPlanLocale, (last4: string | null | undefined) => string> = {
+const SAVED_CARD: Record<PlanEmailLocale, (last4: string | null | undefined) => string> = {
   fr: (last4) => (last4 ? `la carte •••• ${last4}` : "la carte enregistrée"),
   en: (last4) => (last4 ? `the card ending ${last4}` : "the saved card"),
   es: (last4) => (last4 ? `la tarjeta •••• ${last4}` : "la tarjeta registrada"),
@@ -138,7 +152,7 @@ const SAVED_CARD: Record<PaymentPlanLocale, (last4: string | null | undefined) =
 
 type ScheduleValues = Values & { captured: string; card: string };
 
-const DEPOSIT_CONFIRMATION: Record<PaymentPlanLocale, (v: ScheduleValues) => PlanEmailSection> = {
+const DEPOSIT_CONFIRMATION: Record<PlanEmailLocale, (v: ScheduleValues) => PlanEmailSection> = {
   fr: (v) => ({
     title: "Réservation validée",
     subtitle: `Votre demande est acceptée. L'acompte de ${v.deposit} est débité ; le solde de ${v.balance} sera prélevé le ${v.date}.`,
@@ -192,7 +206,7 @@ const DEPOSIT_CONFIRMATION: Record<PaymentPlanLocale, (v: ScheduleValues) => Pla
 export const DEPOSIT_CONFIRMATION_SUBJECT =
   "Réservation validée : acompte et calendrier / Booking confirmed / Reserva confirmada - La Patte Dorée";
 
-export function getDepositConfirmationSection(schedule: DepositConfirmationSchedule, locale: PaymentPlanLocale) {
+export function getDepositConfirmationSection(schedule: DepositConfirmationSchedule, locale: PlanEmailLocale) {
   return DEPOSIT_CONFIRMATION[locale]({
     ...values(schedule, locale),
     captured: formatPlanDate(schedule.depositCapturedDate),
@@ -200,7 +214,7 @@ export function getDepositConfirmationSection(schedule: DepositConfirmationSched
   });
 }
 
-const AUTHORIZATION_EXPIRED: Record<PaymentPlanLocale, (petName: string) => PlanEmailSection> = {
+const AUTHORIZATION_EXPIRED: Record<PlanEmailLocale, (petName: string) => PlanEmailSection> = {
   fr: (petName) => ({
     title: "Demande expirée",
     subtitle: `Votre demande de réservation pour ${petName} n'a pas pu être validée à temps.`,
@@ -235,7 +249,7 @@ const AUTHORIZATION_EXPIRED: Record<PaymentPlanLocale, (petName: string) => Plan
 
 export const AUTHORIZATION_EXPIRED_SUBJECT = "Demande expirée / Request expired / Solicitud caducada - La Patte Dorée";
 
-export const getAuthorizationExpiredSection = (petName: string, locale: PaymentPlanLocale) =>
+export const getAuthorizationExpiredSection = (petName: string, locale: PlanEmailLocale) =>
   AUTHORIZATION_EXPIRED[locale](petName);
 
 // ---------------------------------------------------------------------------
@@ -258,7 +272,7 @@ export type BalanceEmailInput = {
 
 type BalanceValues = { pet: string; amount: string; due: string; deadline: string; start: string; card: string; deposit: string };
 
-const balanceValues = (input: BalanceEmailInput, locale: PaymentPlanLocale): BalanceValues => ({
+const balanceValues = (input: BalanceEmailInput, locale: PlanEmailLocale): BalanceValues => ({
   pet: input.petName,
   amount: formatPlanAmount(input.amount, locale),
   due: formatPlanDate(input.dueDate),
@@ -268,7 +282,7 @@ const balanceValues = (input: BalanceEmailInput, locale: PaymentPlanLocale): Bal
   deposit: formatPlanAmount(input.depositAmount ?? 0, locale),
 });
 
-const BALANCE_NOTICE: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailSection> = {
+const BALANCE_NOTICE: Record<PlanEmailLocale, (v: BalanceValues) => PlanEmailSection> = {
   fr: (v) => ({
     title: "Prélèvement du solde à venir",
     subtitle: `Le solde de ${v.amount} pour la garde de ${v.pet} sera prélevé le ${v.due}.`,
@@ -313,7 +327,7 @@ const BALANCE_NOTICE: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailS
   }),
 };
 
-const BALANCE_FAILED: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailSection> = {
+const BALANCE_FAILED: Record<PlanEmailLocale, (v: BalanceValues) => PlanEmailSection> = {
   fr: (v) => ({
     title: "Le solde n'a pas pu être prélevé",
     subtitle: `Le prélèvement du solde de ${v.amount} pour la garde de ${v.pet} a échoué.`,
@@ -358,7 +372,7 @@ const BALANCE_FAILED: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailS
   }),
 };
 
-const BALANCE_REMINDER: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailSection> = {
+const BALANCE_REMINDER: Record<PlanEmailLocale, (v: BalanceValues) => PlanEmailSection> = {
   fr: (v) => ({
     ...BALANCE_FAILED.fr(v),
     title: "Rappel : solde de votre réservation à régler",
@@ -376,7 +390,7 @@ const BALANCE_REMINDER: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmai
   }),
 };
 
-const BALANCE_PAID: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailSection> = {
+const BALANCE_PAID: Record<PlanEmailLocale, (v: BalanceValues) => PlanEmailSection> = {
   fr: (v) => ({
     title: "Solde réglé",
     subtitle: `Le solde de ${v.amount} pour la garde de ${v.pet} est réglé. Votre réservation est entièrement payée.`,
@@ -409,7 +423,7 @@ const BALANCE_PAID: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailSec
   }),
 };
 
-const BALANCE_DEFAULT_CANCELLED: Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailSection> = {
+const BALANCE_DEFAULT_CANCELLED: Record<PlanEmailLocale, (v: BalanceValues) => PlanEmailSection> = {
   fr: (v) => ({
     title: "Réservation annulée : solde impayé",
     subtitle: `Le solde de ${v.amount} pour la garde de ${v.pet} n'a pas été réglé avant la date limite du ${v.deadline} à 12 h.`,
@@ -453,7 +467,7 @@ const BALANCE_DEFAULT_CANCELLED: Record<PaymentPlanLocale, (v: BalanceValues) =>
 
 export type BalanceEmailKind = "NOTICE" | "FAILED" | "REMINDER" | "PAID" | "DEFAULT_CANCELLED";
 
-const BALANCE_SECTIONS: Record<BalanceEmailKind, Record<PaymentPlanLocale, (v: BalanceValues) => PlanEmailSection>> = {
+const BALANCE_SECTIONS: Record<BalanceEmailKind, Record<PlanEmailLocale, (v: BalanceValues) => PlanEmailSection>> = {
   NOTICE: BALANCE_NOTICE,
   FAILED: BALANCE_FAILED,
   REMINDER: BALANCE_REMINDER,
@@ -469,5 +483,5 @@ export const BALANCE_EMAIL_SUBJECTS: Record<BalanceEmailKind, string> = {
   DEFAULT_CANCELLED: "Réservation annulée : solde impayé / Booking cancelled / Reserva cancelada - La Patte Dorée",
 };
 
-export const getBalanceEmailSection = (kind: BalanceEmailKind, input: BalanceEmailInput, locale: PaymentPlanLocale) =>
+export const getBalanceEmailSection = (kind: BalanceEmailKind, input: BalanceEmailInput, locale: PlanEmailLocale) =>
   BALANCE_SECTIONS[kind][locale](balanceValues(input, locale));

@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import type { Locale } from "@/lib/i18n-core";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import {
@@ -75,6 +76,15 @@ import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { syncPetConfigs } from "@/lib/booking-pet-configs";
 import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
+import {
+  formatGermanLegalVersion,
+  GERMAN_ATTENDANCE_SUMMARY,
+  GERMAN_DEPOSIT_CANCELLATION_SUMMARY,
+  GERMAN_FULL_CANCELLATION_SUMMARY,
+  GERMAN_LEGAL_CONSENT,
+  GERMAN_PREMIUM_POSTPONEMENT,
+  GERMAN_REPLY_NOTE,
+} from "@/lib/booking-legal-de";
 import { isPaymentPlanEnabled, type BalanceMandateTerms } from "@/lib/payment-plan";
 import { resolveCheckoutDepositPlan } from "@/lib/checkout-payment-plan";
 import {
@@ -231,19 +241,27 @@ const getValidVisitSlots = (slots: VisitSlot[]) =>
 const getUniqueVisitDates = (slots: VisitSlot[]) =>
   [...new Set(getValidVisitSlots(slots).map((slot) => slot.date))];
 
-const formatShortDate = (dateKey: string) =>
-  dateKeyToLocalDate(dateKey).toLocaleDateString("fr-FR", {
+const localeCodes = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const;
+type LocaleCode = (typeof localeCodes)[keyof typeof localeCodes];
+
+const formatShortDate = (dateKey: string, localeCode: LocaleCode) =>
+  dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
     day: "2-digit",
     month: "short",
   });
 
 // Date de début d'une période de 24 h, avec le jour : « mer. 13/01 ».
-const formatPeriodDate = (dateKey: string) =>
-  dateKeyToLocalDate(dateKey).toLocaleDateString("fr-FR", {
+const formatPeriodDate = (dateKey: string, localeCode: LocaleCode) =>
+  dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
   });
+
+// « 13 déc. au 15 déc. » : le mot du milieu suit la langue de l'interface.
+const dateRangeWords: Record<LocaleCode, string> = { "fr-FR": "au", "en-GB": "to", "es-ES": "al", "de-DE": "bis" };
+// « 13/01/2027 à 09:00 ».
+const timeWords: Record<LocaleCode, string> = { "fr-FR": "à", "en-GB": "at", "es-ES": "a las", "de-DE": "um" };
 
 const formatVisitDuration = (duration: number) => {
   if (duration === 60) return "1 h";
@@ -259,9 +277,13 @@ const formatElapsedDuration = (durationMinutes: number) => {
   return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
 };
 
-const formatDateKeyRanges = (dateKeys?: string[]) => {
+const formatDateKeyRanges = (dateKeys: string[] | undefined, localeCode: LocaleCode) => {
   const sortedKeys = [...new Set(dateKeys || [])].sort();
   if (sortedKeys.length === 0) return "";
+  const formatRange = (first: string, last: string) =>
+    first === last
+      ? formatShortDate(first, localeCode)
+      : `${formatShortDate(first, localeCode)} ${dateRangeWords[localeCode]} ${formatShortDate(last, localeCode)}`;
 
   const ranges: string[] = [];
   let start = sortedKeys[0];
@@ -276,16 +298,14 @@ const formatDateKeyRanges = (dateKeys?: string[]) => {
       return;
     }
 
-    ranges.push(start === previous ? formatShortDate(start) : `${formatShortDate(start)} au ${formatShortDate(previous)}`);
+    ranges.push(formatRange(start, previous));
     start = key;
     previous = key;
   });
 
-  ranges.push(start === previous ? formatShortDate(start) : `${formatShortDate(start)} au ${formatShortDate(previous)}`);
+  ranges.push(formatRange(start, previous));
   return ranges.join(", ");
 };
-
-const localeCodes = { fr: "fr-FR", en: "en-GB", es: "es-ES" } as const;
 
 const ResidentCatsNotice = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useLanguage();
@@ -835,7 +855,7 @@ function buildSimulatedPets(counts: SimCounts): Pet[] {
 // En-tête statique, rendu côté serveur et visible dès le premier paint : il
 // contient l'élément LCP mobile (paragraphe du supplément de dernière minute).
 // Pas d'animation d'opacité ici, sinon le LCP attend l'hydratation complète.
-function BookingHeader({ t }: { t: (value: string) => string }) {
+function BookingHeader({ t, locale }: { t: (value: string) => string; locale: Locale }) {
   return (
     <div className="text-center mb-8 sm:mb-10">
       <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1 text-xs font-bold text-orange-800 mb-3">
@@ -845,6 +865,9 @@ function BookingHeader({ t }: { t: (value: string) => string }) {
       <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Nouvelle Réservation ✨</h1>
       <p className="text-gray-500">Quelques étapes pour des vacances de rêve.</p>
       <p data-no-translate className="mt-3 text-sm leading-6 text-gray-600">{t(LAST_MINUTE_DESCRIPTION)}</p>
+      {locale === "de" && (
+        <p data-no-translate lang="de" className="mt-2 text-sm font-semibold text-gray-700">{GERMAN_REPLY_NOTE}</p>
+      )}
     </div>
   );
 }
@@ -853,6 +876,7 @@ export default function BookingPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { t, locale } = useLanguage();
+  const localeCode = localeCodes[locale];
 
   // États
   const [step, setStep] = useState(1);
@@ -1665,16 +1689,18 @@ export default function BookingPage() {
         .join(" · ");
   };
 
-  const getBookingDateSummary = () => {
+  // `to` : « au » dans le signalement envoyé à l'équipe, mot de la langue du
+  // visiteur dans la fenêtre affichée.
+  const getBookingDateSummary = (to = "au") => {
       if (isHourlyService(formData.serviceType)) {
           const dates = getUniqueVisitDates(visitSlots);
           if (dates.length === 0) return "Dates non renseignées";
-          return dates.length === 1 ? dates[0] : `${dates[0]} au ${dates[dates.length - 1]}`;
+          return dates.length === 1 ? dates[0] : `${dates[0]} ${to} ${dates[dates.length - 1]}`;
       }
 
       if (!formData.startDate || !formData.endDate) return "Dates non renseignées";
       if (formData.startDate === formData.endDate) return formData.startDate;
-      return `${formData.startDate} au ${formData.endDate}`;
+      return `${formData.startDate} ${to} ${formData.endDate}`;
   };
 
   const buildPriceIssueDescription = () => {
@@ -1969,7 +1995,7 @@ export default function BookingPage() {
     return (
       <main className="min-h-screen bg-[#FDFbf7] pb-28 md:pb-24">
         <div className="container mx-auto px-4 sm:px-6 pt-28 sm:pt-32 max-w-4xl overflow-hidden">
-          <BookingHeader t={t} />
+          <BookingHeader t={t} locale={locale} />
           <div role="status" aria-label="Chargement du formulaire de réservation" className="flex justify-center py-16 text-6xl animate-bounce">
             <span aria-hidden="true">🐾</span>
           </div>
@@ -2109,7 +2135,7 @@ export default function BookingPage() {
     <main className="min-h-screen bg-[#FDFbf7] pb-28 md:pb-24">
 
       <div className="container mx-auto px-4 sm:px-6 pt-28 sm:pt-32 max-w-4xl overflow-hidden">
-        <BookingHeader t={t} />
+        <BookingHeader t={t} locale={locale} />
 
         {/* Explicit 3-Card Stepper */}
         <nav aria-label="Étapes de réservation" className="grid grid-cols-3 gap-2 sm:gap-4 mb-8 sm:mb-10">
@@ -2548,7 +2574,7 @@ export default function BookingPage() {
                          <div>
                            <p className="font-bold">{t(availabilityStatus.checking ? "Vérification des disponibilités…" : availabilityStatus.message)}</p>
                            {!availabilityStatus.checking && availabilityStatus.unavailableDates.length > 0 && (
-                             <p className="mt-1 font-normal">{t("Dates concernées")} : {availabilityStatus.unavailableDates.map((date) => formatShortDate(date)).join(", ")}</p>
+                             <p className="mt-1 font-normal">{t("Dates concernées")} : {availabilityStatus.unavailableDates.map((date) => formatShortDate(date, localeCode)).join(", ")}</p>
                            )}
                          </div>
                        </div>
@@ -2654,7 +2680,7 @@ export default function BookingPage() {
                           if (!durationTier) return null;
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formData.startDate}{dayCount > 1 ? ` au ${formData.endDate}` : ""}</p>
+                              <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
                               <p className="mt-1"><span className="font-bold text-gray-900">Horaires quotidiens : </span>{formData.startTime}–{formData.endTime} · {formatElapsedDuration(durationMinutes)} · <span data-no-translate>{t(durationTier.label)}</span></p>
                               <p className="mt-1 text-xs text-gray-500">Aucune nuitée incluse.</p>
                             </div>
@@ -2666,7 +2692,7 @@ export default function BookingPage() {
                           if (!isValidDayCareSchedule(formData)) return null;
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formData.startDate}{dayCount > 1 ? ` au ${formData.endDate}` : ""}</p>
+                              <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
                               <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatElapsedDuration(durationMinutes)}</p>
                               {isExtendedDayCareDuration(durationMinutes) && <p className="mt-1 text-xs font-semibold text-amber-800">{t(EXTENDED_DAY_CARE_NOTICE)}</p>}
                               <p className="mt-1 text-xs text-gray-500">{t("Aucune nuitée incluse.")}</p>
@@ -2705,7 +2731,7 @@ export default function BookingPage() {
                                   ? details.total / selectedSlots.length
                                   : 0;
                                 const mergedHourlyDateSummary = uniformVisitDuration
-                                  ? formatDateKeyRanges(selectedSlots.map((slot) => slot.date))
+                                  ? formatDateKeyRanges(selectedSlots.map((slot) => slot.date), localeCode)
                                   : "";
 
                                 return (
@@ -2727,10 +2753,10 @@ export default function BookingPage() {
                                             <div className="flex items-start justify-between gap-4 text-xs text-gray-700">
                                               <div className="min-w-0">
                                                 <p className="font-semibold text-gray-900">
-                                                  Visite {pet.species === "CAT" ? "chat" : "chien"} de {formatVisitDuration(selectedSlots[0].duration)}
+                                                  {t(pet.species === "CAT" ? "Visite chat de" : "Visite chien de")} {formatVisitDuration(selectedSlots[0].duration)}
                                                 </p>
                                                 <p className="mt-0.5 text-gray-500">
-                                                  {selectedSlots.length} visite{selectedSlots.length > 1 ? "s" : ""} x {formatPrice(mergedHourlyUnitPrice)}€
+                                                  {selectedSlots.length} {t(selectedSlots.length > 1 ? "visites" : "visite")} x {formatPrice(mergedHourlyUnitPrice)}€
                                                 </p>
                                                 {mergedHourlyDateSummary && (
                                                   <p className="mt-0.5 text-orange-700">
@@ -2741,7 +2767,7 @@ export default function BookingPage() {
                                               <span className="shrink-0 font-semibold text-gray-900">{formatPrice(details.total)}€</span>
                                             </div>
                                           ) : rateLines.map((line, idx) => {
-                                            const dateSummary = formatDateKeyRanges(line.dateKeys);
+                                            const dateSummary = formatDateKeyRanges(line.dateKeys, localeCode);
                                             return (
                                               <div key={`${line.label}-${idx}`} className="flex items-start justify-between gap-4 text-xs text-gray-700">
                                                 <div className="min-w-0">
@@ -2791,9 +2817,9 @@ export default function BookingPage() {
                                             <p className="font-bold">Offre semaine -15 % : détail par période de 24 h</p>
                                             {details.offerPeriods.map((period) => (
                                               <div key={period.dateKey} className="flex justify-between gap-3">
-                                                <span>{formatPeriodDate(period.dateKey)}</span>
+                                                <span>{formatPeriodDate(period.dateKey, localeCode)}</span>
                                                 <span className={period.eligible ? "font-semibold" : "text-gray-600"}>
-                                                  {period.eligible ? "-15 %" : `Plein tarif (${WEEKDAY_EXCLUSION_LABELS[period.reason!]})`}
+                                                  {period.eligible ? "-15 %" : `${t("Plein tarif")} (${t(WEEKDAY_EXCLUSION_LABELS[period.reason!])})`}
                                                 </span>
                                               </div>
                                             ))}
@@ -2831,12 +2857,12 @@ export default function BookingPage() {
                                           <div className="mt-3 rounded-xl bg-white/70 p-3 text-xs text-gray-600 space-y-1">
                                             {selectedSlots.slice(0, 6).map((slot, idx) => (
                                               <div key={`${slot.date}-${slot.startTime}-${idx}`} className="flex justify-between gap-3">
-                                                <span>{new Date(slot.date).toLocaleDateString("fr-FR")} à {slot.startTime}</span>
+                                                <span>{dateKeyToLocalDate(slot.date).toLocaleDateString(localeCode)} {timeWords[localeCode]} {slot.startTime}</span>
                                                 <span className="font-medium">{slot.duration} min</span>
                                               </div>
                                             ))}
                                             {selectedSlots.length > 6 && (
-                                              <div className="font-medium text-gray-500">+ {selectedSlots.length - 6} autre{selectedSlots.length - 6 > 1 ? "s" : ""}</div>
+                                              <div className="font-medium text-gray-500">+ {selectedSlots.length - 6} {t(selectedSlots.length - 6 > 1 ? "autres" : "autre")}</div>
                                             )}
                                           </div>
                                         )}
@@ -3079,9 +3105,19 @@ export default function BookingPage() {
                                 onChange={(e) => setLegalAccepted(e.target.checked)}
                                 className="mt-1 w-5 h-5 accent-orange-600 rounded cursor-pointer"
                             />
+                            {locale === "de" ? (
+                              <label data-no-translate lang="de" htmlFor="legal-checkbox" className="text-sm text-gray-600 cursor-pointer">
+                                {GERMAN_LEGAL_CONSENT.before}
+                                <Link href="/legal/cgv" target="_blank" className="underline text-orange-700 hover:text-orange-800">{GERMAN_LEGAL_CONSENT.terms(LEGAL_INFORMATION.commercialName)}</Link>
+                                {GERMAN_LEGAL_CONSENT.version(formatGermanLegalVersion(getLegalDocumentVersion()))}
+                                <Link href="/legal/confidentialite" target="_blank" className="underline text-orange-700 hover:text-orange-800">{GERMAN_LEGAL_CONSENT.privacy}</Link>
+                                {GERMAN_LEGAL_CONSENT.after} {depositTerms ? GERMAN_DEPOSIT_CANCELLATION_SUMMARY : GERMAN_FULL_CANCELLATION_SUMMARY} {GERMAN_ATTENDANCE_SUMMARY} {GERMAN_PREMIUM_POSTPONEMENT}
+                              </label>
+                            ) : (
                             <label data-no-translate htmlFor="legal-checkbox" className="text-sm text-gray-600 cursor-pointer">
                                 J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="underline text-orange-700 hover:text-orange-800">Conditions générales de vente de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, et je reconnais avoir pris connaissance de la <Link href="/legal/confidentialite" target="_blank" className="underline text-orange-700 hover:text-orange-800">Politique de confidentialité</Link>. {depositTerms ? DEPOSIT_CANCELLATION_SUMMARY : FULL_CANCELLATION_SUMMARY} {ATTENDANCE_SUMMARY} Premium permet de demander en priorité un report, au moins 24 h avant, sous réserve de disponibilité.
                             </label>
+                            )}
                         </div>
 
                         {depositTerms && depositTermsKey && (() => {
@@ -3273,7 +3309,7 @@ export default function BookingPage() {
                     </div>
                     <div className="mt-2 flex justify-between gap-3">
                       <span>Dates</span>
-                      <strong className="text-right text-gray-950">{getBookingDateSummary()}</strong>
+                      <strong className="text-right text-gray-950">{t(getBookingDateSummary(dateRangeWords[localeCode]))}</strong>
                     </div>
                     <div className="mt-2 flex justify-between gap-3">
                       <span>Total affiché</span>
