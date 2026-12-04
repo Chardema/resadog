@@ -7,7 +7,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import { DISNEY_PAGE_PATHS } from "@/lib/disney-paths";
 import { cn } from "@/lib/utils";
 
-const shortLabels: Record<Locale, string> = { fr: "FR", en: "EN", es: "ES" };
+const shortLabels: Record<Locale, string> = { fr: "FR", en: "EN", es: "ES", de: "DE" };
 const disneyPaths = new Set<string>(Object.values(DISNEY_PAGE_PATHS));
 
 export function LanguageSwitcher({ inline = false }: { inline?: boolean }) {

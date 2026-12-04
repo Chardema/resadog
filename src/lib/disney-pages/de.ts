@@ -2,8 +2,8 @@ import type { DisneyPageContent } from "@/lib/disney-pages/types";
 
 export const germanDisneyPage: DisneyPageContent = {
   locale: "de",
-  // Le tunnel de réservation n'existe qu'en FR/EN/ES : réservation en anglais.
-  bookingLocale: "en",
+  // Tunnel de réservation en allemand (dictionnaire src/lib/i18n.de.ts).
+  bookingLocale: "de",
   metadata: {
     // Version courte de la spec (la version longue faisait 63 caractères).
     title: "Hundebetreuung Disneyland Paris | La Patte Dorée",
@@ -36,7 +36,7 @@ export const germanDisneyPage: DisneyPageContent = {
     ],
     primaryCta: "Verfügbarkeit prüfen & buchen",
     pricingCta: "Alle Preise ansehen",
-    bookingNote: "Die Online-Buchung erfolgt auf Englisch oder Französisch – einfach und in 2 Minuten erledigt.",
+    bookingNote: "Die Online-Buchung erfolgt auf Deutsch und ist in 2 Minuten erledigt. Mégane antwortet auf Französisch oder Englisch.",
     frenchVersion: "Voir cette page en français",
     disclaimer:
       "Unabhängiger Betreuungsservice einer Inhaberin des französischen Sachkundenachweises ACACED. Nicht mit Disneyland Paris verbunden.",
@@ -196,7 +196,7 @@ export const germanDisneyPage: DisneyPageContent = {
   },
   finalCta: {
     title: "Bereit für einen entspannten Tag in Disneyland Paris?",
-    text: "Wählen Sie online Ihre Daten und Uhrzeiten, legen Sie das Profil Ihres Hundes an und buchen Sie den Aufenthalt ohne Zwinger in wenigen Minuten (Buchung auf Englisch).",
+    text: "Wählen Sie online Ihre Daten und Uhrzeiten, legen Sie das Profil Ihres Hundes an und buchen Sie den Aufenthalt ohne Zwinger in wenigen Minuten.",
     button: "Verfügbarkeit prüfen & buchen",
     frenchButton: "🇫🇷 Version française",
   },

@@ -42,8 +42,8 @@ describe("détection de la langue par l'URL", () => {
     expect(getLocaleFromPathname(null)).toBe("fr");
   });
 
-  it("réserve en anglais depuis les pages DE et NL", () => {
-    expect(getInterfaceLocale("de")).toBe("en");
+  it("réserve en allemand depuis la page DE et en anglais depuis la page NL", () => {
+    expect(getInterfaceLocale("de")).toBe("de");
     expect(getInterfaceLocale("nl")).toBe("en");
     expect(getInterfaceLocale("es")).toBe("es");
   });

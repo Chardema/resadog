@@ -5,6 +5,7 @@ import { createTranslator, type Locale, type Translator } from "@/lib/i18n-core"
 const loaders: Record<Exclude<Locale, "fr">, () => Promise<Record<string, string>>> = {
   en: () => import("@/lib/i18n.en").then((module) => module.enDictionary),
   es: () => import("@/lib/i18n.es").then((module) => module.esDictionary),
+  de: () => import("@/lib/i18n.de").then((module) => module.deDictionary),
 };
 
 const translators = new Map<Exclude<Locale, "fr">, Promise<Translator>>();

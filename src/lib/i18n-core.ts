@@ -1,8 +1,9 @@
-// Cœur du traducteur client (texte français → EN/ES), sans aucun dictionnaire :
-// importable partout sans alourdir le JavaScript des visiteurs français. Les
-// dictionnaires sont dans src/lib/i18n.en.ts et src/lib/i18n.es.ts.
+// Cœur du traducteur client (texte français → EN/ES/DE), sans aucun
+// dictionnaire : importable partout sans alourdir le JavaScript des visiteurs
+// français. Les dictionnaires sont dans src/lib/i18n.en.ts, i18n.es.ts et
+// i18n.de.ts.
 
-export const supportedLocales = ["fr", "en", "es"] as const;
+export const supportedLocales = ["fr", "en", "es", "de"] as const;
 
 export type Locale = (typeof supportedLocales)[number];
 
@@ -10,6 +11,7 @@ export const localeNames: Record<Locale, string> = {
   fr: "Français",
   en: "English",
   es: "Español",
+  de: "Deutsch",
 };
 
 export function isLocale(value: string | null | undefined): value is Locale {

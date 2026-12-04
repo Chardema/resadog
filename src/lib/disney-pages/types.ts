@@ -12,8 +12,8 @@ export type DisneyPhotoText = { badge: string; caption: string; alt: string };
 
 export type DisneyPageContent = {
   locale: InternationalDisneyLocale;
-  /** Langue du tunnel de réservation ouvert par les boutons (FR/EN/ES seulement). */
-  bookingLocale: "en" | "es";
+  /** Langue du tunnel de réservation ouvert par les boutons (FR/EN/ES/DE seulement). */
+  bookingLocale: "en" | "es" | "de";
   metadata: { title: string; description: string; keywords: string[] };
   hero: {
     credentialBadge: string;
@@ -23,7 +23,7 @@ export type DisneyPageContent = {
     lead: RichText;
     primaryCta: string;
     pricingCta: string;
-    /** Phrase discrète sous les boutons (DE/NL : réservation en anglais). */
+    /** Phrase discrète sous les boutons (DE : langue de réponse ; NL : réservation en anglais). */
     bookingNote?: string;
     frenchVersion: string;
     disclaimer: string;
