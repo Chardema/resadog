@@ -14,6 +14,9 @@ import { generatedEnCatalogue } from "@/lib/i18n.en.generated";
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
 const curatedEnCatalogue: Record<string, string> = {
+  // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
+  "Visite chat de": "Cat visit,",
+  "Visite chien de": "Dog visit,",
   // Brand and high-visibility local landing-page copy are curated by hand.
   "La Patte": "La Patte",
   "Garde chien près de Disneyland Paris": "Dog sitting near Disneyland Paris",
@@ -395,6 +398,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "nuit": "night",
   "jour": "day",
   "visite": "visit",
+  "visites": "visits",
+  "autres": "others",
   // Customer area and pet profiles
   "Toutes vos réservations": "All your bookings",
   "Confirmée": "Confirmed",

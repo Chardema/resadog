@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { translateFrenchText } from "@/lib/i18n";
 import { loadTranslator } from "@/lib/i18n-client";
 import { supportedLocales, type Locale } from "@/lib/i18n-core";
+import { deDictionary, untranslatedDeSources } from "@/lib/i18n.de";
 import { enDictionary, untranslatedEnSources } from "@/lib/i18n.en";
 import { esDictionary, untranslatedEsSources } from "@/lib/i18n.es";
 
 const catalogues: Record<Exclude<Locale, "fr">, { dictionary: Record<string, string>; sources: readonly string[] }> = {
+  de: { dictionary: deDictionary, sources: untranslatedDeSources },
   en: { dictionary: enDictionary, sources: untranslatedEnSources },
   es: { dictionary: esDictionary, sources: untranslatedEsSources },
 };

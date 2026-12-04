@@ -34,6 +34,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "(-10 %, cumulable avec Premium)": "(-10%, acumulativo con Premium)",
   "(-10 %). Les remises ne se cumulent pas : la plus avantageuse est retenue.": "(-10%). Los descuentos no son acumulables: se conserva el más ventajoso.",
   "(SIRET": "(SIRET",
+  "(non déduit du total)": "(no descontado del total)",
   "), à l’adresse": "), a la dirección",
   "@lapattedoree77": "@lapattedoree77",
   "&ldquo;": "“",
@@ -845,6 +846,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Est-ce que le programme fidélité est payant ?": "¿El programa de fidelización es de pago?",
   "et à la": "y a la",
   "et demande l'activation immédiate de Premium.": "y solicita la activación inmediata de Premium.",
+  "et vos Pattes sont doublées.": "y tus puntos Patita se duplican.",
   "et la": "y el",
   "Étapes de réservation": "Pasos de la reserva",
   "étoile": "estrella",
@@ -2726,5 +2728,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "Un solo descuento por reserva: siempre paga el precio más bajo.",
   "La réservation n’a pas pu s’afficher": "No se pudo mostrar la reserva",
   "Recharger la réservation": "Volver a cargar la reserva",
-  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Vuelva a cargar la página para empezar de nuevo. Si el problema se repite, contáctenos y haremos la reserva con usted."
+  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Vuelva a cargar la página para empezar de nuevo. Si el problema se repite, contáctenos y haremos la reserva con usted.",
+  "Visite chat de": "Visita gato",
+  "Visite chien de": "Visita perro desde"
 };

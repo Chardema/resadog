@@ -58,10 +58,10 @@ export const DISNEY_COMPARISON: Record<RouteLocale, ComparisonTable> = {
     caption: "Offizielle Hundepension von Disneyland Paris oder Familienbetreuung bei La Patte Dorée: der Vergleich",
     headers: ["Kriterium", "Offizielle Disney-Hundepension (Animal Care Center)", "La Patte Dorée (10 Min. entfernt · Bussy-Saint-Georges)"],
     rows: [
-      ["Unterbringung", "Einzelbox / Zwinger", "45 m² große Familienwohnung, keine Box, kein Zwinger"],
+      ["Umgebung", "Einzelbox / Zwinger", "45 m² große Familienwohnung, keine Box, kein Zwinger"],
       ["Tiere pro Nacht", "Gemeinschaftszwinger (viele Boxen)", "Nur 1 Gasttier pro Nacht"],
       ["Gassirunden", "Nicht inbegriffen (Sie müssen den Park verlassen)", "Inklusive: Sie bleiben den ganzen Tag im Park"],
-      ["Vorab buchen", "Nicht möglich (wer zuerst kommt …)", "Online und vor Ihrer Abreise bestätigt"],
+      ["Vorab buchen", "Nicht möglich (wer zuerst kommt …)", "Online gebucht und bestätigt, bevor Sie abreisen"],
       ["Preis Tag / 24 Std.", "ca. 25 € pro Tag + ca. 25 € pro Nacht (ca. 50 €)", "35 € Tagesbetreuung (≤ 10 Std.) · 45 € 24-Std.-Betreuung"],
       ["Fotos & Neuigkeiten", "Nein", "Fotos und Neuigkeiten während des Aufenthalts"],
       ["Anfahrt", "Besucherparkplatz von Disney", "10 Min. mit dem Auto (A4, Ausfahrt 12) · 2 Stationen mit der RER A (8 Min.)"],

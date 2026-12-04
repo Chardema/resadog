@@ -1,11 +1,13 @@
 import type { NextRequest } from "next/server";
 
-const supportedStripeLocales = new Set(["fr", "en", "es"]);
+type StripeCheckoutLocale = "fr" | "en" | "es" | "de";
 
-export function getStripeCheckoutLocale(request: NextRequest): "fr" | "en" | "es" | "auto" {
+const supportedStripeLocales = new Set<string>(["fr", "en", "es", "de"] satisfies StripeCheckoutLocale[]);
+
+export function getStripeCheckoutLocale(request: NextRequest): StripeCheckoutLocale | "auto" {
   const locale = request.cookies.get("site-locale")?.value;
   return locale && supportedStripeLocales.has(locale)
-    ? (locale as "fr" | "en" | "es")
+    ? (locale as StripeCheckoutLocale)
     : "auto";
 }
 

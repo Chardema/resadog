@@ -24,11 +24,11 @@ export function getLocaleFromPathname(pathname: string | null | undefined): Rout
 
 /**
  * Langue de l'interface applicative (tunnel de réservation, espace client),
- * traduite en FR/EN/ES seulement : les visiteurs des pages DE et NL
- * réservent en anglais.
+ * traduite en FR/EN/ES/DE seulement : les visiteurs des pages NL réservent en
+ * anglais.
  */
-export function getInterfaceLocale(locale: RouteLocale): "fr" | "en" | "es" {
-  return locale === "de" || locale === "nl" ? "en" : locale;
+export function getInterfaceLocale(locale: RouteLocale): "fr" | "en" | "es" | "de" {
+  return locale === "nl" ? "en" : locale;
 }
 
 export const OPEN_GRAPH_LOCALES: Record<RouteLocale, string> = {

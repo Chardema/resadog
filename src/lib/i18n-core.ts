@@ -1,8 +1,9 @@
-// Cœur du traducteur client (texte français → EN/ES), sans aucun dictionnaire :
-// importable partout sans alourdir le JavaScript des visiteurs français. Les
-// dictionnaires sont dans src/lib/i18n.en.ts et src/lib/i18n.es.ts.
+// Cœur du traducteur client (texte français → EN/ES/DE), sans aucun
+// dictionnaire : importable partout sans alourdir le JavaScript des visiteurs
+// français. Les dictionnaires sont dans src/lib/i18n.en.ts, i18n.es.ts et
+// i18n.de.ts.
 
-export const supportedLocales = ["fr", "en", "es"] as const;
+export const supportedLocales = ["fr", "en", "es", "de"] as const;
 
 export type Locale = (typeof supportedLocales)[number];
 
@@ -10,6 +11,7 @@ export const localeNames: Record<Locale, string> = {
   fr: "Français",
   en: "English",
   es: "Español",
+  de: "Deutsch",
 };
 
 export function isLocale(value: string | null | undefined): value is Locale {
@@ -66,11 +68,33 @@ function isWordChar(char: string | undefined): boolean {
 }
 
 /**
+ * Typographie allemande appliquée à tout texte affiché en allemand, y compris
+ * les fragments que le code assemble avec un libellé français (« Ihre Auswahl
+ * : ») : pas d'espace avant les deux-points, montants « 13,80 € » au lieu de
+ * « 13.80€ ».
+ */
+export function applyGermanTypography(value: string): string {
+  return value
+    .replace(/[ \u00a0\u202f]+:/g, ":")
+    .replace(/(\d)\.(\d{2})(?=[ \u00a0\u202f]?€)/g, "$1,$2")
+    .replace(/(\d)[ \u202f]?€/g, "$1\u00a0€");
+}
+
+const localeTypography: Partial<Record<Locale, Translator>> = { de: applyGermanTypography };
+
+/**
  * Traducteur pour un dictionnaire (texte français → langue cible). Les entrées
  * longues sont essayées avant les fragments courts ; un texte n'est traduit
- * que si tous ses mots sont couverts.
+ * que si tous ses mots sont couverts. `locale` ajoute la typographie de la
+ * langue (allemand seulement).
  */
-export function createTranslator(dictionary: Record<string, string>): Translator {
+export function createTranslator(dictionary: Record<string, string>, locale?: Locale): Translator {
+  const translate = createDictionaryTranslator(dictionary);
+  const typography = locale ? localeTypography[locale] : undefined;
+  return typography ? (value) => (value.trim() ? typography(translate(value)) : value) : translate;
+}
+
+function createDictionaryTranslator(dictionary: Record<string, string>): Translator {
   const orderedEntries = Object.entries(dictionary)
     .filter(([source]) => source.length >= 2 && !NON_PARTIAL_SOURCES.has(source))
     .sort(([a], [b]) => b.length - a.length);

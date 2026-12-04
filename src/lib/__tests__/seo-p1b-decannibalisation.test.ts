@@ -213,13 +213,14 @@ describe("pages Disneyland Paris en 5 langues", () => {
     }
   });
 
-  it("ouvre la réservation en espagnol (ES) ou en anglais (DE, NL) avec une phrase d'explication", () => {
+  it("ouvre la réservation en espagnol (ES), en allemand (DE) ou en anglais (NL) avec une phrase d'explication", () => {
     expect(INTERNATIONAL_DISNEY_PAGES.es.bookingLocale).toBe("es");
-    expect(INTERNATIONAL_DISNEY_PAGES.de.bookingLocale).toBe("en");
+    expect(INTERNATIONAL_DISNEY_PAGES.de.bookingLocale).toBe("de");
     expect(INTERNATIONAL_DISNEY_PAGES.nl.bookingLocale).toBe("en");
     expect(INTERNATIONAL_DISNEY_PAGES.de.hero.bookingNote).toBe(
-      "Die Online-Buchung erfolgt auf Englisch oder Französisch – einfach und in 2 Minuten erledigt."
+      "Die Online-Buchung erfolgt auf Deutsch und ist in 2 Minuten erledigt. Mégane antwortet auf Französisch oder Englisch."
     );
+    expect(INTERNATIONAL_DISNEY_PAGES.de.finalCta.text).not.toMatch(/Englisch/);
     expect(INTERNATIONAL_DISNEY_PAGES.nl.hero.bookingNote).toBe(
       "Online reserveren verloopt in het Engels of Frans (binnen 2 minuten geregeld)."
     );

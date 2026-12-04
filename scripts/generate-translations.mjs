@@ -110,7 +110,9 @@ const orderedStrings = [...strings].sort((a, b) => a.localeCompare(b, "fr"));
 const generatedFiles = {
   en: { path: path.join(projectRoot, "src/lib/i18n.en.generated.ts"), exportName: "generatedEnCatalogue" },
   es: { path: path.join(projectRoot, "src/lib/i18n.es.generated.ts"), exportName: "generatedEsCatalogue" },
+  de: { path: path.join(projectRoot, "src/lib/i18n.de.generated.ts"), exportName: "generatedDeCatalogue" },
 };
+const targetLanguages = Object.keys(generatedFiles);
 
 function readGeneratedCatalogue(lang) {
   const { path: filePath } = generatedFiles[lang];
@@ -122,9 +124,9 @@ function readGeneratedCatalogue(lang) {
 }
 
 if (process.argv.includes("--check")) {
-  const catalogues = { en: readGeneratedCatalogue("en"), es: readGeneratedCatalogue("es") };
-  const missing = orderedStrings.filter(
-    (source) => !Object.hasOwn(catalogues.en, source) || !Object.hasOwn(catalogues.es, source)
+  const catalogues = Object.fromEntries(targetLanguages.map((lang) => [lang, readGeneratedCatalogue(lang)]));
+  const missing = orderedStrings.filter((source) =>
+    targetLanguages.some((lang) => !Object.hasOwn(catalogues[lang], source))
   );
   if (missing.length > 0) {
     console.error(`Missing ${missing.length} translations:\n${missing.join("\n")}`);
@@ -134,17 +136,31 @@ if (process.argv.includes("--check")) {
   process.exit(0);
 }
 
+// Mots protégés avant l'envoi au service de traduction (« chat » deviendrait
+// « chat » en anglais). En allemand, « chien » n'est pas ambigu : il reste
+// traduit par le service, qui accorde alors l'article (« für Ihren Hund »).
+const protectedWords = {
+  en: { cats: "cats", cat: "cat", dogs: "dogs", dog: "dog", paw: "Paw points" },
+  es: { cats: "gatos", cat: "gato", dogs: "perros", dog: "perro", paw: "puntos Patita" },
+  de: { cats: "Katzen", cat: "Katze", paw: "Pfotenpunkte" },
+};
+
 async function translate(text, target) {
-  const protectedText = text
+  const words = protectedWords[target];
+  let protectedText = text
     .replaceAll("La Patte Dorée", "XQZBRANDXQZ")
     .replace(/\bchats\b/gi, "XQZCATPLURALXQZ")
-    .replace(/\bchat\b/gi, "XQZCATSINGULARXQZ")
-    .replace(/\bchiens\b/gi, "XQZDOGPLURALXQZ")
-    .replace(/\bchien\b/gi, "XQZDOGSINGULARXQZ")
-    .replace(/\bPattes?\b/g, "XQZPAWPOINTSXQZ");
+    .replace(/\bchat\b/gi, "XQZCATSINGULARXQZ");
+  if (words.dog) {
+    protectedText = protectedText
+      .replace(/\bchiens\b/gi, "XQZDOGPLURALXQZ")
+      .replace(/\bchien\b/gi, "XQZDOGSINGULARXQZ");
+  }
+  protectedText = protectedText.replace(/\bPattes?\b/g, "XQZPAWPOINTSXQZ");
   const params = new URLSearchParams({ client: "gtx", sl: "fr", tl: target, dt: "t", q: protectedText });
   let lastError;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  // Limite du service gratuit : on ralentit nettement avant de réessayer.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
       const response = await fetch(`https://translate.googleapis.com/translate_a/single?${params}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -152,12 +168,12 @@ async function translate(text, target) {
       const translated = payload[0]
         .map((part) => part[0])
         .join("")
-        .replace(/XQZ(?:BRAND|MARCA)XQZ/gi, "La Patte Dorée")
-        .replace(/XQZ(?:CAT|GATO)PLURALXQZ/gi, target === "en" ? "cats" : "gatos")
-        .replace(/XQZ(?:CAT|GATO)SINGULARXQZ/gi, target === "en" ? "cat" : "gato")
-        .replace(/XQZ(?:DOG|PERRO|PERROS)PLURALXQZ/gi, target === "en" ? "dogs" : "perros")
-        .replace(/XQZ(?:DOG|PERRO|PERROS)SINGULARXQZ/gi, target === "en" ? "dog" : "perro")
-        .replace(/XQZPAWPOINTSXQZ/gi, target === "en" ? "Paw points" : "puntos Patita");
+        .replace(/XQZ(?:BRAND|MARCA|MARKE)XQZ/gi, "La Patte Dorée")
+        .replace(/XQZ(?:CAT|GATO|KATZE)PLURALXQZ/gi, words.cats)
+        .replace(/XQZ(?:CAT|GATO|KATZE)SINGULARXQZ/gi, words.cat)
+        .replace(/XQZ(?:DOG|PERRO|PERROS)PLURALXQZ/gi, words.dogs ?? "")
+        .replace(/XQZ(?:DOG|PERRO|PERROS)SINGULARXQZ/gi, words.dog ?? "")
+        .replace(/XQZPAWPOINTSXQZ/gi, words.paw);
       return target === "es"
         ? translated
             .replace(/doble puntos Patita/gi, "puntos Patita dobles")
@@ -166,7 +182,7 @@ async function translate(text, target) {
         : translated;
     } catch (error) {
       lastError = error;
-      await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
     }
   }
   throw lastError;
@@ -186,19 +202,38 @@ async function mapWithConcurrency(values, concurrency, mapper) {
   return results;
 }
 
-const existingCatalogues = { en: readGeneratedCatalogue("en"), es: readGeneratedCatalogue("es") };
-const missingStrings = orderedStrings.filter(
-  (source) => !existingCatalogues.en[source] || !existingCatalogues.es[source]
+const existingCatalogues = Object.fromEntries(targetLanguages.map((lang) => [lang, readGeneratedCatalogue(lang)]));
+// Chaque langue ne traduit que ses propres manques (ajouter une langue ne
+// retraduit pas les autres).
+const missingByLanguage = Object.fromEntries(
+  targetLanguages.map((lang) => [lang, orderedStrings.filter((source) => !existingCatalogues[lang][source])])
 );
-if (missingStrings.length === 0) {
+if (targetLanguages.every((lang) => missingByLanguage[lang].length === 0)) {
   console.log("*** Begin Patch\n*** End Patch");
   process.exit(0);
 }
 
-const translated = await mapWithConcurrency(missingStrings, 6, async (source) => {
-  const [en, es] = await Promise.all([translate(source, "en"), translate(source, "es")]);
-  return [source, { en, es }];
-});
+// Service gratuit limité : TRANSLATE_DELAY_MS espace les requêtes et
+// TRANSLATE_CACHE (fichier JSON hors du dépôt) garde chaque traduction obtenue,
+// pour reprendre là où une limite (HTTP 429) a interrompu le travail.
+const concurrency = Number(process.env.TRANSLATE_CONCURRENCY) || 6;
+const delayMs = Number(process.env.TRANSLATE_DELAY_MS) || 0;
+const cachePath = process.env.TRANSLATE_CACHE;
+const cache = cachePath && fs.existsSync(cachePath) ? JSON.parse(fs.readFileSync(cachePath, "utf8")) : {};
+const translatedByLanguage = {};
+for (const lang of targetLanguages) {
+  if (missingByLanguage[lang].length === 0) continue;
+  const entries = await mapWithConcurrency(missingByLanguage[lang], concurrency, async (source) => {
+    const cacheKey = `${lang}:${source}`;
+    if (!Object.hasOwn(cache, cacheKey)) {
+      if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
+      cache[cacheKey] = await translate(source, lang);
+      if (cachePath) fs.writeFileSync(cachePath, JSON.stringify(cache));
+    }
+    return [source, cache[cacheKey]];
+  });
+  translatedByLanguage[lang] = Object.fromEntries(entries);
+}
 
 function filePatch(lang, newEntries) {
   const { path: filePath, exportName } = generatedFiles[lang];
@@ -223,9 +258,7 @@ function filePatch(lang, newEntries) {
 
 const patch = [
   "*** Begin Patch",
-  ...["en", "es"].map((lang) =>
-    filePatch(lang, Object.fromEntries(translated.map(([source, values]) => [source, values[lang]])))
-  ),
+  ...Object.entries(translatedByLanguage).map(([lang, entries]) => filePatch(lang, entries)),
   "*** End Patch",
 ].join("\n");
 process.stdout.write(patch);

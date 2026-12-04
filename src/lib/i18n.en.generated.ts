@@ -34,6 +34,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "(-10 %, cumulable avec Premium)": "(-10%, cumulative with Premium)",
   "(-10 %). Les remises ne se cumulent pas : la plus avantageuse est retenue.": "(-10%). The discounts are not cumulative: the most advantageous is retained.",
   "(SIRET": "(SIRET",
+  "(non déduit du total)": "(not deducted from the total)",
   "), à l’adresse": "), to the address",
   "@lapattedoree77": "@lapattedoree77",
   "&ldquo;": "“",
@@ -845,6 +846,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Est-ce que le programme fidélité est payant ?": "Is the loyalty program paid?",
   "et à la": "and the",
   "et demande l'activation immédiate de Premium.": "and requests immediate activation of Premium.",
+  "et vos Pattes sont doublées.": "and your Paw points are doubled.",
   "et la": "and the",
   "Étapes de réservation": "Booking steps",
   "étoile": "star",
@@ -2726,5 +2728,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Une seule remise par réservation : vous payez toujours le prix le plus bas.": "One discount per booking: you always pay the lowest price.",
   "La réservation n’a pas pu s’afficher": "The booking page could not load",
   "Recharger la réservation": "Reload the booking",
-  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Reload the page to start again. If it happens again, contact us and we will book with you."
+  "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Reload the page to start again. If it happens again, contact us and we will book with you.",
+  "Visite chat de": "Visit cat",
+  "Visite chien de": "Visit dog from"
 };
