@@ -92,11 +92,18 @@ export function applyGermanTypography(value: string): string {
  * insécable (« 35 € », « 10 % », « 24 h », « De 10 h 01 », « 30 min »,
  * « 60 mín. »). Aucune espace n'est ajoutée : « €10 », « 10% » et « 10:30 »
  * restent tels quels.
+ * Les espaces autour du signe « × » deviennent aussi insécables
+ * (« 2 × 45 € », « 2 visites × 24 € ») ; une lettre « x » ne change pas.
+ * Après « × », la durée traduite reste d'un seul tenant (« 2 × 1 hour »,
+ * « 2 × 1 hora »).
  * React découpe « +{montant} € » en plusieurs nœuds texte : une espace en
  * début de nœud devant « € », « % », « h » ou « min » devient aussi insécable.
  */
 export function keepNumbersWithUnits(value: string): string {
   return value
+    .replace(/[ \u202f]×/g, "\u00a0×")
+    .replace(/×[ \u202f]/g, "×\u00a0")
+    .replace(/(×\u00a0\d+)[ \u202f](?=(?:hours?|horas?)(?![\p{L}\p{N}]))/gu, "$1\u00a0")
     .replace(/(\d)[ \u202f]([€%])/g, "$1\u00a0$2")
     .replace(/^[ \u202f]+([€%])/, "\u00a0$1")
     .replace(/(\d|^)[ \u202f](h|min|mín)(?![\p{L}\p{N}])/gu, "$1\u00a0$2")

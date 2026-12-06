@@ -73,7 +73,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatDailyDuration, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatDailyDuration, formatShortBookingDate, formatStayMoment, labelColon, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -254,12 +254,6 @@ const getUniqueVisitDates = (slots: VisitSlot[]) =>
 const localeCodes = BOOKING_DATE_LOCALES;
 type LocaleCode = (typeof localeCodes)[keyof typeof localeCodes];
 
-const formatShortDate = (dateKey: string, localeCode: LocaleCode) =>
-  dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
-    day: "2-digit",
-    month: "short",
-  });
-
 // Date de début d'une période de 24 h, avec le jour : « mer. 13/01 ».
 const formatPeriodDate = (dateKey: string, localeCode: LocaleCode) =>
   dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
@@ -292,8 +286,8 @@ const formatDateKeyRanges = (dateKeys: string[] | undefined, localeCode: LocaleC
   if (sortedKeys.length === 0) return "";
   const formatRange = (first: string, last: string) =>
     first === last
-      ? formatShortDate(first, localeCode)
-      : `${formatShortDate(first, localeCode)} ${dateRangeWords[localeCode]} ${formatShortDate(last, localeCode)}`;
+      ? formatShortBookingDate(first, localeCode)
+      : `${formatShortBookingDate(first, localeCode)} ${dateRangeWords[localeCode]} ${formatShortBookingDate(last, localeCode)}`;
 
   const ranges: string[] = [];
   let start = sortedKeys[0];
@@ -1701,7 +1695,7 @@ export default function BookingPage() {
 
       return Object.entries(counts)
         .sort(([a], [b]) => Number(a) - Number(b))
-        .map(([duration, count]) => `${count} x ${formatVisitDuration(Number(duration))}`)
+        .map(([duration, count]) => `${count}${MULTIPLICATION_SIGN}${formatVisitDuration(Number(duration))}`)
         .join(" · ");
   };
 
@@ -2603,7 +2597,7 @@ export default function BookingPage() {
                          <div>
                            <p className="font-bold">{t(availabilityStatus.checking ? "Vérification des disponibilités…" : availabilityStatus.message)}</p>
                            {!availabilityStatus.checking && availabilityStatus.unavailableDates.length > 0 && (
-                             <p className="mt-1 font-normal">{t("Dates concernées")}{labelColon(locale)} {availabilityStatus.unavailableDates.map((date) => formatShortDate(date, localeCode)).join(", ")}</p>
+                             <p className="mt-1 font-normal">{t("Dates concernées")}{labelColon(locale)} {availabilityStatus.unavailableDates.map((date) => formatShortBookingDate(date, localeCode)).join(", ")}</p>
                            )}
                          </div>
                        </div>
@@ -2786,7 +2780,7 @@ export default function BookingPage() {
                                                   {t(pet.species === "CAT" ? "Visite chat de" : "Visite chien de")} {formatVisitDuration(selectedSlots[0].duration)}
                                                 </p>
                                                 <p className="mt-0.5 text-gray-500">
-                                                  {selectedSlots.length} {t(selectedSlots.length > 1 ? "visites" : "visite")} x {formatAmount(mergedHourlyUnitPrice)}
+                                                  {selectedSlots.length} {t(selectedSlots.length > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedHourlyUnitPrice)}
                                                 </p>
                                                 {mergedHourlyDateSummary && (
                                                   <p className="mt-0.5 text-orange-700">
@@ -2803,7 +2797,7 @@ export default function BookingPage() {
                                                 <div className="min-w-0">
                                                   <p className="font-semibold text-gray-900">{line.label}</p>
                                                   <p className="mt-0.5 text-gray-500">
-                                                    {line.quantity || 1} {details.breakdown} x {formatAmount(line.unitPrice || 0)}
+                                                    {line.quantity || 1} {details.breakdown}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}
                                                   </p>
                                                   {dateSummary && (
                                                     <p className="mt-0.5 text-orange-700">

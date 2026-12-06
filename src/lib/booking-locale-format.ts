@@ -7,6 +7,18 @@ import type { Locale } from "@/lib/i18n-core";
 
 export const BOOKING_DATE_LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const satisfies Record<Locale, string>;
 
+// Signe de multiplication entouré d'espaces insécables, dans toutes les
+// langues : « 2 visites × 24 € », « 2 × 1 h ».
+export const MULTIPLICATION_SIGN = "\u00a0×\u00a0";
+
+// Date courte d'un seul tenant : « 13 déc. », « 13 Dec », « 13 dic »
+// (espace insécable entre le jour et le mois).
+export function formatShortBookingDate(dateKey: string, localeCode: (typeof BOOKING_DATE_LOCALES)[Locale]) {
+  return dateKeyToLocalDate(dateKey)
+    .toLocaleDateString(localeCode, { day: "2-digit", month: "short" })
+    .replace(/[ \u202f]/g, "\u00a0");
+}
+
 export function formatBookingPrice(value: number | undefined | null, locale: Locale) {
   if (value === undefined || value === null || isNaN(value)) return "0";
   const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
