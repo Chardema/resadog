@@ -38,3 +38,19 @@ export function formatStayMoment(dateKey: string, time: string, locale: Locale, 
   const date = dateKeyToLocalDate(dateKey).toLocaleDateString(BOOKING_DATE_LOCALES[locale], { weekday: "long", day: "numeric", month: "long" });
   return `${date} ${at} ${time}`;
 }
+
+// Heure lisible, sans coupure de ligne : « 19 h 30 » (espaces insécables) en
+// français, « 7:30 pm » en anglais, « 19:30 » en espagnol, « 19:30 Uhr » en
+// allemand. `time` est au format HH:mm.
+export function formatClockTime(time: string, locale: Locale) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const mm = String(minutes).padStart(2, "0");
+  if (locale === "fr") return minutes === 0 ? `${hours} h` : `${hours} h ${mm}`;
+  if (locale === "en") {
+    const suffix = hours >= 12 ? "pm" : "am";
+    const h12 = hours % 12 || 12;
+    return minutes === 0 ? `${h12} ${suffix}` : `${h12}:${mm} ${suffix}`;
+  }
+  if (locale === "de") return `${String(hours).padStart(2, "0")}:${mm} Uhr`;
+  return `${hours}:${mm}`;
+}

@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { formatClockTime } from "@/lib/booking-locale-format";
+import {
+  DAY_CARE_DROP_OFF_PRESETS,
+  getBoardingNightPrice,
+  getDayCareDayPrice,
+  getDayCareFromPrice,
+  getDayCareLatePrice,
+  PARK_DAY_END_TIME,
+} from "@/lib/day-care-pickup";
+
+const day = "2026-12-12";
+const dog = [{ id: "biscuit", species: "DOG" as const, age: 4 }];
+const cat = [{ id: "mina", species: "CAT" as const, age: 4 }];
+const puppy = [{ id: "pixel", species: "DOG" as const, birthDate: "2026-06-01" }];
+
+describe("prix de chaque choix de reprise, selon l'heure de dépôt et l'animal", () => {
+  it.each([
+    // [animal, dépôt, reprise, prix] : 10 h pile = 35 € ; au-delà, tarif 24 h.
+    ["chien", dog, "09:30", PARK_DAY_END_TIME, 35],
+    ["chien", dog, "09:00", PARK_DAY_END_TIME, 45],
+    ["chien", dog, "08:00", "20:00", 45],
+    ["chien", dog, "09:30", "23:30", 45],
+    ["chat", cat, "09:30", PARK_DAY_END_TIME, 30],
+    ["chat", cat, "09:00", PARK_DAY_END_TIME, 35],
+    ["chat", cat, "09:30", "23:30", 35],
+    ["chiot", puppy, "09:30", PARK_DAY_END_TIME, 40],
+    ["chiot", puppy, "09:00", PARK_DAY_END_TIME, 50],
+  ])("%s, %s → %s : %s €", (_label, pets, start, end, expected) => {
+    expect(getDayCareDayPrice(pets, day, start, end)).toBe(expected);
+  });
+
+  it("« Autre heure » affiche le prix d'une journée courte (dès 35 € chien, 30 € chat)", () => {
+    expect(getDayCareFromPrice(dog, day)).toBe(35);
+    expect(getDayCareFromPrice(cat, day)).toBe(30);
+  });
+
+  it("un choix impossible (dépôt après la reprise) n'a pas de prix", () => {
+    expect(getDayCareDayPrice(dog, day, "20:00", PARK_DAY_END_TIME)).toBe(0);
+    expect(getDayCareDayPrice([], day, "09:00", "18:00")).toBe(0);
+  });
+
+  it("une option indisponible garde un prix : journée jusqu'à 23 h 59", () => {
+    expect(getDayCareLatePrice(dog, day, "09:30")).toBe(45);
+    expect(getDayCareLatePrice(cat, day, "09:30")).toBe(35);
+  });
+
+  it("garde les trois préréglages de dépose existants, chacun à 35 € pour un chien", () => {
+    expect(DAY_CARE_DROP_OFF_PRESETS.map((preset) => [preset.label, preset.startTime, preset.endTime])).toEqual([
+      ["Dépose tôt", "08:00", "18:00"],
+      ["Journée standard", "09:00", "18:00"],
+      ["Dépose tard", "10:00", "18:00"],
+    ]);
+    expect(DAY_CARE_DROP_OFF_PRESETS.map((preset) => getDayCareDayPrice(dog, day, preset.startTime, preset.endTime))).toEqual([35, 35, 35]);
+  });
+
+  it("propose l'hébergement après minuit au prix du calcul existant", () => {
+    expect(getBoardingNightPrice(dog, day, "09:30")).toBe(45);
+    expect(getBoardingNightPrice(cat, day, "09:30")).toBe(35);
+  });
+});
+
+describe("heures affichées sans coupure", () => {
+  it.each([
+    ["fr", "19:30", "19 h 30"],
+    ["fr", "20:00", "20 h"],
+    ["en", "19:30", "7:30 pm"],
+    ["en", "09:30", "9:30 am"],
+    ["es", "19:30", "19:30"],
+    ["de", "09:30", "09:30 Uhr"],
+  ] as const)("%s %s → %j", (locale, time, expected) => {
+    expect(formatClockTime(time, locale)).toBe(expected);
+  });
+});

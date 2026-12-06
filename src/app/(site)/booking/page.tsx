@@ -75,6 +75,8 @@ import {
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
 import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
+import { DayCarePickup } from "@/components/booking/DayCarePickup";
+import type { DayCarePickupChoice, DayCarePricingPet } from "@/lib/day-care-pickup";
 import { syncPetConfigs } from "@/lib/booking-pet-configs";
 import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import {
@@ -227,6 +229,13 @@ const serviceDefaultTimes: Record<string, { startTime: string; endTime: string }
   DOG_WALKING: { startTime: defaultVisitTime, endTime: defaultVisitTime },
 };
 
+const toDayCarePricingPet = (pet: { id: string; species?: string | null; age?: number | null; birthDate?: Date | string | null }): DayCarePricingPet => ({
+  id: pet.id,
+  species: pet.species === "CAT" ? "CAT" : "DOG",
+  age: pet.age,
+  birthDate: pet.birthDate,
+});
+
 const createEmptyVisitSlot = (): VisitSlot => ({
   date: "",
   startTime: defaultVisitTime,
@@ -329,7 +338,15 @@ const ResidentCatsNotice = ({ compact = false }: { compact?: boolean }) => {
   );
 };
 
-const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; onChange: (c: DateConfig) => void; serviceType: string }) => {
+const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCarePickup, onDayCarePickupChange }: {
+  config: DateConfig;
+  onChange: (c: DateConfig) => void;
+  serviceType: string;
+  // Garderie : animaux pour le prix de chaque choix, et heure de reprise choisie.
+  pricingPets?: DayCarePricingPet[];
+  dayCarePickup?: DayCarePickupChoice;
+  onDayCarePickupChange?: (choice: DayCarePickupChoice | undefined) => void;
+}) => {
   const { t, locale } = useLanguage();
   const today = getTodayDateKey();
   const tomorrow = addCalendarDays(today, 1);
@@ -655,11 +672,6 @@ const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; o
     const timeRangeValid = isPositiveSameDayTimeRange(config.startTime, config.endTime);
     const datesValid = dayCount > 0;
     const extendedDayCare = isExtendedDayCareDuration(durationMinutes);
-    const schedulePresets = [
-      { label: "Dépose tôt", helper: "08:00–18:00", startTime: "08:00", endTime: "18:00" },
-      { label: "Journée standard", helper: "09:00–18:00", startTime: "09:00", endTime: "18:00" },
-      { label: "Dépose tard", helper: "10:00–18:00", startTime: "10:00", endTime: "18:00" },
-    ];
     const setDayCareStartDate = (date: string) => onChange({
       ...config,
       startDate: date,
@@ -673,7 +685,7 @@ const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; o
 
     return (
       <div data-no-translate className="space-y-5">
-        <section className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+        <section className="rounded-2xl border border-orange-100 bg-white p-3 shadow-sm sm:p-5">
           <div className="mb-5 flex gap-3 border-b border-gray-100 pb-4">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700"><CalendarDays className="size-5" /></div>
             <div><h3 className="font-bold text-gray-950">{t("Planifier les journées de garde")}</h3><p className="mt-1 text-sm text-gray-500">{t("Choisissez une ou plusieurs journées. Les mêmes horaires seront appliqués chaque jour, sans nuitée.")}</p></div>
@@ -700,19 +712,16 @@ const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; o
                 <Input id="day-care-end-date" type="date" className="bg-white" value={config.endDate} onChange={(event) => onChange({ ...config, endDate: event.target.value })} min={config.startDate || today} />
               </div>
             </div>
-            <div>
-              <Label className="mb-2 block">{t("Horaires pratiques")}</Label>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {schedulePresets.map((preset) => {
-                  const selected = config.startTime === preset.startTime && config.endTime === preset.endTime;
-                  return <button key={preset.label} type="button" aria-pressed={selected} className={shortcutClass(selected)} onClick={() => onChange({ ...config, startTime: preset.startTime, endTime: preset.endTime })}><span className="block">{t(preset.label)}</span><span className="block text-xs font-normal text-gray-500">{preset.helper}</span></button>;
-                })}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label htmlFor="day-care-start-time">{t("Début chaque jour")}</Label><Input id="day-care-start-time" type="time" className="bg-white" value={config.startTime} onChange={(event) => onChange({ ...config, startTime: event.target.value })} /></div>
-              <div><Label htmlFor="day-care-end-time">{t("Fin chaque jour")}</Label><Input id="day-care-end-time" type="time" className="bg-white" value={config.endTime} onChange={(event) => onChange({ ...config, endTime: event.target.value })} /></div>
-            </div>
+            <DayCarePickup
+              startDate={config.startDate}
+              endDate={config.endDate}
+              startTime={config.startTime}
+              endTime={config.endTime}
+              pets={pricingPets}
+              pickupChoice={dayCarePickup}
+              onTimesChange={(startTime, endTime) => onChange({ ...config, startTime, endTime })}
+              onPickupChange={(choice) => onDayCarePickupChange?.(choice)}
+            />
           </div>
         </section>
         {datesValid && timeRangeValid ? (
@@ -983,6 +992,10 @@ export default function BookingPage() {
 
   // Configurations individuelles par animal (si useSameDates = false)
   const [petConfigs, setPetConfigs] = useState<Record<string, DateConfig>>({});
+  // Garderie : heure de reprise choisie (clé « all » ou id de l'animal). Rien
+  // n'est coché à l'arrivée : « Continuer » attend un choix.
+  const [dayCarePickup, setDayCarePickup] = useState<Record<string, DayCarePickupChoice | undefined>>({});
+  useEffect(() => { setDayCarePickup({}); }, [formData.serviceType]);
 
   // Hydrate booking draft from sessionStorage and ?service= query param on mount
   useEffect(() => {
@@ -2103,7 +2116,8 @@ export default function BookingPage() {
     !selectedServiceOverPetLimit &&
     availabilityStatus.available &&
     calculateTotalPrice() > 0 &&
-    (!isHourlyService(formData.serviceType) || formData.serviceAddress.trim().length >= 8);
+    (!isHourlyService(formData.serviceType) || formData.serviceAddress.trim().length >= 8) &&
+    (formData.serviceType !== "DAY_CARE" || (useSameDates ? Boolean(dayCarePickup.all) : activePetIds.every((id) => dayCarePickup[id])));
   const canConfirmAndPay =
     status === "authenticated" && !isSimulationMode && formData.petIds.length > 0;
   const currentServicePreview = getServicePreviewForSelection(formData.serviceType);
@@ -2519,6 +2533,9 @@ export default function BookingPage() {
                                 setVisitSlots(c.visitSlots);
                             }}
                             serviceType={formData.serviceType}
+                            pricingPets={activePets.filter((pet) => activePetIds.includes(pet.id)).map(toDayCarePricingPet)}
+                            dayCarePickup={dayCarePickup.all}
+                            onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, all: choice }))}
                          />
                      ) : (
                          <div className="space-y-6">
@@ -2533,6 +2550,9 @@ export default function BookingPage() {
                                             config={config}
                                             onChange={(c) => setPetConfigs(p => ({...p, [id]: c}))}
                                             serviceType={formData.serviceType}
+                                            pricingPets={[toDayCarePricingPet(pet)]}
+                                            dayCarePickup={dayCarePickup[id]}
+                                            onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, [id]: choice }))}
                                          />
                                      </div>
                                  );
