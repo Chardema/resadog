@@ -26,6 +26,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import type { Locale } from "@/lib/i18n-core";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
+import { countUnit } from "@/lib/count-units";
 import {
   BEST_ADVANTAGE_NOTICE,
   COUPON_NOT_USED_NOTICE,
@@ -2807,7 +2808,7 @@ export default function BookingPage() {
                                                 <div className="min-w-0">
                                                   <p className="font-semibold text-gray-900">{line.label}</p>
                                                   <p className="mt-0.5 text-gray-500">
-                                                    {line.quantity || 1} {details.breakdown} x {formatAmount(line.unitPrice || 0)}
+                                                    {line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)} x {formatAmount(line.unitPrice || 0)}
                                                   </p>
                                                   {dateSummary && (
                                                     <p className="mt-0.5 text-orange-700">

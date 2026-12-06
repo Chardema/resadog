@@ -59,6 +59,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Promenade": "Gassirunde",
   "Promenades": "Gassirunden",
   "promenade": "Gassirunde",
+  // Unité après un nombre dans le récapitulatif (« 2 promenades x 15 € »).
+  "promenades": "Gassirunden",
   "Promenade chien": "Gassirunde",
   "Promenade 30 min": "Gassirunde 30 Min.",
   "Visite à votre domicile": "Hausbesuch bei Ihnen",

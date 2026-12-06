@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { BookingAttendanceActions } from "@/components/admin/BookingAttendanceActions";
 import { FinanceBreakdown } from "@/components/admin/FinanceBreakdown";
 import type { BookingFinance } from "@/lib/finance";
+import { countUnit } from "@/lib/count-units";
 import { DepositPlanDetails, getDepositPaymentLabel, type AdminBalanceInstallment } from "@/components/admin/DepositPlanDetails";
 
 type BookingStatus = "PENDING" | "ACCEPTING" | "CANCELLING" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "EXPIRED";
@@ -707,7 +708,7 @@ export default function AdminBookingsPage() {
 
                       {visitSlots.length > 0 && (
                         <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">
-                          <p className="font-bold">{visitSlots.length} passage{visitSlots.length > 1 ? "s" : ""}</p>
+                          <p className="font-bold">{visitSlots.length} {countUnit("passages", visitSlots.length)}</p>
                           <div className={`mt-2 space-y-1 ${isVisitSlotsExpanded ? "max-h-64 overflow-y-auto pr-1" : ""}`}>
                             {visibleVisitSlots.map((slot, index) => (
                               <p key={`${slot.date}-${slot.startTime}-${index}`}>

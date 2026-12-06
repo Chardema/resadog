@@ -91,6 +91,11 @@ const curatedEnCatalogue: Record<string, string> = {
   "Exemple de dépassement : samedi 18 h 01 démarre une deuxième période de 24 h.": "Overrun example: Saturday at 6:01 pm starts a second 24-hour period.",
   "période de 24 h": "24-hour period",
   "périodes de 24 h": "24-hour periods",
+  // Unités après un nombre (récapitulatif, simulateur) : le catalogue généré
+  // donnait « ride » pour « promenade » et n'avait ni « promenades » ni « chats ».
+  "promenade": "walk",
+  "promenades": "walks",
+  "chats": "cats",
   "périodes de 24 h et +": "24-hour periods or more",
   "période de 24 h facturée": "24-hour period charged",
   "périodes de 24 h facturées": "24-hour periods charged",
