@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBookingAmount, formatEuroAmount, formatGermanDateRange, minusSign } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatEuroAmount, formatGermanDateRange, formatLongBookingDate, minusSign } from "@/lib/booking-locale-format";
 
 // Encart Premium du tunnel (étape 3) et historique : « 121,50 € » et
 // « −13,50 € » (virgule, espace insécable, vrai signe moins) en français et
@@ -50,5 +50,16 @@ describe("plages de dates allemandes", () => {
 
   it("espaces insécables dans chaque date, gluon après le tiret", () => {
     expect(formatGermanDateRange(new Date("2026-12-18T12:00:00"), new Date("2026-12-21T12:00:00"), true)).toBe("18.–\u206021.\u00a0Dez.\u00a02026");
+  });
+});
+
+describe("date longue de la carte « Prochaine réservation »", () => {
+  it("chaque langue, espace insécable après « 12. » en allemand", () => {
+    const date = new Date("2026-12-12T12:00:00");
+    expect(formatLongBookingDate(date, "de")).toBe("Samstag, 12.\u00a0Dezember");
+    expect(formatLongBookingDate(date, "fr")).toBe("samedi 12 décembre");
+    expect(formatLongBookingDate(date, "en")).toBe("Saturday 12 December");
+    expect(formatLongBookingDate(date, "es")).toBe("sábado, 12 de diciembre");
+    expect(formatLongBookingDate(new Date("2026-12-05T12:00:00"), "fr")).toBe("samedi 05 décembre");
   });
 });

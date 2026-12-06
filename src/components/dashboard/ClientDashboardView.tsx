@@ -23,7 +23,7 @@ import { HoursProposalBanner, type HoursProposalBannerItem } from "@/components/
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { getServiceLabel } from "@/lib/services";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
-import { formatGermanDateRange } from "@/lib/booking-locale-format";
+import { formatGermanDateRange, formatLongBookingDate } from "@/lib/booking-locale-format";
 import type { Locale } from "@/lib/i18n-core";
 
 // Accueil de l’espace client (/dashboard), sans chargement de données : la
@@ -128,15 +128,6 @@ function formatDate(date: string, locale: Locale) {
   return new Date(date).toLocaleDateString(locale === "de" ? "de-DE" : "fr-FR", {
     day: locale === "de" ? "numeric" : "2-digit",
     month: "short",
-  });
-}
-
-// « samedi 12 décembre » ; allemand : « Samstag, 12. Dezember »
-function formatLongDate(date: string, locale: Locale) {
-  return new Date(date).toLocaleDateString(locale === "de" ? "de-DE" : "fr-FR", {
-    weekday: "long",
-    day: locale === "de" ? "numeric" : "2-digit",
-    month: "long",
   });
 }
 
@@ -367,8 +358,8 @@ export function ClientDashboardView({
                       {getServiceLabel(nextBooking.serviceType)}
                     </h2>
                     <p className="mt-1 text-gray-600">
-                      <PetNames booking={nextBooking} /> · <Keep>{formatLongDate(nextBooking.startDate, locale)}
-                      {formatDate(nextBooking.startDate, locale) !== formatDate(nextBooking.endDate, locale) ? `${de ? " – " : " au "}${formatLongDate(nextBooking.endDate, locale)}` : ""}</Keep>
+                      <PetNames booking={nextBooking} /> · <Keep>{formatLongBookingDate(nextBooking.startDate, locale)}
+                      {formatDate(nextBooking.startDate, locale) !== formatDate(nextBooking.endDate, locale) ? `${locale === "fr" ? " au " : " – "}${formatLongBookingDate(nextBooking.endDate, locale)}` : ""}</Keep>
                     </p>
                   </>
                 ) : (

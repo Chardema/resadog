@@ -126,7 +126,7 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
       stats: { completedBookings: 0, totalSpent: 35, nextBookingCount: 2 },
     });
     const text = await germanText({ data: next, userName: "Camille Martin" });
-    expect(text).toContain("Biscuit · Samstag, 12. Dezember");
+    expect(text).toContain("Biscuit · Samstag, 12. Dezember");
     // Plage sur un seul mois : « 18.–21. Dez. », pourcentage « 12 % ».
     expect(text).toContain("18.–\u206021.\u00a0Dez.");
     expect(text).not.toContain("18. Dez. – 21. Dez.");
@@ -169,6 +169,64 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
     expect(translateFrenchText("1 euro = 1 Patte", "de")).toBe("1 Euro = 1 Treuepunkt");
     expect(translateFrenchText("Le programme fidélité gratuit permet de gagner 1 Patte par euro dépensé.", "de")).toBe("Mit dem kostenlosen Treueprogramm sammeln Sie 1 Treuepunkt pro ausgegebenem Euro.");
     expect(translateFrenchText("Que deviennent mes Pattes si j’arrête Premium ?", "de")).toBe("Was passiert mit meinen Treuepunkten, wenn ich Premium beende?");
+  });
+
+  // Carte « Nächste Buchung » : une garderie d’un seul jour (avec une
+  // modification à payer) s’affichait « Biscuit · samedi 12 décembre » sur
+  // les captures H5 allemandes. Même date dans chaque langue.
+  it("carte « Nächste Buchung » : garderie d’un jour, date dans la langue", async () => {
+    const dayCare = dashboard({
+      upcomingBookings: [booking(1, {
+        serviceType: "DAY_CARE",
+        status: "CONFIRMED",
+        startDate: "2026-12-12T08:00:00.000Z",
+        endDate: "2026-12-12T17:00:00.000Z",
+        hoursProposal: { gapCents: 1000, deadlineAt: "2026-12-11T19:00:00.000Z" },
+      })],
+      stats: { completedBookings: 0, totalSpent: 35, nextBookingCount: 1 },
+    });
+    const de = await germanText({ data: dayCare, userName: "Camille Martin" });
+    expect(de).toContain("Nächste Buchung");
+    expect(de).toContain("Biscuit · Samstag, 12. Dezember");
+    expect(de).not.toContain("Samstag, 12. Dezember –");
+    expect(de).not.toMatch(/samedi|décembre/);
+
+    // Ligne « animal · date » de la carte, telle que rendue (sans traducteur).
+    const card = async (locale: Locale) => (await render(locale, { data: dayCare }))
+      .replace(/<!-- -->/g, "")
+      .match(/<p class="mt-1 text-gray-600">(.*?)<\/p>/)?.[1];
+    expect(await card("fr")).toBe("Biscuit · samedi 12 décembre");
+    expect(await card("en")).toBe("Biscuit · Saturday 12 December");
+    expect(await card("es")).toBe("Biscuit · sábado, 12 de diciembre");
+  });
+
+  // L’échappement «   » des entrées doit devenir une espace insécable,
+  // jamais s’afficher tel quel.
+  it("aucune séquence « \\u00a0 » écrite telle quelle à l’écran", async () => {
+    const literal = /\\u[0-9a-f]{4}/i;
+    for (const catalogue of [curatedDeCatalogue, generatedDeCatalogue]) {
+      expect(Object.values(catalogue).filter((text) => literal.test(text))).toEqual([]);
+    }
+    for (const variant of variants()) {
+      expect(await germanText(variant)).not.toMatch(literal);
+    }
+    expect(displayedGerman(await renderHistory("de", { bookings: historyBookings() }))).not.toMatch(literal);
+  });
+
+  // Relecture du 6/12 (§4) : formes retenues.
+  it("« Laufend », « Verschiebungsanfrage », « 24 Std. », « −10 % », « Premium-Abzeichen », « Meldung senden »", () => {
+    expect(translateFrenchText("En cours", "de")).toBe("Laufend");
+    expect(translateFrenchText("Demande de report Premium", "de")).toBe("Premium-Verschiebungsanfrage");
+    expect(translateFrenchText("Envoyer le rapport", "de")).toBe("Meldung senden");
+    expect(translateFrenchText("Badge Premium visible dans l'espace client", "de")).toBe("Premium-Abzeichen im Kundenbereich sichtbar");
+    expect(translateFrenchText("-10 % jusqu'à 20 € par réservation, sans cumul avec une autre remise", "de"))
+      .toBe("10 % Rabatt, höchstens 20 € pro Buchung, nicht mit anderen Rabatten kombinierbar");
+    expect(translateFrenchText("Premium donne -10% jusqu’à 20 € par réservation, sans cumul avec une autre remise, les Pattes doublées, la priorité vacances, une demande de report prioritaire au moins 24h avant sous réserve de disponibilité, et le badge Premium.", "de"))
+      .toContain("eine vorrangige Verschiebungsanfrage");
+    const curated = Object.values(curatedDeCatalogue);
+    expect(curated.filter((text) => /Läuft|Premium-Badge|Antrag auf Verschiebung|Bericht senden|24 Stunden vorher|bis zu 24 Stunden/.test(text))).toEqual([]);
+    // Remise : vrai signe moins et espace insécable, jamais « -10 % » ni « −10 % bis zu ».
+    expect(curated.filter((text) => /(^|[^\w−])-\d+\s?%|−\d+ ?%\s?bis zu/.test(text))).toEqual([]);
   });
 
   it("défauts connus : « Problem melden » et « Tierprofil »", () => {

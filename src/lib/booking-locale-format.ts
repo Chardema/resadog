@@ -62,6 +62,18 @@ export function formatGermanDateRange(startDate: string | Date, endDate: string 
   return full(end);
 }
 
+// Date longue dans la langue affichée : « samedi 12 décembre », « Saturday 12
+// December », « sábado, 12 de diciembre », « Samstag, 12. Dezember » (espace
+// insécable après « 12. »). Le français garde « 05 » (affichage d'origine).
+export function formatLongBookingDate(date: string | Date, locale: Locale) {
+  const text = new Date(date).toLocaleDateString(BOOKING_DATE_LOCALES[locale], {
+    weekday: "long",
+    day: locale === "fr" ? "2-digit" : "numeric",
+    month: "long",
+  });
+  return locale === "de" ? text.replace(/(\d)\. /, "$1. ") : text;
+}
+
 // Deux-points après un libellé traduit : « Ihre Auswahl: » en allemand, sans
 // espace avant comme en français.
 export function labelColon(locale: Locale) {
