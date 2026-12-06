@@ -24,7 +24,7 @@ import {
   type PlanEmailSection,
 } from "@/lib/payment-plan-text";
 import { isProductionDeployment } from "@/lib/runtime-env";
-import { formatBookingPrice, formatClockTime } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatBookingPrice, formatClockTime } from "@/lib/booking-locale-format";
 
 let resend: Resend | null | undefined;
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'christo59@pm.me';
@@ -2223,7 +2223,8 @@ function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmai
       : locale === "en" ? `from ${day(input.startDate)} to ${day(input.endDate)}`
         : `del ${day(input.startDate)} al ${day(input.endDate)}`;
   const clock = (time: string) => formatClockTime(time, locale);
-  const price = (value: number) => locale === "en" ? `€${formatBookingPrice(value, "en")}` : `${formatBookingPrice(value, "fr")} €`;
+  const price = (value: number) => locale === "fr" ? formatBookingAmount(value, "fr")
+    : locale === "en" ? `€${formatBookingPrice(value, "en")}` : `${formatBookingPrice(value, "es")} €`;
   const slot = (value: { startTime: string; endTime: string; total: number }) => locale === "fr"
     ? `${clock(value.startTime)} à ${clock(value.endTime)} · ${price(value.total)}`
     : locale === "en"

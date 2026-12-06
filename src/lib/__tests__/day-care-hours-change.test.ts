@@ -292,8 +292,8 @@ describe("e-mail d'information (structure G4, sans bouton de paiement)", () => {
 
   it("donne anciens et nouveaux horaires en français, anglais et espagnol, avec la ligne allemande", () => {
     expect(email.subject).toBe("Horaires modifiés : garde de Biscuit, samedi 12 décembre / New times for Biscuit's day care");
-    expect(email.text).toContain("Avant : 8 h à 20 h · 45 €");
-    expect(email.text).toContain("Maintenant : 8 h à 23 h · 45 €");
+    expect(email.text).toContain("Avant : 8 h à 20 h · 45\u00a0€");
+    expect(email.text).toContain("Maintenant : 8 h à 23 h · 45\u00a0€");
     expect(email.text).toContain("Before: 8\u00a0am to 8\u00a0pm · €45");
     expect(email.text).toContain("Écart : 0\u00a0€, prix inchangé");
     expect(email.text).toContain("Difference: €0, price unchanged");

@@ -1684,12 +1684,12 @@ export default function BookingPage() {
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
-        return `${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`;
+        return `${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${formatAmount(EXTRA_DURATION.DROP_IN.extraRate)} par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`;
       }
 
       const extra = EXTRA_DURATION[formData.serviceType as "DROP_IN" | "DOG_WALKING"];
       return extra
-        ? `${extra.baseDuration} min inclus, +${extra.extraRate}€ par ${extra.increment} min supplémentaire`
+        ? `${extra.baseDuration} min inclus, +${formatAmount(extra.extraRate)} par ${extra.increment} min supplémentaire`
         : "";
   };
 
@@ -2445,10 +2445,10 @@ export default function BookingPage() {
                           <h3 className="font-bold text-gray-900">{s.name}</h3>
                           {s.value === "HOUSE_SITTING" ? (
                             <div className="mt-1 space-y-2 text-sm">
-                              <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {displayPrice.dogPrice} €</p>
+                              <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {formatAmount(displayPrice.dogPrice, true)}</p>
                               <div className="grid gap-1 text-xs text-gray-600 sm:grid-cols-3">
                                 {HOUSE_SITTING_DURATION_TIERS.map((tier) => (
-                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} 🐕 {tier.prices.DOG} € · 🐈 {tier.prices.CAT} €</span>
+                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} 🐕 {formatAmount(tier.prices.DOG, true)} · 🐈 {formatAmount(tier.prices.CAT, true)}</span>
                                 ))}
                               </div>
                             </div>
@@ -2664,7 +2664,7 @@ export default function BookingPage() {
                                  {couponStatus.applied && couponStatus.data && (
                                    <p className="text-green-400 text-xs font-bold">
                                      {couponIsSelected
-                                       ? (couponStatus.data.message || `-${formatAmount(couponStatus.data.discountAmount)}`)
+                                       ? (couponStatus.data.message || formatAmount(-couponStatus.data.discountAmount))
                                        : "Code valide, mais une remise plus avantageuse est conservée."}
                                    </p>
                                  )}
@@ -2911,7 +2911,7 @@ export default function BookingPage() {
                             {selectedDiscountLabel && selectedPricing.discountAmount > 0 && (
                                 <div className={`flex justify-between font-bold ${premiumPricing ? "text-orange-700" : "text-green-600"}`}>
                                     <span>{selectedDiscountLabel}</span>
-                                    <span>-{formatAmount(selectedPricing.discountAmount)}</span>
+                                    <span>{formatAmount(-selectedPricing.discountAmount)}</span>
                                 </div>
                             )}
 
@@ -2980,7 +2980,7 @@ export default function BookingPage() {
                                       {formatAmount(premiumPreviewTotal)}
                                       {!customTotalKeptWithPremium && premiumPreviewSavings > 0 && (
                                         <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                                          -{formatAmount(premiumPreviewSavings)}
+                                          {formatAmount(-premiumPreviewSavings)}
                                         </span>
                                       )}
                                     </p>

@@ -203,8 +203,8 @@ describe("langue allemande (DE)", () => {
     expect(formatBookingAmount(13.8, "de")).toBe("13,80\u00a0€");
     expect(formatBookingAmount(45, "de", true)).toBe("45\u00a0€");
     expect(translateFrenchText("Avec Premium : 13.80€ économisés et 26 Pattes.", "de")).toMatch(/^Mit Premium: 13,80\s€ gespart und 26 /);
-    // Français, anglais et espagnol inchangés.
-    for (const locale of ["fr", "en", "es"] as const) {
+    // Anglais et espagnol inchangés (le français : booking-locale-format.test.ts).
+    for (const locale of ["en", "es"] as const) {
       expect(formatBookingAmount(13.8, locale)).toBe("13.80€");
       expect(formatBookingAmount(13.8, locale, true)).toBe("13.80 €");
     }
