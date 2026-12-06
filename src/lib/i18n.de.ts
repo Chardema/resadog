@@ -428,7 +428,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "15 euros de réduction": "15 € Rabatt",
   "24 euros de réduction": "24 € Rabatt",
   "Vous avez atteint le dernier palier fidélité.": "Sie haben die höchste Treuestufe erreicht.",
-  "Passez à -10 % jusqu’à 20 € et doublez vos Pattes.": "Mit Premium: −10\u00a0% (bis zu 20\u00a0€) und doppelte Treuepunkte.",
+  "Passez à -10 % jusqu’à 20 € et doublez vos Pattes.": "Mit Premium: −10\u00a0% (höchstens\u00a020\u00a0€) und doppelte Treuepunkte.",
   "Gérer Premium": "Premium verwalten",
   "Découvrir": "Entdecken",
   "Avantage immédiat": "Ihr Vorteil",
@@ -1245,7 +1245,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   // l’abonnement » (le catalogue généré donnait « Im Lieferumfang enthalten »),
   // et remise avec vrai signe moins et « höchstens » comme le reste du relecteur.
   "Incluse": "Inbegriffen",
-  "-10% jusqu’à 20 €": "−10\u00a0%, höchstens 20\u00a0€",
+  "-10% jusqu’à 20 €": "−10\u00a0%, höchstens\u00a020\u00a0€",
   // Carte Premium de /concept : « Report » au sens de report de date (le
   // catalogue généré donnait « Bericht »).
   "Report": "Verschiebung",

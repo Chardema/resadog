@@ -49,8 +49,10 @@ describe("carte Premium de /concept", () => {
     expect(curatedDeCatalogue.Incluse).toBe("Inbegriffen");
     expect(generatedDeCatalogue.Incluse).toBe("Im Lieferumfang enthalten");
     expect(translateFrenchText("Incluse", "de")).toBe("Inbegriffen");
-    expect(curatedDeCatalogue["-10% jusqu’à 20 €"]).toBe("\u221210\u00a0%, höchstens 20\u00a0€");
-    expect(translateFrenchText("-10% jusqu’à 20 €", "de")).toBe("\u221210\u00a0%, höchstens 20\u00a0€");
+    // Relecteur d'allemand : « höchstens 20 € » d'un bloc (insécables après
+    // « −10 », après « höchstens » et avant « € »).
+    expect(curatedDeCatalogue["-10% jusqu’à 20 €"]).toBe("\u221210\u00a0%, höchstens\u00a020\u00a0€");
+    expect(translateFrenchText("-10% jusqu’à 20 €", "de")).toBe("\u221210\u00a0%, höchstens\u00a020\u00a0€");
     expect(translateFrenchText("Incluse", "en")).toBe("Included");
     expect(translateFrenchText("Incluse", "es")).toBe("Incluida");
   });

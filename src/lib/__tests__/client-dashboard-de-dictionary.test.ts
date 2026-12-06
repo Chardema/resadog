@@ -229,6 +229,15 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
     expect(curated.filter((text) => /(^|[^\w−])-\d+\s?%|−\d+ ?%\s?bis zu/.test(text))).toEqual([]);
   });
 
+  // Relecteur d'allemand (PR #52) : carte Premium de l’accueil, « höchstens
+  // 20 € » d’un bloc (insécables avant « % », après « höchstens », avant « € »).
+  it("carte Premium : « Mit Premium: −10 % (höchstens 20 €) und doppelte Treuepunkte. »", () => {
+    const expected = "Mit Premium: \u221210\u00a0% (höchstens\u00a020\u00a0€) und doppelte Treuepunkte.";
+    expect(curatedDeCatalogue["Passez à -10 % jusqu’à 20 € et doublez vos Pattes."]).toBe(expected);
+    expect(translateFrenchText("Passez à -10 % jusqu’à 20 € et doublez vos Pattes.", "de")).toBe(expected);
+    expect(Object.values(curatedDeCatalogue).filter((text) => /bis zu 20/.test(text))).toEqual([]);
+  });
+
   // Étape 3 de la réservation (revue Design du 6/12, point 1) : le bouton de
   // l’étape est « Weiter & buchen → », aucun « Bezahlen ». L’encadré ne cite
   // donc aucun bouton, dans aucune langue.
