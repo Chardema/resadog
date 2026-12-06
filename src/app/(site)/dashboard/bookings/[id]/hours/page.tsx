@@ -1,13 +1,19 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { findClientHoursProposal, hoursProposalPath, sweepHoursProposals } from "@/lib/day-care-hours-gap";
+import { prisma } from "@/lib/db/prisma";
+import {
+  findClientHoursProposal,
+  HOURS_PROPOSAL_SYSTEM_NAME,
+  hoursProposalPath,
+  sweepHoursProposals,
+} from "@/lib/day-care-hours-gap";
+import { LEGAL_INFORMATION } from "@/lib/legal";
+import { HoursProposalView, type HoursProposalViewState } from "@/components/booking/HoursProposalView";
 
-// Garderie : modification d'horaires proposée par l'équipe, écart à payer.
-// PROVISOIRE : rendu minimal et fonctionnel en attendant les maquettes de
-// Patte Dorée · Design (bloc « modification proposée »). La page n'appelle
-// jamais Stripe : la session Checkout est créée au clic, par la route
-// hours-proposal/checkout. L'ouverture constate une expiration éventuelle.
+// Garderie : modification d'horaires proposée par l'équipe, écart à payer
+// (maquette H1). La page n'appelle jamais Stripe : la session Checkout est
+// créée au clic, par la route hours-proposal/checkout. L'ouverture constate
+// une expiration éventuelle.
 export const dynamic = "force-dynamic";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -21,115 +27,69 @@ const ERROR_MESSAGES: Record<string, string> = {
   STRIPE: "Le service de paiement est momentanément indisponible. Réessayez dans quelques minutes.",
 };
 
-const STATUS_MESSAGES: Record<string, string> = {
-  PAID: "Écart payé : les nouveaux horaires sont confirmés.",
-  REFUSED: "Vous avez refusé la modification : vos horaires d'origine restent valables.",
-  EXPIRED: "L'écart n'a pas été payé avant la limite : vos horaires d'origine restent valables.",
-  CANCELLED: "La modification a été annulée : vos horaires d'origine restent valables.",
-};
-
-const formatAmount = (cents: number) =>
-  `${(cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
-
-const formatParis = (date: Date, withTime = false) =>
-  date.toLocaleString("fr-FR", {
-    timeZone: "Europe/Paris",
-    dateStyle: "long",
-    ...(withTime ? { timeStyle: "short" as const } : {}),
-  });
+// Adresse transmise par le lien de l'e-mail, seulement pour préremplir la connexion.
+const prefillEmail = (value: string | undefined) =>
+  value && value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value) ? value : null;
 
 export default async function HoursProposalPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; paid?: string; refused?: string }>;
+  searchParams: Promise<{ error?: string; paid?: string; email?: string }>;
 }) {
   const { id } = await params;
-  const { error, paid } = await searchParams;
+  const { error, paid, email } = await searchParams;
+  const path = hoursProposalPath(id);
   const session = await auth();
-  if (!session?.user?.id) redirect(`/auth/signin?callbackUrl=${encodeURIComponent(hoursProposalPath(id))}`);
+  if (!session?.user?.id) {
+    const prefill = prefillEmail(email);
+    const query = new URLSearchParams({ callbackUrl: path, motif: "modification", ...(prefill ? { email: prefill } : {}) });
+    redirect(`/auth/signin?${query}`);
+  }
+  // Connecté : l'adresse n'a plus rien à faire dans l'URL.
+  if (email !== undefined) redirect(path);
 
   // Pas de relance depuis la fiche du client : il la lit déjà.
   await sweepHoursProposals({ bookingId: id, clientId: session.user.id, remind: false });
   const proposal = await findClientHoursProposal(id, session.user.id);
   if (!proposal) notFound();
 
+  const { booking } = proposal;
+  const pets = booking.pets.length > 0 ? booking.pets : booking.pet ? [booking.pet] : [];
   const awaiting = proposal.status === "AWAITING_PAYMENT";
-  const justPaid = paid === "1" && awaiting;
-  const reference = `#${proposal.bookingId.slice(-8).toUpperCase()}`;
-  const errorMessage = error ? ERROR_MESSAGES[error] ?? ERROR_MESSAGES.NOT_PAYABLE : null;
-  const action = (path: string) => `/api/bookings/${encodeURIComponent(proposal.bookingId)}/hours-proposal/${path}`;
+  const state: HoursProposalViewState = awaiting
+    ? (paid === "1" ? "JUST_PAID" : "AWAITING")
+    : proposal.status === "PAID" ? "PAID"
+      : proposal.status === "REFUSED" ? "REFUSED"
+        : proposal.status === "EXPIRED" ? "EXPIRED"
+          : "CANCELLED";
+  const receipt = proposal.hoursChangeId
+    ? await prisma.bookingHoursChange.findUnique({ where: { id: proposal.hoursChangeId }, select: { clientNotifiedAt: true } })
+    : null;
+  // Horaires d'origine toujours ceux de la réservation (pas annulée ni changée).
+  const originalValid = booking.status === "CONFIRMED"
+    && booking.startTime === proposal.previousStartTime
+    && booking.endTime === proposal.previousEndTime;
 
   return (
-    <div className="min-h-screen bg-[#FDFbf7] px-6 pb-16 pt-28 md:pt-36">
-      <div className="mx-auto w-full max-w-lg rounded-3xl border border-orange-100 bg-white p-8 shadow-xl md:p-10">
-        <h1 className="mb-2 text-3xl font-extrabold text-gray-900">Modification proposée</h1>
-        <p className="mb-6 text-sm text-gray-500">
-          Réservation <span className="font-mono font-bold text-gray-900">{reference}</span> · {formatParis(proposal.booking.startDate)}
-        </p>
-
-        <dl className="mb-6 space-y-3 rounded-2xl border border-gray-100 bg-gray-50 p-5 text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-500">Horaires actuels</dt>
-            <dd className="font-medium text-gray-900">{proposal.previousStartTime} – {proposal.previousEndTime} · {formatAmount(proposal.previousTotalCents)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-gray-500">Horaires proposés</dt>
-            <dd className="font-bold text-gray-900">{proposal.newStartTime} – {proposal.newEndTime} · {formatAmount(proposal.newTotalCents)}</dd>
-          </div>
-          <div className="flex justify-between gap-4 border-t border-gray-200 pt-3">
-            <dt className="font-bold text-gray-900">Écart à payer</dt>
-            <dd className="font-bold text-gray-900">+{formatAmount(proposal.gapCents)}</dd>
-          </div>
-          {awaiting && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-gray-500">Date limite</dt>
-              <dd className="font-medium text-gray-900">{formatParis(proposal.deadlineAt, true)}</dd>
-            </div>
-          )}
-        </dl>
-
-        {proposal.clientNote && (
-          <p className="mb-6 rounded-xl border border-gray-100 p-4 text-sm text-gray-700">{proposal.clientNote}</p>
-        )}
-
-        {errorMessage && (
-          <p role="alert" className="mb-6 rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-medium text-red-800">
-            {errorMessage}
-          </p>
-        )}
-
-        {justPaid ? (
-          <p className="mb-6 rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-medium text-green-800">
-            Paiement reçu : la confirmation des nouveaux horaires vous est envoyée par e-mail dans quelques instants.
-          </p>
-        ) : awaiting ? (
-          <>
-            <p className="mb-6 text-sm leading-relaxed text-gray-600">
-              Pour accepter les nouveaux horaires, payez l&apos;écart par carte avant la date limite. Tant que l&apos;écart n&apos;est pas payé, vos horaires actuels restent valables. Vous pouvez aussi refuser la modification.
-            </p>
-            <form method="POST" action={action("checkout")} className="mb-3">
-              <button type="submit" className="h-14 w-full rounded-xl bg-gray-900 text-lg font-bold text-white shadow-xl transition-colors hover:bg-orange-600">
-                Payer l&apos;écart de {formatAmount(proposal.gapCents)}
-              </button>
-            </form>
-            <form method="POST" action={action("refuse")}>
-              <button type="submit" className="h-12 w-full rounded-xl border border-gray-300 bg-white text-base font-bold text-gray-800 hover:bg-gray-50">
-                Refuser la modification
-              </button>
-            </form>
-          </>
-        ) : (
-          <p className="mb-6 rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm font-medium text-gray-700">
-            {STATUS_MESSAGES[proposal.status]}
-          </p>
-        )}
-
-        <Link href="/dashboard" className="mt-6 block text-center text-sm font-bold text-gray-700 hover:text-orange-700">
-          Retour à mon espace
-        </Link>
-      </div>
-    </div>
+    <HoursProposalView
+      state={state}
+      bookingStatus={booking.status}
+      petNames={pets.map((pet) => pet.name).join(", ")}
+      startDate={booking.startDate.toISOString().slice(0, 10)}
+      endDate={booking.endDate.toISOString().slice(0, 10)}
+      before={{ startTime: proposal.previousStartTime, endTime: proposal.previousEndTime, totalCents: proposal.previousTotalCents }}
+      after={{ startTime: proposal.newStartTime, endTime: proposal.newEndTime, totalCents: proposal.newTotalCents }}
+      gapCents={proposal.gapCents}
+      deadlineAt={proposal.deadlineAt.toISOString()}
+      note={proposal.clientNote}
+      cancelledBySitter={proposal.status === "CANCELLED" && proposal.closedByName !== HOURS_PROPOSAL_SYSTEM_NAME}
+      originalValid={originalValid}
+      receiptEmail={receipt?.clientNotifiedAt ? booking.client.email : null}
+      error={error ? ERROR_MESSAGES[error] ?? ERROR_MESSAGES.NOT_PAYABLE : null}
+      actionBase={`/api/bookings/${encodeURIComponent(proposal.bookingId)}/hours-proposal`}
+      phoneE164={LEGAL_INFORMATION.phoneE164}
+    />
   );
 }

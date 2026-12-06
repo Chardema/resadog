@@ -2,46 +2,88 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Phone } from "lucide-react";
+import { HoursProposalPill } from "@/components/admin/HoursProposalPill";
 import { formatClockTime } from "@/lib/booking-locale-format";
-import { formatSignedEuros } from "@/lib/day-care-hours-change";
+import { formatEuros, formatSignedEuros } from "@/lib/day-care-hours-change";
 
 type Item = {
   id: string;
   bookingId: string;
+  kind: "CALL" | "LATE" | "STATUS";
+  acknowledgeable: boolean;
   status: string;
   clientName: string;
+  clientPhone: string | null;
   petNames: string[];
   startDate: string;
-  newStartTime: string;
-  newEndTime: string;
+  newTotalCents: number;
   gapCents: number;
   deadlineAt: string;
   reminderSentAt: string | null;
-  closeReason: string | null;
-  latePaymentIntentId: string | null;
+  closedByName: string | null;
   lateRefundStatus: string | null;
 };
 
-const TODO_LABELS: Record<string, string> = {
-  PAID: "Écart payé, horaires changés",
-  REFUSED: "Refusée par le client",
-  EXPIRED: "Expirée, horaires d'origine conservés",
-  CANCELLED: "Annulée",
+const STATUS_TITLES: Record<string, string> = {
+  AWAITING_PAYMENT: "modification en attente",
+  PAID: "modification payée",
+  REFUSED: "modification refusée",
+  EXPIRED: "modification expirée",
+  CANCELLED: "modification annulée",
 };
 
-const clock = (time: string) => formatClockTime(time, "fr");
-const formatDateTime = (value: string) => new Date(value).toLocaleString("fr-FR", {
-  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
+const parisParts = (value: string) => Object.fromEntries(new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "Europe/Paris", weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+}).formatToParts(new Date(value)).map((part) => [part.type, part.value]));
+
+// « ven. 11, 20 h »
+const formatDeadline = (value: string) => {
+  const parts = parisParts(value);
+  return `${parts.weekday} ${parts.day}, ${formatClockTime(`${parts.hour}:${parts.minute}`, "fr")}`;
+};
+
+const formatToday = (value: string) => new Date(value).toLocaleDateString("fr-FR", {
+  timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long",
 });
 
+function describe(item: Item) {
+  const pets = item.petNames.join(", ");
+  if (item.kind === "CALL") {
+    return {
+      title: `${pets} · garde dans moins de 24 h`,
+      pill: "TO_HANDLE",
+      detail: `${item.clientName} n'a pas payé l'écart (${formatSignedEuros(item.gapCents / 100)}). Pas de relance si près de la garde : appelez ${item.clientName}. Limite : ${formatDeadline(item.deadlineAt)}.`,
+    };
+  }
+  if (item.kind === "LATE") {
+    return {
+      title: `${pets} · paiement hors délai`,
+      pill: "TO_HANDLE",
+      detail: item.lateRefundStatus === "FAILED" || item.lateRefundStatus === "CANCELED"
+        ? `Remboursement automatique impossible : remboursez ${formatEuros(item.gapCents / 100)} à la main dans Stripe et prévenez ${item.clientName}.`
+        : `Paiement reçu après la clôture, remboursé en entier. Horaires d'origine conservés. Prévenez ${item.clientName}.`,
+    };
+  }
+  const detail = item.status === "AWAITING_PAYMENT"
+    ? `${item.clientName} a jusqu'au ${formatDeadline(item.deadlineAt)}. Écart : ${formatSignedEuros(item.gapCents / 100)}.${item.reminderSentAt ? " Relance envoyée." : ""}`
+    : item.status === "PAID"
+      ? `Nouveau prix : ${formatEuros(item.newTotalCents / 100)}.`
+      : item.status === "CANCELLED" && item.closedByName
+        ? `Annulée par ${item.closedByName}. Horaires d'origine conservés.`
+        : "Horaires d'origine conservés.";
+  return { title: `${pets} · ${STATUS_TITLES[item.status] || item.status}`, pill: item.status, detail };
+}
+
 /**
- * « À faire » des modifications d'horaires de garderie avec écart de prix.
- * PROVISOIRE : rendu minimal en attendant les maquettes (pastilles G3-C/G3-D).
- * L'ouverture constate expirations et relances côté serveur (aucun cron).
+ * « À faire » des modifications d'horaires de garderie avec écart de prix
+ * (maquette H2-A). Le chargement constate expirations et relances côté
+ * serveur (aucun cron). « À traiter » d'abord, puis « À suivre ».
  */
 export function DayCareHoursTodo() {
-  const [todo, setTodo] = useState<Item[]>([]);
-  const [awaiting, setAwaiting] = useState<Item[]>([]);
+  const [today, setToday] = useState<string | null>(null);
+  const [toHandle, setToHandle] = useState<Item[]>([]);
+  const [toFollow, setToFollow] = useState<Item[]>([]);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -49,8 +91,9 @@ export function DayCareHoursTodo() {
       const response = await fetch("/api/admin/day-care-hours-proposals");
       if (!response.ok) throw new Error();
       const data = await response.json();
-      setTodo(data.todo || []);
-      setAwaiting(data.awaiting || []);
+      setToday(data.today || null);
+      setToHandle(data.toHandle || []);
+      setToFollow(data.toFollow || []);
       setError("");
     } catch {
       setError("« À faire » des horaires de garderie indisponible.");
@@ -68,39 +111,56 @@ export function DayCareHoursTodo() {
     await load();
   }
 
-  if (!error && todo.length === 0 && awaiting.length === 0) return null;
+  if (!error && toHandle.length === 0 && toFollow.length === 0) return null;
 
-  const describe = (item: Item) =>
-    `${item.clientName} · ${item.petNames.join(", ")} · ${item.startDate} · ${clock(item.newStartTime)} à ${clock(item.newEndTime)} · écart ${formatSignedEuros(item.gapCents / 100)}`;
+  const card = (item: Item) => {
+    const { title, pill, detail } = describe(item);
+    return (
+      <li key={`${item.kind}-${item.id}`} className="rounded-xl border border-gray-200 bg-white p-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-bold text-gray-950">{title}</p>
+          <HoursProposalPill kind={pill} />
+        </div>
+        <p className="mt-1 text-sm leading-6 text-gray-600">{detail}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold">
+          {item.kind === "CALL" && item.clientPhone && (
+            <a href={`tel:${item.clientPhone.replace(/\s+/g, "")}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 px-3 text-gray-950">
+              <Phone className="h-4 w-4" />
+              Appeler {item.clientName}
+            </a>
+          )}
+          <Link href="/admin/bookings" className="inline-flex min-h-11 items-center text-orange-800">Ouvrir la réservation</Link>
+          {item.acknowledgeable && (
+            <button type="button" onClick={() => void acknowledge(item.id)} className="min-h-11 text-gray-600">Vu, retirer</button>
+          )}
+        </div>
+      </li>
+    );
+  };
+
+  const heading = (label: string, count: number) => (
+    <div className="mt-5 flex items-center justify-between">
+      <h3 className="text-lg font-bold text-gray-950">{label}</h3>
+      <span className="grid h-7 min-w-7 place-items-center rounded-full bg-amber-100 px-2 text-sm font-bold text-amber-900">{count}</span>
+    </div>
+  );
 
   return (
-    <section className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-orange-950" data-provisional="day-care-hours-todo">
-      <p className="font-bold">À faire : horaires de garderie</p>
-      {error && <p className="mt-1 text-sm">{error}</p>}
-      {todo.length > 0 && (
-        <ul className="mt-2 space-y-2 text-sm">
-          {todo.map((item) => (
-            <li key={item.id} className="flex flex-col gap-2 rounded-md bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                <strong>{item.latePaymentIntentId ? `Paiement hors délai remboursé (${item.lateRefundStatus || "en cours"})` : TODO_LABELS[item.status] || item.status}</strong>
-                {" · "}{describe(item)}{item.closeReason ? ` · ${item.closeReason}` : ""}
-              </span>
-              <span className="flex gap-2">
-                <Link href="/admin/bookings" className="rounded-md border border-orange-800 px-3 py-1.5 font-semibold">Ouvrir</Link>
-                <button type="button" onClick={() => void acknowledge(item.id)} className="rounded-md bg-orange-800 px-3 py-1.5 font-semibold text-white">Vu</button>
-              </span>
-            </li>
-          ))}
-        </ul>
+    <section className="rounded-lg border border-gray-200 bg-[#FDFbf7] p-5 shadow-sm">
+      <h2 className="text-2xl font-bold tracking-tight text-gray-950">À faire aujourd&apos;hui</h2>
+      {today && <p className="text-sm text-gray-600">{formatToday(today)}</p>}
+      {error && <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-2 text-sm font-semibold text-red-800">{error}</p>}
+      {toHandle.length > 0 && (
+        <>
+          {heading("À traiter", toHandle.length)}
+          <ul className="mt-2 space-y-2">{toHandle.map(card)}</ul>
+        </>
       )}
-      {awaiting.length > 0 && (
-        <ul className="mt-2 space-y-1 text-sm">
-          {awaiting.map((item) => (
-            <li key={item.id}>
-              <strong>En attente de paiement</strong> · {describe(item)} · limite {formatDateTime(item.deadlineAt)}{item.reminderSentAt ? " · relance envoyée" : ""}
-            </li>
-          ))}
-        </ul>
+      {toFollow.length > 0 && (
+        <>
+          {heading("À suivre", toFollow.length)}
+          <ul className="mt-2 space-y-2">{toFollow.map(card)}</ul>
+        </>
       )}
     </section>
   );
