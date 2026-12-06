@@ -1680,7 +1680,7 @@ export default function BookingPage() {
       return getInclusiveCalendarDayCount(config.startDate, config.endDate) || 1;
   };
 
-  const formatAmount = (value: number | undefined | null, spaced = false) => formatBookingAmount(value, locale, spaced);
+  const formatAmount = (value: number | undefined | null) => formatBookingAmount(value, locale);
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
@@ -2445,10 +2445,10 @@ export default function BookingPage() {
                           <h3 className="font-bold text-gray-900">{s.name}</h3>
                           {s.value === "HOUSE_SITTING" ? (
                             <div className="mt-1 space-y-2 text-sm">
-                              <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {formatAmount(displayPrice.dogPrice, true)}</p>
+                              <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {formatAmount(displayPrice.dogPrice)}</p>
                               <div className="grid gap-1 text-xs text-gray-600 sm:grid-cols-3">
                                 {HOUSE_SITTING_DURATION_TIERS.map((tier) => (
-                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} <span className="whitespace-nowrap">🐕 {formatAmount(tier.prices.DOG, true)}</span> · <span className="whitespace-nowrap">🐈 {formatAmount(tier.prices.CAT, true)}</span></span>
+                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} <span className="whitespace-nowrap">🐕 {formatAmount(tier.prices.DOG)}</span> · <span className="whitespace-nowrap">🐈 {formatAmount(tier.prices.CAT)}</span></span>
                                 ))}
                               </div>
                             </div>
@@ -2468,7 +2468,7 @@ export default function BookingPage() {
                             <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-3 py-1 text-xs font-bold text-white">
                               <span>{t("Votre sélection")}{labelColon(locale)}</span>
                               <span data-no-translate className="text-orange-300">
-                                {formatAmount(selectionPreview.amount, true)} / {t(selectionPreview.unitLabel)}
+                                {formatAmount(selectionPreview.amount)} / {t(selectionPreview.unitLabel)}
                               </span>
                             </div>
                           )}
@@ -2873,7 +2873,7 @@ export default function BookingPage() {
                                                   {dayPackHint.day === DAY_PACK_DAYS
                                                     ? "Le 5e jour consécutif porte le total à"
                                                     : "Un jour consécutif de plus porte le total à"}{" "}
-                                                  {formatAmount(dayPackHint.totalAtNextDay, true)}
+                                                  {formatAmount(dayPackHint.totalAtNextDay)}
                                                 </p>
                                               )}
                                               {dayPackNotRetained && (
@@ -3220,10 +3220,10 @@ export default function BookingPage() {
             </div>
             <p data-no-translate className="text-lg font-extrabold text-gray-950 truncate">
               {finalDisplayedTotal > 0 && !dayCarePickupMissing
-                ? formatAmount(finalDisplayedTotal, true)
+                ? formatAmount(finalDisplayedTotal)
                 : currentServicePreview
-                  ? `${t("Dès")} ${formatAmount(currentServicePreview.amount, true)}`
-                  : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE, true)}`}
+                  ? `${t("Dès")} ${formatAmount(currentServicePreview.amount)}`
+                  : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE)}`}
             </p>
           </div>
 

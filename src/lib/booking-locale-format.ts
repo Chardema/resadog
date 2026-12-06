@@ -1,9 +1,9 @@
 import { dateKeyToLocalDate } from "@/lib/booking-dates";
 import type { Locale } from "@/lib/i18n-core";
 
-// Formats d'affichage du tunnel de réservation selon la langue. L'anglais et
-// l'espagnol gardent l'affichage d'origine (13.80€, dates en majuscules CSS) ;
-// le français (13,80 €) et l'allemand (13,80 €, « um ») suivent leur typographie.
+// Formats d'affichage du tunnel de réservation selon la langue : point
+// décimal en anglais et en espagnol (13.80 €, dates en majuscules CSS),
+// virgule en français (13,80 €) et en allemand (13,80 €, « um »).
 
 export const BOOKING_DATE_LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const satisfies Record<Locale, string>;
 
@@ -13,14 +13,12 @@ export function formatBookingPrice(value: number | undefined | null, locale: Loc
   return locale === "fr" || locale === "de" ? text.replace(".", ",") : text;
 }
 
-// Montant suivi de « € » : après une espace insécable en français (« 9,99 € »,
-// « −13,50 € » avec un vrai signe moins) et en allemand ; en anglais et en
-// espagnol, collé (« 13.80€ ») ou séparé par une espace si `spaced`.
-export function formatBookingAmount(value: number | undefined | null, locale: Locale, spaced = false) {
+// Montant suivi de « € » après une espace insécable, dans toutes les langues :
+// « 9,99 € » et « −13,50 € » (vrai signe moins) en français, « 13,80 € » en
+// allemand, « 13.80 € » en anglais et en espagnol, comme la barre du total.
+export function formatBookingAmount(value: number | undefined | null, locale: Locale) {
   const price = formatBookingPrice(value, locale);
-  if (locale === "fr") return `${price.replace("-", "\u2212")}\u00a0€`;
-  if (locale === "de") return `${price}\u00a0€`;
-  return `${price}${spaced ? " " : ""}€`;
+  return `${locale === "fr" ? price.replace("-", "\u2212") : price}\u00a0€`;
 }
 
 // Deux-points après un libellé traduit : espace insécable avant en français

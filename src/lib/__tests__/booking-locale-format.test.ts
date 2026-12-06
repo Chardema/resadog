@@ -9,16 +9,15 @@ describe("montants en français", () => {
     expect(formatBookingAmount(9.99, "fr")).toBe("9,99 €");
     expect(`+${formatBookingAmount(5, "fr")}`).toBe("+5 €");
     expect(formatBookingAmount(-13.5, "fr")).toBe("−13,50 €");
-    expect(formatBookingAmount(13.8, "fr", true)).toBe("13,80 €");
     expect(formatBookingAmount(undefined, "fr")).toBe("0 €");
     expect(formatBookingPrice(9.99, "fr")).toBe("9,99");
   });
 
-  it("garde l'anglais et l'espagnol tels qu'avant", () => {
+  it("écrit l'anglais et l'espagnol comme la barre du total : « 135 € », « 13.80 € »", () => {
     for (const locale of ["en", "es"] as const) {
-      expect(formatBookingAmount(135, locale)).toBe("135€");
-      expect(formatBookingAmount(-13.5, locale)).toBe("-13.50€");
-      expect(formatBookingAmount(45, locale, true)).toBe("45 €");
+      expect(formatBookingAmount(135, locale)).toBe("135\u00a0€");
+      expect(formatBookingAmount(13.8, locale)).toBe("13.80\u00a0€");
+      expect(formatBookingAmount(-13.5, locale)).toBe("-13.50\u00a0€");
     }
   });
 });

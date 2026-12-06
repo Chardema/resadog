@@ -59,7 +59,7 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
   const clock = (time: string) => formatClockTime(time, locale);
   // Heures liées à la fermeture du parc : « 22 h 00 » comme « 22 h 30 ».
   const parkClock = (time: string) => formatClockTime(time, locale, true);
-  const amount = (value: number) => formatBookingAmount(value, locale, true);
+  const amount = (value: number) => formatBookingAmount(value, locale);
   const formatDay = (date: string, short = false) => dateKeyToLocalDate(date).toLocaleDateString(
     BOOKING_DATE_LOCALES[locale],
     short ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" }

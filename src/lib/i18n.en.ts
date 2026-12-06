@@ -2,6 +2,7 @@ import {
   CAT_24_HOUR_RATE,
   DOG_24_HOUR_RATE,
   EXTENDED_DAY_CARE_NOTICE,
+  EXTRA_DURATION,
   PUPPY_AGE_LABEL,
   PUPPY_SURCHARGE_NOTICE,
   YOUNG_ANIMAL_AGE_LABEL,
@@ -17,6 +18,13 @@ const curatedEnCatalogue: Record<string, string> = {
   // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
   "Visite chat de": "Cat visit,",
   "Visite chien de": "Dog visit,",
+  // Récapitulatif de /booking : lignes de prix construites dans src/lib/pricing.ts
+  // (« Tarif chien · Jusqu’à 6 h » se traduit avec les fragments existants)
+  // et résumé des durées de visite et de promenade.
+  "Tarif chien": "Dog rate",
+  "Tarif chat": "Cat rate",
+  [`${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`]: `${EXTRA_DURATION.DROP_IN.baseDuration} min at the base rate, then +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ per additional ${EXTRA_DURATION.DROP_IN.increment} min started`,
+  [`${EXTRA_DURATION.DOG_WALKING.baseDuration} min inclus, +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ par ${EXTRA_DURATION.DOG_WALKING.increment} min supplémentaire`]: `${EXTRA_DURATION.DOG_WALKING.baseDuration} min included, then +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ per additional ${EXTRA_DURATION.DOG_WALKING.increment} min started`,
   // Brand and high-visibility local landing-page copy are curated by hand.
   "La Patte": "La Patte",
   "Garde chien près de Disneyland Paris": "Dog sitting near Disneyland Paris",
