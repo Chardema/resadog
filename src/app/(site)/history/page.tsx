@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { LEGAL_INFORMATION } from "@/lib/legal";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 interface Booking {
   id: string;
@@ -249,11 +250,11 @@ export default function HistoryPage() {
 
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <p className="font-bold text-gray-900">{booking.totalPrice}€</p>
+                        <p className="font-bold text-gray-900">{formatBookingAmount(booking.totalPrice, "fr")}</p>
                         {booking.pricingSummary?.discountLabel && booking.pricingSummary.discountAmount > 0 && (
                           <div className="mt-0.5 text-[11px] leading-4 text-gray-500">
                             <p>Prix avant remise : {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)} €</p>
-                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : -{formatHistoryAmount(booking.pricingSummary.discountAmount)} €</p>
+                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : −{formatHistoryAmount(booking.pricingSummary.discountAmount)} €</p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
                               <p>Dernière minute : +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)} €</p>
                             )}

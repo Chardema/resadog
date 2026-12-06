@@ -7,6 +7,7 @@ import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { LOYALTY_REWARDS } from "@/lib/loyalty";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 const CONCEPT_PHOTOS = [
   {
@@ -199,7 +200,7 @@ export default function ConceptPage() {
                 <div className="pt-6 border-t border-white/20">
                   <div className="flex justify-between items-center">
                     <span className="text-orange-100">Prix mensuel</span>
-                    <span className="text-3xl font-extrabold">{PREMIUM_SUBSCRIPTION.monthlyPrice.toFixed(2).replace(".", ",")}€</span>
+                    <span className="text-3xl font-extrabold">{formatBookingAmount(PREMIUM_SUBSCRIPTION.monthlyPrice, "fr")}</span>
                   </div>
                 </div>
               </div>

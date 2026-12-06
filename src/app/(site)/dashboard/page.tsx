@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { getServiceLabel } from "@/lib/services";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 interface Booking {
   id: string;
@@ -429,7 +430,7 @@ function DashboardContent() {
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
               <MetricCard label="À venir" value={data?.stats.nextBookingCount || 0} icon={CalendarDays} />
               <MetricCard label="En attente" value={pendingBookings} icon={Clock} tone="amber" />
-              <MetricCard label="Dépensé validé" value={`${Math.round(data?.stats.totalSpent || 0)}€`} icon={BadgeEuro} tone="green" />
+              <MetricCard label="Dépensé validé" value={formatBookingAmount(Math.round(data?.stats.totalSpent || 0), "fr")} icon={BadgeEuro} tone="green" />
             </div>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">

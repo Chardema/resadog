@@ -20,6 +20,7 @@ import {
 } from "@/lib/booking-availability";
 import { getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
 import { getBalanceAmountDue, getBalancePaymentStateFor } from "@/lib/payment-plan";
+import { formatBookingPrice } from "@/lib/booking-locale-format";
 
 class BookingInputError extends Error {}
 
@@ -316,7 +317,7 @@ export async function POST(request: NextRequest) {
       if (coupon.validFrom && now < coupon.validFrom) throw new BookingInputError("Ce code promo n'est pas encore valide");
       if (coupon.validUntil && now > coupon.validUntil) throw new BookingInputError("Ce code promo a expiré");
       if (coupon.maxUses && coupon.currentUses >= coupon.maxUses) throw new BookingInputError("Ce code promo a atteint sa limite d'utilisation");
-      if (coupon.minAmount && priceBeforeDiscounts < coupon.minAmount) throw new BookingInputError(`Montant minimum de ${coupon.minAmount}€ requis`);
+      if (coupon.minAmount && priceBeforeDiscounts < coupon.minAmount) throw new BookingInputError(`Montant minimum de ${formatBookingPrice(coupon.minAmount, "fr")}\u00a0€ requis`);
       const userEmail = session.user.email?.toLowerCase() || "";
       if (coupon.restrictedTo.length > 0 && !coupon.restrictedTo.map((email) => email.toLowerCase()).includes(userEmail)) throw new BookingInputError("Ce code promo n'est pas valide pour votre compte");
       if (coupon.applicableServices.length > 0 && !coupon.applicableServices.includes(serviceType)) throw new BookingInputError("Ce code promo n'est pas valide pour ce service");

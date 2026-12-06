@@ -10,6 +10,7 @@ export const ATTENDANCE_SUMMARY = "Prévenez-nous dès qu’un retard est prévi
 
 export { parisAppointment } from "@/lib/booking-dates";
 import { parisAppointment } from "@/lib/booking-dates";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 export type AttendanceBooking = {
   id: string; startDate: Date; endDate: Date; startTime?: string | null; endTime?: string | null;
@@ -35,7 +36,7 @@ export function attendanceDetails(b: AttendanceBooking) {
     `Téléphone de notre équipe : ${LEGAL_INFORMATION.phone}`,
     `Email : ${LEGAL_INFORMATION.contactEmail}`,
     `Votre téléphone : ${b.client.phone || "non renseigné — merci de nous communiquer un numéro joignable"}`,
-    `Montant réservé : ${b.totalPrice.toFixed(2)} €`,
+    `Montant réservé : ${formatBookingAmount(b.totalPrice, "fr")}`,
   ].join("\n");
 }
 export function reminderEvents(b: AttendanceBooking, now = new Date()) {
@@ -71,7 +72,7 @@ export function noShowMessage(b: AttendanceBooking, retainedAmount: number, reco
     `Bonjour ${b.client.name || ""},`,
     `Vous étiez attendu(e) le ${dateLabel(b.startDate.toISOString().slice(0,10))} à ${b.startTime}. À ${recordedAt.toLocaleTimeString("fr-FR", {timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"})}, nous n’avons constaté ni votre arrivée ni de réponse à notre relance écrite dans le délai indiqué. Aucun nouvel horaire n’ayant été convenu, votre réservation est annulée pour non-présentation.`,
     attendanceDetails(b),
-    `Le montant déjà encaissé de ${retainedAmount.toFixed(2)} € est retenu au titre de l’indemnité de non-présentation prévue par les conditions acceptées et du préjudice lié au créneau réservé. Aucun remboursement n’est déclenché et aucun nouveau prélèvement n’est effectué.`,
+    `Le montant déjà encaissé de ${formatBookingAmount(retainedAmount, "fr")} est retenu au titre de l’indemnité de non-présentation prévue par les conditions acceptées et du préjudice lié au créneau réservé. Aucun remboursement n’est déclenché et aucun nouveau prélèvement n’est effectué.`,
     "Si vous aviez prévenu notre équipe, si un cas de force majeure ou un droit légal s’applique, ou si vous contestez cette décision ou son montant, répondez à ce mail avec les éléments utiles afin que nous réexaminions votre situation. Vos droits légaux restent applicables.",
     `MM Services — La Patte Dorée\n${LEGAL_INFORMATION.phone}\n${LEGAL_INFORMATION.contactEmail}`,
     "—— English ——",
