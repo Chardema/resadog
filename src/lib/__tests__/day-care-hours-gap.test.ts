@@ -778,11 +778,11 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
   const flat = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
   // Textes allemands de la relecture du 6/12 (rapport PR 50/51, §2), avec
   // insécables après le jour et avant « Uhr ».
-  const GERMAN_PROPOSED = "Mégane schlägt neue Betreuungszeiten für Biscuit am Samstag, 12.\u00a0Dezember, vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr. Die Differenz von 10\u00a0€ können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis Freitag, 11.\u00a0Dezember, 20\u00a0Uhr. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.";
+  const GERMAN_PROPOSED = "Mégane schlägt für Biscuit am Samstag, 12.\u00a0Dezember, neue Betreuungszeiten\u00a0vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr. Die Differenz von 10\u00a0€ können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis Freitag, 11.\u00a0Dezember, 20\u00a0Uhr. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.";
   const GERMAN_REMINDER = "Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für Biscuit wartet auf Ihre Antwort. Zu zahlende Differenz: 10\u00a0€. Bitte bezahlen Sie bis Freitag, 11.\u00a0Dezember, 20\u00a0Uhr. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig.";
   const GERMAN_PAID = "Vielen Dank, die Differenz von 10\u00a0€ ist bezahlt. Die neuen Betreuungszeiten für Biscuit gelten: 09:30–23:30\u00a0Uhr. Diese Nachricht dient als Zahlungsbestätigung.";
   const GERMAN_REFUSED = "Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie Mégane vorher an.";
-  const GERMAN_EXPIRED = "Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie Mégane vorher an.";
+  const GERMAN_EXPIRED = "Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie Mégane vorher an.";
   // Ancienne note du bas du bloc allemand, retirée : doublon du sous-titre.
   const GERMAN_POINTER = "Hinweis: Die vollständige Nachricht folgt unten";
   // Langue inconnue : la phrase allemande sous « Hallo Camille, », au début de la partie anglaise.
@@ -818,7 +818,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     expect(email.html).not.toContain('<section lang="de">');
     expect(email.text).toContain(`Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.\nHallo Camille,\n${GERMAN_PROPOSED}\n`);
     expect(email.text).not.toContain(GERMAN_POINTER);
-    expect(email.html.indexOf('<section lang="en">')).toBeLessThan(email.html.indexOf("schlägt neue Betreuungszeiten für Biscuit"));
+    expect(email.html.indexOf('<section lang="en">')).toBeLessThan(email.html.indexOf("schlägt für Biscuit am Samstag"));
   });
 
   it("numéro formaté avec lien d'appel dans les trois langues, comme l’e-mail d’information", () => {
@@ -907,14 +907,14 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     const block = html.slice(html.indexOf('<section lang="de">'), html.indexOf('<section lang="fr">'));
     expect(flat(germanBlock("PROPOSED"))).toBe([
       "Hallo Camille,", "",
-      "Mégane schlägt neue Betreuungszeiten für Biscuit am Samstag, 12. Dezember, vor.", "",
+      "Mégane schlägt für Biscuit am Samstag, 12. Dezember, neue Betreuungszeiten vor.", "",
       "Vorher: 09:30–19:30 Uhr · 35 €",
       "Jetzt: 09:30–23:30 Uhr · 45 €",
       "Zu zahlende Differenz: 10 €", "",
       "Nachricht von Mégane (auf Französisch): „Vous restez jusqu'à la fermeture du parc.“", "",
       `Meine Buchung öffnen: ${input.accountUrl}`, "",
       "Die Differenz von 10 € können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen.", "",
-      "Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bitte bezahlen Sie bis Freitag, 11. Dezember, 20 Uhr.", "",
+      "Bitte bezahlen Sie bis Freitag, 11. Dezember, 20 Uhr. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.", "",
       "Fragen? Antworten Sie auf diese Nachricht oder rufen Sie Mégane an: +33 7 64 46 12 70.",
       "La Patte Dorée, Bussy-Saint-Georges (77). Unabhängiger Dienst, nicht mit Disneyland Paris verbunden.",
     ].join("\n"));
@@ -928,6 +928,10 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     expect(at("Meine Buchung öffnen")).toBeLessThan(at("Bis zur Zahlung"));
     // Numéro international, en lien d’appel.
     expect(block).toMatch(/<a href="tel:\+33764461270"[^>]*>\+33 7 64 46 12 70<\/a>/);
+    // « vor » ne reste pas seul en début de ligne (revue Design de d481dee, §2).
+    expect(block).toContain("neue Betreuungszeiten\u00a0vor.");
+    // Encadré : la date limite d’abord, puis la règle (relecture de d481dee, §1).
+    expect(at("Bitte bezahlen Sie bis")).toBeLessThan(at("Bis zur Zahlung"));
     // Sans mot de Mégane : pas de ligne « Nachricht von Mégane ».
     expect(germanBlock("PROPOSED", { ...input, note: " " })).not.toContain("Nachricht von");
   });
@@ -977,7 +981,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
   it("client allemand, refus et délai passé : horaires d’origine, « Bitte rufen Sie Mégane vorher an » puis le numéro", () => {
     const leads = {
       REFUSED: "Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig.",
-      EXPIRED: "Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig.",
+      EXPIRED: "Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig.",
     };
     for (const [kind, lead] of Object.entries(leads) as ["REFUSED" | "EXPIRED", string][]) {
       expect(flat(germanBlock(kind)), kind).toBe([
@@ -1036,8 +1040,8 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
       PROPOSED: ["Neue Zeiten: 10 € zu zahlen für die Tagesbetreuung von Biscuit", "Differenz zu zahlen"],
       REMINDER: ["Erinnerung: 10 € zu zahlen bis Freitag, 20 Uhr, Betreuung von Biscuit", "Erinnerung: Differenz zu zahlen"],
       PAID: ["Neue Zeiten bezahlt: Betreuung von Biscuit, Samstag, 12. Dezember", "Differenz bezahlt"],
-      // Objets distincts : le client voit s’il a refusé ou si le délai est passé.
-      REFUSED: ["Änderung abgelehnt: Betreuung von Biscuit", "Änderung entfällt"],
+      // Objets et titres distincts : le client voit s’il a refusé ou si le délai est passé.
+      REFUSED: ["Änderung abgelehnt: Betreuung von Biscuit", "Änderung abgelehnt"],
       EXPIRED: ["Zahlungsfrist abgelaufen: Betreuung von Biscuit", "Änderung entfällt"],
     } as const;
     for (const [kind, [subject, heading]] of Object.entries(expected) as [keyof typeof expected, readonly [string, string]][]) {
@@ -1137,10 +1141,10 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
       expect(line).toContain("Freitag, 11.\u00a0Dezember, 20\u00a0Uhr");
       expect(line).not.toMatch(/\d\. [A-ZÄÖÜ]|\d Uhr/);
     }
-    expect(germanLine("PROPOSED")).toContain("am Samstag, 12.\u00a0Dezember, vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr.");
+    expect(germanLine("PROPOSED")).toContain("am Samstag, 12.\u00a0Dezember, neue Betreuungszeiten\u00a0vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr.");
     // Plusieurs jours, limite à la demi-heure.
     const range = germanLine("PROPOSED", { ...input, endDate: "2026-12-13", deadlineAt: new Date("2026-12-11T19:30:00Z") });
-    expect(range).toContain("für Biscuit von Samstag, 12.\u00a0Dezember, bis Sonntag, 13.\u00a0Dezember, vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr.");
+    expect(range).toContain("für Biscuit von Samstag, 12.\u00a0Dezember, bis Sonntag, 13.\u00a0Dezember, neue Betreuungszeiten\u00a0vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr.");
     expect(range).toContain("bis Freitag, 11.\u00a0Dezember, 20:30\u00a0Uhr.");
     // Les insécables restent dans le rendu allemand : français, anglais, espagnol inchangés.
     expect(buildDayCareHoursGapEmail("PROPOSED", input, "fr").text).toContain("le samedi 12 décembre.");

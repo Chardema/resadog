@@ -2584,7 +2584,7 @@ type HoursGapGermanValues = { sitter: string; pet: string; days: string; gap: st
 
 export const HOURS_GAP_GERMAN_TEXTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanValues) => string> = {
   PROPOSED: ({ sitter, pet, days, gap, deadline, before, after }) =>
-    `${sitter} schlägt neue Betreuungszeiten für ${pet} ${days} vor: ${after} statt ${before}. Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.`,
+    `${sitter} schlägt für ${pet} ${days} neue Betreuungszeiten${NBSP}vor: ${after} statt ${before}. Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.`,
   REMINDER: ({ pet, gap, deadline }) =>
     `Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für ${pet} wartet auf Ihre Antwort. Zu zahlende Differenz: ${gap}. Bitte bezahlen Sie bis ${deadline}. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig.`,
   PAID: ({ pet, gap, after }) =>
@@ -2592,12 +2592,13 @@ export const HOURS_GAP_GERMAN_TEXTS: Record<DayCareHoursGapEmailKind, (values: H
   REFUSED: ({ sitter }) =>
     `Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
   EXPIRED: ({ sitter }) =>
-    `Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
+    `Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
 };
 
 // Objets et titres allemands (relecture des captures du 6/12, §1). Refus et
-// délai passé ont chacun leur objet (revue Design des e-mails, §5) : le
-// client voit lequel des deux cas s’applique ; le titre reste commun.
+// délai passé ont chacun leur objet (revue Design des e-mails, §5) et leur
+// titre (revue Design de d481dee, §1) : le client voit lequel des deux cas
+// s’applique.
 type HoursGapGermanSubjectValues = { pet: string; gap: string; dates: string; weekday: string; time: string };
 
 export const HOURS_GAP_GERMAN_SUBJECTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanSubjectValues) => string> = {
@@ -2612,7 +2613,7 @@ export const HOURS_GAP_GERMAN_TITLES: Record<DayCareHoursGapEmailKind, string> =
   PROPOSED: "Differenz zu zahlen",
   REMINDER: "Erinnerung: Differenz zu zahlen",
   PAID: "Differenz bezahlt",
-  REFUSED: "Änderung entfällt",
+  REFUSED: "Änderung abgelehnt",
   EXPIRED: "Änderung entfällt",
 };
 
@@ -2633,7 +2634,9 @@ function hoursGapGermanText(kind: DayCareHoursGapEmailKind, input: DayCareHoursG
   const time = minutes === 0 ? `${hours}${NBSP}Uhr` : `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}${NBSP}Uhr`;
   const single = input.startDate === input.endDate;
   const dates = single ? germanDay(input.startDate) : `${germanDay(input.startDate)} bis ${germanDay(input.endDate)}`;
-  // Virgule de fermeture après la date dans la phrase : « am Samstag, 12. Dezember, vor ».
+  // Virgule de fermeture après la date dans la phrase : « für Biscuit am Samstag,
+  // 12. Dezember, neue Betreuungszeiten vor » ; insécable avant « vor », qui ne
+  // reste pas seul en début de ligne (revue Design de d481dee, §2).
   const days = single
     ? `am ${germanDay(input.startDate)},`
     : `von ${germanDay(input.startDate)}, bis ${germanDay(input.endDate)},`;
@@ -2665,7 +2668,7 @@ function hoursGapGermanText(kind: DayCareHoursGapEmailKind, input: DayCareHoursG
     return { ...base, ...cancelled, lead: ["Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig."] };
   }
   if (kind === "EXPIRED") {
-    return { ...base, ...cancelled, lead: ["Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig."] };
+    return { ...base, ...cancelled, lead: ["Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig."] };
   }
   if (kind === "PAID") {
     return { ...base,
@@ -2687,9 +2690,9 @@ function hoursGapGermanText(kind: DayCareHoursGapEmailKind, input: DayCareHoursG
   return { ...base, button,
     rows: [{ label: "Vorher", value: slot(input.before) }, { label: "Jetzt", value: slot(input.after) }, { label: "Zu zahlende Differenz", value: gap, total: true, accent: true }],
     note: note ? `Nachricht von ${sitter} (auf Französisch): „${note}“` : null,
-    lead: [`${sitter} schlägt neue Betreuungszeiten für ${pet} ${days} vor.`],
+    lead: [`${sitter} schlägt für ${pet} ${days} neue Betreuungszeiten${NBSP}vor.`],
     afterButton: `Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen.`,
-    rule: `Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bitte bezahlen Sie bis ${deadline}.` };
+    rule: `Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.` };
 }
 
 const GAP_EMAIL_BUTTON = "#9a3412";
