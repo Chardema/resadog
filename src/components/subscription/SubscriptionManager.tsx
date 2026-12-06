@@ -15,6 +15,8 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { formatPawCount } from "@/lib/booking-locale-format";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 
 type Invoice = {
@@ -106,6 +108,7 @@ function ProgressBar({ value, className = "bg-orange-500" }: { value: number; cl
 }
 
 export function SubscriptionManager() {
+  const { locale } = useLanguage();
   const [data, setData] = useState<SubscriptionData | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -231,7 +234,7 @@ export function SubscriptionManager() {
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-gray-500">Solde fidélité</p>
-                <p className="mt-1 text-4xl font-bold text-gray-950">{data?.loyalty.paws ?? 0}</p>
+                <p className="mt-1 text-4xl font-bold text-gray-950">{formatPawCount(data?.loyalty.paws ?? 0, locale)}</p>
               </div>
               <PawPrint className="h-9 w-9 text-orange-500" aria-hidden="true" />
             </div>
@@ -240,7 +243,7 @@ export function SubscriptionManager() {
               <div>
                 <div className="mb-2 flex justify-between gap-3 text-xs font-semibold text-gray-600">
                   <span>{data?.loyalty.nextReward ? `Prochaine récompense : ${data.loyalty.nextReward.label}` : "Toutes les récompenses visibles sont atteintes"}</span>
-                  <span>{data?.loyalty.pawsToNextReward ?? 0} Pattes</span>
+                  <span>{formatPawCount(data?.loyalty.pawsToNextReward ?? 0, locale)} Pattes</span>
                 </div>
                 <ProgressBar value={data?.loyalty.nextRewardProgress ?? 0} />
               </div>
@@ -248,7 +251,7 @@ export function SubscriptionManager() {
               <div>
                 <div className="mb-2 flex justify-between gap-3 text-xs font-semibold text-gray-600">
                   <span>{data?.loyalty.nextTier ? `Prochain niveau : ${data.loyalty.nextTier.name}` : "Niveau maximum"}</span>
-                  <span>{data?.loyalty.pawsToNextTier ?? 0} Pattes</span>
+                  <span>{formatPawCount(data?.loyalty.pawsToNextTier ?? 0, locale)} Pattes</span>
                 </div>
                 <ProgressBar value={data?.loyalty.nextTierProgress ?? 100} className="bg-gray-950" />
               </div>
@@ -260,7 +263,7 @@ export function SubscriptionManager() {
               const canRedeem = (data?.loyalty.paws || 0) >= reward.threshold;
               return (
                 <div key={reward.threshold} className="rounded-md border border-gray-100 bg-white p-3 text-sm text-gray-700">
-                  <p className="font-semibold">{reward.threshold} Pattes</p>
+                  <p className="font-semibold">{formatPawCount(reward.threshold, locale)} Pattes</p>
                   <p className="mt-1 min-h-10 text-xs leading-5 text-gray-500">{reward.label}</p>
                   <Button
                     type="button"

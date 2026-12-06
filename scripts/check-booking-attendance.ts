@@ -28,7 +28,7 @@ assert.equal(reminderEvents(home,new Date("2026-09-12T16:00:00Z")).length,0);
 assert.ok(attendanceDetails(home).includes("10 rue Exemple, Paris"));
 assert.ok(!attendanceDetails(home).includes("29 boulevard"));
 const cancellation = noShowMessage(b,40.5,new Date("2026-09-12T06:30:00Z")).text;
-for(const fragment of ["08:30","40.50 €","Aucun remboursement","aucun nouveau prélèvement","force majeure","droits légaux"]) assert.ok(cancellation.includes(fragment),fragment);
+for(const fragment of ["08:30","de 40,50\u00a0€ est retenu","Aucun remboursement","aucun nouveau prélèvement","force majeure","droits légaux"]) assert.ok(cancellation.includes(fragment),fragment);
 console.log("Booking attendance: Paris/DST, daily and pickup reminders, visit slots, location/contact and cancellation copy passed.");
 
 const single = { ...b, status: "CONFIRMED", endDate: b.startDate };

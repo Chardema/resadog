@@ -235,7 +235,7 @@ describe("traductions", () => {
     const sample =
       "Si votre chien reste au plus 10 h le même jour, la garderie de jour suffit (35 €). Si vous restez pour le spectacle nocturne ou au-delà de 10 h, la journée passe au tarif 24 h (45 €), qui permet aussi de reprendre votre chien le lendemain matin.";
     expect(translateFrenchText(sample, "en")).toBe(
-      "If your dog stays no more than 10 hours on the same day, day care is enough (35 €). If you stay for the night-time show or longer than 10 hours, the day switches to the 24-hour rate (45 €), which also lets you collect your dog the next morning."
+      "If your dog stays no more than 10 hours on the same day, day care is enough (35\u00a0€). If you stay for the night-time show or longer than 10 hours, the day switches to the 24-hour rate (45\u00a0€), which also lets you collect your dog the next morning."
     );
   });
 

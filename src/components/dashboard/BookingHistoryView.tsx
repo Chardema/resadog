@@ -14,7 +14,9 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 // dans la langue et protégés (data-no-translate), et les phrases à nombres
 // sont coupées en fragments traduisibles ; l’anglais et l’espagnol gardent
 // l’affichage d’origine. Les montants sont aussi typographiés en français
-// (« 81 € », « 81,50 € », « −9,00 € »).
+// (« 81 € », « 81,50 € ») ; la remise prend un vrai signe moins dans toutes
+// les langues (« −9,00 € ») ; le total suit formatEuroAmount : « 81.50 € »
+// en anglais, « 81,50 € » en espagnol (espace insécable).
 
 export interface HistoryBooking {
   id: string;
@@ -138,7 +140,6 @@ export function BookingHistoryView({
 }) {
   const { locale } = useLanguage();
   const de = locale === "de";
-  const fr = locale === "fr";
   const filteredBookings = filterHistoryBookings(bookings, filter);
 
   return (
@@ -263,7 +264,7 @@ export function BookingHistoryView({
                     {/* Sur mobile, les actions passent à la ligne plutôt que d’écraser le détail de la remise. */}
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="text-right">
-                        <p className="font-bold text-gray-900">{de ? <Keep>{formatEuroAmount(booking.totalPrice, "de")}</Keep> : fr ? formatEuroAmount(booking.totalPrice, "fr") : <>{booking.totalPrice}€</>}</p>
+                        <p className="font-bold text-gray-900">{de ? <Keep>{formatEuroAmount(booking.totalPrice, "de")}</Keep> : formatEuroAmount(booking.totalPrice, locale)}</p>
                         {booking.pricingSummary?.discountLabel && booking.pricingSummary.discountAmount > 0 && (de ? (
                           <div className="mt-0.5 min-w-[11rem] text-[11px] leading-4 text-gray-500">
                             <p>Prix avant remise : <Keep>{formatGermanAmount(booking.pricingSummary.priceBeforeDiscounts)}</Keep></p>
@@ -275,7 +276,7 @@ export function BookingHistoryView({
                         ) : (
                           <div className="mt-0.5 min-w-[11rem] text-[11px] leading-4 text-gray-500">
                             <p>Prix avant remise : {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)}</p>
-                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : {fr ? "\u2212" : "-"}{formatHistoryAmount(booking.pricingSummary.discountAmount)}</p>
+                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : −{formatHistoryAmount(booking.pricingSummary.discountAmount)}</p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
                               <p>Dernière minute : +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)}</p>
                             )}

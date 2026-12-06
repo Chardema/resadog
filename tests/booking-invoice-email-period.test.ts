@@ -26,7 +26,7 @@ const baseBooking = {
 };
 
 function periodLines(text: string) {
-  return text.split("\n").filter((line) => /^(Période|Period) : /.test(line));
+  return text.split("\n").filter((line) => /^(Période :|Period:) /.test(line));
 }
 
 // Ligne « Période » / « Period » de la facture : une seule mention du fuseau,
@@ -45,7 +45,7 @@ describe("e-mail de facture : ligne Période", () => {
     const lines = periodLines(email.text);
     expect(lines).toEqual([
       "Période : du 04 janvier 2027 à 18:00 au 07 janvier 2027 à 10:30 (heure de Paris)",
-      "Period : du 04 janvier 2027 à 18:00 au 07 janvier 2027 à 10:30 (heure de Paris)",
+      "Period: du 04 janvier 2027 à 18:00 au 07 janvier 2027 à 10:30 (heure de Paris)",
     ]);
     for (const line of lines) expect(line.match(/Paris/g)).toHaveLength(1);
     expect(email.html.match(/\(heure de Paris\)/g)).toHaveLength(2);
@@ -70,7 +70,7 @@ describe("e-mail de facture : ligne Période", () => {
     const lines = periodLines(email.text);
     expect(lines).toEqual([
       "Période : le 04 janvier 2027 de 09:00 à 18:00 (heure de Paris)",
-      "Period : le 04 janvier 2027 de 09:00 à 18:00 (heure de Paris)",
+      "Period: le 04 janvier 2027 de 09:00 à 18:00 (heure de Paris)",
     ]);
     for (const line of lines) {
       expect(line.match(/Paris/g)).toHaveLength(1);

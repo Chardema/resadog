@@ -110,6 +110,18 @@ jobs:
           NEXTAUTH_URL: http://localhost:3103
         run: npm run check:entete-mobile
 
+      # next start sur 3104 en arrière-plan ; deux comptes clients fictifs
+      # créés puis supprimés par le test, aucune écriture vers /api/bookings
+      # ni /api/stripe.
+      - name: Tunnel amounts (FR, EN, ES, DE, 390 px)
+        env:
+          NEXTAUTH_URL: http://localhost:3104
+          TUNNEL_AMOUNTS_BASE_URL: http://localhost:3104
+        run: |
+          npx next start -p 3104 > /tmp/next-tunnel-amounts.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3104/ && break; sleep 1; done
+          npm run check:tunnel-amounts || { tail -n 80 /tmp/next-tunnel-amounts.log; exit 1; }
+
   migrations:
     name: Prisma schema and migrations
     runs-on: ubuntu-latest

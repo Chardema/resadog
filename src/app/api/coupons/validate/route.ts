@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { distributedRateLimit } from "@/lib/rate-limit";
 import { calculateCouponDiscount } from "@/lib/coupon-pricing";
+import { formatBookingAmount, formatBookingPrice } from "@/lib/booking-locale-format";
 
 function getCouponSuccessMessage(input: {
   discountType: "PERCENTAGE" | "FIXED_AMOUNT" | "CUSTOM_TOTAL";
@@ -12,16 +13,16 @@ function getCouponSuccessMessage(input: {
   capped: boolean;
 }) {
   if (input.discountType === "CUSTOM_TOTAL") {
-    return `Tarif personnalisé appliqué : ${input.finalAmount}€`;
+    return `Tarif personnalisé appliqué : ${formatBookingAmount(input.finalAmount, "fr")}`;
   }
 
   if (input.capped) {
-    return `Réduction plafonnée à ${input.discountAmount}€`;
+    return `Réduction plafonnée à ${formatBookingAmount(input.discountAmount, "fr")}`;
   }
 
   return input.discountType === "PERCENTAGE"
     ? `Réduction de ${input.discountValue}% appliquée`
-    : `Réduction de ${input.discountAmount}€ appliquée`;
+    : `Réduction de ${formatBookingPrice(input.discountAmount, "fr")}\u00a0€ appliquée`;
 }
 
 export async function POST(request: NextRequest) {
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest) {
     if (coupon.minAmount && totalAmount < coupon.minAmount) {
       return NextResponse.json(
         {
-          error: `Montant minimum de ${coupon.minAmount}€ requis pour utiliser ce code`,
+          error: `Montant minimum de ${formatBookingPrice(coupon.minAmount, "fr")}\u00a0€ requis pour utiliser ce code`,
         },
         { status: 400 }
       );

@@ -6,6 +6,7 @@ import { directBookingSchema, calculateDirectPrice, directVisitSlots } from "@/l
 import { buildSpecialRequests } from "@/lib/booking-details";
 import { assertBookingCapacity, BookingConfirmationError } from "@/lib/booking-confirmation";
 import { getLegalDocumentVersion } from "@/lib/legal";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 export async function GET() {
   const session = await auth();
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
       if (input.petIds && pets.length !== new Set(input.petIds).size) throw new Error("Un animal sélectionné n’appartient pas à ce client.");
       if (input.pet) pets.push(await tx.pet.create({ data: { name: input.pet.name, species: input.pet.species, birthDate: new Date(`${input.pet.birthDate}T12:00:00Z`), medicalInfo: input.pet.notes || null, ownerId: client.id } }));
       const price = calculateDirectPrice(input, pets);
-      if (Math.abs(price.total - input.expectedTotal) > 0.001) throw new Error(`Le tarif actualisé est de ${price.total.toFixed(2)} €. Vérifiez le récapitulatif avant de réessayer.`);
+      if (Math.abs(price.total - input.expectedTotal) > 0.001) throw new Error(`Le tarif actualisé est de ${formatBookingAmount(price.total, "fr")}. Vérifiez le récapitulatif avant de réessayer.`);
       if (price.total <= 0) throw new Error("Tarif non disponible pour cette prestation.");
       const candidate = { id, serviceType: input.serviceType, startDate: new Date(`${input.startDate}T12:00:00Z`), endDate: new Date(`${input.endDate}T12:00:00Z`), startTime: input.startTime, endTime: input.endTime, specialRequests: buildSpecialRequests(input.notes, { visitSlots: directVisitSlots(input), serviceAddress: input.serviceAddress }) };
       await assertBookingCapacity(tx, candidate);

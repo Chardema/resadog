@@ -59,7 +59,7 @@ export function hoursProposalFormatters(locale: Locale) {
   };
   // Heure d’un bloc : « 19 h 30 », « 7:30 pm ».
   const clock = (time: string) => formatClockTime(time, locale).replace(/ /g, NBSP);
-  const amount = (cents: number) => formatBookingAmount(cents / 100, locale, true).replace(/ /g, NBSP);
+  const amount = (cents: number) => formatBookingAmount(cents / 100, locale);
   // Allemand : « 09:30–19:30 Uhr », plus court que deux fois « Uhr ».
   const range = (slot: Slot) => locale === "de"
     ? `${slot.startTime}–${clock(slot.endTime)}`

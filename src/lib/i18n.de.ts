@@ -428,7 +428,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "15 euros de réduction": "15 € Rabatt",
   "24 euros de réduction": "24 € Rabatt",
   "Vous avez atteint le dernier palier fidélité.": "Sie haben die höchste Treuestufe erreicht.",
-  "Passez à -10 % jusqu’à 20 € et doublez vos Pattes.": "Mit Premium: −10\u00a0% (bis zu 20\u00a0€) und doppelte Treuepunkte.",
+  "Passez à -10 % jusqu’à 20 € et doublez vos Pattes.": "Mit Premium: −10\u00a0% (höchstens\u00a020\u00a0€) und doppelte Treuepunkte.",
   "Gérer Premium": "Premium verwalten",
   "Découvrir": "Entdecken",
   "Avantage immédiat": "Ihr Vorteil",
@@ -627,7 +627,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Remise de 10 %, Pattes doublées et priorité vacances sont actifs.": "10 % Rabatt, doppelte Treuepunkte und Vorrang in der Urlaubszeit sind aktiv.",
   "Le programme fidélité gratuit permet de gagner 1 Patte par euro dépensé.": "Mit dem kostenlosen Treueprogramm sammeln Sie 1 Treuepunkt pro ausgegebenem Euro.",
   "Les Pattes fidélité restent visibles même en cas de résiliation Premium.": "Ihre Treuepunkte bleiben auch nach einer Kündigung von Premium sichtbar.",
-  "300, 700 et 1500 Pattes ouvrent des réductions et avantages fidélité.": "Ab 300, 700 und 1500 Treuepunkten gibt es Rabatte und Treuevorteile.",
+  "300, 700 et 1500 Pattes ouvrent des réductions et avantages fidélité.": "Ab 300, 700 und 1.500 Treuepunkten gibt es Rabatte und Treuevorteile.",
   "Les seuils de récompense sont affichés dans l'espace client et peuvent évoluer.": "Die Prämienstufen werden im Kundenbereich angezeigt und können sich ändern.",
   "Tarifs en vigueur": "Aktuelle Preise",
   "Tarifs lisibles": "Übersichtliche Preise",
@@ -854,8 +854,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Cookies": "Cookies",
   "vous@exemple.com": "name@beispiel.de",
   // Durées des visites et promenades (résumé de l'étape 3, src/app/(site)/booking/page.tsx)
-  [`${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`]: `${EXTRA_DURATION.DROP_IN.baseDuration} Min. zum Grundpreis, danach +${EXTRA_DURATION.DROP_IN.extraRate} € je weitere angefangene ${EXTRA_DURATION.DROP_IN.increment} Min.`,
-  [`${EXTRA_DURATION.DOG_WALKING.baseDuration} min inclus, +${EXTRA_DURATION.DOG_WALKING.extraRate}€ par ${EXTRA_DURATION.DOG_WALKING.increment} min supplémentaire`]: `${EXTRA_DURATION.DOG_WALKING.baseDuration} Min. inklusive, danach +${EXTRA_DURATION.DOG_WALKING.extraRate} € je weitere angefangene ${EXTRA_DURATION.DOG_WALKING.increment} Min.`,
+  [`${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`]: `${EXTRA_DURATION.DROP_IN.baseDuration} Min. zum Grundpreis, danach +${EXTRA_DURATION.DROP_IN.extraRate} € je weitere angefangene ${EXTRA_DURATION.DROP_IN.increment} Min.`,
+  [`${EXTRA_DURATION.DOG_WALKING.baseDuration} min inclus, +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ par ${EXTRA_DURATION.DOG_WALKING.increment} min supplémentaire`]: `${EXTRA_DURATION.DOG_WALKING.baseDuration} Min. inklusive, danach +${EXTRA_DURATION.DOG_WALKING.extraRate} € je weitere angefangene ${EXTRA_DURATION.DOG_WALKING.increment} Min.`,
   // §0 Règles générales appliquées aux autres textes du catalogue : Buchung,
   // Besuch, Betreuung, Tagesbetreuung, Übernachtung, Abholung, Tier, Anmeldung,
   // Std. pour les durées, AGB, Premium, Département 77, Sie.
@@ -1124,7 +1124,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Quelle garde choisir pendant votre séjour à Disneyland Paris ?": "Welche Betreuung wählen Sie während Ihres Aufenthalts in Disneyland Paris?",
   "Recharger la réservation": "Buchung neu laden",
   "remise automatique de": "automatischer Rabatt von",
-  "Remise de 10 % plafonnée à 20 € par réservation, Pattes doublées et priorité vacances sont actives.": "10\u00a0% Rabatt bis höchstens 20\u00a0€ pro Buchung, doppelte Treuepunkte und Vorrang in der Urlaubszeit sind aktiv.",
+  "Remise de 10 % plafonnée à 20 € par réservation, Pattes doublées et priorité vacances sont actives.": "10\u00a0% Rabatt (höchstens\u00a020\u00a0€ pro Buchung), doppelte Treuepunkte und Vorrang in der Urlaubszeit sind aktiv.",
   "remise de 10 %, sans plafond, sur le prix avant remises de la première réservation d’hébergement faite en ligne. Elle est réservée à un compte connecté dont l’adresse e-mail est vérifiée. Ce compte ne doit avoir aucune réservation antérieure acceptée, en cours, terminée, annulée par le client après acceptation ou dont le paiement est déjà autorisé. Toutes les prestations et toutes les origines de réservation comptent, y compris les réservations enregistrées directement par La Patte Dorée. Le contrôle porte aussi sur les autres comptes qui utilisent la même adresse e-mail ou le même numéro de téléphone.": "10 % Rabatt ohne Obergrenze auf den Preis vor Rabatten der ersten online gebuchten Übernachtung. Er gilt nur für ein angemeldetes Konto mit bestätigter E-Mail-Adresse. Dieses Konto darf keine frühere Buchung haben, die angenommen, laufend, abgeschlossen, vom Kunden nach Annahme storniert oder bereits zur Zahlung autorisiert ist. Es zählen alle Leistungen und alle Buchungswege, auch direkt von La Patte Dorée erfasste Buchungen. Geprüft werden auch andere Konten mit derselben E-Mail-Adresse oder Telefonnummer.",
   "Réservation": "Buchung",
   "Réservation annulée par le client": "Buchung vom Kunden storniert",
@@ -1241,6 +1241,18 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Promenades & sorties": "Spaziergänge & Auslauf",
   "Connexion interrompue": "Anmeldung unterbrochen",
   "Priorité vacances": "Vorrang in der Urlaubszeit",
+  // Carte Premium de /concept : « Incluse » au sens de « comprise dans
+  // l’abonnement » (le catalogue généré donnait « Im Lieferumfang enthalten »),
+  // et remise avec vrai signe moins et « höchstens » comme le reste du relecteur.
+  "Incluse": "Inbegriffen",
+  // Titre de la page d’abonnement : même forme que la carte de /concept
+  // (le catalogue généré donnait « -10 % bis zu 20 € »).
+  "-10 % jusqu’à 20 €": "−10\u00a0%, höchstens\u00a020\u00a0€",
+  "-10% jusqu’à 20 €": "−10\u00a0%, höchstens\u00a020\u00a0€",
+  // Carte Premium de /concept : « Report » au sens de report de date (le
+  // catalogue généré donnait « Bericht »).
+  "Report": "Verschiebung",
+  "Prioritaire au moins 24h avant": "Vorrangig, bis spätestens 24 Std. vorher",
   "calendrier des vacances pas encore publié": "Ferienkalender noch nicht veröffentlicht",
   "Garde chien 77 · Journée et sorties": "Hundebetreuung 77 · Tagesbetreuung und Auslauf",
   "La prestation a déjà commencé": "Die Betreuung hat bereits begonnen",

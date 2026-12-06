@@ -28,7 +28,7 @@ const couponSchema = z.object({
     context.addIssue({
       code: "custom",
       path: ["discountValue"],
-      message: "Le tarif final personnalisé doit être d'au moins 1€",
+      message: "Le tarif final personnalisé doit être d'au moins 1\u00a0€",
     });
   }
 });

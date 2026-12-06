@@ -18,10 +18,10 @@ describe("PUPPY_SURCHARGE_NOTICE", () => {
   it("est traduit en anglais et en espagnol avec le même montant, sans chaton", () => {
     const en = translateFrenchText(PUPPY_SURCHARGE_NOTICE, "en");
     const es = translateFrenchText(PUPPY_SURCHARGE_NOTICE, "es");
-    expect(en).toContain(`+€${YOUNG_ANIMAL_SURCHARGE}`);
+    expect(en).toContain(`+${YOUNG_ANIMAL_SURCHARGE}\u00a0€`);
     expect(en).toMatch(/puppy/i);
     expect(en).not.toMatch(/kitten/i);
-    expect(es).toContain(`+${YOUNG_ANIMAL_SURCHARGE} €`);
+    expect(es).toContain(`+${YOUNG_ANIMAL_SURCHARGE}\u00a0€`);
     expect(es).toMatch(/cachorro/i);
     expect(es).not.toMatch(/gatito/i);
   });
@@ -53,10 +53,10 @@ describe("SIMULATOR_PET_CARDS", () => {
       `Moins d'1 an (+${YOUNG_ANIMAL_SURCHARGE} € en garderie et hébergement)`
     );
     expect(translateFrenchText(subtitle, "en")).toBe(
-      `Under 1 year (+€${YOUNG_ANIMAL_SURCHARGE} for day care and boarding)`
+      `Under 1 year (+${YOUNG_ANIMAL_SURCHARGE}\u00a0€ for day care and boarding)`
     );
     expect(translateFrenchText(subtitle, "es")).toBe(
-      `Menos de 1 año (+${YOUNG_ANIMAL_SURCHARGE} € en guardería y alojamiento)`
+      `Menos de 1 año (+${YOUNG_ANIMAL_SURCHARGE}\u00a0€ en guardería y alojamiento)`
     );
   });
 });

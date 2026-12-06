@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 interface Coupon {
   id: string;
@@ -31,9 +32,9 @@ const serviceOptions = [
 ];
 
 const formatCouponValue = (coupon: Pick<Coupon, "discountType" | "discountValue">) => {
-  if (coupon.discountType === "CUSTOM_TOTAL") return `${coupon.discountValue}€ final`;
+  if (coupon.discountType === "CUSTOM_TOTAL") return `${formatBookingAmount(coupon.discountValue, "fr")} final`;
   if (coupon.discountType === "PERCENTAGE") return `-${coupon.discountValue}%`;
-  return `-${coupon.discountValue}€`;
+  return formatBookingAmount(-coupon.discountValue, "fr");
 };
 
 const discountTypeLabel = {
@@ -258,7 +259,7 @@ export default function AdminCouponsPage() {
                   <p className="mt-1 text-xs text-gray-500">Réduction en euros, plafonnée à 20% du total.</p>
                 )}
                 {formData.discountType === "CUSTOM_TOTAL" && (
-                  <p className="mt-1 text-xs text-gray-500">Exemple : 40 pour faire payer exactement 40€, même si le total normal est 81€.</p>
+                  <p className="mt-1 text-xs text-gray-500">Exemple : 40 pour faire payer exactement 40&nbsp;€, même si le total normal est 81&nbsp;€.</p>
                 )}
               </div>
               <div>
@@ -348,7 +349,7 @@ export default function AdminCouponsPage() {
 
             <div className="space-y-2 text-xs text-gray-500 mb-6">
               <p>Type: {discountTypeLabel[coupon.discountType]}</p>
-              <p>🛒 Min: {coupon.minAmount ? `${coupon.minAmount}€` : "Aucun"}</p>
+              <p>🛒 Min: {coupon.minAmount ? formatBookingAmount(coupon.minAmount, "fr") : "Aucun"}</p>
               <p>🔄 Utilisé: {coupon.currentUses}{coupon.maxUses ? ` / ${coupon.maxUses}` : ""} fois</p>
               {coupon.restrictedTo.length > 0 && (
                 <p>Clients: {coupon.restrictedTo.join(", ")}</p>

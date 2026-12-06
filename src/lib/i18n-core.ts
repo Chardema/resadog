@@ -68,25 +68,91 @@ function isWordChar(char: string | undefined): boolean {
 }
 
 /**
- * Typographie allemande appliquée à tout texte affiché en allemand, y compris
- * les fragments que le code assemble avec un libellé français (« Ihre Auswahl
- * : ») : pas d'espace avant les deux-points, montants « 13,80 € » au lieu de
- * « 13.80€ ».
+ * Pas d'espace avant les deux-points en anglais, en espagnol et en allemand, y
+ * compris dans les fragments que le code assemble avec un libellé français
+ * (« Your selection : », « Address : »).
+ */
+export function removeSpaceBeforeColon(value: string): string {
+  return value.replace(/[ \u00a0\u202f]+:/g, ":");
+}
+
+/**
+ * Typographie allemande appliquée à tout texte affiché en allemand : pas
+ * d'espace avant les deux-points, montants « 13,80 € » au lieu de « 13.80€ ».
  */
 export function applyGermanTypography(value: string): string {
-  return value
-    .replace(/[ \u00a0\u202f]+:/g, ":")
+  return removeSpaceBeforeColon(value)
     .replace(/(\d)\.(\d{2})(?=[ \u00a0\u202f]?€)/g, "$1,$2")
     .replace(/(\d)[ \u202f]?€/g, "$1\u00a0€");
 }
 
-const localeTypography: Partial<Record<Locale, Translator>> = { de: applyGermanTypography };
+/**
+ * Règle commune au français, à l'anglais et à l'espagnol : l'espace (normale
+ * ou fine) déjà écrite entre un nombre et « € », « % » ou une durée devient
+ * insécable (« 35 € », « 10 % », « 24 h », « De 10 h 01 », « 30 min »,
+ * « 60 mín. »). Aucune espace n'est ajoutée : « €10 », « 10% » et « 10:30 »
+ * restent tels quels.
+ * Les espaces autour du signe « × » deviennent aussi insécables
+ * (« 2 × 45 € », « 2 visites × 24 € ») ; une lettre « x » ne change pas.
+ * Après « × », la durée traduite reste d'un seul tenant (« 2 × 1 hour »,
+ * « 2 × 1 hora »).
+ * React découpe « +{montant} € » en plusieurs nœuds texte : une espace en
+ * début de nœud devant « € », « % », « h » ou « min » devient aussi insécable.
+ */
+export function keepNumbersWithUnits(value: string): string {
+  return value
+    .replace(/[ \u202f]×/g, "\u00a0×")
+    .replace(/×[ \u202f]/g, "×\u00a0")
+    .replace(/(×\u00a0\d+)[ \u202f](?=(?:hours?|horas?)(?![\p{L}\p{N}]))/gu, "$1\u00a0")
+    .replace(/(\d)[ \u202f]([€%])/g, "$1\u00a0$2")
+    .replace(/^[ \u202f]+([€%])/, "\u00a0$1")
+    .replace(/(\d|^)[ \u202f](h|min|mín)(?![\p{L}\p{N}])/gu, "$1\u00a0$2")
+    .replace(/(\d\u00a0h|^\u00a0h)[ \u202f](?=\d|$)/g, "$1\u00a0");
+}
+
+/**
+ * Typographie française appliquée à l'affichage (LanguageProvider) à tout le
+ * texte de la page, y compris les phrases écrites avec une espace normale :
+ * - règle commune keepNumbersWithUnits (« 35 € », « 10 % », « 10 h 01 ») ;
+ * - espace insécable ajoutée avant « € » et « % » collés (« 9,99€ », « 10% ») ;
+ * - durées collées écrites à la française : « 24h » → « 24 h », « 10h30 » → « 10 h 30 » ;
+ * - vrai signe moins devant un pourcentage ou un montant (« −10 % », « −9 € ») ;
+ * - espace insécable avant « ? », « ! », « : » et « ; » quand une espace y est
+ *   déjà écrite (« Prêt à passer Premium ? ») ; « 20:00 », « https:// » et
+ *   « 16:9 » n'ont pas d'espace et ne changent pas.
+ * Le texte source (et donc les clés des dictionnaires) ne change pas.
+ */
+export function applyFrenchTypography(value: string): string {
+  return keepNumbersWithUnits(
+    value
+      .replace(/(^|[\s(«])-(?=\d+(?:,\d+)?[ \u00a0\u202f]?[%€])/g, "$1−")
+      .replace(/(^|[^\p{L}\p{N}])(\d{1,2})h(\d{2})?(?![\p{L}\p{N}])/gu, (_, before: string, hours: string, minutes?: string) =>
+        `${before}${hours}\u00a0h${minutes ? `\u00a0${minutes}` : ""}`
+      )
+      .replace(/(\d)([€%])/g, "$1\u00a0$2")
+  ).replace(/ (?=[?!:;])/g, "\u00a0");
+}
+
+/**
+ * Typographie anglaise et espagnole : pas d'espace avant les deux-points, et
+ * la règle commune des nombres (« 90 € », « 10 h », « 30 min » sans coupure).
+ */
+export function applyEnglishSpanishTypography(value: string): string {
+  return keepNumbersWithUnits(removeSpaceBeforeColon(value));
+}
+
+const localeTypography: Partial<Record<Locale, Translator>> = {
+  en: applyEnglishSpanishTypography,
+  es: applyEnglishSpanishTypography,
+  de: applyGermanTypography,
+};
 
 /**
  * Traducteur pour un dictionnaire (texte français → langue cible). Les entrées
  * longues sont essayées avant les fragments courts ; un texte n'est traduit
  * que si tous ses mots sont couverts. `locale` ajoute la typographie de la
- * langue (allemand seulement).
+ * langue (deux-points et espaces insécables des nombres en anglais et en
+ * espagnol, deux-points et montants en allemand).
  */
 export function createTranslator(dictionary: Record<string, string>, locale?: Locale): Translator {
   const translate = createDictionaryTranslator(dictionary);

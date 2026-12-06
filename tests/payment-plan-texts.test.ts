@@ -220,8 +220,8 @@ describe("e-mail « demande reçue » : calendrier de l'acompte (FR / EN / ES)",
     const schedule = text.getDepositRequestSchedule(terms, locale);
     for (const value of [row, schedule]) {
       expect(value).toContain("19/04/2027");
-      expect(value).toMatch(/90,00\s?€|€90\.00/);
-      expect(value).toMatch(/210,00\s?€|€210\.00/);
+      expect(value).toMatch(/90,00\s?€|90\.00\u00a0€/);
+      expect(value).toMatch(/210,00\s?€|210\.00\u00a0€/);
       expect(value.toLowerCase()).not.toContain("arrhes");
     }
   });
