@@ -2877,5 +2877,8 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Voir": "Sehen",
   "et rapporterait": "und erhalten",
   "prestation terminée.": "abgeschlossene Betreuung.",
-  "prestations terminées.": "abgeschlossene Betreuungen."
+  "prestations terminées.": "abgeschlossene Betreuungen.",
+  "Annuler la réservation": "Stornieren",
+  "Dernière minute :": "Last-Minute-Zuschlag:",
+  "prélevé automatiquement le": "wird automatisch abgebucht am"
 };

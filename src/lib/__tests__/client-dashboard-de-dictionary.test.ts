@@ -157,3 +157,167 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
     expect(translateFrenchText("Profil compagnon en attente — mode simulation actif", "de")).toBe("Tierprofil ausstehend – Simulationsmodus aktiv");
   });
 });
+
+// Historique des réservations (/history) : mêmes règles que l’accueil.
+type HistoryViewProps = Parameters<typeof import("@/components/dashboard/BookingHistoryView").BookingHistoryView>[0];
+type HistoryVariant = Partial<HistoryViewProps>;
+
+const HISTORY_NOW = new Date("2026-12-06T12:00:00.000Z");
+const DISCOUNT_LABELS = ["Remise long séjour -10 %", "Offre semaine -15 %", "Offre 1re réservation -10 %", "Forfait garderie 5 jours", "Avantage Premium -10 %", "Code promo NOEL10"];
+const CANCEL_ERRORS = [
+  "Annulation impossible",
+  "Non connecté",
+  "Confirmation requise",
+  "Confirmation invalide",
+  "Réservation introuvable",
+  "Pour annuler une réservation directe, contactez Mégane au 07 64 46 12 70.",
+  "Cette réservation ne peut plus être annulée en ligne",
+  "La prestation a déjà commencé",
+  "La réservation vient d'être modifiée. Rechargez la page.",
+  "Autorisation Stripe introuvable, contactez le support",
+  "Paiement encaissé sans identifiant Stripe : remboursement manuel requis.",
+  "Un paiement du solde est en cours de traitement. Revenez dans quelques minutes.",
+  "Impossible d'annuler la réservation",
+];
+
+const historyBooking = (index: number, overrides: Partial<HistoryViewProps["bookings"][number]> = {}): HistoryViewProps["bookings"][number] => ({
+  id: `history-booking-${index}`,
+  startDate: "2026-12-12T12:00:00.000Z",
+  endDate: "2026-12-15T12:00:00.000Z",
+  status: STATUSES[index % STATUSES.length],
+  serviceType: SERVICES[index % SERVICES.length],
+  pets: [{ name: "Biscuit" }],
+  totalPrice: 81,
+  createdAt: "2026-12-01T12:00:00.000Z",
+  ...overrides,
+});
+
+// Chaque statut avec chaque service, passages, adresse, solde prélevé ou à
+// régler, chaque remise et la dernière minute, sans animal, réservation passée.
+function historyBookings() {
+  return [
+    ...STATUSES.flatMap((status, index) => SERVICES.map((serviceType, offset) => historyBooking(index * SERVICES.length + offset, { status, serviceType }))),
+    historyBooking(100, { status: "CONFIRMED", serviceType: "DROP_IN", pets: [], serviceDetails: { serviceAddress: "12 rue des Lilas, 77700 Serris", visitSlots: [{ date: "2026-12-12T12:00:00.000Z", startTime: "10:00", duration: 30 }] } }),
+    historyBooking(101, { status: "PENDING", serviceType: "DOG_WALKING", serviceDetails: { visitSlots: [{ date: "2026-12-12T12:00:00.000Z", startTime: "10:00", duration: 60 }, { date: "2026-12-13T12:00:00.000Z", startTime: "10:00", duration: 60 }] } }),
+    historyBooking(102, { status: "CONFIRMED", paymentPlan: "DEPOSIT_BALANCE", balance: { amountDue: 81, dueAt: "2026-12-12T12:00:00.000Z", state: "SCHEDULED" } }),
+    historyBooking(103, { status: "CONFIRMED", paymentPlan: "DEPOSIT_BALANCE", balance: { amountDue: 81, dueAt: "2026-12-05T12:00:00.000Z", state: "PAYABLE" } }),
+    ...DISCOUNT_LABELS.map((discountLabel, index) => historyBooking(110 + index, {
+      totalPrice: 81.5,
+      pricingSummary: { priceBeforeDiscounts: 90, discountLabel, discountAmount: 9, lastMinuteFee: index === 0 ? 0.5 : 0 },
+    })),
+    historyBooking(120, { status: "COMPLETED", startDate: "2026-11-02T12:00:00.000Z", endDate: "2026-11-02T12:00:00.000Z" }),
+    historyBooking(121, { status: "CONFIRMED", serviceType: "DAY_CARE", startDate: "2026-12-28T12:00:00.000Z", endDate: "2027-01-02T12:00:00.000Z" }),
+  ];
+}
+
+function historyVariants(): HistoryVariant[] {
+  const bookings = historyBookings();
+  const deposit = bookings.find((booking) => booking.paymentPlan === "DEPOSIT_BALANCE")!;
+  return [
+    ...["all", "active", "past", "CANCELLED"].map((filter) => ({ bookings, filter })),
+    { bookings: [], filter: "all" },
+    { bookings, bookingToCancel: bookings[0] },
+    { bookings, bookingToCancel: deposit, cancelConfirmed: true, cancelLoading: true },
+    ...CANCEL_ERRORS.map((cancelError) => ({ bookings, bookingToCancel: bookings[0], cancelError })),
+  ];
+}
+
+async function renderHistory(locale: Locale, variant: HistoryVariant) {
+  language.locale = locale;
+  const { BookingHistoryView } = await import("@/components/dashboard/BookingHistoryView");
+  return renderToString(createElement(BookingHistoryView, {
+    bookings: [],
+    filter: "all",
+    onFilterChange: () => {},
+    now: HISTORY_NOW,
+    bookingToCancel: null,
+    cancelConfirmed: false,
+    cancelLoading: false,
+    cancelError: "",
+    onAskCancel: () => {},
+    onCancelConfirmedChange: () => {},
+    onConfirmCancel: () => {},
+    onCloseCancel: () => {},
+    ...variant,
+  }));
+}
+
+// Espaces insécables lus comme des espaces.
+const displayedGerman = (html: string) => html
+  .split(/(<span data-no-translate="true"[^>]*>(?:[^<]|<!-- -->)*<\/span>)/)
+  .map((part) => part.startsWith("<span data-no-translate")
+    ? part.replace(/<[^>]*>/g, "")
+    : part.split(/<[^>]*>/).map((text) => translateFrenchText(decode(text), "de")).join(""))
+  .join("")
+  .replace(/ /g, " ");
+
+describe("historique des réservations : textes allemands écrits à la main", () => {
+  it("tous les états de l’historique : statuts, services, filtres, actions, annulation", async () => {
+    const texts = new Set<string>();
+    for (const variant of historyVariants()) {
+      translatableTexts(await renderHistory("de", variant)).forEach((text) => texts.add(text));
+    }
+    expect(texts.size).toBeGreaterThan(50);
+    for (const text of ["Toutes", "Terminées", "Annulées", "Terminée", "Annulée", "Pension", "Visite", "Demander un report", "Annuler la réservation", "← Retour au dashboard", "Garder"]) {
+      expect(texts).toContain(text);
+    }
+    expect(missing(texts)).toEqual([]);
+  });
+
+  it("filtres, statuts, services, dates, montants et actions en allemand", async () => {
+    const html = await renderHistory("de", { bookings: historyBookings() });
+    // Montants et dates insécables : « 81 € », « 12. Dez. 2026 ».
+    expect(html).toContain(">81\u00a0€<");
+    expect(html).toContain("12.\u00a0Dez.\u00a02026");
+    const all = displayedGerman(html);
+    expect(all).toContain("← Zurück zum Kundenbereich");
+    expect(all).toContain("Alle");
+    expect(all).toContain("Abgeschlossen");
+    expect(all).toContain("Storniert");
+    expect(all).toContain("Übernachtung bei der Tiersitterin — 12. Dez. – 15. Dez. 2026");
+    expect(all).toContain("Hausbesuch — 12. Dez. – 15. Dez. 2026");
+    expect(all).toContain("81 €");
+    expect(all).toContain("81,50 €");
+    expect(all).toContain("Verschiebung anfragen");
+    expect(all).toContain("Stornieren");
+    expect(all).toContain("1 Besuch · nächster: 12. Dez. 2026 um 10:00 (30 Min.)");
+    expect(all).toContain("2 Besuche · nächster: 12. Dez. 2026 um 10:00 (60 Min.)");
+    expect(all).toContain("Restzahlung von 81,00 € wird automatisch abgebucht am 12. Dez. 2026");
+    expect(all).toContain("Preis vor Rabatt: 90,00 €");
+    expect(all).toContain("Rabatt für lange Aufenthalte −10 %: −9,00 €");
+    expect(all).toContain("Gutscheincode NOEL10: −9,00 €");
+    expect(all).toContain("Last-Minute-Zuschlag: +0,50 €");
+    expect(all).toContain("Wochentagsangebot −15 %");
+    expect(all).toContain("Tier");
+    expect(all).toContain("Tagesbetreuung — 28. Dez. 2026 – 2. Jan. 2027");
+    expect(all).toContain("Übernachtung bei der Tiersitterin — 2. Nov. 2026");
+    for (const wrong of ["Vollendet", "Abgesagt", "Beantragen Sie", "Dashboard", "Pension", "Toutes", "Bei ", "81€", "Halten", "Abbrechen", "Gleichgewicht"]) {
+      expect(all).not.toContain(wrong);
+    }
+
+    const dialog = displayedGerman(await renderHistory("de", { bookings: [], bookingToCancel: historyBooking(1), cancelLoading: true }));
+    expect(dialog).toContain("Diese Buchung stornieren?");
+    expect(dialog).toContain("Stattdessen Verschiebung anfragen");
+    expect(dialog).toContain("Wird storniert …");
+    expect(dialog).toContain("Buchung behalten");
+  });
+
+  it("le français ne change pas", async () => {
+    const html = (await renderHistory("fr", { bookings: historyBookings(), now: HISTORY_NOW }))
+      .replace(/<!-- -->/g, "").replace(/[  ]/g, " ");
+    expect(html).not.toContain("data-no-translate");
+    expect(html).toContain("← Retour au dashboard");
+    expect(html).toContain(">Toutes<");
+    expect(html).toContain(">Terminées<");
+    expect(html).toContain("Pension —  12/12/2026 au 15/12/2026");
+    expect(html).toContain(">81€<");
+    expect(html).toContain("81.5€");
+    expect(html).toContain("1 passage · prochain : 12/12/2026 à 10:00 (30 min)");
+    expect(html).toContain("2 passages · prochain : 12/12/2026 à 10:00 (60 min)");
+    expect(html).toContain("Solde de 81,00 € prélevé automatiquement le 12/12/2026");
+    expect(html).toContain("Remise long séjour -10 % : -9,00 €");
+    expect(html).toContain("Dernière minute : +0,50 €");
+    expect(html).toContain(">Annuler<");
+    expect(html).not.toContain("Annuler la réservation");
+  });
+});

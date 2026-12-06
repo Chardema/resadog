@@ -433,6 +433,40 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Signaler un problème": "Problem melden",
   // Tunnel, étape 1 : « compagnon » = Tier (§0), « Companion-Profil » banni.
   "Profil compagnon en attente — mode simulation actif": "Tierprofil ausstehend – Simulationsmodus aktiv",
+  // Historique des réservations (/history, src/components/dashboard/BookingHistoryView.tsx).
+  "← Retour au dashboard": "← Zurück zum Kundenbereich",
+  "Toutes": "Alle",
+  "Terminées": "Abgeschlossen",
+  "Annulées": "Storniert",
+  // Hébergement : jamais « Pension » (pension à box), comme « Hébergement ».
+  "Pension": "Übernachtung bei der Tiersitterin",
+  "Visite": "Hausbesuch",
+  "Animal": "Tier",
+  // « Restzahlung von 81,00 € wird automatisch abgebucht am 12. Dez. 2026 »
+  "Solde de": "Restzahlung von",
+  "prélevé automatiquement le": "wird automatisch abgebucht am",
+  "Prix avant remise :": "Preis vor Rabatt:",
+  "Dernière minute :": "Last-Minute-Zuschlag:",
+  "Remise long séjour -10 %": "Rabatt für lange Aufenthalte −10\u00a0%",
+  "Offre semaine -15 %": "Wochentagsangebot −15\u00a0%",
+  "Offre 1re réservation -10 %": "Angebot erste Buchung −10\u00a0%",
+  "Avantage Premium -10 %": "Premium-Vorteil −10\u00a0%",
+  "Code promo": "Gutscheincode",
+  "Demander un report": "Verschiebung anfragen",
+  // Bouton d’annulation de l’historique en allemand seulement : « Annuler »
+  // seul reste « Abbrechen » (formulaires).
+  "Annuler la réservation": "Stornieren",
+  "Demander un report à la place": "Stattdessen Verschiebung anfragen",
+  "Confirmer l'annulation": "Stornierung bestätigen",
+  "Annulation...": "Wird storniert …",
+  "Garder": "Buchung behalten",
+  "Annulation impossible": "Stornierung nicht möglich",
+  "Non connecté": "Nicht angemeldet",
+  "Confirmation requise": "Bestätigung erforderlich",
+  "Confirmation invalide": "Ungültige Bestätigung",
+  "Autorisation Stripe introuvable, contactez le support": "Stripe-Autorisierung nicht gefunden, bitte kontaktieren Sie den Support",
+  "Paiement encaissé sans identifiant Stripe : remboursement manuel requis.": "Zahlung ohne Stripe-Kennung eingegangen: Erstattung nur manuell möglich.",
+  "Un paiement du solde est en cours de traitement. Revenez dans quelques minutes.": "Eine Restzahlung wird gerade verarbeitet. Bitte versuchen Sie es in einigen Minuten erneut.",
   // §3 Tunnel, étape 3
   "Continuer & réserver →": "Weiter & buchen →",
   "Total à payer": "Zu zahlen",

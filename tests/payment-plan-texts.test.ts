@@ -163,7 +163,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("/history : barème 48 h conservé pour le paiement en une fois, barème acompte sinon", () => {
-    const source = readSource("src/app/(site)/history/page.tsx");
+    const source = readSource("src/components/dashboard/BookingHistoryView.tsx");
     const branch = source.indexOf('bookingToCancel.paymentPlan === "DEPOSIT_BALANCE" ? (');
     const depositText = source.indexOf("Réservation payée en deux fois :");
     const fullText = source.indexOf("Au moins 48 h avant la prestation, le paiement est restitué intégralement.");
@@ -174,7 +174,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("/dashboard et /history : « Régler le solde » mène à la page de paiement, seulement si le solde est payable", () => {
-    for (const file of ["src/components/dashboard/ClientDashboardView.tsx", "src/app/(site)/history/page.tsx"]) {
+    for (const file of ["src/components/dashboard/ClientDashboardView.tsx", "src/components/dashboard/BookingHistoryView.tsx"]) {
       const source = readSource(file);
       expect(source).toContain('balance?.state === "PAYABLE"');
       expect(source).toMatch(/href=\{`\/dashboard\/bookings\/\$\{[\w.]+\.id\}\/pay`\}/);

@@ -2811,5 +2811,8 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Voir": "See",
   "et rapporterait": "and would earn",
   "prestation terminée.": "service completed.",
-  "prestations terminées.": "services completed."
+  "prestations terminées.": "services completed.",
+  "Annuler la réservation": "Cancel booking",
+  "Dernière minute :": "Last minute:",
+  "prélevé automatiquement le": "automatically charged on"
 };

@@ -166,7 +166,7 @@ function getStatusMeta(status: string) {
 
 // Valeur affichée telle quelle (nom, date, montant) : protégée du traducteur
 // en allemand seulement.
-function Keep({ children }: { children: React.ReactNode }) {
+export function Keep({ children }: { children: React.ReactNode }) {
   const { locale } = useLanguage();
   return locale === "de" ? <span data-no-translate>{children}</span> : <>{children}</>;
 }
