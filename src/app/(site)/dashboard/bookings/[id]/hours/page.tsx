@@ -16,17 +16,6 @@ import { HoursProposalView, type HoursProposalViewState } from "@/components/boo
 // une expiration éventuelle.
 export const dynamic = "force-dynamic";
 
-const ERROR_MESSAGES: Record<string, string> = {
-  PAID: "L’écart est déjà payé.",
-  CLOSED: "Cette modification n’est plus en attente : les horaires de votre réservation ne changent pas.",
-  IN_PROGRESS: "Votre paiement est en cours de traitement. Revenez dans quelques minutes.",
-  BUSY: "Une page de paiement est déjà en cours d’ouverture. Réessayez dans quelques minutes.",
-  TOO_LATE: "La limite de paiement en ligne est dépassée. Contactez-nous si besoin.",
-  NOT_PAYABLE: "Cet écart ne peut pas être payé en ligne pour le moment. Contactez-nous.",
-  NOT_FOUND: "Cette modification n’est plus en attente : les horaires de votre réservation ne changent pas.",
-  STRIPE: "Le service de paiement est momentanément indisponible. Réessayez dans quelques minutes.",
-};
-
 export default async function HoursProposalPage({
   params,
   searchParams,
@@ -80,7 +69,7 @@ export default async function HoursProposalPage({
       cancelledBySitter={proposal.status === "CANCELLED" && proposal.closedByName !== HOURS_PROPOSAL_SYSTEM_NAME}
       originalValid={originalValid}
       receiptEmail={receipt?.clientNotifiedAt ? booking.client.email : null}
-      error={error ? ERROR_MESSAGES[error] ?? ERROR_MESSAGES.NOT_PAYABLE : null}
+      errorCode={error ?? null}
       actionBase={`/api/bookings/${encodeURIComponent(proposal.bookingId)}/hours-proposal`}
       phoneE164={LEGAL_INFORMATION.phoneE164}
     />

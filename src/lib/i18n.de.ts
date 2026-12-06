@@ -22,7 +22,7 @@ import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 // Restzahlung (solde), AGB (CGV), Hundebetreuung, Katzenbetreuung,
 // Tagesbetreuung (garderie), Übernachtung bei der Tiersitterin (hébergement, jamais « Pension » : évoque la pension à box), Gassirunde
 // (promenade), Hausbesuch (visite), Stornierung (annulation).
-const curatedDeCatalogue: Record<string, string> = {
+export const curatedDeCatalogue: Record<string, string> = {
   "La Patte": "La Patte",
 
   // Termes clés
@@ -291,13 +291,27 @@ const curatedDeCatalogue: Record<string, string> = {
   "Vous arrivez ensuite sur la fiche de la garde.": "Danach gelangen Sie direkt zu Ihrer Buchung.",
   "Vous avez refusé la modification.": "Sie haben die Änderung abgelehnt.",
   "Vous restez plus longtemps que prévu ? Appelez Mégane avant.": "Bleiben Sie länger als geplant? Rufen Sie Mégane bitte vorher an.",
+  "Confirmée": "Bestätigt",
+  "Modification proposée": "Vorgeschlagene Änderung",
+  "Écart à payer": "Zu zahlende Differenz",
+  "Payer l’écart de": "Differenz bezahlen:",
+  "Refuser la modification": "Änderung ablehnen",
+  "Paiement reçu.": "Zahlung erhalten.",
+  "La confirmation des nouveaux horaires vous est envoyée par e-mail dans quelques instants.": "Die Bestätigung der neuen Zeiten wird Ihnen in Kürze per E-Mail zugesandt.",
+  "L’écart est déjà payé.": "Die Differenz ist bereits bezahlt.",
+  "Cette modification n’est plus en attente : les horaires de votre réservation ne changent pas.": "Diese Änderung ist nicht mehr offen: Die Zeiten Ihrer Buchung bleiben unverändert.",
+  "Votre paiement est en cours de traitement. Revenez dans quelques minutes.": "Ihre Zahlung wird bearbeitet. Bitte schauen Sie in ein paar Minuten wieder vorbei.",
+  "La limite de paiement en ligne est dépassée. Contactez-nous si besoin.": "Die Frist für die Online-Zahlung ist abgelaufen. Kontaktieren Sie uns bei Bedarf.",
+  "Cet écart ne peut pas être payé en ligne pour le moment. Contactez-nous.": "Diese Differenz kann im Moment nicht online bezahlt werden. Bitte kontaktieren Sie uns.",
+  "Le service de paiement est momentanément indisponible. Réessayez dans quelques minutes.": "Der Zahlungsdienst ist vorübergehend nicht verfügbar. Bitte versuchen Sie es in ein paar Minuten erneut.",
   // Bandeau de l’accueil (maquette H5).
-  "Modification à payer": "Änderung zu bezahlen",
-  "modifications à payer": "Änderungen zu bezahlen",
+  "Modification à payer": "Änderung: Zahlung offen",
+  "modifications à payer": "Änderungen: Zahlung offen",
   "· garderie du": "· Tagesbetreuung am",
   "À payer avant le": "Zahlbar bis",
   "avant": "bis",
   "Voir": "Ansehen",
+  "Voir la modification": "Änderung ansehen",
   "Une page de paiement est déjà en cours d’ouverture. Réessayez dans quelques minutes.": "Eine Zahlungsseite wird bereits geöffnet. Bitte versuchen Sie es in ein paar Minuten erneut.",
   "Début chaque jour": "Beginn (täglich)",
   "Fin chaque jour": "Ende (täglich)",

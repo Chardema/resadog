@@ -28,7 +28,7 @@ async function render(state: HoursProposalViewState, overrides: Record<string, u
     cancelledBySitter: true,
     originalValid: true,
     receiptEmail: "camille@exemple.fr",
-    error: null,
+    errorCode: null,
     actionBase: "/api/bookings/booking-1/hours-proposal",
     phoneE164: "+33764461270",
     ...overrides,
@@ -114,7 +114,7 @@ describe("fiche client : modification proposée (H1)", () => {
         state: "AWAITING", bookingStatus: "CONFIRMED", petNames: "Biscuit", startDate: "2026-12-12", endDate: "2026-12-12",
         before: { startTime: "09:30", endTime: "19:30", totalCents: 3500 }, after: { startTime: "09:30", endTime: "23:30", totalCents: 4500 },
         gapCents: 1000, deadlineAt: "2026-12-11T19:00:00.000Z", note: null, cancelledBySitter: false, originalValid: true,
-        receiptEmail: null, error: null, actionBase: "/x", phoneE164: "+33764461270",
+        receiptEmail: null, errorCode: null, actionBase: "/x", phoneE164: "+33764461270",
       }));
     };
     expect(await raw("fr")).toContain("9\u00a0h\u00a030\u00a0à\u00a019\u00a0h\u00a030");

@@ -26,6 +26,18 @@ const BOOKING_STATUS: Record<string, { label: string; className: string }> = {
   CANCELLED: { label: "Annulée", className: "bg-stone-200 text-stone-800" },
 };
 
+// Message de la fiche pour le code ?error=… renvoyé par le paiement ou le refus.
+const ERROR_MESSAGES: Record<string, string> = {
+  PAID: "L’écart est déjà payé.",
+  CLOSED: "Cette modification n’est plus en attente : les horaires de votre réservation ne changent pas.",
+  IN_PROGRESS: "Votre paiement est en cours de traitement. Revenez dans quelques minutes.",
+  BUSY: "Une page de paiement est déjà en cours d’ouverture. Réessayez dans quelques minutes.",
+  TOO_LATE: "La limite de paiement en ligne est dépassée. Contactez-nous si besoin.",
+  NOT_PAYABLE: "Cet écart ne peut pas être payé en ligne pour le moment. Contactez-nous.",
+  NOT_FOUND: "Cette modification n’est plus en attente : les horaires de votre réservation ne changent pas.",
+  STRIPE: "Le service de paiement est momentanément indisponible. Réessayez dans quelques minutes.",
+};
+
 const NBSP = "\u00a0";
 
 // Partagés avec le bandeau de l’accueil (HoursProposalBanner).
@@ -82,7 +94,7 @@ export function HoursProposalView({
   cancelledBySitter,
   originalValid,
   receiptEmail,
-  error,
+  errorCode,
   actionBase,
   phoneE164,
 }: {
@@ -99,7 +111,7 @@ export function HoursProposalView({
   cancelledBySitter: boolean;
   originalValid: boolean;
   receiptEmail: string | null;
-  error: string | null;
+  errorCode: string | null;
   actionBase: string;
   phoneE164: string;
 }) {
@@ -113,6 +125,7 @@ export function HoursProposalView({
     }
   }, []);
   const status = BOOKING_STATUS[bookingStatus];
+  const error = errorCode ? ERROR_MESSAGES[errorCode] ?? ERROR_MESSAGES.NOT_PAYABLE : null;
   const dates = startDate === endDate ? day(startDate) : `${day(startDate)} – ${day(endDate)}`;
   const colon = locale === "fr" ? " : " : ": ";
   const original = <Value className="font-semibold text-gray-950">{range(before)} · {amount(before.totalCents)}</Value>;
@@ -164,7 +177,7 @@ export function HoursProposalView({
           <p className="mt-4 flex gap-3 rounded-2xl bg-amber-50 p-4 text-base leading-6 text-amber-950">
             <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-amber-800" />
             <span>
-              <strong>Vos horaires d’origine restent valables</strong> tant que vous n’avez pas payé. À payer avant le <Value>{deadline(deadlineAt)}</Value>.
+              <strong>Vos horaires d’origine restent valables{locale === "de" && ","}</strong> tant que vous n’avez pas payé. À payer avant le <Value>{deadline(deadlineAt)}</Value>.
             </span>
           </p>
         )}
