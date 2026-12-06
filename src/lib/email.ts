@@ -2449,12 +2449,18 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
       rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
     };
     const cancelled = {
-      ...base, subject: `Modification des horaires annulée : garde de ${pet}`, title: "Modification annulée", note: null,
+      ...base, title: "Modification annulée", note: null,
       rows: [{ label: "Vos horaires", value: range(input.before) }, { label: "Prix de la garde", value: price(input.before.total) }],
       plain: [`Vous restez plus longtemps que prévu ? Appelez ${sitter} avant.`],
     };
-    if (kind === "REFUSED") return { ...cancelled, lead: [`Vous avez refusé la modification des horaires de la garde de ${pet}. Rien n’est débité.`] };
-    if (kind === "EXPIRED") return { ...cancelled, lead: ["Le délai pour payer est passé. La modification est annulée. Rien n’est débité."] };
+    if (kind === "REFUSED") {
+      return { ...cancelled, subject: `Modification refusée : garde de ${pet}`,
+        lead: [`Vous avez refusé la modification des horaires de la garde de ${pet}. Rien n’est débité.`] };
+    }
+    if (kind === "EXPIRED") {
+      return { ...cancelled, subject: `Délai de paiement dépassé : garde de ${pet}`,
+        lead: ["Le délai pour payer est passé. La modification est annulée. Rien n’est débité."] };
+    }
     if (kind === "PAID") {
       return { ...base, subject: `Horaires modifiés et payés : garde de ${pet}, ${days}`, title: "Horaires modifiés et payés", note: null,
         lead: [`Merci, l’écart de ${gap} est payé. Les nouveaux horaires de la garde de ${pet} sont en vigueur.`],
@@ -2488,12 +2494,18 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
       rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
     };
     const cancelled = {
-      ...base, subject: `Change of times cancelled: ${pet}’s day care`, title: "Change cancelled", note: null,
+      ...base, title: "Change cancelled", note: null,
       rows: [{ label: "Your times", value: range(input.before) }, { label: "Price of the day care", value: price(input.before.total) }],
       plain: [`Staying longer than planned? Please call ${sitter} beforehand.`],
     };
-    if (kind === "REFUSED") return { ...cancelled, lead: [`You declined the change to ${pet}’s day care times. Nothing is charged.`] };
-    if (kind === "EXPIRED") return { ...cancelled, lead: ["The deadline to pay has passed. The change is cancelled. Nothing is charged."] };
+    if (kind === "REFUSED") {
+      return { ...cancelled, subject: `Change declined: ${pet}’s day care`,
+        lead: [`You declined the change to ${pet}’s day care times. Nothing is charged.`] };
+    }
+    if (kind === "EXPIRED") {
+      return { ...cancelled, subject: `Payment deadline passed: ${pet}’s day care`,
+        lead: ["The deadline to pay has passed. The change is cancelled. Nothing is charged."] };
+    }
     if (kind === "PAID") {
       return { ...base, subject: `New times confirmed and paid: ${pet}’s day care, ${days}`, title: "New times confirmed and paid", note: null,
         lead: [`Thank you, the ${gap} difference is paid. The new times for ${pet}’s day care now apply.`],
@@ -2526,12 +2538,18 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
     rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
   };
   const cancelled = {
-    ...base, subject: `Cambio de horario cancelado: guardería de ${pet}`, title: "Cambio cancelado", note: null,
+    ...base, title: "Cambio cancelado", note: null,
     rows: [{ label: "Su horario", value: range(input.before) }, { label: "Precio de la guardería", value: price(input.before.total) }],
     plain: [`¿Se queda más tiempo del previsto? Llame antes a ${sitter}.`],
   };
-  if (kind === "REFUSED") return { ...cancelled, lead: [`Ha rechazado el cambio de horario de la guardería de ${pet}. No se cobra nada.`] };
-  if (kind === "EXPIRED") return { ...cancelled, lead: ["Ha pasado el plazo para pagar. El cambio se cancela. No se cobra nada."] };
+  if (kind === "REFUSED") {
+    return { ...cancelled, subject: `Cambio rechazado: guardería de ${pet}`,
+      lead: [`Ha rechazado el cambio de horario de la guardería de ${pet}. No se cobra nada.`] };
+  }
+  if (kind === "EXPIRED") {
+    return { ...cancelled, subject: `Plazo de pago vencido: guardería de ${pet}`,
+      lead: ["Ha pasado el plazo para pagar. El cambio se cancela. No se cobra nada."] };
+  }
   if (kind === "PAID") {
     return { ...base, subject: `Horario modificado y pagado: guardería de ${pet}, ${days}`, title: "Horario modificado y pagado", note: null,
       lead: [`Gracias, la diferencia de ${gap} está pagada. El nuevo horario de la guardería de ${pet} ya está en vigor.`],
@@ -2559,7 +2577,7 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
 // e-mail : annonce et relance, refus et délai passé sont distincts. Dates
 // « Freitag, 11. Dezember, 20 Uhr » avec espaces insécables après le jour et
 // avant « Uhr ». Client allemand : bloc complet construit comme le français
-// (tableau, mot de Mégane, bouton, encadré, contact, mention), voir
+// (annonce avec tableau, mot de Mégane et encadré ; relance courte), voir
 // hoursGapGermanText. Langue inconnue : seule la phrase ci-dessous, au début
 // de la partie anglaise.
 type HoursGapGermanValues = { sitter: string; pet: string; days: string; gap: string; deadline: string; before: string; after: string };
@@ -2634,17 +2652,11 @@ function hoursGapGermanText(kind: DayCareHoursGapEmailKind, input: DayCareHoursG
     title: HOURS_GAP_GERMAN_TITLES[kind],
     greeting: `Hallo ${input.clientName},`, colon: ": ",
     line: HOURS_GAP_GERMAN_TEXTS[kind]({ sitter, pet, days, gap, deadline, before: range(input.before), after: range(input.after) }),
-    note: null, button: null, afterButton: null, rule: null, plain: [] as string[],
+    rows: [] as GapEmailRow[], note: null as string | null, button: null as string | null, afterButton: null, rule: null, plain: [] as string[],
     phone, contact: `Fragen? Antworten Sie auf diese Nachricht oder rufen Sie ${sitter} an: ${phone}.`,
     mention: `La Patte Dorée, ${PUBLIC_CITY}. Unabhängiger Dienst, nicht mit Disneyland Paris verbunden.`,
   };
-  // Annonce et relance : tableau Vorher / Jetzt / Zu zahlende Differenz (libellés
-  // de la fiche H1), mot de Mégane, bouton.
-  const proposal = {
-    rows: [{ label: "Vorher", value: slot(input.before) }, { label: "Jetzt", value: slot(input.after) }, { label: "Zu zahlende Differenz", value: gap, total: true, accent: true }],
-    note: note ? `Nachricht von ${sitter} (auf Französisch): „${note}“` : null,
-    button: "Meine Buchung öffnen",
-  };
+  const button = "Meine Buchung öffnen";
   const cancelled = {
     rows: [{ label: "Ihre Zeiten", value: range(input.before) }, { label: "Preis der Betreuung", value: price(input.before.total) }],
     plain: [`Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`],
@@ -2661,14 +2673,20 @@ function hoursGapGermanText(kind: DayCareHoursGapEmailKind, input: DayCareHoursG
       rows: [{ label: "Betreuung", value: dates }, { label: "Zeiten", value: range(input.after) }, { label: "Preis der Betreuung", value: price(input.after.total) }, { label: "Bezahlte Differenz", value: gap, total: true }],
       plain: ["Diese Nachricht dient als Zahlungsbestätigung."] };
   }
+  // Relance courte, comme en français, anglais et espagnol : texte, bouton,
+  // sans tableau ni mot de Mégane (maquette H3, M2).
   if (kind === "REMINDER") {
-    return { ...base, ...proposal,
+    return { ...base, button,
       lead: [
         `Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für ${pet} wartet auf Ihre Antwort. Zu zahlende Differenz: ${gap}.`,
         `Bitte bezahlen Sie bis ${deadline}. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig.`,
       ] };
   }
-  return { ...base, ...proposal,
+  // Annonce : tableau Vorher / Jetzt / Zu zahlende Differenz (libellés de la
+  // fiche H1), mot de Mégane, bouton.
+  return { ...base, button,
+    rows: [{ label: "Vorher", value: slot(input.before) }, { label: "Jetzt", value: slot(input.after) }, { label: "Zu zahlende Differenz", value: gap, total: true, accent: true }],
+    note: note ? `Nachricht von ${sitter} (auf Französisch): „${note}“` : null,
     lead: [`${sitter} schlägt neue Betreuungszeiten für ${pet} ${days} vor.`],
     afterButton: `Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen.`,
     rule: `Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bitte bezahlen Sie bis ${deadline}.` };
