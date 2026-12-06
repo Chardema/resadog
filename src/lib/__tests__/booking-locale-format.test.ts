@@ -74,13 +74,13 @@ describe("dates d’une réservation dans la langue affichée", () => {
   });
 
   it("mois et années différents", () => {
-    expect(span(["2026-11-30", "2026-12-02"], "fr")).toBe("30 nov. au 02 déc.");
-    expect(span(["2026-11-30", "2026-12-02"], "en")).toBe("30 Nov to 02 Dec");
-    expect(span(["2026-11-30", "2026-12-02"], "es")).toBe("30 nov al 02 dic");
+    expect(span(["2026-11-30", "2026-12-02"], "fr")).toBe("30 nov. au 2 déc.");
+    expect(span(["2026-11-30", "2026-12-02"], "en")).toBe("30 Nov to 2 Dec");
+    expect(span(["2026-11-30", "2026-12-02"], "es")).toBe("30 nov al 2 dic");
     expect(span(["2026-11-30", "2026-12-02"], "de")).toBe("30. Nov. – 2. Dez. 2026");
-    expect(span(["2026-12-28", "2027-01-02"], "fr")).toBe("28 déc. au 02 janv.");
-    expect(span(["2026-12-28", "2027-01-02"], "en")).toBe("28 Dec to 02 Jan");
-    expect(span(["2026-12-28", "2027-01-02"], "es")).toBe("28 dic al 02 ene");
+    expect(span(["2026-12-28", "2027-01-02"], "fr")).toBe("28 déc. au 2 janv.");
+    expect(span(["2026-12-28", "2027-01-02"], "en")).toBe("28 Dec to 2 Jan");
+    expect(span(["2026-12-28", "2027-01-02"], "es")).toBe("28 dic al 2 ene");
     expect(span(["2026-12-28", "2027-01-02"], "de")).toBe("28. Dez. 2026 – 2. Jan. 2027");
   });
 
@@ -91,7 +91,7 @@ describe("dates d’une réservation dans la langue affichée", () => {
     expect(span(visits, "es")).toBe("12 dic al 14 dic");
     expect(span(visits, "de")).toBe("12.–14. Dez. 2026");
     expect(span(["2026-12-05", "2026-12-05"], "de")).toBe("5. Dez. 2026");
-    expect(span(["2026-12-05"], "fr")).toBe("05 déc.");
+    expect(span(["2026-12-05"], "fr")).toBe("5 déc.");
   });
 
   it("aucune date : chaîne vide, jamais d’AAAA-MM-JJ", () => {
@@ -110,6 +110,6 @@ describe("date longue de la carte « Prochaine réservation »", () => {
     expect(formatLongBookingDate(date, "fr")).toBe("samedi 12 décembre");
     expect(formatLongBookingDate(date, "en")).toBe("Saturday 12 December");
     expect(formatLongBookingDate(date, "es")).toBe("sábado, 12 de diciembre");
-    expect(formatLongBookingDate(new Date("2026-12-05T12:00:00"), "fr")).toBe("samedi 05 décembre");
+    expect(formatLongBookingDate(new Date("2026-12-05T12:00:00"), "fr")).toBe("samedi 5 décembre");
   });
 });

@@ -181,7 +181,7 @@ const getVisitSlots = (booking: Booking) =>
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString("fr-FR", {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
     year: "numeric",
   });

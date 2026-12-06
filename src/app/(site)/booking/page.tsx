@@ -256,7 +256,7 @@ type LocaleCode = (typeof localeCodes)[keyof typeof localeCodes];
 
 const formatShortDate = (dateKey: string, localeCode: LocaleCode) =>
   dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
   });
 

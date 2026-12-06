@@ -76,7 +76,7 @@ export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
   const first = dateKeyToLocalDate(sorted[0]);
   const last = dateKeyToLocalDate(sorted[sorted.length - 1]);
   if (locale === "de") return formatGermanDateRange(first, last, true);
-  const short = (date: Date) => date.toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "2-digit", month: "short" });
+  const short = (date: Date) => date.toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
   return sorted.length === 1 ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
 }
 
@@ -87,7 +87,7 @@ export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
 export function formatBookingDateRanges(dateKeys: string[] | undefined, locale: Locale) {
   const sortedKeys = [...new Set(dateKeys || [])].sort();
   if (sortedKeys.length === 0) return "";
-  const short = (dateKey: string) => dateKeyToLocalDate(dateKey).toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "2-digit", month: "short" });
+  const short = (dateKey: string) => dateKeyToLocalDate(dateKey).toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
   const formatRange = (first: string, last: string) => {
     if (locale === "de") return formatGermanDateRange(dateKeyToLocalDate(first), dateKeyToLocalDate(last), false);
     return first === last ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
@@ -128,11 +128,11 @@ export function pawsLabel(count: number, locale: Locale, label = "Pattes") {
 
 // Date longue dans la langue affichée : « samedi 12 décembre », « Saturday 12
 // December », « sábado, 12 de diciembre », « Samstag, 12. Dezember » (espace
-// insécable après « 12. »). Le français garde « 05 » (affichage d'origine).
+// insécable après « 12. »). Jour sans zéro : « samedi 5 décembre ».
 export function formatLongBookingDate(date: string | Date, locale: Locale) {
   const text = new Date(date).toLocaleDateString(BOOKING_DATE_LOCALES[locale], {
     weekday: "long",
-    day: locale === "fr" ? "2-digit" : "numeric",
+    day: "numeric",
     month: "long",
   });
   return locale === "de" ? text.replace(/(\d)\. /, "$1. ") : text;

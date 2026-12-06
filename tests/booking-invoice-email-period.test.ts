@@ -44,15 +44,15 @@ describe("e-mail de facture : ligne Période", () => {
 
     const lines = periodLines(email.text);
     expect(lines).toEqual([
-      "Période : du 04 janvier 2027 à 18:00 au 07 janvier 2027 à 10:30 (heure de Paris)",
-      "Period : du 04 janvier 2027 à 18:00 au 07 janvier 2027 à 10:30 (heure de Paris)",
+      "Période : du 4 janvier 2027 à 18:00 au 7 janvier 2027 à 10:30 (heure de Paris)",
+      "Period : du 4 janvier 2027 à 18:00 au 7 janvier 2027 à 10:30 (heure de Paris)",
     ]);
     for (const line of lines) expect(line.match(/Paris/g)).toHaveLength(1);
     expect(email.html.match(/\(heure de Paris\)/g)).toHaveLength(2);
     expect(email.html).not.toContain("(Paris)");
     // Les champs Début / Fin des autres e-mails restent inchangés.
-    expect(details.startDate).toBe("04 janvier 2027 à 18:00 (Paris)");
-    expect(details.endDate).toBe("07 janvier 2027 à 10:30 (Paris)");
+    expect(details.startDate).toBe("4 janvier 2027 à 18:00 (Paris)");
+    expect(details.endDate).toBe("7 janvier 2027 à 10:30 (Paris)");
     expect(ResendMock).not.toHaveBeenCalled();
   });
 
@@ -69,12 +69,12 @@ describe("e-mail de facture : ligne Période", () => {
 
     const lines = periodLines(email.text);
     expect(lines).toEqual([
-      "Période : le 04 janvier 2027 de 09:00 à 18:00 (heure de Paris)",
-      "Period : le 04 janvier 2027 de 09:00 à 18:00 (heure de Paris)",
+      "Période : le 4 janvier 2027 de 09:00 à 18:00 (heure de Paris)",
+      "Period : le 4 janvier 2027 de 09:00 à 18:00 (heure de Paris)",
     ]);
     for (const line of lines) {
       expect(line.match(/Paris/g)).toHaveLength(1);
-      expect(line.match(/04 janvier 2027/g)).toHaveLength(1);
+      expect(line.match(/4 janvier 2027/g)).toHaveLength(1);
     }
     expect(ResendMock).not.toHaveBeenCalled();
   });
@@ -82,9 +82,9 @@ describe("e-mail de facture : ligne Période", () => {
   it("appelant sans champ period : repli sur début – fin", () => {
     const email = buildBookingInvoiceEmail(
       "Alex",
-      { petName: "Rex", startDate: "04 janvier 2027", endDate: "07 janvier 2027", totalPrice: 300 },
+      { petName: "Rex", startDate: "4 janvier 2027", endDate: "7 janvier 2027", totalPrice: 300 },
       invoice
     );
-    expect(periodLines(email.text)[0]).toBe("Période : 04 janvier 2027 – 07 janvier 2027");
+    expect(periodLines(email.text)[0]).toBe("Période : 4 janvier 2027 – 7 janvier 2027");
   });
 });

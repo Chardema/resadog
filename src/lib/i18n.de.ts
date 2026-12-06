@@ -80,7 +80,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Visite chat": "Hausbesuch für Katzen",
   "Visite 30 min": "Hausbesuch 30 Min.",
   "Garde à votre domicile": "Betreuung bei Ihnen zu Hause",
-  "période de 24 h": "24-Std.-Zeitraum",
+  // Relecture (PR #56) : « 1 Tag à 24 Std. x 45 € », « 25 Tage à 24 Std. x 45 € »
+  // dans le détail du prix (countUnit), au lieu de « 25 24-Stunden-Zeiträume ».
+  "période de 24 h": "Tag à 24 Std.",
+  "périodes de 24 h": "Tage à 24 Std.",
   "jour": "Tag",
   "garde": "Betreuung",
 
@@ -959,11 +962,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "En hébergement, le compteur démarre à l’heure de dépôt : chaque période de 24 h commencée est facturée (": "Bei der Übernachtung startet der Zähler zur Abgabezeit: Jeder angefangene 24-Stunden-Zeitraum wird berechnet (",
   "En journée : garderie chez nous jusqu'à 10 h, promenades de 30 minutes à 2 heures, visites et garde à votre domicile. Pour les nuits, consultez la page pension chien.": "Tagsüber: Tagesbetreuung bei uns bis 10 Std., Spaziergänge von 30 Minuten bis 2 Stunden, Besuche und Betreuung bei Ihnen zu Hause. Für Nächte lesen Sie die Seite zur Hundebetreuung mit Übernachtung.",
   "Enregistrez vos codes de récupération": "Speichern Sie Ihre Wiederherstellungscodes",
-  "Erreur connexion": "Anmeldefehler",
-  "Erreur de connexion": "Anmeldefehler",
+  // Relecture (PR #56) : erreurs réseau ou serveur, pas d'identification.
+  "Erreur connexion": "Verbindungsfehler",
+  "Erreur de connexion": "Verbindungsfehler",
   "Erreur de connexion à votre compte La Patte Dorée.": "Fehler bei der Anmeldung in Ihrem Konto bei La Patte Dorée.",
-  "Erreur de connexion.": "Anmeldefehler.",
-  "Erreur de connexion. Réessayez dans quelques instants.": "Anmeldefehler. Bitte versuchen Sie es gleich noch einmal.",
+  "Erreur de connexion.": "Verbindungsfehler.",
+  "Erreur de connexion. Réessayez dans quelques instants.": "Verbindungsfehler. Bitte versuchen Sie es gleich noch einmal.",
   "Erreur lors de la création de la réservation:": "Fehler beim Erstellen der Buchung:",
   "Erreur lors de la récupération des réservations:": "Fehler beim Abrufen der Buchungen:",
   "Erreur pré-vérification connexion:": "Fehler bei der Vorprüfung der Anmeldung:",

@@ -18,7 +18,7 @@ export type AttendanceBooking = {
   client: { name: string | null; email: string; phone?: string | null };
 };
 export const isDropOffService = (service: string) => ["BOARDING", "DAY_CARE"].includes(service);
-export const dateLabel = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "long", year: "numeric" });
+export const dateLabel = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
 export function attendanceDetails(b: AttendanceBooking) {
   const details = extractServiceDetails(b.specialRequests);
   const address = isDropOffService(b.serviceType) ? LEGAL_INFORMATION.address : details?.serviceAddress || "Adresse à confirmer avec notre équipe avant la prestation";

@@ -55,7 +55,7 @@ const formatMoney = (amount: number) =>
 
 const formatDate = (value: Date | string) =>
   new Date(value).toLocaleDateString("fr-FR", {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
   });
 

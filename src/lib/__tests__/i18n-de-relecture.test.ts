@@ -154,7 +154,7 @@ describe("E : récapitulatif en allemand", () => {
     expect(formatBookingDateRanges(keys, "es")).toBe("12 dic al 13 dic, 20 dic");
     expect(plain(formatBookingDateRanges(keys, "de"))).toBe("12.–13. Dez., 20. Dez.");
     expect(plain(formatBookingDateRanges(["2026-12-31", "2027-01-01"], "de"))).toBe("31. Dez. – 1. Jan.");
-    expect(formatBookingDateRanges(["2026-12-31", "2027-01-01"], "fr")).toBe("31 déc. au 01 janv.");
+    expect(formatBookingDateRanges(["2026-12-31", "2027-01-01"], "fr")).toBe("31 déc. au 1 janv.");
     expect(formatBookingDateRanges([], "de")).toBe("");
     expect(formatBookingDateRanges(undefined, "fr")).toBe("");
   });
