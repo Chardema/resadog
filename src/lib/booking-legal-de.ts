@@ -18,7 +18,7 @@ export const GERMAN_ATTENDANCE_SUMMARY =
   "Bitte informieren Sie uns, sobald eine Verspätung absehbar ist. Bei der Abgabe: Wenn Sie 30 Minuten nach der vereinbarten Uhrzeit weder erschienen sind noch sich gemeldet haben und auf eine schriftliche Nachfrage nicht antworten, kann die Buchung manuell storniert werden. Es kann eine dem entstandenen Schaden angemessene Entschädigung einbehalten werden, höchstens in Höhe des gebuchten Preises. Deckt der berechtigte Einbehalt diesen Preis vollständig ab, erfolgt keine Erstattung. Ihre gesetzlichen Rechte bleiben unberührt. Bei der Abholung gilt eine Toleranz von 15 Minuten. Danach ist eine Verlängerung möglich, deren Preis vorher vereinbart wird; es erfolgt keine automatische Abbuchung.";
 
 export const GERMAN_PREMIUM_POSTPONEMENT =
-  "Mit Premium können Sie vorrangig eine Verschiebung beantragen, spätestens 24 Std. vorher und je nach Verfügbarkeit.";
+  "Mit Premium können Sie vorrangig eine Verschiebung anfragen, spätestens 24 Std. vorher und je nach Verfügbarkeit.";
 
 // Case à cocher : « J'accepte les CGV de … dans leur version du … ». Les liens
 // sont posés par la page entre ces morceaux.
