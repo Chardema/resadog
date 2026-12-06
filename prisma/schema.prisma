@@ -322,6 +322,8 @@ model BookingHoursProposal {
   clientNotifiedAt        DateTime?
   // Relance unique (24 h après l'e-mail, garde dans plus de 36 h).
   reminderSentAt          DateTime?
+  // Alerte « moins de 24 h, appelez le client » envoyée à l'équipe (une fois).
+  teamCallAlertSentAt     DateTime?
   // Langue du site au moment du paiement (fr, en, es, de) ; inconnue avant.
   clientLocale            String?
   // Session Checkout : une tentative = une clé d'idempotence Stripe stable.

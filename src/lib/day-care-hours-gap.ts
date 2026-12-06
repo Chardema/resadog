@@ -46,8 +46,9 @@ import { stripe } from "@/lib/stripe/config";
 //   en silence : il est remboursé en entier et l'équipe est alertée ;
 // - aucune tâche planifiée : expiration et relance sont constatées quand une
 //   fiche est ouverte (client ou équipe), au chargement de « À faire » ou lors
-//   d'une action ; moins de 24 h avant la garde, pas de relance : « À faire »
-//   affiche l'alerte « Mégane appelle ».
+//   d'une action ; c'est là aussi que partent les e-mails à l'équipe « délai
+//   passé » (T3) et « moins de 24 h » (T4, une fois) ; moins de 24 h avant la
+//   garde, pas de relance : « À faire » affiche l'alerte « Mégane appelle ».
 
 export {
   getHoursGapDeadline,
@@ -163,21 +164,14 @@ export async function resendHoursGapPaidEmail(proposalId: string, idempotencyKey
   return sendClientEmail("PAID", proposal, idempotencyKey);
 }
 
-const euros = (cents: number) => `${(cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
-const range = (start: string, end: string) => `${formatClockTime(start, "fr")} à ${formatClockTime(end, "fr")}`;
-
-function sendTeamEmail(kind: DayCareHoursGapTeamKind, proposal: HoursProposal, idempotencyKey: string, note?: string) {
-  const { booking } = proposal;
+// E-mails à l’équipe (maquette H6) : ni téléphone ni adresse du client.
+function sendTeamEmail(kind: DayCareHoursGapTeamKind, proposal: HoursProposal, idempotencyKey: string, extra: { note?: string; receiptSent?: boolean } = {}) {
+  const { startDate, endDate, petName, before, after, gap, deadlineAt } = clientEmailInput(proposal);
   return sendDayCareHoursGapTeamEmail(kind, {
-    bookingId: booking.id,
-    clientName: booking.client.name || "Client",
-    clientEmail: booking.client.email,
-    petName: petsOf(booking).map((pet) => pet.name).join(", "),
-    startDate: toDateKey(booking.startDate),
-    before: `${range(proposal.previousStartTime, proposal.previousEndTime)} (${euros(proposal.previousTotalCents)})`,
-    after: `${range(proposal.newStartTime, proposal.newEndTime)} (${euros(proposal.newTotalCents)})`,
-    gap: proposal.gapCents / 100,
-    note,
+    bookingId: proposal.booking.id,
+    clientName: proposal.booking.client.name || "Le client",
+    startDate, endDate, petName, before, after, gap, deadlineAt,
+    ...extra,
   }, idempotencyKey);
 }
 
@@ -187,7 +181,7 @@ function sendTeamEmail(kind: DayCareHoursGapTeamKind, proposal: HoursProposal, i
 
 export class HoursProposalPendingError extends Error {
   constructor() {
-    super("Une modification attend déjà le paiement du client. Annulez-la avant d'en proposer une autre.");
+    super("Une modification attend déjà le paiement du client. Annulez-la avant d’en proposer une autre.");
     this.name = "HoursProposalPendingError";
   }
 }
@@ -317,12 +311,34 @@ async function closeHoursProposal(
 
 export type HoursProposalSettlement = "EXPIRED" | "CANCELLED" | "REMINDED" | "NONE";
 
+/**
+ * Alerte T4 à l’équipe (moins de 24 h avant la garde, écart non payé), une
+ * seule fois. Non partie : retentée à la prochaine ouverture ; « À faire »
+ * l’affiche de toute façon.
+ */
+async function sendHoursGapCallAlert(proposal: HoursProposal, now: Date) {
+  const claimed = await prisma.bookingHoursProposal.updateMany({
+    where: { id: proposal.id, status: "AWAITING_PAYMENT", teamCallAlertSentAt: null },
+    data: { teamCallAlertSentAt: now },
+  });
+  if (claimed.count !== 1) return;
+  let sent = false;
+  try {
+    sent = Boolean(await sendTeamEmail("CALL", proposal, `day-care-hours-gap-team-call-${proposal.id}`));
+  } catch (error) {
+    console.error(`Alerte équipe (moins de 24 h) non envoyée pour ${proposal.id}:`, error);
+  }
+  if (!sent) {
+    await prisma.bookingHoursProposal.updateMany({ where: { id: proposal.id, teamCallAlertSentAt: now }, data: { teamCallAlertSentAt: null } });
+  }
+}
+
 async function settleHoursProposal(proposal: HoursProposal, { now, remind }: { now: Date; remind: boolean }): Promise<HoursProposalSettlement> {
   if (!bookingMatches(proposal)) {
     // Réservation annulée ou horaires changés par un autre chemin : la
     // proposition n'a plus d'objet. L'équipe connaît déjà la cause.
     const result = await closeHoursProposal(proposal, "CANCELLED", {
-      now, byName: SYSTEM_NAME, reason: "Réservation annulée ou modifiée avant le paiement de l'écart", team: null,
+      now, byName: SYSTEM_NAME, reason: "Réservation annulée ou modifiée avant le paiement de l’écart", team: null,
     });
     return result === "CLOSED" ? "CANCELLED" : "NONE";
   }
@@ -333,6 +349,10 @@ async function settleHoursProposal(proposal: HoursProposal, { now, remind }: { n
     return result === "CLOSED" ? "EXPIRED" : "NONE";
   }
   const startsAt = getBookingStartsAt(proposal.booking.startDate, proposal.previousStartTime);
+  if (isHoursGapCallAlert(proposal, startsAt, now)) {
+    await sendHoursGapCallAlert(proposal, now);
+    return "NONE";
+  }
   if (!remind || !isHoursGapReminderDue(proposal, startsAt, now)) return "NONE";
 
   const claimed = await prisma.bookingHoursProposal.updateMany({
@@ -379,7 +399,7 @@ export async function sweepHoursProposals({
       take: limit,
     });
   } catch (error) {
-    console.error("Modifications d'horaires en attente illisibles :", error);
+    console.error("Modifications d’horaires en attente illisibles :", error);
     return { ...sweep, errors: [errorMessage(error)] };
   }
   for (const proposal of proposals) {
@@ -389,7 +409,7 @@ export async function sweepHoursProposals({
       if (outcome === "CANCELLED") sweep.cancelled++;
       if (outcome === "REMINDED") sweep.reminded++;
     } catch (error) {
-      console.error(`Modification d'horaires ${proposal.id} : passage impossible`, error);
+      console.error(`Modification d’horaires ${proposal.id} : passage impossible`, error);
       sweep.errors.push(`${proposal.id}: ${errorMessage(error)}`);
     }
   }
@@ -485,7 +505,8 @@ export async function createHoursGapCheckout(input: {
   const expiresAt = proposal.checkoutExpiresAt!;
   const { booking } = proposal;
   const reference = `#${booking.id.slice(-8).toUpperCase()}`;
-  const description = `Écart de prix, garderie ${reference} : ${proposal.previousStartTime}–${proposal.previousEndTime} → ${proposal.newStartTime}–${proposal.newEndTime}`;
+  const clock = (time: string) => formatClockTime(time, "fr");
+  const description = `Écart de prix, garderie ${reference} : ${clock(proposal.previousStartTime)} à ${clock(proposal.previousEndTime)} → ${clock(proposal.newStartTime)} à ${clock(proposal.newEndTime)}`;
   const metadata: Stripe.MetadataParam = {
     type: HOURS_GAP_TYPE,
     hoursProposalId: proposal.id,
@@ -573,7 +594,7 @@ export async function cancelHoursProposal(input: { bookingId: string; userName: 
   });
   if (!proposal) return { ok: false, reason: "NOT_FOUND" };
   return closeResult(await closeHoursProposal(proposal, "CANCELLED", {
-    now, byName: input.userName, reason: "Annulée par l'équipe", team: null,
+    now, byName: input.userName, reason: "Annulée par l’équipe", team: null,
   }));
 }
 
@@ -606,11 +627,11 @@ export async function handleHoursGapCheckoutCompleted(
   const proposalId = session.metadata?.hoursProposalId;
   if (!isHoursGapMetadata(session.metadata) || !proposalId) return "IGNORED";
   if (session.payment_status !== "paid") {
-    console.warn(`Session d'écart ${session.id} terminée sans paiement (${session.payment_status})`);
+    console.warn(`Session d’écart ${session.id} terminée sans paiement (${session.payment_status})`);
     return "NOT_PAID";
   }
   const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
-  if (!paymentIntentId) throw new Error(`PaymentIntent absent de la session d'écart ${session.id}`);
+  if (!paymentIntentId) throw new Error(`PaymentIntent absent de la session d’écart ${session.id}`);
   const amountCents = session.amount_total ?? 0;
 
   const located = await prisma.bookingHoursProposal.findUnique({ where: { id: proposalId }, select: { bookingId: true } });
@@ -693,14 +714,15 @@ export async function handleHoursGapCheckoutCompleted(
 
   if (outcome.kind === "APPLIED") {
     const { proposal, changeId } = outcome;
+    let receiptSent = false;
     try {
-      const sent = await sendClientEmail("PAID", proposal, `day-care-hours-gap-paid-${proposal.id}`);
-      if (sent) await prisma.bookingHoursChange.update({ where: { id: changeId }, data: { clientNotifiedAt: now } });
+      receiptSent = Boolean(await sendClientEmail("PAID", proposal, `day-care-hours-gap-paid-${proposal.id}`));
+      if (receiptSent) await prisma.bookingHoursChange.update({ where: { id: changeId }, data: { clientNotifiedAt: now } });
     } catch (error) {
-      console.error(`Confirmation d'écart payé non envoyée pour ${proposal.id}:`, error);
+      console.error(`Confirmation d’écart payé non envoyée pour ${proposal.id}:`, error);
     }
     try {
-      await sendTeamEmail("PAID", proposal, `day-care-hours-gap-team-paid-${proposal.id}`);
+      await sendTeamEmail("PAID", proposal, `day-care-hours-gap-team-paid-${proposal.id}`, { receiptSent });
     } catch (error) {
       console.error(`Information équipe (écart payé) non envoyée pour ${proposal.id}:`, error);
     }
@@ -719,7 +741,7 @@ export async function handleHoursGapCheckoutCompleted(
       where: { id: proposal.id, latePaymentIntentId: paymentIntentId },
       data: { lateRefundStatus: "FAILED" },
     });
-    await sendTeamEmail("REFUND_FAILED", proposal, `day-care-hours-gap-refund-failed-${paymentIntentId}`, `${reason} ; ${errorMessage(error)}`)
+    await sendTeamEmail("REFUND_FAILED", proposal, `day-care-hours-gap-refund-failed-${paymentIntentId}`, { note: `${reason} ; ${errorMessage(error)}` })
       .catch((emailError) => console.error("Alerte de remboursement non envoyée :", emailError));
     throw error;
   }
@@ -727,8 +749,8 @@ export async function handleHoursGapCheckoutCompleted(
     where: { id: proposal.id, latePaymentIntentId: paymentIntentId },
     data: { lateRefundId: refund.id, lateRefundStatus: refundStatusOf(refund.status) },
   });
-  console.error(`Paiement d'écart ${paymentIntentId} non appliqué (${reason}) : remboursé (${refund.id})`);
-  await sendTeamEmail("LATE_PAYMENT", proposal, `day-care-hours-gap-late-${paymentIntentId}`, `${reason} ; remboursement ${refund.status}`);
+  console.error(`Paiement d’écart ${paymentIntentId} non appliqué (${reason}) : remboursé (${refund.id})`);
+  await sendTeamEmail("LATE_PAYMENT", proposal, `day-care-hours-gap-late-${paymentIntentId}`, { note: `${reason} ; remboursement ${refund.status}` });
   return "LATE_REFUNDED";
 }
 
@@ -758,7 +780,7 @@ export async function handleHoursGapRefundChanged(refund: Stripe.Refund) {
   });
   const proposal = await loadProposal(proposalId);
   if (!proposal) return;
-  await sendTeamEmail("REFUND_FAILED", proposal, `day-care-hours-gap-refund-failed-${refund.id}`, refund.failure_reason || `remboursement ${refund.status}`);
+  await sendTeamEmail("REFUND_FAILED", proposal, `day-care-hours-gap-refund-failed-${refund.id}`, { note: refund.failure_reason || `remboursement ${refund.status}` });
 }
 
 // ---------------------------------------------------------------------------
