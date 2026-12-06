@@ -1124,7 +1124,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Quelle garde choisir pendant votre séjour à Disneyland Paris ?": "Welche Betreuung wählen Sie während Ihres Aufenthalts in Disneyland Paris?",
   "Recharger la réservation": "Buchung neu laden",
   "remise automatique de": "automatischer Rabatt von",
-  "Remise de 10 % plafonnée à 20 € par réservation, Pattes doublées et priorité vacances sont actives.": "10\u00a0% Rabatt bis höchstens 20\u00a0€ pro Buchung, doppelte Treuepunkte und Vorrang in der Urlaubszeit sind aktiv.",
+  "Remise de 10 % plafonnée à 20 € par réservation, Pattes doublées et priorité vacances sont actives.": "10\u00a0% Rabatt (höchstens\u00a020\u00a0€ pro Buchung), doppelte Treuepunkte und Vorrang in der Urlaubszeit sind aktiv.",
   "remise de 10 %, sans plafond, sur le prix avant remises de la première réservation d’hébergement faite en ligne. Elle est réservée à un compte connecté dont l’adresse e-mail est vérifiée. Ce compte ne doit avoir aucune réservation antérieure acceptée, en cours, terminée, annulée par le client après acceptation ou dont le paiement est déjà autorisé. Toutes les prestations et toutes les origines de réservation comptent, y compris les réservations enregistrées directement par La Patte Dorée. Le contrôle porte aussi sur les autres comptes qui utilisent la même adresse e-mail ou le même numéro de téléphone.": "10 % Rabatt ohne Obergrenze auf den Preis vor Rabatten der ersten online gebuchten Übernachtung. Er gilt nur für ein angemeldetes Konto mit bestätigter E-Mail-Adresse. Dieses Konto darf keine frühere Buchung haben, die angenommen, laufend, abgeschlossen, vom Kunden nach Annahme storniert oder bereits zur Zahlung autorisiert ist. Es zählen alle Leistungen und alle Buchungswege, auch direkt von La Patte Dorée erfasste Buchungen. Geprüft werden auch andere Konten mit derselben E-Mail-Adresse oder Telefonnummer.",
   "Réservation": "Buchung",
   "Réservation annulée par le client": "Buchung vom Kunden storniert",
@@ -1245,6 +1245,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   // l’abonnement » (le catalogue généré donnait « Im Lieferumfang enthalten »),
   // et remise avec vrai signe moins et « höchstens » comme le reste du relecteur.
   "Incluse": "Inbegriffen",
+  // Titre de la page d’abonnement : même forme que la carte de /concept
+  // (le catalogue généré donnait « -10 % bis zu 20 € »).
+  "-10 % jusqu’à 20 €": "−10\u00a0%, höchstens\u00a020\u00a0€",
   "-10% jusqu’à 20 €": "−10\u00a0%, höchstens\u00a020\u00a0€",
   // Carte Premium de /concept : « Report » au sens de report de date (le
   // catalogue généré donnait « Bericht »).
