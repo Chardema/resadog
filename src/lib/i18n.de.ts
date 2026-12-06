@@ -463,7 +463,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Demander un report à la place": "Stattdessen Verschiebung anfragen",
   // Fenêtre d’annulation : libellés courts, les deux boutons tiennent sur une
   // ligne à 375 px (« Stornierung bestätigen » passait sur deux).
-  "Confirmer l'annulation": "Stornieren",
+  "Confirmer l’annulation": "Stornieren",
   "Annulation...": "Wird storniert …",
   "Garder": "Buchung behalten",
   "Annulation impossible": "Stornierung nicht möglich",
@@ -992,8 +992,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Hébergement pour les animaux compatibles": "Übernachtung für verträgliche Tiere",
   "Hébergement sans box, 1 animal par nuit": "Übernachtung ohne Box, 1 Tier pro Nacht",
   "Hébergement, garderie de jour, visites à domicile et promenades dans les rues, espaces verts et bords d'étangs de la ville : la garde de proximité pour les habitants de Bussy-Saint-Georges.": "Übernachtung, Tagesbetreuung, Hausbesuche und Spaziergänge in den Straßen, Grünanlagen und an den Teichen der Stadt: Betreuung in der Nähe für die Einwohner von Bussy-Saint-Georges.",
-  "Impossible d'annuler la réservation": "Buchung kann nicht storniert werden",
-  "Je confirme l'annulation de cette réservation.": "Ich bestätige die Stornierung dieser Buchung.",
+  "Impossible d’annuler la réservation": "Buchung kann nicht storniert werden",
+  "Je confirme l’annulation de cette réservation.": "Ich bestätige die Stornierung dieser Buchung.",
   "Je vis à Val d'Europe, Serris ou Chessy : comment se passe la garde ?": "Ich wohne in Val d'Europe, Serris oder Chessy: Wie läuft die Betreuung ab?",
   "jour, jusqu'à 10 h": "Tag, bis 10 Std.",
   "Jusqu’à 10 h le même jour :": "Bis 10 Std. am selben Tag:",
@@ -1017,7 +1017,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "La pension chien se fait-elle en box ?": "Ist der Hund bei der Übernachtung in einer Box?",
   "la réservation est annulée dans les conditions de l’article 2 et l’acompte reste acquis.": "wird die Buchung gemäß Artikel 2 storniert, und die Anzahlung wird einbehalten.",
   "La réservation n’a pas pu s’afficher": "Die Buchung konnte nicht angezeigt werden",
-  "La réservation vient d'être modifiée. Rechargez la page.": "Die Buchung wurde gerade geändert. Laden Sie die Seite neu.",
+  "La réservation vient d’être modifiée. Rechargez la page.": "Die Buchung wurde gerade geändert. Laden Sie die Seite neu.",
   "La visite commence à 30 minutes et peut aller jusqu'à 2 heures selon les besoins : repas, litière, présence, jeux ou soins simples.": "Ein Besuch dauert ab 30 Minuten und je nach Bedarf bis zu 2 Stunden: Mahlzeiten, Katzenklo, Gesellschaft, Spiel oder einfache Pflege.",
   "Le calcul se fait sur la durée réelle entre le dépôt et la reprise, sans nouvelle facturation au simple passage de minuit.": "Berechnet wird die tatsächliche Dauer zwischen Abgabe und Abholung, ohne neue Abrechnung allein wegen des Datumswechsels um Mitternacht.",
   "le forfait forme une seule réservation. Il ne peut être annulé qu’en totalité, selon les règles d’annulation du présent article applicables à cette réservation, calculées sur son montant total. Un jour isolé ne peut être ni annulé, ni reporté, ni remboursé séparément.": "bildet das Paket eine einzige Buchung. Es kann nur vollständig storniert werden, nach den für diese Buchung geltenden Stornierungsregeln dieses Artikels, berechnet auf den Gesamtbetrag. Ein einzelner Tag kann weder einzeln storniert noch verschoben oder erstattet werden.",

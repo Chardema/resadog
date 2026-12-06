@@ -356,7 +356,7 @@ export function BookingHistoryView({
                     onChange={(event) => onCancelConfirmedChange(event.target.checked)}
                     className="mt-0.5 h-4 w-4 shrink-0"
                   />
-                  Je confirme l&apos;annulation de cette réservation.
+                  Je confirme l’annulation de cette réservation.
                 </label>
                 {cancelError && <p className="mt-3 text-sm font-semibold text-red-600">{cancelError}</p>}
               </div>
@@ -368,7 +368,7 @@ export function BookingHistoryView({
                   disabled={!cancelConfirmed || cancelLoading}
                   className="min-h-11 rounded-lg bg-red-600 px-4 py-2 font-bold leading-tight text-white disabled:cursor-not-allowed disabled:bg-red-100 disabled:text-red-800 sm:flex-1"
                 >
-                  {cancelLoading ? "Annulation..." : "Confirmer l'annulation"}
+                  {cancelLoading ? "Annulation..." : "Confirmer l’annulation"}
                 </button>
                 <button
                   type="button"

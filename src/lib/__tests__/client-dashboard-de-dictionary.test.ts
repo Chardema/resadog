@@ -262,11 +262,11 @@ const CANCEL_ERRORS = [
   "Pour annuler une réservation directe, contactez Mégane au 07 64 46 12 70.",
   "Cette réservation ne peut plus être annulée en ligne",
   "La prestation a déjà commencé",
-  "La réservation vient d'être modifiée. Rechargez la page.",
+  "La réservation vient d’être modifiée. Rechargez la page.",
   "Autorisation Stripe introuvable, contactez le support",
   "Paiement encaissé sans identifiant Stripe : remboursement manuel requis.",
   "Un paiement du solde est en cours de traitement. Revenez dans quelques minutes.",
-  "Impossible d'annuler la réservation",
+  "Impossible d’annuler la réservation",
 ];
 
 const historyBooking = (index: number, overrides: Partial<HistoryViewProps["bookings"][number]> = {}): HistoryViewProps["bookings"][number] => ({
@@ -434,7 +434,7 @@ describe("historique des réservations : textes allemands écrits à la main", (
       // Dégradé collé en bas de la zone qui défile, dernier élément de cette zone.
       expect(html).toContain("<div aria-hidden=\"true\" class=\"pointer-events-none sticky bottom-0 h-6 bg-gradient-to-t from-white to-white/0\"></div></div><div class=\"shrink-0 border-t");
     }
-    expect(translateFrenchText("Je confirme l'annulation de cette réservation.", "de")).toBe("Ich bestätige die Stornierung dieser Buchung.");
+    expect(translateFrenchText("Je confirme l’annulation de cette réservation.", "de")).toBe("Ich bestätige die Stornierung dieser Buchung.");
   });
 
   // Même revue, point 2 : libellé blanc sur rose pâle (opacité 40 %) peu
@@ -485,5 +485,22 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(html).toContain("Dernière minute : +0,50 €");
     expect(html).toContain(">Annuler<");
     expect(html).not.toContain("Annuler la réservation");
+  });
+
+  // Revue Design : apostrophe typographique (’) dans les textes français de la
+  // fenêtre d’annulation et de l’historique, messages d’erreur de l’API compris.
+  it("français : pas d’apostrophe droite dans l’historique ni dans la fenêtre d’annulation", async () => {
+    const texts = new Set<string>();
+    for (const variant of historyVariants()) {
+      translatableTexts(await renderHistory("fr", variant)).forEach((text) => texts.add(text));
+    }
+    expect(texts).toContain("Je confirme l’annulation de cette réservation.");
+    expect(texts).toContain("Confirmer l’annulation");
+    expect([...texts].filter((text) => text.includes("'"))).toEqual([]);
+    const { readFileSync } = await import("node:fs");
+    const route = readFileSync("src/app/api/bookings/[bookingId]/cancel/route.ts", "utf8");
+    const apiErrors = [...route.matchAll(/error: "([^"]*)"/g)].map((match) => match[1]);
+    expect(apiErrors).toContain("Impossible d’annuler la réservation");
+    expect(apiErrors.filter((text) => text.includes("'"))).toEqual([]);
   });
 });
