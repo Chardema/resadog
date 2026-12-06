@@ -73,7 +73,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatDailyDuration, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -729,10 +729,11 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
           </div>
         </section>
         {datesValid && timeRangeValid ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+          // Vert (succès) seulement une fois la reprise choisie ; avant, simple rappel neutre.
+          <div className={`rounded-2xl border px-4 py-3 text-sm ${pickupChosen ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-gray-200 bg-white text-gray-800"}`}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-center gap-2"><CheckCircle2 className="size-4" /><strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
-              {pickupChosen && <span className="font-semibold">{formatElapsedDuration(durationMinutes)} {t("par jour")}</span>}
+              <span className="flex items-center gap-2">{pickupChosen ? <CheckCircle2 className="size-4" /> : <CalendarDays className="size-4 text-gray-500" aria-hidden="true" />}<strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
+              {pickupChosen && <span className="font-semibold">{formatDailyDuration(durationMinutes, locale)} {t("par jour")}</span>}
             </div>
             {pickupChosen && extendedDayCare && <p className="mt-2 flex gap-2 text-amber-900"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{t(EXTENDED_DAY_CARE_NOTICE)}</span></p>}
           </div>
@@ -2676,7 +2677,8 @@ export default function BookingPage() {
 
                  <div className="flex gap-4">
                   <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl">Retour</Button>
-                  <Button type="button" onClick={goNext} disabled={!step2CanContinue} className={`flex-1 h-14 rounded-xl bg-gray-900 hover:bg-orange-800 ${dayCarePickupMissing ? "h-auto min-h-14 whitespace-normal leading-tight" : ""}`}>{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
+                  {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas. */}
+                  <Button type="button" onClick={goNext} disabled={!step2CanContinue} className={`flex-1 h-14 rounded-xl bg-gray-900 hover:bg-orange-800 ${dayCarePickupMissing ? "h-auto min-h-14 whitespace-normal leading-tight max-md:hidden" : ""}`}>{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
                 </div>
               </motion.div>
             )}
@@ -2721,7 +2723,7 @@ export default function BookingPage() {
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
                               <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatElapsedDuration(durationMinutes)}</p>
+                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatDailyDuration(durationMinutes, locale)}</p>
                               {isExtendedDayCareDuration(durationMinutes) && <p className="mt-1 text-xs font-semibold text-amber-800">{t(EXTENDED_DAY_CARE_NOTICE)}</p>}
                               <p className="mt-1 text-xs text-gray-500">{t("Aucune nuitée incluse.")}</p>
                             </div>

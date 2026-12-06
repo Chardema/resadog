@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatClockTime } from "@/lib/booking-locale-format";
+import { formatClockTime, formatDailyDuration } from "@/lib/booking-locale-format";
 import {
   DAY_CARE_DROP_OFF_TIMES,
   getBoardingNightPrice,
@@ -83,5 +83,14 @@ describe("pas de total ni de disponibilité sans heure de reprise", () => {
   it("ne concerne pas les autres services (garde à domicile comprise)", () => {
     expect(isDayCarePickupMissing("HOUSE_SITTING", true, {}, ["biscuit"])).toBe(false);
     expect(isDayCarePickupMissing("BOARDING", false, {}, ["biscuit"])).toBe(false);
+  });
+});
+
+describe("durée d'une journée de garderie", () => {
+  it("« 14 h » en français, « 14 Std. » en allemand", () => {
+    expect(formatDailyDuration(14 * 60, "fr")).toBe("14 h");
+    expect(formatDailyDuration(14 * 60, "de")).toBe("14 Std.");
+    expect(formatDailyDuration(14 * 60 + 30, "de")).toBe("14 Std. 30 Min.");
+    expect(formatDailyDuration(14 * 60 + 30, "fr")).toBe("14 h 30");
   });
 });

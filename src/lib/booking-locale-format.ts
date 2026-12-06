@@ -54,3 +54,16 @@ export function formatClockTime(time: string, locale: Locale) {
   if (locale === "de") return `${String(hours).padStart(2, "0")}:${mm} Uhr`;
   return `${hours}:${mm}`;
 }
+
+// Durée d'une journée de garderie : « 14 h » ou « 14 h 30 », « 14 Std. » ou
+// « 14 Std. 30 Min. » en allemand (comme « 10 Std. » dans les textes relus).
+export function formatDailyDuration(durationMinutes: number, locale: Locale) {
+  const hours = Math.floor(durationMinutes / 60);
+  const minutes = durationMinutes % 60;
+  if (locale === "de") {
+    if (hours === 0) return `${minutes} Min.`;
+    return minutes === 0 ? `${hours} Std.` : `${hours} Std. ${minutes} Min.`;
+  }
+  if (hours === 0) return `${minutes} min`;
+  return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
+}

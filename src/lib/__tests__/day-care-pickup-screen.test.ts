@@ -98,4 +98,15 @@ describe("tunnel : total et disponibilité attendent l'heure de reprise", () => 
   it("écrit « Choisissez une heure de reprise » dans les deux boutons grisés", () => {
     expect(page.split("{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}").length - 1).toBe(2);
   });
+
+  it("sur mobile, un seul bouton grisé : celui de la page est masqué, la barre du bas reste", () => {
+    expect(page).toContain('${dayCarePickupMissing ? "h-auto min-h-14 whitespace-normal leading-tight max-md:hidden" : ""}');
+    expect(page).toMatch(/Sticky Mobile Bottom Bar[\s\S]*md:hidden/);
+  });
+
+  it("cadre « journée sélectionnée » : vert seulement une fois la reprise choisie", () => {
+    const dayCareBlock = page.slice(page.indexOf('  if (serviceType === "DAY_CARE") {'), page.indexOf("  const stayDurationMinutes"));
+    expect(dayCareBlock).toContain('${pickupChosen ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-gray-200 bg-white text-gray-800"}');
+    expect(dayCareBlock).toContain("{pickupChosen ? <CheckCircle2 className=\"size-4\" /> : <CalendarDays");
+  });
 });
