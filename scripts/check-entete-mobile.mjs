@@ -3,11 +3,14 @@
 // français, anglais, espagnol, néerlandais et allemand, visiteur anonyme ou
 // client connecté.
 //
-// Prérequis : npm run build, une base avec un compte client vérifié sans 2FA
-// (données fictives), Chromium de Playwright dans ~/Library/Caches/ms-playwright.
+// Prérequis : npm run build, une base migrée (DATABASE_URL), Chromium de Playwright.
 //
-// Usage :
-//   CHECK_CLIENT_EMAIL=client@example.test CHECK_CLIENT_PASSWORD=... node scripts/check-entete-mobile.mjs
+// Usage : npm run check:entete-mobile
+//
+// Sans CHECK_CLIENT_EMAIL/CHECK_CLIENT_PASSWORD, le script crée un compte client
+// fictif vérifié, sans 2FA (entete-mobile-<aléa>@example.test), dans la base
+// DATABASE_URL — uniquement si elle est sur localhost — et le supprime à la fin.
+// Sinon il se connecte avec le compte donné (vérifié, sans 2FA).
 //
 // Le script lance lui-même `next start` (port PORT, 3103 par défaut) puis l'arrête à la fin.
 // Pour viser un serveur déjà démarré : BASE_URL=http://localhost:3103 node scripts/check-entete-mobile.mjs
@@ -17,9 +20,12 @@
 // Toute requête hors localhost est bloquée.
 
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import bcrypt from "bcryptjs";
+import pg from "pg";
 import { chromium } from "playwright-core";
 
 const PORT = Number(process.env.PORT) || 3103;
@@ -27,8 +33,8 @@ const WIDTHS = [320, 360, 375, 390];
 const MIN_GAP = 8;
 const externalBaseUrl = process.env.BASE_URL?.replace(/\/$/, "");
 const baseUrl = externalBaseUrl || `http://localhost:${PORT}`;
-const email = process.env.CHECK_CLIENT_EMAIL;
-const password = process.env.CHECK_CLIENT_PASSWORD;
+let email = process.env.CHECK_CLIENT_EMAIL;
+let password = process.env.CHECK_CLIENT_PASSWORD;
 const captureDir = process.env.CAPTURE_DIR;
 const captureSuffix = process.env.CAPTURE_SUFFIX || "apres";
 
@@ -38,7 +44,7 @@ const LANGUAGES = [
   { locale: "en", url: "/en/dog-boarding-disneyland-paris", book: "Book", account: "Account" },
   { locale: "es", url: "/es/guarderia-perros-disneyland-paris", book: "Reservar", account: "Cuenta" },
   // Le néerlandais n'existe que sur sa page : sur « / », l'en-tête reste en français.
-  { locale: "nl", url: "/nl/hondenopvang-disneyland-parijs", book: "Reserveren", account: "Account", noHome: true },
+  { locale: "nl", url: "/nl/hondenopvang-disneyland-parijs", book: "Boeken", account: "Account", noHome: true },
   { locale: "de", url: "/de/hundebetreuung-disneyland-paris", book: "Buchen", account: "Konto" },
 ];
 
@@ -84,6 +90,30 @@ async function startServer() {
   }
   server.kill("SIGTERM");
   throw new Error(`next start ne répond pas sur ${baseUrl} :\n${output}`);
+}
+
+// Compte client fictif, créé dans une base locale seulement ; renvoie sa suppression.
+async function createTestClient() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error("DATABASE_URL manquant (ou CHECK_CLIENT_EMAIL/CHECK_CLIENT_PASSWORD).");
+  const host = new URL(databaseUrl).hostname;
+  if (host !== "localhost" && host !== "127.0.0.1") {
+    throw new Error(`Compte fictif refusé : la base ${host} n'est pas locale.`);
+  }
+  const db = new pg.Client({ connectionString: databaseUrl });
+  await db.connect();
+  const id = `entete-mobile-${crypto.randomUUID()}`;
+  email = `${id}@example.test`;
+  password = crypto.randomBytes(18).toString("base64url");
+  await db.query(
+    `INSERT INTO "User" (id, email, "emailVerified", name, role, "passwordHash", "updatedAt")
+     VALUES ($1, $2, now(), 'Client fictif', 'CLIENT', $3, now())`,
+    [id, email, await bcrypt.hash(password, 10)],
+  );
+  return async () => {
+    await db.query(`DELETE FROM "User" WHERE id = $1`, [id]);
+    await db.end();
+  };
 }
 
 const failures = [];
@@ -155,13 +185,17 @@ function measureHeader(page) {
   });
 }
 
-const server = externalBaseUrl ? null : await startServer();
-const browser = await chromium.launch({ executablePath: chromiumPath() });
 const rows = [];
+let deleteTestClient = null;
+let server = null;
+let browser = null;
 
 try {
+  if (!email || !password) deleteTestClient = await createTestClient();
+  if (!externalBaseUrl) server = await startServer();
+  browser = await chromium.launch({ executablePath: chromiumPath() });
   const cookies = email && password ? await sessionCookies(browser) : null;
-  check(Boolean(cookies), "connexion du compte client de test", email ? email : "CHECK_CLIENT_EMAIL/CHECK_CLIENT_PASSWORD manquants");
+  check(Boolean(cookies), "connexion du compte client de test", email);
   if (captureDir) fs.mkdirSync(captureDir, { recursive: true });
 
   for (const language of LANGUAGES) {
@@ -197,10 +231,14 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  await browser?.close();
   if (server) {
     server.kill("SIGTERM");
     console.log(`Serveur next start (port ${PORT}) arrêté.`);
+  }
+  if (deleteTestClient) {
+    await deleteTestClient();
+    console.log("Compte client fictif supprimé.");
   }
 }
 
