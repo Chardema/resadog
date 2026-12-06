@@ -36,9 +36,15 @@ export function Footer() {
   ].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
   if (authenticatedAppPath && status !== "unauthenticated") return null;
+  // Tunnel de réservation sur téléphone : la barre fixe du total (environ
+  // 90 px) recouvrirait la fin du pied de page sans cette marge.
+  const bottomPadding =
+    pathname === "/booking"
+      ? "pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-12"
+      : "pb-12";
 
   return (
-    <footer className="bg-white border-t border-orange-100 py-12 mt-auto">
+    <footer className={`bg-white border-t border-orange-100 pt-12 ${bottomPadding} mt-auto`}>
       <div className="container mx-auto px-6">
         <div className="grid md:grid-cols-5 gap-8">
           {/* Brand */}

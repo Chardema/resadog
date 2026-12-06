@@ -2178,7 +2178,7 @@ export default function BookingPage() {
                   setDirection(item.id > step ? 1 : -1);
                   setStep(item.id);
                 }}
-                className={`rounded-2xl border px-3 py-3 sm:px-4 sm:py-3.5 text-left transition-all ${
+                className={`min-w-0 rounded-2xl border px-2.5 py-3 sm:px-4 sm:py-3.5 text-left transition-all ${
                   isCurrent
                     ? "border-orange-500 bg-gray-900 text-white shadow-md"
                     : isCompleted
@@ -2188,9 +2188,16 @@ export default function BookingPage() {
                         : "cursor-default border-gray-200/80 bg-white/70 text-gray-500"
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className={`text-xs sm:text-sm font-extrabold leading-tight ${isCurrent ? "text-white" : isCompleted ? "text-emerald-900" : "text-gray-800"}`}>
-                    {item.title}
+                {/* Téléphone : la coche passe sous le libellé, qui garde toute
+                    la largeur ; le numéro reste avec le premier mot et les
+                    mots longs se coupent avec un trait d'union (« Zusammen-fassung »). */}
+                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-1.5">
+                  <span
+                    data-no-translate
+                    lang={locale}
+                    className={`min-w-0 max-w-full hyphens-auto text-xs sm:text-sm font-extrabold leading-tight ${isCurrent ? "text-white" : isCompleted ? "text-emerald-900" : "text-gray-800"}`}
+                  >
+                    {t(item.title).replace(/^(\d+\.)\s+/, "$1\u00a0")}
                   </span>
                   {isCompleted && (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -3176,7 +3183,7 @@ export default function BookingPage() {
 
                         <div className="flex gap-4">
                           <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl">Retour</Button>
-                          <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="flex-1 h-14 rounded-xl bg-green-600 hover:bg-green-700 text-white shadow-lg">
+                          <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="flex-1 h-14 rounded-xl bg-green-700 hover:bg-green-800 text-white shadow-lg disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none">
                               {isLoading ? "Chargement..." : "Payer et Confirmer 💳"}
                           </Button>
                         </div>
@@ -3256,7 +3263,7 @@ export default function BookingPage() {
                   type="button"
                   onClick={() => void handleSubmit()}
                   disabled={isLoading || !legalAccepted || balanceMandateMissing}
-                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-600 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-700"
+                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-700 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100"
                 >
                   {isLoading ? "Chargement..." : "Payer & confirmer"}
                 </Button>
