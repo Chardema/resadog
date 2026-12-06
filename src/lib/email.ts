@@ -24,6 +24,7 @@ import {
   type PlanEmailSection,
 } from "@/lib/payment-plan-text";
 import { isProductionDeployment } from "@/lib/runtime-env";
+import { formatBookingPrice, formatClockTime } from "@/lib/booking-locale-format";
 
 let resend: Resend | null | undefined;
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'christo59@pm.me';
@@ -2187,3 +2188,147 @@ export const sendBookingBalanceAlertAdminEmail = async (
     }),
   }, options?.idempotencyKey);
 };
+
+// --- Garderie : horaires modifiés par l'équipe, prix inchangé (maquette G4) ---
+// E-mail d'information sans bouton de paiement : rien n'est à payer ni à
+// accepter. Pas de langue enregistrée pour le client : français, anglais (avec
+// la ligne allemande habituelle) et espagnol, dans cet ordre.
+
+export type DayCareHoursChangedEmailInput = {
+  clientName: string;
+  petName: string;
+  // AAAA-MM-JJ, première et dernière journée.
+  startDate: string;
+  endDate: string;
+  before: { startTime: string; endTime: string; total: number };
+  after: { startTime: string; endTime: string; total: number };
+  note?: string | null;
+};
+
+type HoursEmailLocale = "fr" | "en" | "es";
+
+const HOURS_EMAIL_DATE_LOCALES: Record<HoursEmailLocale, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES" };
+const SITTER_FIRST_NAME = LEGAL_INFORMATION.ownerName.split(" ")[0];
+const PUBLIC_CITY = "Bussy-Saint-Georges (77)";
+
+function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmailInput) {
+  const day = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(HOURS_EMAIL_DATE_LOCALES[locale], {
+    weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
+  });
+  const days = input.startDate === input.endDate
+    ? day(input.startDate)
+    : locale === "fr" ? `du ${day(input.startDate)} au ${day(input.endDate)}`
+      : locale === "en" ? `from ${day(input.startDate)} to ${day(input.endDate)}`
+        : `del ${day(input.startDate)} al ${day(input.endDate)}`;
+  const clock = (time: string) => formatClockTime(time, locale);
+  const price = (value: number) => locale === "en" ? `€${formatBookingPrice(value, "en")}` : `${formatBookingPrice(value, "fr")} €`;
+  const slot = (value: { startTime: string; endTime: string; total: number }) => locale === "fr"
+    ? `${clock(value.startTime)} à ${clock(value.endTime)} · ${price(value.total)}`
+    : locale === "en"
+      ? `${clock(value.startTime)} to ${clock(value.endTime)} · ${price(value.total)}`
+      : `de ${clock(value.startTime)} a ${clock(value.endTime)} · ${price(value.total)}`;
+  const phone = LEGAL_INFORMATION.phone;
+  const sitter = SITTER_FIRST_NAME;
+  if (locale === "fr") {
+    return {
+      subject: `Horaires modifiés : garde de ${input.petName}, ${days}`,
+      greeting: `Bonjour ${input.clientName},`,
+      lead: `${sitter} a modifié les horaires de la garde de ${input.petName}, ${input.startDate === input.endDate ? "le " : ""}${days}.`,
+      beforeLabel: "Avant", nowLabel: "Maintenant", before: slot(input.before), now: slot(input.after),
+      gapLabel: "Écart", gap: "0 € (le prix ne change pas)", colon: " : ", quote: (text: string) => `« ${text} »`,
+      noteLabel: `Mot de ${sitter}`,
+      rule: "Vous n'avez rien à payer. Si ces horaires ne vous conviennent pas, répondez à ce message.",
+      contact: `Une question ? Répondez à ce message ou appelez ${sitter} au ${phone}.`,
+      mention: `La Patte Dorée, ${PUBLIC_CITY}. Service indépendant, non affilié à Disneyland Paris.`,
+    };
+  }
+  if (locale === "en") {
+    return {
+      subject: `New times for ${input.petName}'s day care`,
+      greeting: `Hello ${input.clientName},`,
+      lead: `${sitter} has changed the times of ${input.petName}'s day care${input.startDate === input.endDate ? " on " : " "}${days}.`,
+      beforeLabel: "Before", nowLabel: "Now", before: slot(input.before), now: slot(input.after),
+      gapLabel: "Difference", gap: "€0 (the price does not change)", colon: ": ", quote: (text: string) => `“${text}”`,
+      noteLabel: `Note from ${sitter}`,
+      rule: "There is nothing to pay. If these times do not suit you, reply to this message.",
+      contact: `Questions? Reply to this message or call ${sitter} on ${LEGAL_INFORMATION.phoneE164}.`,
+      mention: `La Patte Dorée, ${PUBLIC_CITY}. Independent service, not affiliated with Disneyland Paris.`,
+    };
+  }
+  return {
+    subject: `Nuevo horario para la guardería de ${input.petName}`,
+    greeting: `Hola ${input.clientName}:`,
+    lead: `${sitter} ha cambiado el horario de la guardería de ${input.petName}${input.startDate === input.endDate ? " el " : " "}${days}.`,
+    beforeLabel: "Antes", nowLabel: "Ahora", before: slot(input.before), now: slot(input.after),
+    gapLabel: "Diferencia", gap: "0 € (el precio no cambia)", colon: ": ", quote: (text: string) => `«${text}»`,
+    noteLabel: `Mensaje de ${sitter}`,
+    rule: "No tiene nada que pagar. Si este horario no le conviene, responda a este mensaje.",
+    contact: `¿Alguna pregunta? Responda a este mensaje o llame a ${sitter} al ${LEGAL_INFORMATION.phoneE164}.`,
+    mention: `La Patte Dorée, ${PUBLIC_CITY}. Servicio independiente, no afiliado a Disneyland Paris.`,
+  };
+}
+
+function hoursEmailSectionHtml(text: ReturnType<typeof hoursEmailText>, note?: string | null) {
+  const row = (label: string, value: string, strong = false) => `
+        <tr>
+          <td style="padding:8px 14px; color:#5f6b76; font-size:15px;">${escapeHtml(label)}</td>
+          <td style="padding:8px 14px; text-align:right; color:#171717; font-size:15px; font-weight:${strong ? "700" : "600"};">${escapeHtml(value)}</td>
+        </tr>`;
+  return `
+    <p style="margin:0 0 12px; font-size:16px; line-height:1.6;">${escapeHtml(text.greeting)}</p>
+    <p style="margin:0 0 16px; font-size:16px; line-height:1.6;">${escapeHtml(text.lead)}</p>
+    <table role="presentation" style="width:100%; border-collapse:separate; margin:0 0 16px; border:1px solid #eadfce; border-radius:10px; background:#fffdf9;">
+      ${row(text.beforeLabel, text.before)}
+      ${row(text.nowLabel, text.now, true)}
+      ${row(text.gapLabel, text.gap, true)}
+    </table>
+    ${note ? `<p style="margin:0 0 16px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(`${text.noteLabel}${text.colon}${text.quote(note)}`)}</p>` : ""}
+    <p style="margin:0 0 12px; font-size:15px; line-height:1.6;">${escapeHtml(text.rule)}</p>
+    <p style="margin:0 0 12px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(text.contact)}</p>
+    <p style="margin:16px 0 0; padding-top:12px; border-top:1px solid #eadfce; color:#5f6b76; font-size:13px; line-height:1.5;">${escapeHtml(text.mention)}</p>
+  `;
+}
+
+export function buildDayCareHoursChangedEmail(input: DayCareHoursChangedEmailInput) {
+  const fr = hoursEmailText("fr", input);
+  const en = hoursEmailText("en", input);
+  const es = hoursEmailText("es", input);
+  const note = input.note?.trim() || null;
+  const separator = `<div style="margin:32px 0; border-top:2px solid #eadfce;"></div>`;
+  const html = emailLayout({
+    preview: fr.subject,
+    title: "Horaires modifiés",
+    subtitle: `${fr.lead} · English and Spanish below`,
+    bilingualFooter: true,
+    children: `
+      <section lang="fr">${hoursEmailSectionHtml(fr, note)}</section>
+      ${separator}
+      <section lang="en">${germanPointerHtml}${hoursEmailSectionHtml(en, note)}</section>
+      ${separator}
+      <section lang="es">${hoursEmailSectionHtml(es, note)}</section>
+    `,
+  });
+  const textSection = (text: typeof fr) => [
+    text.greeting, "", text.lead, "",
+    `${text.beforeLabel}${text.colon}${text.before}`, `${text.nowLabel}${text.colon}${text.now}`, `${text.gapLabel}${text.colon}${text.gap}`,
+    ...(note ? ["", `${text.noteLabel}${text.colon}${text.quote(note)}`] : []),
+    "", text.rule, text.contact, text.mention,
+  ].join("\n");
+  const text = [
+    textSection(fr), "", "────────── ENGLISH ──────────", "", GERMAN_POINTER, "", textSection(en),
+    "", "────────── ESPAÑOL ──────────", "", textSection(es),
+  ].join("\n");
+  return { subject: `${fr.subject} / ${en.subject}`, html, text };
+}
+
+export async function sendDayCareHoursChangedEmail(to: string, input: DayCareHoursChangedEmailInput, idempotencyKey: string) {
+  const email = buildDayCareHoursChangedEmail(input);
+  return sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to,
+    replyTo: SUPPORT_EMAIL,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+  }, idempotencyKey);
+}

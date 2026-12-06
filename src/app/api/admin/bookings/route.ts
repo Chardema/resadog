@@ -226,6 +226,8 @@ export async function GET(request: NextRequest) {
       include: {
         noShow: true,
         notices: { select: { id: true, kind: true, state: true, sentAt: true, error: true }, orderBy: { createdAt: "desc" } },
+        // Garderie : historique des horaires modifiés par l'équipe.
+        hoursChanges: { orderBy: { createdAt: "desc" } },
         pet: {
           select: { id: true, name: true, breed: true, imageUrl: true, species: true, age: true, birthDate: true },
         },

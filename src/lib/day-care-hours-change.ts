@@ -1,0 +1,124 @@
+/**
+ * Modification par l'équipe des horaires d'une garderie confirmée (écran G3).
+ *
+ * Le prix est recalculé avec les règles du site (seuil de 10 h, tarif 24 h,
+ * remises de grille, dernière minute) à la date de la demande (`createdAt`).
+ * Seul un écart nul est accepté : rien ne touche à l'argent ici (ni
+ * encaissement, ni remboursement, ni appel Stripe). Un écart non nul est
+ * affiché, puis refusé : les horaires ne changent pas.
+ */
+
+import { calculateBookingPrice, isValidDayCareSchedule, type Species } from "@/lib/pricing";
+import type { DiscountSource } from "@/lib/offers";
+
+export const DAY_CARE_HOURS_EDITABLE_STATUSES = ["CONFIRMED"] as const;
+export const DAY_CARE_HOURS_NOTE_MAX_LENGTH = 500;
+export const PRICE_CHANGE_REFUSED_MESSAGE =
+  "La modification n'est pas encore possible quand le prix change. Les horaires ne changent pas.";
+
+// Remises recalculées par la grille elle-même : le nouveau total est exact.
+const GRID_DISCOUNT_SOURCES: (DiscountSource | null | undefined)[] = [null, undefined, "NONE", "LONG_STAY", "WEEKDAY", "DAY_PACK"];
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export type DayCareHoursBooking = {
+  serviceType: string;
+  status: string;
+  createdAt: Date;
+  startDate: Date;
+  endDate: Date;
+  startTime?: string | null;
+  endTime?: string | null;
+  totalPrice: number;
+  discountSource?: DiscountSource | null;
+  pets: { id: string; species: Species; age?: number | null; birthDate?: Date | string | null }[];
+};
+
+export type DayCareHoursSlot = { startTime: string; endTime: string; total: number | null };
+
+export type DayCareHoursPlan =
+  | {
+      ok: true;
+      before: DayCareHoursSlot & { total: number };
+      after: DayCareHoursSlot;
+      // Nouveau total − total d'origine, en euros ; null si non calculable.
+      gap: number | null;
+      // Écart nul : modification possible (horaires, trace, e-mail d'information).
+      allowed: boolean;
+      refusal?: string;
+    }
+  | {
+      ok: false;
+      code: "NOT_DAY_CARE" | "NOT_CONFIRMED" | "INVALID_HOURS" | "UNCHANGED" | "MISSING_DATA";
+      error: string;
+    };
+
+const toCents = (amount: number) => Math.round(amount * 100);
+const toDateKey = (date: Date) => date.toISOString().slice(0, 10);
+
+export const formatEuros = (amount: number) =>
+  `${amount.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}\u00a0€`;
+
+export const formatSignedEuros = (amount: number) =>
+  `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${formatEuros(Math.abs(amount))}`;
+
+function priceFor(booking: DayCareHoursBooking, startTime: string, endTime: string) {
+  return calculateBookingPrice({
+    serviceType: booking.serviceType,
+    pets: booking.pets,
+    startDate: toDateKey(booking.startDate),
+    endDate: toDateKey(booking.endDate),
+    startTime,
+    endTime,
+    requestedAt: booking.createdAt,
+  });
+}
+
+export function planDayCareHoursChange(
+  booking: DayCareHoursBooking,
+  input: { startTime: string; endTime: string }
+): DayCareHoursPlan {
+  if (booking.serviceType !== "DAY_CARE") {
+    return { ok: false, code: "NOT_DAY_CARE", error: "Seuls les horaires d'une garderie se modifient ici." };
+  }
+  if (!(DAY_CARE_HOURS_EDITABLE_STATUSES as readonly string[]).includes(booking.status)) {
+    return { ok: false, code: "NOT_CONFIRMED", error: "Seule une garderie confirmée peut changer d'horaires." };
+  }
+  if (
+    !TIME_PATTERN.test(input.startTime)
+    || !TIME_PATTERN.test(input.endTime)
+    || !isValidDayCareSchedule({ startDate: toDateKey(booking.startDate), endDate: toDateKey(booking.endDate), startTime: input.startTime, endTime: input.endTime })
+  ) {
+    return { ok: false, code: "INVALID_HOURS", error: "La garderie se termine le même jour : la reprise doit être après le dépôt, avant minuit." };
+  }
+  if (booking.pets.length === 0 || !booking.startTime || !booking.endTime) {
+    return { ok: false, code: "MISSING_DATA", error: "Animaux ou horaires d'origine manquants : le prix ne peut pas être recalculé." };
+  }
+  if (input.startTime === booking.startTime && input.endTime === booking.endTime) {
+    return { ok: false, code: "UNCHANGED", error: "Ces horaires sont déjà ceux de la réservation." };
+  }
+
+  const beforePrice = priceFor(booking, booking.startTime, booking.endTime);
+  const afterPrice = priceFor(booking, input.startTime, input.endTime);
+  const sameGrossPrice = toCents(beforePrice.priceBeforeDiscounts) === toCents(afterPrice.priceBeforeDiscounts)
+    && toCents(beforePrice.lastMinuteFee) === toCents(afterPrice.lastMinuteFee)
+    && toCents(beforePrice.total) === toCents(afterPrice.total);
+  // Remise de grille seulement et prix d'origine retrouvé : le nouveau total est fiable.
+  const reproducible = GRID_DISCOUNT_SOURCES.includes(booking.discountSource)
+    && toCents(beforePrice.total) === toCents(booking.totalPrice);
+  const newTotal = sameGrossPrice ? booking.totalPrice : reproducible ? afterPrice.total : null;
+  const gap = newTotal === null ? null : (toCents(newTotal) - toCents(booking.totalPrice)) / 100;
+  const allowed = gap === 0;
+
+  return {
+    ok: true,
+    before: { startTime: booking.startTime, endTime: booking.endTime, total: booking.totalPrice },
+    after: { startTime: input.startTime, endTime: input.endTime, total: newTotal },
+    gap,
+    allowed,
+    ...(allowed ? {} : {
+      refusal: gap === null
+        ? `${PRICE_CHANGE_REFUSED_MESSAGE} (Remise liée au client : l'écart exact n'est pas calculable automatiquement.)`
+        : PRICE_CHANGE_REFUSED_MESSAGE,
+    }),
+  };
+}

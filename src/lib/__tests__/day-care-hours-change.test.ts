@@ -1,0 +1,231 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoisted(() => {
+  const tx = {
+    $queryRaw: vi.fn(),
+    booking: { findUnique: vi.fn(), update: vi.fn() },
+    bookingHoursChange: { create: vi.fn() },
+  };
+  const prismaMock = {
+    $transaction: vi.fn(),
+    booking: { findUnique: vi.fn() },
+    bookingHoursChange: { update: vi.fn() },
+  };
+  return {
+    mockAuth: vi.fn(),
+    mockTransaction: prismaMock.$transaction,
+    tx,
+    prismaMock,
+    mockSendHoursEmail: vi.fn(),
+  };
+});
+
+vi.mock("@/lib/auth", () => ({ auth: mockAuth }));
+vi.mock("@/lib/db/prisma", () => ({ prisma: prismaMock }));
+// E-mail simulé : jamais de Resend dans les tests.
+vi.mock("@/lib/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/email")>()),
+  sendDayCareHoursChangedEmail: mockSendHoursEmail,
+}));
+
+import { GET as previewHours, PATCH as patchHours } from "@/app/api/admin/bookings/[bookingId]/hours/route";
+import { planDayCareHoursChange, PRICE_CHANGE_REFUSED_MESSAGE, type DayCareHoursBooking } from "@/lib/day-care-hours-change";
+import { buildDayCareHoursChangedEmail } from "@/lib/email";
+import { calculateBookingPrice } from "@/lib/pricing";
+
+const adultDog = { id: "roma", name: "Roma", species: "DOG" as const, age: 4, birthDate: null };
+
+// Roma : garderie confirmée de 8 h à 20 h (12 h, tarif 24 h), 45 €.
+function booking(overrides: Partial<DayCareHoursBooking> = {}): DayCareHoursBooking {
+  return {
+    serviceType: "DAY_CARE",
+    status: "CONFIRMED",
+    createdAt: new Date("2026-11-20T10:00:00Z"),
+    startDate: new Date("2026-12-12T00:00:00Z"),
+    endDate: new Date("2026-12-12T00:00:00Z"),
+    startTime: "08:00",
+    endTime: "20:00",
+    totalPrice: 45,
+    discountSource: "NONE",
+    pets: [adultDog],
+    ...overrides,
+  };
+}
+
+const dbBooking = (overrides: Partial<DayCareHoursBooking> = {}) => ({
+  id: "booking-1",
+  ...booking(overrides),
+  pets: [adultDog],
+  pet: null,
+  client: { name: "Camille", email: "camille@example.com" },
+});
+
+const patchRequest = (body: unknown) => new NextRequest("http://localhost/api/admin/bookings/booking-1/hours", {
+  method: "PATCH",
+  body: JSON.stringify(body),
+  headers: { "content-type": "application/json" },
+});
+const params = { params: Promise.resolve({ bookingId: "booking-1" }) };
+
+describe("recalcul du prix d'une garderie confirmée", () => {
+  it("écart nul : 8 h – 20 h → 8 h – 23 h, toujours le tarif 24 h (45 €)", () => {
+    expect(planDayCareHoursChange(booking(), { startTime: "08:00", endTime: "23:00" })).toEqual({
+      ok: true,
+      before: { startTime: "08:00", endTime: "20:00", total: 45 },
+      after: { startTime: "08:00", endTime: "23:00", total: 45 },
+      gap: 0,
+      allowed: true,
+    });
+  });
+
+  it("écart positif : 35 € → 45 € au-delà de 10 h, refusé avec le message clair", () => {
+    const plan = planDayCareHoursChange(booking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }), { startTime: "09:30", endTime: "23:30" });
+    expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, allowed: false, refusal: PRICE_CHANGE_REFUSED_MESSAGE });
+  });
+
+  it("écart négatif : raccourcir sous 10 h est aussi refusé", () => {
+    expect(planDayCareHoursChange(booking(), { startTime: "09:00", endTime: "18:00" })).toMatchObject({ gap: -10, allowed: false });
+  });
+
+  it("plusieurs journées : même configuration d'offres que le site (OFFERS), écart sur le total", () => {
+    const fiveDays = { startDate: "2026-12-14", endDate: "2026-12-18", requestedAt: new Date("2026-11-20T10:00:00Z") };
+    const price = (startTime: string, endTime: string) => calculateBookingPrice({ serviceType: "DAY_CARE", pets: [adultDog], ...fiveDays, startTime, endTime });
+    const original = price("08:00", "20:00");
+    expect(original.total).toBe(225);
+    const pack = booking({
+      startDate: new Date("2026-12-14T00:00:00Z"),
+      endDate: new Date("2026-12-18T00:00:00Z"),
+      totalPrice: original.total,
+      discountSource: original.gridDiscount.source,
+    });
+    expect(planDayCareHoursChange(pack, { startTime: "08:00", endTime: "23:00" })).toMatchObject({ gap: 0, allowed: true });
+    expect(planDayCareHoursChange(pack, { startTime: "09:00", endTime: "18:00" })).toMatchObject({ after: { total: 175 }, gap: -50, allowed: false });
+  });
+
+  it("remise liée au client (code promo) et prix qui change : écart non calculable, refus", () => {
+    const plan = planDayCareHoursChange(booking({ startTime: "09:30", endTime: "19:30", totalPrice: 31.5, discountSource: "COUPON" }), { startTime: "09:30", endTime: "23:30" });
+    expect(plan).toMatchObject({ ok: true, gap: null, allowed: false });
+  });
+
+  it("refuse une garderie non confirmée, un autre service ou une reprise après minuit", () => {
+    expect(planDayCareHoursChange(booking({ status: "PENDING" }), { startTime: "08:00", endTime: "23:00" })).toMatchObject({ ok: false, code: "NOT_CONFIRMED" });
+    expect(planDayCareHoursChange(booking({ serviceType: "HOUSE_SITTING" }), { startTime: "08:00", endTime: "23:00" })).toMatchObject({ ok: false, code: "NOT_DAY_CARE" });
+    expect(planDayCareHoursChange(booking(), { startTime: "20:00", endTime: "01:00" })).toMatchObject({ ok: false, code: "INVALID_HOURS" });
+  });
+});
+
+describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue({ user: { id: "megane", name: "Mégane", role: "SITTER" } });
+    mockTransaction.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
+    tx.bookingHoursChange.create.mockResolvedValue({ id: "change-1" });
+    mockSendHoursEmail.mockResolvedValue({ id: "email-1" });
+  });
+
+  it("écart nul : horaires changés, trace complète, e-mail d'information au client", async () => {
+    tx.booking.findUnique.mockResolvedValue(dbBooking());
+    const response = await patchHours(patchRequest({ startTime: "08:00", endTime: "23:00", note: "Reprise après le spectacle." }), params);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ success: true, emailSent: true });
+
+    expect(tx.booking.update).toHaveBeenCalledWith({ where: { id: "booking-1" }, data: { startTime: "08:00", endTime: "23:00" } });
+    expect(tx.bookingHoursChange.create).toHaveBeenCalledWith({
+      data: {
+        bookingId: "booking-1",
+        changedById: "megane",
+        changedByName: "Mégane",
+        previousStartTime: "08:00",
+        previousEndTime: "20:00",
+        newStartTime: "08:00",
+        newEndTime: "23:00",
+        previousTotal: 45,
+        newTotal: 45,
+        clientNote: "Reprise après le spectacle.",
+      },
+    });
+    expect(mockSendHoursEmail).toHaveBeenCalledWith("camille@example.com", {
+      clientName: "Camille",
+      petName: "Roma",
+      startDate: "2026-12-12",
+      endDate: "2026-12-12",
+      before: { startTime: "08:00", endTime: "20:00", total: 45 },
+      after: { startTime: "08:00", endTime: "23:00", total: 45 },
+      note: "Reprise après le spectacle.",
+    }, "day-care-hours-change-1");
+    expect(prismaMock.bookingHoursChange.update).toHaveBeenCalledWith({ where: { id: "change-1" }, data: { clientNotifiedAt: expect.any(Date) } });
+  });
+
+  it("e-mail non parti (hors production) : horaires changés, trace sans date d'envoi, équipe prévenue", async () => {
+    tx.booking.findUnique.mockResolvedValue(dbBooking());
+    mockSendHoursEmail.mockResolvedValue(null);
+    const response = await patchHours(patchRequest({ startTime: "08:00", endTime: "23:00" }), params);
+    const body = await response.json();
+    expect(body.emailSent).toBe(false);
+    expect(body.message).toContain("prévenez-le directement");
+    expect(tx.booking.update).toHaveBeenCalled();
+    expect(prismaMock.bookingHoursChange.update).not.toHaveBeenCalled();
+  });
+
+  it("écart non nul : refus, aucun changement, aucune trace, aucun e-mail", async () => {
+    tx.booking.findUnique.mockResolvedValue(dbBooking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }));
+    const response = await patchHours(patchRequest({ startTime: "09:30", endTime: "23:30" }), params);
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.error).toBe(PRICE_CHANGE_REFUSED_MESSAGE);
+    expect(body.plan).toMatchObject({ gap: 10, allowed: false, before: { total: 35 }, after: { total: 45 } });
+    expect(tx.booking.update).not.toHaveBeenCalled();
+    expect(tx.bookingHoursChange.create).not.toHaveBeenCalled();
+    expect(mockSendHoursEmail).not.toHaveBeenCalled();
+  });
+
+  it("aperçu : Avant / Maintenant / écart, sans rien écrire", async () => {
+    prismaMock.booking.findUnique.mockResolvedValue(dbBooking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }));
+    const response = await previewHours(new NextRequest("http://localhost/api/admin/bookings/booking-1/hours?startTime=09:30&endTime=23:30"), params);
+    expect((await response.json()).plan).toMatchObject({ before: { total: 35 }, after: { total: 45 }, gap: 10, allowed: false });
+    expect(mockTransaction).not.toHaveBeenCalled();
+  });
+
+  it("refuse un client", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "client", role: "CLIENT" } });
+    expect((await patchHours(patchRequest({ startTime: "08:00", endTime: "23:00" }), params)).status).toBe(403);
+    expect(mockTransaction).not.toHaveBeenCalled();
+  });
+
+  it("n'appelle jamais Stripe", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/app/api/admin/bookings/[bookingId]/hours/route.ts", "utf8")
+      + fs.readFileSync("src/lib/day-care-hours-change.ts", "utf8");
+    expect(source).not.toMatch(/from "(stripe|@\/lib\/stripe[^"]*)"|refunds?\.create|checkout\.sessions/);
+  });
+});
+
+describe("e-mail d'information (structure G4, sans bouton de paiement)", () => {
+  const email = buildDayCareHoursChangedEmail({
+    clientName: "Camille",
+    petName: "Biscuit",
+    startDate: "2026-12-12",
+    endDate: "2026-12-12",
+    before: { startTime: "08:00", endTime: "20:00", total: 45 },
+    after: { startTime: "08:00", endTime: "23:00", total: 45 },
+    note: "Vous restez jusqu'à la fermeture <du parc>.",
+  });
+
+  it("donne anciens et nouveaux horaires en français, anglais et espagnol, avec la ligne allemande", () => {
+    expect(email.subject).toBe("Horaires modifiés : garde de Biscuit, samedi 12 décembre / New times for Biscuit's day care");
+    expect(email.text).toContain("Avant : 8 h à 20 h · 45 €");
+    expect(email.text).toContain("Maintenant : 8 h à 23 h · 45 €");
+    expect(email.text).toContain("Before: 8\u00a0am to 8\u00a0pm · €45");
+    expect(email.text).toContain("Écart : 0 € (le prix ne change pas)");
+    expect(email.text).toContain("Ahora: de 8:00 a 23:00 · 45 €");
+    expect(email.text).toContain("Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.");
+    expect(email.html).toContain('<section lang="es">');
+    expect(email.text).toContain("non affilié à Disneyland Paris");
+  });
+
+  it("n'a ni bouton de paiement ni lien de refus, et échappe le mot de l'équipe", () => {
+    expect(email.html).not.toMatch(/Payer|Pay the|Pagar|href=/);
+    expect(email.html).toContain("&lt;du parc&gt;");
+  });
+});
