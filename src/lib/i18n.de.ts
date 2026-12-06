@@ -385,7 +385,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Animal à confirmer": "Tier noch nicht angegeben",
   "Rien de prévu": "Nichts geplant",
   "Demande envoyée": "Anfrage gesendet",
-  "Validation en cours": "Wird geprüft",
+  // État ACCEPTING : décision de La Patte Dorée et du relecteur d’allemand.
+  "Validation en cours": "Bestätigung läuft",
+  // Ligne sous la pastille « Validation en cours » de l’historique.
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane hat Ihre Anfrage angenommen. Die Zahlung wird bestätigt.",
   "Annulation en cours": "Wird storniert",
   "Demande expirée": "Anfrage abgelaufen",
   "À venir": "Bevorstehend",

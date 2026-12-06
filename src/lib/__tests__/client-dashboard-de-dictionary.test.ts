@@ -505,19 +505,46 @@ describe("historique des réservations : textes allemands écrits à la main", (
   });
 });
 
-// Relecture allemande : l’état ACCEPTING (« Validation en cours ») se dit
-// « Wird geprüft », pas « Wird bestätigt », à l’accueil comme dans l’historique.
-describe("statut « Validation en cours » : « Wird geprüft »", () => {
+// Décision de La Patte Dorée et du relecteur d’allemand : l’état ACCEPTING
+// (« Validation en cours ») se dit « Bestätigung läuft », ni « Wird geprüft »
+// ni « Wird bestätigt », à l’accueil comme dans l’historique.
+describe("statut « Validation en cours » : « Bestätigung läuft »", () => {
+  const EXPLANATION = "Mégane a accepté votre demande. Le paiement est en cours de confirmation.";
+
   it("accueil, historique et dictionnaires", async () => {
-    expect(translateFrenchText("Validation en cours", "de")).toBe("Wird geprüft");
+    expect(translateFrenchText("Validation en cours", "de")).toBe("Bestätigung läuft");
     const home = await germanText({ data: dashboard({ upcomingBookings: [booking(1, { status: "ACCEPTING" })], stats: { completedBookings: 0, totalSpent: 0, nextBookingCount: 1 } }) });
     const history = displayedGerman(await renderHistory("de", { bookings: [historyBooking(1, { status: "ACCEPTING" })] }));
     for (const text of [home, history]) {
-      expect(text).toContain("Wird geprüft");
-      expect(text).not.toMatch(/Wird bestätigt/i);
+      expect(text).toContain("Bestätigung läuft");
+      // Casse respectée : la ligne explicative dit « Die Zahlung wird bestätigt. »
+      expect(text).not.toMatch(/Wird geprüft|Wird bestätigt/);
     }
     for (const catalogue of [curatedDeCatalogue, generatedDeCatalogue]) {
-      expect(Object.values(catalogue).filter((text) => /wird bestätigt/i.test(text))).toEqual([]);
+      expect(Object.values(catalogue).filter((text) => /^Wird (bestätigt|geprüft)$/.test(text))).toEqual([]);
     }
+  });
+
+  it("trois états lisibles côté client : demande envoyée, paiement en cours, confirmée", async () => {
+    const home = (status: string) => germanText({ data: dashboard({ upcomingBookings: [booking(1, { status })], stats: { completedBookings: 0, totalSpent: 0, nextBookingCount: 1 } }) });
+    const history = async (status: string) => displayedGerman(await renderHistory("de", { bookings: [historyBooking(1, { status })] }));
+    expect(await home("PENDING")).toContain("Anfrage gesendet");
+    expect(await history("PENDING")).toContain("Ausstehend");
+    expect(await home("ACCEPTING")).toContain("Bestätigung läuft");
+    expect(await history("ACCEPTING")).toContain("Bestätigung läuft");
+    expect(await home("CONFIRMED")).toContain("Bestätigt");
+    expect(await history("CONFIRMED")).toContain("Bestätigt");
+  });
+
+  it("historique : ligne explicative sous la pastille, pour cet état seulement", async () => {
+    const accepting = await renderHistory("fr", { bookings: [historyBooking(1, { status: "ACCEPTING" })] });
+    expect(accepting).toContain(EXPLANATION);
+    for (const status of STATUSES.filter((status) => status !== "ACCEPTING")) {
+      expect(await renderHistory("fr", { bookings: [historyBooking(1, { status })] })).not.toContain(EXPLANATION);
+    }
+    expect(displayedGerman(await renderHistory("de", { bookings: [historyBooking(1, { status: "ACCEPTING" })] })))
+      .toContain("Mégane hat Ihre Anfrage angenommen. Die Zahlung wird bestätigt.");
+    expect(translateFrenchText(EXPLANATION, "en")).toBe("Mégane has accepted your request. Your payment is being confirmed.");
+    expect(translateFrenchText(EXPLANATION, "es")).toBe("Mégane ha aceptado su solicitud. Se está confirmando el pago.");
   });
 });

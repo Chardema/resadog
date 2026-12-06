@@ -2814,5 +2814,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "prestations terminées.": "services completed.",
   "Annuler la réservation": "Cancel booking",
   "Dernière minute :": "Last minute:",
-  "prélevé automatiquement le": "automatically charged on"
+  "prélevé automatiquement le": "automatically charged on",
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed."
 };

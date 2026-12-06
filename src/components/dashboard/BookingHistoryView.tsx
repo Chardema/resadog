@@ -282,11 +282,23 @@ export function BookingHistoryView({
                           </div>
                         ))}
                       </div>
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold ${statusInfo.color}`}
-                      >
-                        {statusInfo.label}
-                      </span>
+                      {booking.status === "ACCEPTING" ? (
+                        // Sous la pastille : la demande est acceptée, seul le paiement reste à confirmer.
+                        <div className="flex max-w-[16rem] flex-col items-start gap-1">
+                          <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusInfo.color}`}>
+                            {statusInfo.label}
+                          </span>
+                          <p className="text-xs text-gray-600">
+                            Mégane a accepté votre demande. Le paiement est en cours de confirmation.
+                          </p>
+                        </div>
+                      ) : (
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-bold ${statusInfo.color}`}
+                        >
+                          {statusInfo.label}
+                        </span>
+                      )}
                       {["PENDING", "CONFIRMED"].includes(booking.status) && new Date(booking.startDate) > now && (
                         <div className="flex flex-col items-end gap-1">
                           <a
