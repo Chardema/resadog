@@ -1,4 +1,4 @@
-// Unité affichée après un nombre (« 1 jour x 45 € », « 2 jours x 45 € ») :
+// Unité affichée après un nombre (« 1 jour × 45 € », « 2 jours × 45 € ») :
 // singulier jusqu'à 1, pluriel au-delà, comme en français. Le texte reste en
 // français ; le traducteur remplace ensuite le mot entier (« jour » → « Tag »,
 // « jours » → « Tage »). Ne jamais coller un « s » au mot (passage{"s"}) : le

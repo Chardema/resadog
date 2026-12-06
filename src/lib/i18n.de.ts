@@ -59,7 +59,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Promenade": "Gassirunde",
   "Promenades": "Gassirunden",
   "promenade": "Gassirunde",
-  // Unité après un nombre dans le récapitulatif (« 2 promenades x 15 € »).
+  // Unité après un nombre dans le récapitulatif (« 2 promenades × 15 € »).
   "promenades": "Gassirunden",
   "Promenade chien": "Gassirunde",
   "Promenade 30 min": "Gassirunde 30 Min.",
@@ -80,7 +80,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Visite chat": "Hausbesuch für Katzen",
   "Visite 30 min": "Hausbesuch 30 Min.",
   "Garde à votre domicile": "Betreuung bei Ihnen zu Hause",
-  // Relecture (PR #56) : « 1 Tag à 24 Std. x 45 € », « 25 Tage à 24 Std. x 45 € »
+  // Relecture (PR #56) : « 1 Tag à 24 Std. × 45 € », « 25 Tage à 24 Std. × 45 € »
   // dans le détail du prix (countUnit), au lieu de « 25 24-Stunden-Zeiträume ».
   "période de 24 h": "Tag à 24 Std.",
   "périodes de 24 h": "Tage à 24 Std.",
