@@ -43,15 +43,18 @@ const NBSP = "\u00a0";
 // Partagés avec le bandeau de l’accueil (HoursProposalBanner).
 export function hoursProposalFormatters(locale: Locale) {
   const dateLocale = BOOKING_DATE_LOCALES[locale];
+  // Allemand : « 12. Dezember » et « 12. Dez. » ne se coupent pas après le jour
+  // (l’heure a déjà son insécable avant « Uhr »).
+  const germanDayNbsp = (text: string) => locale === "de" ? text.replace(/(\d+\.) /g, `$1${NBSP}`) : text;
   // « samedi 12 décembre », « Saturday 12 December », « sábado 12 de diciembre », « Samstag, 12. Dezember »
   const day = (dateKey: string) => {
     const text = new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(dateLocale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-    return locale === "es" ? text.replace(",", "") : text;
+    return locale === "es" ? text.replace(",", "") : germanDayNbsp(text);
   };
   // « sam. 12 déc. », « Sat 12 Dec », « sáb 12 dic », « Sa., 12. Dez. »
   const shortDay = (dateKey: string) => {
     const text = new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(dateLocale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-    return locale === "es" ? text.replace(",", "") : text;
+    return locale === "es" ? text.replace(",", "") : germanDayNbsp(text);
   };
   // Heure d’un bloc : « 19 h 30 », « 7:30 pm ».
   const clock = (time: string) => formatClockTime(time, locale).replace(/ /g, NBSP);
