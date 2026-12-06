@@ -280,11 +280,12 @@ export const KNOWN_ISSUES = [
     selector: "span.hyphens-auto",
   },
   {
-    id: "cartes-concept",
+    id: "carte-premium-concept",
     path: "/concept",
-    // « Gratuit ou Premium ? », allemand 320 px : cartes p-8 dans un bloc p-8, 142 px
-    // de texte pour deux colonnes (« Treuepunkte verdient » | « 1 Euro = 2 Treuepunkte »).
-    selector: ".rounded-\\[3rem\\] .grid",
+    // Carte Premium de « Gratuit ou Premium ? » (sa propre PR), allemand 320 px : libellé
+    // et valeur côte à côte dans 168 px de texte, « 1 Euro = 2 Treuepunkte » sort de la
+    // carte de 8 px. La carte gratuite (libellé au-dessus de la valeur sous 480 px) tient.
+    selector: ".rounded-\\[3rem\\] .grid > .from-orange-500",
   },
 ];
 

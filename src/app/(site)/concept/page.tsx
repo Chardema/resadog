@@ -61,9 +61,10 @@ export default function ConceptPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-5xl md:text-7xl font-extrabold text-gray-900 mb-6 leading-tight hyphens-manual min-[375px]:[&:lang(fr)]:hyphens-none [overflow-wrap:anywhere]"
+            className="text-5xl max-[479px]:text-3xl md:text-7xl font-extrabold text-gray-900 mb-6 leading-tight hyphens-manual min-[375px]:[&:lang(fr)]:hyphens-none [overflow-wrap:anywhere]"
           >
-            {/* Traduit ici pour couper « récompenses » / « Belohnungen » / « Recompensas » quand le
+            {/* Sous 480 px, titre de 30 px (« Belohnungen » dépassait de 55 px à 48 px).
+                Traduit ici pour couper « récompenses » / « Belohnungen » / « Recompensas » quand le
                 mot ne tient pas sur la ligne (withWordBreaks). En français, à partir de 375 px, il
                 tient : hyphens: none garde le titre d'origine (sinon « Des récom- / penses »). */}
             <span data-no-translate>{withWordBreaks(t("Des récompenses claires,"))}</span>{" "}<br />
@@ -162,8 +163,12 @@ export default function ConceptPage() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="bg-gray-900 text-white rounded-[3rem] p-8 md:p-16 mb-24 relative overflow-hidden"
+          className="bg-gray-900 text-white rounded-[3rem] p-8 max-[479px]:p-5 md:p-16 mb-24 relative overflow-hidden"
         >
+          {/* Sous 480 px : marge du panneau 20 px, marge de la carte gratuite 16 px et libellé
+              au-dessus de la valeur (200 px de texte à 320 px au lieu de 144). grid-cols-1 : la
+              colonne garde la largeur du panneau même si la carte Premium (sa propre mise en page)
+              demande plus. */}
           <div className="absolute top-[-50%] left-[-20%] w-[800px] h-[800px] bg-orange-600/20 rounded-full blur-[150px]" />
 
           <div className="relative z-10">
@@ -172,22 +177,22 @@ export default function ConceptPage() {
               <p className="text-gray-300">Le programme fidélité reste inclus pour tous les clients.</p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-              <div className="bg-white/5 border border-white/10 rounded-3xl p-8 backdrop-blur-sm">
+            <div className="grid max-[479px]:grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+              <div className="bg-white/5 border border-white/10 rounded-3xl p-8 max-[479px]:p-4 backdrop-blur-sm">
                 <h3 className="text-xl font-bold text-gray-300 mb-6">Fidélité gratuite</h3>
                 <div className="space-y-4 mb-8 text-gray-300">
-                  <div className="flex justify-between gap-4"><span>Pattes gagnées</span><span className="font-bold">1 euro = 1 Patte</span></div>
-                  <div className="flex justify-between gap-4"><span>Niveaux</span><span>Bronze à Diamant</span></div>
+                  <div className="flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5"><span>Pattes gagnées</span><span className="font-bold">1 euro = 1 Patte</span></div>
+                  <div className="flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5"><span>Niveaux</span><span>Bronze à Diamant</span></div>
                   <div className="space-y-2">
                     <p className="font-bold text-white">Récompenses</p>
                     {LOYALTY_REWARDS.map((reward) => (
-                      <div key={reward.threshold} className="flex justify-between gap-4 text-sm">
+                      <div key={reward.threshold} className="flex justify-between gap-4 text-sm max-[479px]:flex-col max-[479px]:gap-0.5">
                         <span>{reward.threshold} Pattes</span>
                         <span>{reward.label}</span>
                       </div>
                     ))}
                   </div>
-                  <div className="flex justify-between gap-4"><span>Prix</span><span>0 euro</span></div>
+                  <div className="flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5"><span>Prix</span><span>0 euro</span></div>
                 </div>
               </div>
 
