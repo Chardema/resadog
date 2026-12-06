@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock3, Mail, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Clock3, Mail, TriangleAlert } from "lucide-react";
 import { HoursProposalPill } from "@/components/admin/HoursProposalPill";
 import { useParkHours } from "@/components/booking/useParkHours";
 import { buildDateRange } from "@/lib/booking-dates";
@@ -62,6 +62,8 @@ type EditableBooking = {
 type PickupMode = "PARK_DAY" | "PARK_CLOSING" | "CUSTOM";
 
 const clock = (time: string) => formatClockTime(time, "fr");
+// Heures liées à la fermeture du parc : « 22 h 00 » comme « 22 h 30 ».
+const parkClock = (time: string) => formatClockTime(time, "fr", true);
 const range = (start: string, end: string) => `${clock(start)} à ${clock(end)}`;
 const formatDateTime = (value: string) => new Date(value).toLocaleString("fr-FR", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
@@ -98,6 +100,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const [error, setError] = useState("");
   // « CANCEL », ou « PROPOSE:<horaires> » : la confirmation tombe si les horaires changent.
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [resend, setResend] = useState<{ busy: boolean; error?: string; done?: { changeId: string; message: string } }>({ busy: false });
 
   const dates = buildDateRange(booking.startDate.slice(0, 10), booking.endDate.slice(0, 10));
   const parkPlan = planParkPickup(dates, useParkHours(booking.status === "CONFIRMED" ? dates : []));
@@ -136,6 +139,9 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const dayLabel = dates.length > 1 ? `du ${formatDay(dates[0])} au ${formatDay(dates[dates.length - 1])}` : formatDay(dates[0]);
   const proposing = planOk?.action === "PROPOSE" && planOk.gap !== null;
   const confirmingPropose = confirming === `PROPOSE:${previewKey}`;
+  // Dernier changement dont l'e-mail n'est pas parti (horaires toujours en place).
+  const unsent = history[0] && !history[0].clientNotifiedAt
+    && history[0].newStartTime === booking.startTime && history[0].newEndTime === booking.endTime ? history[0] : null;
 
   const choose = (next: PickupMode) => {
     setMode(next);
@@ -188,17 +194,55 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
     }
   }
 
+  async function resendHoursEmail(changeId: string) {
+    if (resend.busy) return;
+    setResend({ busy: true });
+    try {
+      const response = await fetch(`/api/admin/bookings/${booking.id}/hours/resend-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ changeId, requestId: crypto.randomUUID() }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Renvoi impossible.");
+      const message = result?.message || "E-mail d’horaires renvoyé au client.";
+      setResend({ busy: false, done: { changeId, message } });
+      await onUpdated(message);
+    } catch (requestError) {
+      setResend({ busy: false, error: requestError instanceof Error ? requestError.message : "Renvoi impossible." });
+    }
+  }
+
   const chipClass = (selected: boolean) => `min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${selected ? "border-orange-700 bg-orange-50 text-orange-900" : "border-gray-300 bg-white text-gray-800"}`;
 
   return (
     <div className="space-y-3" data-no-translate>
+      {unsent && unsent.id !== resend.done?.changeId && (
+        <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <p className="flex gap-2 font-semibold">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Le client n’a pas reçu l’e-mail des nouveaux horaires ({range(unsent.newStartTime, unsent.newEndTime)}). Renvoyez-le, ou prévenez-le directement.</span>
+          </p>
+          <button type="button" onClick={() => void resendHoursEmail(unsent.id)} disabled={resend.busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-bold text-amber-950 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60">
+            <Mail className="h-4 w-4" />
+            {resend.busy ? "Envoi…" : "Renvoyer l’e-mail d’horaires"}
+          </button>
+          {resend.error && <p className="rounded-md border border-red-200 bg-white p-2 font-semibold text-red-800">{resend.error}</p>}
+        </div>
+      )}
+      {resend.done && history[0]?.id === resend.done.changeId && (
+        <p role="status" className="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{resend.done.message}</span>
+        </p>
+      )}
       {(parkPlan.kind === "OK" || parkPlan.kind === "AFTER_MIDNIGHT") && (
         <p className="flex gap-2 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-700">
           <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
           <span>
-            <strong className="text-gray-950">Fermeture du parc {dates.length > 1 ? "la plus tardive" : "ce jour-là"} : {clock(parkPlan.latest.closingTime)}{parkPlan.latest.closingMinutes >= 24 * 60 ? " le lendemain" : ""}</strong><br />
+            <strong className="text-gray-950">Fermeture du parc {dates.length > 1 ? "la plus tardive" : "ce jour-là"} : {parkClock(parkPlan.latest.closingTime)}{parkPlan.latest.closingMinutes >= 24 * 60 ? " le lendemain" : ""}</strong><br />
             Horaires indicatifs, source non officielle.{" "}
-            {parkPlan.kind === "OK" ? `Reprise « jusqu'à la fermeture » : ${clock(parkPlan.pickupTime)}.` : "La reprise passerait minuit : garderie impossible jusqu'à la fermeture."}
+            {parkPlan.kind === "OK" ? `Reprise « jusqu’à la fermeture » : ${parkClock(parkPlan.pickupTime)}.` : "La reprise passerait minuit : garderie impossible jusqu’à la fermeture."}
           </span>
         </p>
       )}
@@ -242,7 +286,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
           {pending && confirming === "CANCEL" && (
             <div role="alertdialog" aria-label="Annuler la modification ?" className="mt-3 space-y-2 rounded-xl border border-gray-200 bg-white p-4">
               <p className="text-lg font-bold text-gray-950">Annuler la modification ?</p>
-              <p className="text-gray-700">{clientName} n&apos;aura rien à payer et ne pourra plus payer l&apos;écart de {formatEuros(pending.gapCents / 100)}. Les horaires d&apos;origine restent valables.</p>
+              <p className="text-gray-700">{clientName} n’aura rien à payer et ne pourra plus payer l’écart de {formatEuros(pending.gapCents / 100)}. Les horaires d’origine restent valables.</p>
               <button type="button" disabled={busy} onClick={() => void cancelPending()} className="min-h-12 w-full rounded-lg bg-orange-800 px-3 py-2 font-bold text-white disabled:opacity-50">Oui, annuler la modification</button>
               <button type="button" disabled={busy} onClick={() => setConfirming(null)} className="min-h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-bold text-gray-950">Pas maintenant</button>
             </div>
@@ -271,8 +315,8 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
           <div>
             <p className="text-sm font-semibold">Heure de reprise</p>
             <div className="mt-1 flex flex-wrap gap-2">
-              <button type="button" aria-pressed={mode === "PARK_DAY"} className={chipClass(mode === "PARK_DAY")} onClick={() => choose("PARK_DAY")}>Jusqu&apos;à {clock(PARK_DAY_END_TIME)}</button>
-              {parkPickupTime && <button type="button" aria-pressed={mode === "PARK_CLOSING"} className={chipClass(mode === "PARK_CLOSING")} onClick={() => choose("PARK_CLOSING")}>Jusqu&apos;à la fermeture du parc : {clock(parkPickupTime)}</button>}
+              <button type="button" aria-pressed={mode === "PARK_DAY"} className={chipClass(mode === "PARK_DAY")} onClick={() => choose("PARK_DAY")}>Jusqu’à {clock(PARK_DAY_END_TIME)}</button>
+              {parkPickupTime && <button type="button" aria-pressed={mode === "PARK_CLOSING"} className={chipClass(mode === "PARK_CLOSING")} onClick={() => choose("PARK_CLOSING")}>Jusqu’à la fermeture du parc : {parkClock(parkPickupTime)}</button>}
               <button type="button" aria-pressed={mode === "CUSTOM"} className={chipClass(mode === "CUSTOM")} onClick={() => choose("CUSTOM")}>Autre heure</button>
             </div>
             {mode === "CUSTOM" && (
@@ -317,12 +361,12 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
               <p className="flex gap-2 rounded-xl bg-orange-50 p-3 text-sm leading-6 text-gray-800">
                 <Mail className="mt-1 h-4 w-4 shrink-0" />
                 {proposing ? (
-                  <span>{clientName} reçoit un e-mail. Le paiement de l&apos;écart se fait <strong>sur le site</strong>, depuis son espace client, avant le <strong>{formatDeadline(getHoursGapDeadline(booking.startDate))}</strong>. Jusque-là, ses horaires d&apos;origine restent valables.</span>
+                  <span>{clientName} reçoit un e-mail. Le paiement de l’écart se fait <strong>sur le site</strong>, depuis son espace client, avant le <strong>{formatDeadline(getHoursGapDeadline(booking.startDate))}</strong>. Jusque-là, ses horaires d’origine restent valables.</span>
                 ) : (
-                  <span>Prix inchangé : {clientName} reçoit un e-mail d&apos;information avec les anciens et les nouveaux horaires.</span>
+                  <span>Prix inchangé : {clientName} reçoit un e-mail d’information avec les anciens et les nouveaux horaires.</span>
                 )}
               </p>
-              <p className="text-sm text-gray-600">Rien n&apos;est envoyé avant votre validation.</p>
+              <p className="text-sm text-gray-600">Rien n’est envoyé avant votre validation.</p>
             </>
           )}
 
@@ -332,7 +376,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
           {confirmingPropose && proposing && planOk?.gap != null ? (
             <div role="alertdialog" aria-label={`Demander ${formatEuros(planOk.gap)} à ${clientName} ?`} className="space-y-2 rounded-xl border border-gray-200 bg-white p-4 text-sm">
               <p className="text-lg font-bold text-gray-950">Demander {formatEuros(planOk.gap)} à {clientName} ?</p>
-              <p className="text-gray-700">{clientName} reçoit l&apos;e-mail tout de suite. Les horaires changent seulement quand l&apos;écart est payé.</p>
+              <p className="text-gray-700">{clientName} reçoit l’e-mail tout de suite. Les horaires changent seulement quand l’écart est payé.</p>
               <button type="button" disabled={busy} onClick={() => void submit()} className="min-h-12 w-full rounded-lg bg-orange-800 px-3 py-2 font-bold text-white disabled:opacity-50">{busy ? "Envoi…" : `Oui, prévenir ${clientName}`}</button>
               <button type="button" disabled={busy} onClick={() => setConfirming(null)} className="min-h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-bold text-gray-950">Pas maintenant</button>
             </div>

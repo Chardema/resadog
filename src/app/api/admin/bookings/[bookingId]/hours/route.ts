@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import {
   DAY_CARE_HOURS_NOTE_MAX_LENGTH,
   formatEuros,
+  hoursChangeEmailInput,
   planDayCareHoursChange,
   type DayCareHoursPlan,
 } from "@/lib/day-care-hours-change";
@@ -163,15 +164,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   // Les horaires sont déjà changés : un échec d'envoi est signalé, pas annulé.
   let emailSent = false;
   try {
-    const sent = await sendDayCareHoursChangedEmail(booking.client.email, {
-      clientName: booking.client.name || "",
-      petName: pets.map((pet) => pet.name).join(", "),
-      startDate: booking.startDate.toISOString().slice(0, 10),
-      endDate: booking.endDate.toISOString().slice(0, 10),
-      before: { ...plan.before },
-      after: { startTime: plan.after.startTime, endTime: plan.after.endTime, total: plan.before.total },
-      note,
-    }, `day-care-hours-${change.id}`);
+    const sent = await sendDayCareHoursChangedEmail(booking.client.email, hoursChangeEmailInput({ ...booking, pets }, change), `day-care-hours-${change.id}`);
     emailSent = Boolean(sent);
     if (emailSent) {
       await prisma.bookingHoursChange.update({ where: { id: change.id }, data: { clientNotifiedAt: new Date() } });
@@ -184,6 +177,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     success: true,
     emailSent,
     plan,
-    message: `Horaires modifiés : ${plan.after.startTime}–${plan.after.endTime}, prix inchangé (${formatEuros(plan.before.total)}). ${emailSent ? "Le client a reçu un e-mail d'information." : "E-mail au client non envoyé (hors production ou erreur d'envoi) : prévenez-le directement."}`,
+    message: `Horaires modifiés : ${plan.after.startTime}–${plan.after.endTime}, prix inchangé (${formatEuros(plan.before.total)}). ${emailSent ? "Le client a reçu un e-mail d’information." : "E-mail au client non envoyé (hors production ou erreur d’envoi) : prévenez-le directement."}`,
   });
 }

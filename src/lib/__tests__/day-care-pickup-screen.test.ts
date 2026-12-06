@@ -34,7 +34,7 @@ async function renderPickup(response: ParkHoursResponse | null, pickupChoice?: D
 
 // Carte « Jusqu'à la fermeture du parc » : du titre à la fin de son <label>.
 const closingCard = (html: string) => {
-  const start = html.lastIndexOf("<label", html.indexOf("Jusqu&#x27;à la fermeture du parc"));
+  const start = html.lastIndexOf("<label", html.indexOf("Jusqu’à la fermeture du parc"));
   return html.slice(start, html.indexOf("</label>", start));
 };
 
@@ -53,8 +53,8 @@ describe("choix « Jusqu'à la fermeture du parc »", () => {
     const card = closingCard(html);
     expect(card).toContain("disabled");
     expect(card).toContain("La reprise passerait minuit");
-    expect(html).toContain("Fermeture du parc le samedi 19 décembre : 23 h");
-    expect(html).toContain("La garderie se termine avant minuit. Pour rester plus tard, choisissez l&#x27;hébergement :");
+    expect(html).toContain("Fermeture du parc le samedi 19 décembre : 23 h 00");
+    expect(html).toContain("La garderie se termine avant minuit. Pour rester plus tard, choisissez l’hébergement :");
   });
 
   it("fermeture à 22 h 30 : reprise à 23 h 30, choisissable", async () => {
@@ -67,7 +67,7 @@ describe("choix « Jusqu'à la fermeture du parc »", () => {
 describe("textes de l'écran", () => {
   it("une seule explication de la reprise « fermeture », sans « 30 à 45 minutes »", async () => {
     const html = await renderPickup({ status: "OK", closings: [buildParkClosing(day, 22 * 60 + 30)] }, "PARK_CLOSING");
-    expect(html).toContain("<strong>Reprise à 23 h 30.</strong> Fermeture à 22 h 30, plus 45 minutes pour sortir du parc, arrondi à la demi-heure. Mégane vous attend jusqu&#x27;à 15 minutes après cette heure.");
+    expect(html).toContain("<strong>Reprise à 23 h 30.</strong> Fermeture à 22 h 30, plus 45 minutes pour sortir du parc, arrondi à la demi-heure. Mégane vous attend jusqu’à 15 minutes après cette heure.");
     expect(html).not.toMatch(/30 à 45 minutes|arrondies à la demi-heure suivante/);
     expect(html.split("Mégane vous attend").length - 1).toBe(1);
   });
@@ -77,6 +77,28 @@ describe("textes de l'écran", () => {
     const shortcuts = html.slice(html.indexOf('id="day-care-start-time"'), html.indexOf("Fermeture du parc le"));
     expect(shortcuts).toMatch(/>8 h<\/button>.*>9 h<\/button>.*>10 h<\/button>/);
     expect(shortcuts).not.toMatch(/→|€|Dépose tôt|Journée standard|Dépose tard/);
+  });
+
+  it("apostrophes typographiques dans tous les états de l'écran", async () => {
+    const closing = (minutes: number): ParkHoursResponse => ({ status: "OK", closings: [buildParkClosing(day, minutes)] });
+    const states: [ParkHoursResponse | null, DayCarePickupChoice | undefined][] = [
+      [null, undefined],
+      [{ status: "UNAVAILABLE", closings: [] }, undefined],
+      [closing(23 * 60), "CUSTOM"],
+      [closing(22 * 60 + 30), "PARK_CLOSING"],
+      [closing(22 * 60 + 30), "PARK_DAY"],
+    ];
+    for (const [response, choice] of states) {
+      expect(await renderPickup(response, choice)).not.toContain("&#x27;");
+    }
+  });
+
+  it("heures de fermeture écrites « 22 h 00 », « 23 h 00 », comme « 22 h 30 »", async () => {
+    const html = await renderPickup({ status: "OK", closings: [buildParkClosing(day, 22 * 60)] }, "PARK_CLOSING");
+    expect(html).toContain("Fermeture du parc le samedi 19 décembre : 22 h 00");
+    expect(html).toContain("<strong>Reprise à 23 h 00.</strong> Fermeture à 22 h 00,");
+    // Les raccourcis de dépôt restent « 8 h », « 9 h », « 10 h ».
+    expect(html).toMatch(/>8 h<\/button>/);
   });
 
   it("crédit ThemeParks.wiki : zone cliquable d'au moins 44 px de haut", async () => {
@@ -97,5 +119,16 @@ describe("tunnel : total et disponibilité attendent l'heure de reprise", () => 
 
   it("écrit « Choisissez une heure de reprise » dans les deux boutons grisés", () => {
     expect(page.split("{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}").length - 1).toBe(2);
+  });
+
+  it("sur mobile, un seul bouton grisé : celui de la page est masqué, la barre du bas reste", () => {
+    expect(page).toContain('${dayCarePickupMissing ? "h-auto min-h-14 whitespace-normal leading-tight max-md:hidden" : ""}');
+    expect(page).toMatch(/Sticky Mobile Bottom Bar[\s\S]*md:hidden/);
+  });
+
+  it("cadre « journée sélectionnée » : vert seulement une fois la reprise choisie", () => {
+    const dayCareBlock = page.slice(page.indexOf('  if (serviceType === "DAY_CARE") {'), page.indexOf("  const stayDurationMinutes"));
+    expect(dayCareBlock).toContain('${pickupChosen ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-gray-200 bg-white text-gray-800"}');
+    expect(dayCareBlock).toContain("{pickupChosen ? <CheckCircle2 className=\"size-4\" /> : <CalendarDays");
   });
 });
