@@ -120,6 +120,13 @@ describe("fiche client : modification proposée (H1)", () => {
     expect(await raw("fr")).toContain("9\u00a0h\u00a030\u00a0à\u00a019\u00a0h\u00a030");
     expect(await raw("en")).toContain("9:30\u00a0am\u00a0to\u00a07:30\u00a0pm");
     expect(await raw("de")).toContain("09:30–19:30\u00a0Uhr");
+    // Allemand : insécable après le jour (« 12. Dezember ») et avant « Uhr » ;
+    // le français garde ses espaces habituelles.
+    const de = (await raw("de")).replace(/<!-- -->/g, "");
+    expect(de).toContain("Samstag, 12.\u00a0Dezember");
+    expect(de).toContain("Freitag, 11.\u00a0Dezember, 20:00\u00a0Uhr");
+    expect(de).not.toMatch(/\d\. [A-ZÄÖÜ]|\d Uhr/);
+    expect(await raw("fr")).toContain("samedi 12 décembre");
     locale = "fr";
   });
 });
@@ -171,6 +178,21 @@ describe("accueil client : bandeau de la modification à payer (H5)", () => {
     expect(text(html)).toContain("Freitag, 11. Dezember, 20:00 Uhr");
     expect(text(html)).toContain("10 €");
     locale = "fr";
+  });
+
+  it("en allemand, deux modifications : « 10 € zahlbar bis », dates insécables", async () => {
+    const { HoursProposalBanner } = await import("@/components/booking/HoursProposalBanner");
+    const { translateFrenchText } = await import("@/lib/i18n");
+    locale = "de";
+    const raw = renderToStaticMarkup(createElement(HoursProposalBanner, { items: [biscuit, roma] })).replace(/<!-- -->/g, "");
+    expect(text(raw.replace(/[\u00a0\u202f]/g, " "))).toContain("Biscuit · Sa., 12. Dez.10 € zahlbar bis Fr., 11. Dez., 20:00 Uhr");
+    expect(raw).toContain("Sa., 12.\u00a0Dez.");
+    expect(raw).toContain("Fr., 11.\u00a0Dez., 20:00\u00a0Uhr");
+    expect(raw).not.toMatch(/\d\. [A-ZÄÖÜ]|\d Uhr/);
+    // Plus de clé courte « avant → bis » dans le dictionnaire écrit à la main.
+    expect(translateFrenchText("avant", "de")).not.toBe("bis");
+    locale = "fr";
+    expect(text(await banner([biscuit, roma]))).toContain("10 € avant ven. 11 déc., 20 h");
   });
 });
 

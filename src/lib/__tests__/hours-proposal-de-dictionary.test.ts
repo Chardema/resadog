@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { curatedDeCatalogue } from "@/lib/i18n.de";
+import { buildDayCareHoursGapEmail, DAY_CARE_HOURS_GAP_EMAIL_KINDS, HOURS_GAP_GERMAN_TEXTS } from "@/lib/email";
 import { translateFrenchText } from "@/lib/i18n";
 import type { HoursProposalViewState } from "@/components/booking/HoursProposalView";
 
@@ -10,6 +11,7 @@ import type { HoursProposalViewState } from "@/components/booking/HoursProposalV
 // data-no-translate, attributs lus) doit avoir son entrée écrite à la main
 // dans src/lib/i18n.de.ts. Sinon le catalogue généré par machine prend le
 // relais (« Fahrpläne », « Bezahlte Lücke »).
+vi.mock("@/lib/db/prisma", () => ({ prisma: {} }));
 vi.mock("@/components/providers/LanguageProvider", () => ({
   useLanguage: () => ({ t: (text: string) => text, locale: "de" }),
 }));
@@ -80,6 +82,38 @@ describe("garderie, écart à payer : textes allemands écrits à la main", () =
     const texts = await bannerTexts();
     expect(texts).toContain("modifications à payer");
     expect(missing(texts)).toEqual([]);
+  });
+
+  it("e-mails de l’écart (M1 à M4) : un texte allemand écrit à la main par e-mail", () => {
+    const input = {
+      clientName: "Camille", petName: "Biscuit", startDate: "2026-12-12", endDate: "2026-12-12",
+      before: { startTime: "09:30", endTime: "19:30", total: 35 }, after: { startTime: "09:30", endTime: "23:30", total: 45 },
+      gap: 10, deadlineAt: new Date("2026-12-11T19:00:00Z"), accountUrl: "https://site.test/x", note: null,
+    };
+    for (const kind of DAY_CARE_HOURS_GAP_EMAIL_KINDS) {
+      expect(Object.hasOwn(HOURS_GAP_GERMAN_TEXTS, kind), kind).toBe(true);
+      // Client allemand : sous la mention vers l’anglais, le texte écrit à la main.
+      const line = buildDayCareHoursGapEmail(kind, input, "de").text.split("\n")[1];
+      expect(line, kind).toBe(HOURS_GAP_GERMAN_TEXTS[kind]({
+        sitter: "Mégane", pet: "Biscuit", days: "am Samstag, 12.\u00a0Dezember,", gap: "10\u00a0€", deadline: "Freitag, 11.\u00a0Dezember, 20\u00a0Uhr",
+      }));
+    }
+  });
+
+  it("entrées corrigées par la relecture allemande du 6/12", () => {
+    const expected: Record<string, string> = {
+      "La modification est annulée": "Die Änderung entfällt",
+      "Un reçu est parti à": "Zahlungsbestätigung gesendet an",
+      "Vos nouveaux horaires sont en vigueur.": "Ihre neuen Zeiten sind jetzt gültig.",
+      "Paiement reçu.": "Zahlung eingegangen.",
+      "Modification expirée": "Zahlungsfrist abgelaufen",
+    };
+    for (const [source, german] of Object.entries(expected)) {
+      expect(curatedDeCatalogue[source], source).toBe(german);
+      expect(translateFrenchText(source, "de"), source).toBe(german);
+    }
+    expect(Object.values(curatedDeCatalogue).filter((value) => /Quittung|zurückgezogen$/.test(value) && !value.startsWith("Mégane"))).toEqual([]);
+    expect(Object.hasOwn(curatedDeCatalogue, "avant")).toBe(false);
   });
 
   it("libellés relus par Design", async () => {

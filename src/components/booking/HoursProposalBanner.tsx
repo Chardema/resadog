@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Clock3 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { hoursProposalFormatters } from "@/components/booking/HoursProposalView";
+import type { Locale } from "@/lib/i18n-core";
 
 // Bandeau de l’accueil de l’espace client : modifications d’horaires de
 // garderie dont l’écart reste à payer (maquette H5). Un bandeau, une ligne par
@@ -23,6 +24,11 @@ export type HoursProposalBannerItem = {
 const Value = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <span data-no-translate className={className}>{children}</span>
 );
+
+// Entre le montant et la limite, ligne d’une garde quand il y en a plusieurs.
+// Écrit ici et non dans le dictionnaire : « avant » seul y servirait partout,
+// et « 10 € bis Fr. » se lit comme une plage (relecture allemande du 6/12).
+const PAYABLE_BEFORE: Record<Locale, string> = { fr: "avant", en: "before", es: "antes del", de: "zahlbar bis" };
 
 export const hoursProposalHref = (bookingId: string) => `/dashboard/bookings/${encodeURIComponent(bookingId)}/hours`;
 
@@ -61,7 +67,7 @@ export function HoursProposalBanner({ items }: { items: HoursProposalBannerItem[
                 <span>
                   <span className="block font-bold text-gray-950"><Value>{item.petNames} · {shortDay(item.startDate)}</Value></span>
                   <span className="block text-sm text-gray-600">
-                    <Value>{amount(item.gapCents)}</Value> avant <Value>{shortDeadline(item.deadlineAt)}</Value>
+                    <Value>{amount(item.gapCents)} {PAYABLE_BEFORE[locale]} {shortDeadline(item.deadlineAt)}</Value>
                   </span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-orange-800">

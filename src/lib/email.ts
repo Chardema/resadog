@@ -2368,7 +2368,8 @@ export async function sendDayCareHoursChangedEmail(to: string, input: DayCareHou
 // espagnol dans le même message, précédés d'une ligne en allemand pour un
 // client allemand. Le mot de Mégane reste en français.
 
-export type DayCareHoursGapEmailKind = "PROPOSED" | "REMINDER" | "PAID" | "REFUSED" | "EXPIRED";
+export const DAY_CARE_HOURS_GAP_EMAIL_KINDS = ["PROPOSED", "REMINDER", "PAID", "REFUSED", "EXPIRED"] as const;
+export type DayCareHoursGapEmailKind = (typeof DAY_CARE_HOURS_GAP_EMAIL_KINDS)[number];
 
 export type DayCareHoursGapEmailInput = HoursEmailDates & {
   clientName: string;
@@ -2553,18 +2554,46 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
     plain: ["El pago se hace solo en el sitio web, en su área de cliente."] };
 }
 
-// Ligne allemande (une par e-mail), sous la mention vers la version anglaise
-// (« garderie-revue-pr50.md ») : montant et limite y sont toujours écrits.
+// Texte allemand écrit à la main, un par e-mail (relecture allemande du
+// 6/12 : annonce et relance, refus et délai passé sont distincts), sous la
+// mention vers la version anglaise. Dates « Freitag, 11. Dezember, 20 Uhr »
+// avec espaces insécables après le jour et avant « Uhr ».
+type HoursGapGermanValues = { sitter: string; pet: string; days: string; gap: string; deadline: string };
+
+export const HOURS_GAP_GERMAN_TEXTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanValues) => string> = {
+  PROPOSED: ({ sitter, pet, days, gap, deadline }) =>
+    `${sitter} schlägt neue Betreuungszeiten für ${pet} ${days} vor. Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.`,
+  REMINDER: ({ pet, gap, deadline }) =>
+    `Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für ${pet} wartet auf Ihre Antwort. Zu zahlende Differenz: ${gap}. Bitte bezahlen Sie bis ${deadline}. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig.`,
+  PAID: ({ pet, gap }) =>
+    `Vielen Dank, die Differenz von ${gap} ist bezahlt. Die neuen Betreuungszeiten für ${pet} gelten. Diese Nachricht dient als Zahlungsbestätigung.`,
+  REFUSED: ({ sitter }) =>
+    `Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
+  EXPIRED: ({ sitter }) =>
+    `Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
+};
+
+// « Samstag, 12. Dezember », insécable après « 12. » : le jour reste avec le mois.
+const germanDay = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`)
+  .toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+  .replace(/(\d+\.) /g, `$1${NBSP}`);
+
 function hoursGapGermanLine(kind: DayCareHoursGapEmailKind, input: DayCareHoursGapEmailInput) {
   const limit = parisDeadlineParts(input.deadlineAt);
   const [hours, minutes] = limit.time.split(":").map(Number);
   // « 20 Uhr » comme dans la phrase relue ; « 20:30 Uhr » sinon.
-  const time = minutes === 0 ? `${hours} Uhr` : `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")} Uhr`;
-  const deadline = `${new Date(`${limit.dateKey}T12:00:00Z`).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}, ${time}`;
-  const gap = `${formatBookingPrice(input.gap, "de")}${NBSP}€`;
-  if (kind === "PAID") return `Die Differenz von ${gap} ist bezahlt. Die neuen Zeiten gelten.`;
-  if (kind === "REFUSED" || kind === "EXPIRED") return "Die Änderung der Betreuungszeiten wurde abgelehnt oder ist abgelaufen. Es wird nichts abgebucht.";
-  return `${SITTER_FIRST_NAME} schlägt neue Betreuungszeiten vor. Die Zahlung der Differenz von ${gap} oder die Ablehnung ist nur auf der Website in Ihrem Kundenbereich möglich, bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten.`;
+  const time = minutes === 0 ? `${hours}${NBSP}Uhr` : `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}${NBSP}Uhr`;
+  // Virgule de fermeture après la date dans la phrase : « am Samstag, 12. Dezember, vor ».
+  const days = input.startDate === input.endDate
+    ? `am ${germanDay(input.startDate)},`
+    : `von ${germanDay(input.startDate)}, bis ${germanDay(input.endDate)},`;
+  return HOURS_GAP_GERMAN_TEXTS[kind]({
+    sitter: SITTER_FIRST_NAME,
+    pet: input.petName,
+    days,
+    gap: `${formatBookingPrice(input.gap, "de")}${NBSP}€`,
+    deadline: `${germanDay(limit.dateKey)}, ${time}`,
+  });
 }
 
 const GAP_EMAIL_BUTTON = "#9a3412";
