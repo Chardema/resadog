@@ -315,10 +315,12 @@ export function BookingHistoryView({
 
         {bookingToCancel && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-            {/* Petit écran (375 × 667) : le texte défile, les boutons restent visibles,
-                l’un sous l’autre (« Buchung behalten » passait sur deux lignes). */}
-            <div className="flex max-h-full w-full max-w-lg flex-col rounded-lg bg-white shadow-2xl">
-              <div className="min-h-0 overflow-y-auto px-6 pt-6">
+            {/* Petit écran (375 × 553 à 375 × 667) : la fenêtre ne dépasse pas 90 % de la
+                hauteur visible (dvh, barres du navigateur déduites), le texte défile, les
+                boutons restent visibles, l’un sous l’autre (« Buchung behalten » passait
+                sur deux lignes). */}
+            <div className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-lg bg-white shadow-2xl">
+              <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pt-6">
                 <h2 className="text-xl font-bold text-gray-900">Annuler cette réservation ?</h2>
                 {bookingToCancel.paymentPlan === "DEPOSIT_BALANCE" ? (
                   <p className="mt-3 text-sm text-gray-600">

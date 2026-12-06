@@ -402,8 +402,11 @@ describe("historique des réservations : textes allemands écrits à la main", (
     const buttons = [...html.matchAll(/<button[^>]*>((?:[^<]|<!-- -->)*)<\/button>/g)].map((match) => translateFrenchText(decode(match[1]), "de"));
     expect(buttons.slice(-2)).toEqual(["Stornieren", "Buchung behalten"]);
     expect(Object.values(curatedDeCatalogue)).not.toContain("Stornierung bestätigen");
-    expect(html).toContain("min-h-0 overflow-y-auto");
-    expect(html).toContain("flex max-h-full w-full max-w-lg flex-col");
+    expect(html).toContain("min-h-0 overflow-y-auto overscroll-contain");
+    // Revue du 6/12 (nouvelle vérification), remarque 1 : au plus 90 % de la
+    // hauteur visible, mesuré à 375 × 553, 375 × 667 et 390 × 844.
+    expect(html).toContain("flex max-h-[90dvh] w-full max-w-lg flex-col");
+    expect(html).not.toContain("max-h-full");
     // Boutons l’un sous l’autre sur téléphone, côte à côte à partir de « sm ».
     expect(html).toContain("flex shrink-0 flex-col gap-3 px-6 pb-6 pt-5 sm:flex-row");
     expect(html).not.toMatch(/<button[^>]*class="h-11 /);
