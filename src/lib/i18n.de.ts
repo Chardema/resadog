@@ -262,7 +262,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Annulée": "Storniert",
   "Terminée": "Abgeschlossen",
   "Appeler Mégane": "Mégane anrufen",
-  "Appeler Mégane pour changer": "Mégane anrufen, um etwas zu ändern",
+  "Appeler Mégane pour changer": "Zum Ändern anrufen",
   "C’était jusqu’au": "Die Frist lief bis",
   "Connectez-vous pour voir la modification": "Melden Sie sich an, um die Änderung zu sehen",
   "Écart payé": "Bezahlte Differenz",

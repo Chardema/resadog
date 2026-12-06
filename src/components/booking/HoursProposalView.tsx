@@ -52,9 +52,10 @@ export function hoursProposalFormatters(locale: Locale) {
     return locale === "es" ? text.replace(",", "") : germanDayNbsp(text);
   };
   // « sam. 12 déc. », « Sat 12 Dec », « sáb 12 dic », « Sa., 12. Dez. »
+  // (allemand : « Sa., » ne finit pas la ligne sans sa date).
   const shortDay = (dateKey: string) => {
     const text = new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(dateLocale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-    return locale === "es" ? text.replace(",", "") : germanDayNbsp(text);
+    return locale === "es" ? text.replace(",", "") : germanDayNbsp(locale === "de" ? text.replace(", ", `,${NBSP}`) : text);
   };
   // Heure d’un bloc : « 19 h 30 », « 7:30 pm ».
   const clock = (time: string) => formatClockTime(time, locale).replace(/ /g, NBSP);
@@ -131,7 +132,10 @@ export function HoursProposalView({
   const error = errorCode ? ERROR_MESSAGES[errorCode] ?? ERROR_MESSAGES.NOT_PAYABLE : null;
   const dates = startDate === endDate ? day(startDate) : `${day(startDate)} – ${day(endDate)}`;
   const colon = locale === "fr" ? " : " : ": ";
-  const original = <Value className="font-semibold text-gray-950">{range(before)} · {amount(before.totalCents)}</Value>;
+  // Horaire et prix d’un bloc (« 09:30–19:30 Uhr · 35 € ») : ni le prix seul
+  // ni la fin de l’horaire ne passent à la ligne.
+  const priced = (slot: Slot) => `${range(slot)}${NBSP}·${NBSP}${amount(slot.totalCents)}`;
+  const original = <Value className="whitespace-nowrap font-semibold text-gray-950">{priced(before)}</Value>;
   const callHref = `tel:${phoneE164}`;
 
   const row = (label: string, value: React.ReactNode, strong = false) => (
@@ -221,7 +225,7 @@ export function HoursProposalView({
         </dl>
         <h2 className="mt-6 text-lg font-bold text-gray-950">Historique</h2>
         <p className="mt-2 rounded-2xl border border-gray-200 bg-white p-4 text-base font-semibold text-gray-950">
-          Horaires d’origine<Value>{colon}{range(before)} · {amount(before.totalCents)}</Value>
+          Horaires d’origine<Value>{colon}</Value><Value className="whitespace-nowrap">{priced(before)}</Value>
         </p>
       </>
     );

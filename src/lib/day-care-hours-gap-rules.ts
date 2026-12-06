@@ -100,3 +100,24 @@ export function getHoursGapProposalBlocker(booking: ProposalBlockerInput, now: D
   }
   return null;
 }
+
+// Nom de clôture des modifications fermées par le site (délai passé,
+// réservation annulée ou horaires changés par un autre chemin).
+export const HOURS_PROPOSAL_SYSTEM_NAME = "Système";
+
+type ClosedProposalInput = { status: string; closedByName: string | null; previousStartTime: string; previousEndTime: string };
+
+/**
+ * Fiche du client : Mégane a-t-elle retiré la modification (la garde reste
+ * confirmée), et les horaires d’origine sont-ils encore ceux de la réservation ?
+ * Une modification fermée par le site parce que la garde est annulée n’est pas
+ * « retirée par Mégane ».
+ */
+export function hoursProposalClosure(proposal: ClosedProposalInput, booking: { status: string; startTime: string | null; endTime: string | null }) {
+  return {
+    cancelledBySitter: proposal.status === "CANCELLED" && proposal.closedByName !== HOURS_PROPOSAL_SYSTEM_NAME,
+    originalValid: booking.status === "CONFIRMED"
+      && booking.startTime === proposal.previousStartTime
+      && booking.endTime === proposal.previousEndTime,
+  };
+}

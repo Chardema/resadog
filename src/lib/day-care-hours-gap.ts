@@ -18,6 +18,7 @@ import {
   HOURS_GAP_CHECKOUT_MAX_MINUTES,
   HOURS_GAP_CHECKOUT_MIN_MINUTES,
   HOURS_GAP_TYPE,
+  HOURS_PROPOSAL_SYSTEM_NAME,
   isHoursGapCallAlert,
   isHoursGapMetadata,
   isHoursGapReminderDue,
@@ -62,12 +63,13 @@ export {
   HOURS_GAP_REMINDER_AFTER_HOURS,
   HOURS_GAP_REMINDER_MIN_LEAD_HOURS,
   HOURS_GAP_TYPE,
+  HOURS_PROPOSAL_SYSTEM_NAME,
+  hoursProposalClosure,
   isHoursGapMetadata,
   isHoursGapReminderDue,
 } from "@/lib/day-care-hours-gap-rules";
 
 const SWEEP_LIMIT = 20;
-export const HOURS_PROPOSAL_SYSTEM_NAME = "Système";
 const SYSTEM_NAME = HOURS_PROPOSAL_SYSTEM_NAME;
 const MINUTE_MS = 60_000;
 
