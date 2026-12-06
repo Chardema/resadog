@@ -2182,7 +2182,7 @@ export default function BookingPage() {
                   setDirection(item.id > step ? 1 : -1);
                   setStep(item.id);
                 }}
-                className={`rounded-2xl border px-3 py-3 sm:px-4 sm:py-3.5 text-left transition-all ${
+                className={`min-w-0 rounded-2xl border px-2.5 py-3 sm:px-4 sm:py-3.5 text-left transition-all ${
                   isCurrent
                     ? "border-orange-500 bg-gray-900 text-white shadow-md"
                     : isCompleted
@@ -2192,9 +2192,20 @@ export default function BookingPage() {
                         : "cursor-default border-gray-200/80 bg-white/70 text-gray-500"
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className={`text-xs sm:text-sm font-extrabold leading-tight ${isCurrent ? "text-white" : isCompleted ? "text-emerald-900" : "text-gray-800"}`}>
-                    {item.title}
+                {/* Téléphone : la coche passe sous le libellé, qui garde toute
+                    la largeur ; le numéro reste avec le premier mot et les
+                    mots longs se coupent avec un trait d'union (« Zusammen-fassung »). */}
+                <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-1.5">
+                  <span
+                    data-no-translate
+                    lang={locale}
+                    className={`min-w-0 max-w-full hyphens-auto text-xs sm:text-sm font-extrabold leading-tight ${isCurrent ? "text-white" : isCompleted ? "text-emerald-900" : "text-gray-800"}`}
+                  >
+                    {/* Onglet 3 hors français : traduit depuis « 3. Récap. »
+                        (DE « 3. Übersicht », même mot que le titre de la carte ;
+                        EN et ES identiques à « 3. Récapitulatif »). Le français
+                        garde « 3. Récapitulatif ». */}
+                    {t(item.id === 3 && locale !== "fr" ? item.shortTitle : item.title).replace(/^(\d+\.)\s+/, "$1\u00a0")}
                   </span>
                   {isCompleted && (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -3182,10 +3193,15 @@ export default function BookingPage() {
                           );
                         })()}
 
-                        <div className="flex gap-4">
-                          <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl">Retour</Button>
-                          <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="flex-1 h-14 rounded-xl bg-green-600 hover:bg-green-700 text-white shadow-lg">
-                              {isLoading ? "Chargement..." : "Payer et Confirmer 💳"}
+                        {/* Téléphone : boutons l'un sous l'autre (paiement en haut), sur
+                            toute la largeur du cadre ; le libellé peut passer à la ligne.
+                            Côte à côte, ils sortaient du cadre de 320 à 390 px. */}
+                        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
+                          <Button type="button" variant="outline" onClick={goBack} className="h-14 rounded-xl sm:flex-1">Retour</Button>
+                          <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="h-auto min-h-14 whitespace-normal rounded-xl bg-green-700 py-2 text-center leading-tight text-white shadow-lg hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none sm:flex-1">
+                              {/* DE « Zahlungspflichtig buchen 💳 » : à faire valider par un
+                                  juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
+                              {isLoading ? "Chargement..." : "Payer & confirmer 💳"}
                           </Button>
                         </div>
                       </>
@@ -3201,11 +3217,21 @@ export default function BookingPage() {
       {/* Sticky Mobile Bottom Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-orange-200/80 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_25px_rgba(31,41,51,0.08)] backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+          {/* Libellé, puis montant et badge sur une même ligne : le badge passe
+              sous le montant s'il manque de place (flex-wrap), sans jamais
+              glisser sous le bouton. */}
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-gray-500">
-                Total estimé
-              </span>
+            <span className="block text-[11px] font-bold uppercase leading-tight tracking-wide text-gray-500">
+              Total estimé
+            </span>
+            <div className="flex flex-wrap items-center gap-x-2">
+              <p data-no-translate className="min-w-0 truncate text-lg font-extrabold text-gray-950">
+                {finalDisplayedTotal > 0 && !dayCarePickupMissing
+                  ? formatAmount(finalDisplayedTotal, true)
+                  : currentServicePreview
+                    ? `${t("Dès")} ${formatAmount(currentServicePreview.amount, true)}`
+                    : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE, true)}`}
+              </p>
               {dayCarePickupMissing ? null : availabilityStatus.checking ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
                   Vérification…
@@ -3226,13 +3252,6 @@ export default function BookingPage() {
                 </span>
               )}
             </div>
-            <p data-no-translate className="text-lg font-extrabold text-gray-950 truncate">
-              {finalDisplayedTotal > 0 && !dayCarePickupMissing
-                ? formatAmount(finalDisplayedTotal, true)
-                : currentServicePreview
-                  ? `${t("Dès")} ${formatAmount(currentServicePreview.amount, true)}`
-                  : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE, true)}`}
-            </p>
           </div>
 
           <div className="shrink-0">
@@ -3262,14 +3281,16 @@ export default function BookingPage() {
                   type="button"
                   onClick={() => void handleSubmit()}
                   disabled={isLoading || !legalAccepted || balanceMandateMissing}
-                  className="h-11 rounded-xl bg-green-600 px-4 text-sm font-bold text-white hover:bg-green-700"
+                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-700 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100"
                 >
+                  {/* DE « Zahlungspflichtig buchen » : libellé à faire valider
+                      par un juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
                   {isLoading ? "Chargement..." : "Payer & confirmer"}
                 </Button>
               ) : status !== "authenticated" ? (
                 <AuthLink
                   href="/auth/signup?callbackUrl=/booking"
-                  className="inline-flex h-11 items-center justify-center rounded-xl bg-gray-950 px-4 text-sm font-bold text-white hover:bg-orange-800"
+                  className="inline-flex min-h-11 min-w-[7.5rem] max-w-[11rem] items-center justify-center rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
                 >
                   Continuer &amp; réserver →
                 </AuthLink>
@@ -3282,14 +3303,14 @@ export default function BookingPage() {
                       setFormData((prev) => ({ ...prev, petIds: [eligiblePets[0].id] }));
                     }
                   }}
-                  className="h-11 rounded-xl bg-gray-950 px-4 text-sm font-bold text-white hover:bg-orange-800"
+                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
                 >
                   Continuer &amp; réserver →
                 </Button>
               ) : (
                 <Link
                   href={pets.length > 0 ? `/pets/${pets[0].id}/edit` : "/pets/new?returnTo=/booking"}
-                  className="inline-flex h-11 items-center justify-center rounded-xl bg-gray-950 px-4 text-sm font-bold text-white hover:bg-orange-800"
+                  className="inline-flex min-h-11 min-w-[7.5rem] max-w-[11rem] items-center justify-center rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
                 >
                   Continuer &amp; réserver →
                 </Link>

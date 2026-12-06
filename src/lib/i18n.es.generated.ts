@@ -1559,7 +1559,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Pattes. Le tarif personnalisé reste à": "puntos Patita. La tarifa personalizada se mantiene en",
   "Payée": "Pagado",
   "Payer & confirmer": "Pagar y confirmar",
-  "Payer et Confirmer 💳": "Paga y confirma 💳",
+  "Payer & confirmer 💳": "Paga y confirma 💳",
   "PaymentIntent absent de la session Checkout terminée": "Falta PaymentIntent en la sesión de pago completada",
   "Pensez à vérifier le dossier des courriers indésirables.": "Recuerda revisar la carpeta de spam.",
   "pension chien 77": "pensión perro 77",

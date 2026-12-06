@@ -59,11 +59,13 @@ const SUMMARY: Record<PaymentPlanLocale, (v: Values) => string[]> = {
   ],
 };
 
+// Espace insécable entre « + » et le solde : « + » reste sur la ligne du
+// solde, jamais seul en fin de ligne.
 const SUMMARY_TITLE: Record<PaymentPlanLocale, (v: Values) => string> = {
-  fr: (v) => `Paiement en deux fois : ${v.deposit} + ${v.balance}`,
-  en: (v) => `Payment in two instalments: ${v.deposit} + ${v.balance}`,
-  es: (v) => `Pago en dos plazos: ${v.deposit} + ${v.balance}`,
-  de: (v) => `Zahlung in zwei Raten: ${v.deposit} + ${v.balance}`,
+  fr: (v) => `Paiement en deux fois : ${v.deposit} + ${v.balance}`,
+  en: (v) => `Payment in two instalments: ${v.deposit} + ${v.balance}`,
+  es: (v) => `Pago en dos plazos: ${v.deposit} + ${v.balance}`,
+  de: (v) => `Zahlung in zwei Raten: ${v.deposit} + ${v.balance}`,
 };
 
 const CHECKOUT_SUBMIT_MESSAGE: Record<PaymentPlanLocale, (v: Values) => string> = {
