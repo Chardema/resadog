@@ -868,6 +868,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Libellés de prix construits dans src/lib/pricing.ts (« Tarif chien » / « Tarif chat »)
   "Tarif chien": "Preis Hund",
   "Tarif chat": "Preis Katze",
+  // Relecteur d'allemand : « 10 Std. » et « 24‑Std.‑Tarif » jamais coupés
+  // (espace insécable, traits d'union insécables U+2011).
+  "journée de plus de 10 h, tarif 24 h": "Tag mit mehr als 10\u00a0Std., 24\u2011Std.\u2011Tarif",
+  "Plus de 10 h le même jour : tarif 24 h": "Mehr als 10\u00a0Std. am selben Tag: 24\u2011Std.\u2011Tarif",
   // Pied de page et connexion : « Cookies » devenait « Kekse », l'exemple d'adresse restait en français
   "Cookies": "Cookies",
   "vous@exemple.com": "name@beispiel.de",

@@ -2,6 +2,7 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 import { extractServiceDetails } from "@/lib/booking-details";
 import { isDropOffService } from "@/lib/booking-attendance";
 import { getServiceLabel } from "@/lib/services";
+import { formatLetterDate } from "@/lib/booking-locale-format";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import type { DiscountSource } from "@/lib/offers";
 
@@ -23,7 +24,7 @@ type BookingForEmail = {
 };
 
 const formatDate = (date: Date) =>
-  date.toLocaleDateString("fr-FR", {
+  formatLetterDate(date, "fr-FR", {
     timeZone: "UTC",
     day: "numeric",
     month: "long",

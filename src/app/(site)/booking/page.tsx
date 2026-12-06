@@ -74,7 +74,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatStayMoment, formatTimeRange, labelColon, minusSign, pawsLabel } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatLetterDate, formatStayMoment, formatTimeRange, labelColon, minusSign, pawsLabel } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -255,7 +255,7 @@ const localeCodes = BOOKING_DATE_LOCALES;
 type LocaleCode = (typeof localeCodes)[keyof typeof localeCodes];
 
 const formatShortDate = (dateKey: string, localeCode: LocaleCode) =>
-  dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
+  formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, {
     day: "numeric",
     month: "short",
   });

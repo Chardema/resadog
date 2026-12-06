@@ -31,6 +31,7 @@ import { BookingAttendanceActions } from "@/components/admin/BookingAttendanceAc
 import { FinanceBreakdown } from "@/components/admin/FinanceBreakdown";
 import type { BookingFinance } from "@/lib/finance";
 import { countUnit } from "@/lib/count-units";
+import { formatLetterDate } from "@/lib/booking-locale-format";
 import { DepositPlanDetails, getDepositPaymentLabel, type AdminBalanceInstallment } from "@/components/admin/DepositPlanDetails";
 
 type BookingStatus = "PENDING" | "ACCEPTING" | "CANCELLING" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "EXPIRED";
@@ -180,7 +181,7 @@ const getVisitSlots = (booking: Booking) =>
   booking.serviceDetails?.visitSlots?.filter((slot) => slot.date) || [];
 
 const formatDate = (value: string) =>
-  new Date(value).toLocaleDateString("fr-FR", {
+  formatLetterDate(new Date(value), "fr-FR", {
     day: "numeric",
     month: "short",
     year: "numeric",

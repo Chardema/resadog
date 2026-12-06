@@ -2,6 +2,7 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 import { extractServiceDetails } from "@/lib/booking-details";
 import { getServiceLabel } from "@/lib/services";
 import { addCalendarDays, getTodayDateKey } from "@/lib/booking-dates";
+import { formatLetterDate } from "@/lib/booking-locale-format";
 
 export const ATTENDANCE_POLICY_VERSION = "2026-09-12";
 export const DROP_OFF_GRACE_MINUTES = 30;
@@ -18,7 +19,7 @@ export type AttendanceBooking = {
   client: { name: string | null; email: string; phone?: string | null };
 };
 export const isDropOffService = (service: string) => ["BOARDING", "DAY_CARE"].includes(service);
-export const dateLabel = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
+export const dateLabel = (key: string) => formatLetterDate(new Date(`${key}T12:00:00Z`), "fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
 export function attendanceDetails(b: AttendanceBooking) {
   const details = extractServiceDetails(b.specialRequests);
   const address = isDropOffService(b.serviceType) ? LEGAL_INFORMATION.address : details?.serviceAddress || "Adresse à confirmer avec notre équipe avant la prestation";

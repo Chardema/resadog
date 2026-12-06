@@ -7,6 +7,18 @@ import type { Locale } from "@/lib/i18n-core";
 
 export const BOOKING_DATE_LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const satisfies Record<Locale, string>;
 
+// Date écrite comme toLocaleDateString, avec « 1er » pour le premier du mois
+// en français quand le mois est en lettres : « 1er janv. », « samedi 1er
+// février ». Seule la partie « jour » est remplacée (jamais le « 1 » de « 10 »
+// ou d'une année). Dates en chiffres (« 01/03 ») et autres langues inchangées.
+export function formatLetterDate(date: Date, localeTag: string, options: Intl.DateTimeFormatOptions) {
+  const ordinal = localeTag.startsWith("fr") && (options.month === "long" || options.month === "short");
+  return new Intl.DateTimeFormat(localeTag, options)
+    .formatToParts(date)
+    .map((part) => (ordinal && part.type === "day" && part.value === "1" ? "1er" : part.value))
+    .join("");
+}
+
 export function formatBookingPrice(value: number | undefined | null, locale: Locale) {
   if (value === undefined || value === null || isNaN(value)) return "0";
   const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
@@ -76,7 +88,7 @@ export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
   const first = dateKeyToLocalDate(sorted[0]);
   const last = dateKeyToLocalDate(sorted[sorted.length - 1]);
   if (locale === "de") return formatGermanDateRange(first, last, true);
-  const short = (date: Date) => date.toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
+  const short = (date: Date) => formatLetterDate(date, BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
   return sorted.length === 1 ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
 }
 
@@ -87,7 +99,7 @@ export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
 export function formatBookingDateRanges(dateKeys: string[] | undefined, locale: Locale) {
   const sortedKeys = [...new Set(dateKeys || [])].sort();
   if (sortedKeys.length === 0) return "";
-  const short = (dateKey: string) => dateKeyToLocalDate(dateKey).toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
+  const short = (dateKey: string) => formatLetterDate(dateKeyToLocalDate(dateKey), BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
   const formatRange = (first: string, last: string) => {
     if (locale === "de") return formatGermanDateRange(dateKeyToLocalDate(first), dateKeyToLocalDate(last), false);
     return first === last ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
@@ -128,9 +140,10 @@ export function pawsLabel(count: number, locale: Locale, label = "Pattes") {
 
 // Date longue dans la langue affichée : « samedi 12 décembre », « Saturday 12
 // December », « sábado, 12 de diciembre », « Samstag, 12. Dezember » (espace
-// insécable après « 12. »). Jour sans zéro : « samedi 5 décembre ».
+// insécable après « 12. »). Jour sans zéro : « samedi 5 décembre », « samedi
+// 1er février ».
 export function formatLongBookingDate(date: string | Date, locale: Locale) {
-  const text = new Date(date).toLocaleDateString(BOOKING_DATE_LOCALES[locale], {
+  const text = formatLetterDate(new Date(date), BOOKING_DATE_LOCALES[locale], {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -152,7 +165,7 @@ export function bookingDateCaseClass(locale: Locale) {
 
 // « Freitag, 15. Januar um 18:00 » ; `at` est le mot « à » traduit.
 export function formatStayMoment(dateKey: string, time: string, locale: Locale, at: string) {
-  const date = dateKeyToLocalDate(dateKey).toLocaleDateString(BOOKING_DATE_LOCALES[locale], { weekday: "long", day: "numeric", month: "long" });
+  const date = formatLetterDate(dateKeyToLocalDate(dateKey), BOOKING_DATE_LOCALES[locale], { weekday: "long", day: "numeric", month: "long" });
   return `${date} ${at} ${time}`;
 }
 
