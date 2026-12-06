@@ -74,7 +74,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatLetterDate, formatStayMoment, formatTimeRange, labelColon, minusSign, pawsLabel } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatEuroPrice, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -253,12 +253,6 @@ const getUniqueVisitDates = (slots: VisitSlot[]) =>
 
 const localeCodes = BOOKING_DATE_LOCALES;
 type LocaleCode = (typeof localeCodes)[keyof typeof localeCodes];
-
-const formatShortDate = (dateKey: string, localeCode: LocaleCode) =>
-  formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, {
-    day: "numeric",
-    month: "short",
-  });
 
 // Date de début d'une période de 24 h, avec le jour : « mer. 13/01 ».
 const formatPeriodDate = (dateKey: string, localeCode: LocaleCode) =>
@@ -1165,6 +1159,7 @@ export default function BookingPage() {
       };
       discountAmount: number;
       finalAmount: number;
+      capped?: boolean;
       message: string;
     };
     error: string;
@@ -1648,20 +1643,30 @@ export default function BookingPage() {
       return getInclusiveCalendarDayCount(config.startDate, config.endDate) || 1;
   };
 
-  const formatAmount = (value: number | undefined | null, spaced = false) => formatBookingAmount(value, locale, spaced);
-  // Remise : signe moins typographique en allemand (« −9 € »), tiret ailleurs.
-  const discountSign = locale === "de" ? "\u2212" : "-";
-  // Encart Premium de l’étape 3 : « 121,50 € », « −13,50 € » en français aussi.
-  const formatPremiumAmount = (value: number | undefined | null) => formatEuroAmount(value, locale);
+  // Tout le tunnel, encart Premium compris : « 1 121,50 € » en français,
+  // « 1.121,50 € » en allemand, « 1,121.50 € » en anglais, « 1121.50 € » en
+  // espagnol.
+  const formatAmount = (value: number | undefined | null) => formatEuroAmount(value, locale);
+  // Message du code promo écrit ici avec formatAmount : le message du serveur
+  // est en français sans séparateur des milliers (« 1121,50 € », même en anglais).
+  // Mêmes phrases que le serveur (src/app/api/coupons/validate/route.ts),
+  // déjà traduites.
+  const getCouponMessage = (data: NonNullable<typeof couponStatus.data>) => {
+    if (data.coupon.discountType === "CUSTOM_TOTAL") return `Tarif personnalisé appliqué : ${formatAmount(data.finalAmount)}`;
+    if (data.capped) return `Réduction plafonnée à ${formatAmount(data.discountAmount)}`;
+    return data.coupon.discountType === "PERCENTAGE"
+      ? `Réduction de ${data.coupon.discountValue}% appliquée`
+      : `Réduction de ${formatEuroPrice(data.discountAmount, locale)}\u00a0€ appliquée`;
+  };
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
-        return `${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`;
+        return `${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${formatAmount(EXTRA_DURATION.DROP_IN.extraRate)} par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`;
       }
 
       const extra = EXTRA_DURATION[formData.serviceType as "DROP_IN" | "DOG_WALKING"];
       return extra
-        ? `${extra.baseDuration} min inclus, +${extra.extraRate}€ par ${extra.increment} min supplémentaire`
+        ? `${extra.baseDuration} min inclus, +${formatAmount(extra.extraRate)} par ${extra.increment} min supplémentaire`
         : "";
   };
 
@@ -1673,7 +1678,7 @@ export default function BookingPage() {
 
       return Object.entries(counts)
         .sort(([a], [b]) => Number(a) - Number(b))
-        .map(([duration, count]) => `${count} x ${formatVisitDuration(Number(duration))}`)
+        .map(([duration, count]) => `${count}${MULTIPLICATION_SIGN}${formatVisitDuration(Number(duration))}`)
         .join(" · ");
   };
 
@@ -1715,7 +1720,7 @@ export default function BookingPage() {
         `Service: ${selectedService?.name || formData.serviceType}`,
         `Animaux: ${selectedPets}`,
         `Dates: ${getBookingDateSummary()}`,
-        `Total affiché: ${formatBookingAmount(total, "fr")}`,
+        `Total affiché: ${formatEuroAmount(total, "fr")}`,
         couponStatus.applied && couponStatus.data ? `Code promo: ${couponStatus.data.coupon.code}` : "Code promo: aucun",
         slotSummary.trim(),
         priceIssueDescription.trim() ? `Message client: ${priceIssueDescription.trim()}` : "Message client: non renseigné",
@@ -2436,17 +2441,17 @@ export default function BookingPage() {
                           <h3 className="font-bold text-gray-900">{s.name}</h3>
                           {s.value === "HOUSE_SITTING" ? (
                             <div className="mt-1 space-y-2 text-sm">
-                              <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {displayPrice.dogPrice} €</p>
+                              <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {formatAmount(displayPrice.dogPrice)}</p>
                               <div className="grid gap-1 text-xs text-gray-600 sm:grid-cols-3">
                                 {HOUSE_SITTING_DURATION_TIERS.map((tier) => (
-                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} 🐕 {tier.prices.DOG} € · 🐈 {tier.prices.CAT} €</span>
+                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} <span className="whitespace-nowrap">🐕 {formatAmount(tier.prices.DOG)}</span> · <span className="whitespace-nowrap">🐈 {formatAmount(tier.prices.CAT)}</span></span>
                                 ))}
                               </div>
                             </div>
                           ) : (
                             <div data-no-translate className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-sm">
-                              <span className="text-orange-700 font-bold">🐕 {formatAmount(displayPrice.dogPrice)}</span>
-                              <span className="text-blue-600 font-bold">
+                              <span className="whitespace-nowrap text-orange-700 font-bold">🐕 {formatAmount(displayPrice.dogPrice)}</span>
+                              <span className="whitespace-nowrap text-blue-600 font-bold">
                                 🐈 {displayPrice.catRequestOnly ? t("sur demande") : formatAmount(displayPrice.catPrice)}
                               </span>
                               <span className="text-gray-500">/ {t(displayPrice.unit)}</span>
@@ -2459,7 +2464,7 @@ export default function BookingPage() {
                             <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-3 py-1 text-xs font-bold text-white">
                               <span>{t("Votre sélection")}{labelColon(locale)}</span>
                               <span data-no-translate className="text-orange-300">
-                                {formatAmount(selectionPreview.amount, true)} / {t(selectionPreview.unitLabel)}
+                                {formatAmount(selectionPreview.amount)} / {t(selectionPreview.unitLabel)}
                               </span>
                             </div>
                           )}
@@ -2598,7 +2603,7 @@ export default function BookingPage() {
                          <div>
                            <p className="font-bold">{t(availabilityStatus.checking ? "Vérification des disponibilités…" : availabilityStatus.message)}</p>
                            {!availabilityStatus.checking && availabilityStatus.unavailableDates.length > 0 && (
-                             <p className="mt-1 font-normal">{t("Dates concernées")}{labelColon(locale)} {availabilityStatus.unavailableDates.map((date) => formatShortDate(date, localeCode)).join(", ")}</p>
+                             <p className="mt-1 font-normal">{t("Dates concernées")}{labelColon(locale)} {availabilityStatus.unavailableDates.map((date) => formatShortBookingDate(date, localeCode)).join(", ")}</p>
                            )}
                          </div>
                        </div>
@@ -2659,7 +2664,7 @@ export default function BookingPage() {
                                  {couponStatus.applied && couponStatus.data && (
                                    <p className="text-green-400 text-xs font-bold">
                                      {couponIsSelected
-                                       ? (couponStatus.data.message || `-${formatAmount(couponStatus.data.discountAmount)}`)
+                                       ? getCouponMessage(couponStatus.data)
                                        : "Code valide, mais une remise plus avantageuse est conservée."}
                                    </p>
                                  )}
@@ -2781,7 +2786,7 @@ export default function BookingPage() {
                                                   {t(pet.species === "CAT" ? "Visite chat de" : "Visite chien de")} {formatVisitDuration(selectedSlots[0].duration)}
                                                 </p>
                                                 <p className="mt-0.5 text-gray-500">
-                                                  {selectedSlots.length} {t(selectedSlots.length > 1 ? "visites" : "visite")} x {formatAmount(mergedHourlyUnitPrice)}
+                                                  {selectedSlots.length} {t(selectedSlots.length > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedHourlyUnitPrice)}
                                                 </p>
                                                 {mergedHourlyDateSummary && (
                                                   <p className="mt-0.5 text-orange-700">
@@ -2798,7 +2803,7 @@ export default function BookingPage() {
                                                 <div className="min-w-0">
                                                   <p className="font-semibold text-gray-900">{line.label}</p>
                                                   <p className="mt-0.5 text-gray-500">
-                                                    {line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)} x {formatAmount(line.unitPrice || 0)}
+                                                    {line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}
                                                   </p>
                                                   {dateSummary && (
                                                     <p className="mt-0.5 text-orange-700">
@@ -2868,7 +2873,7 @@ export default function BookingPage() {
                                                   {dayPackHint.day === DAY_PACK_DAYS
                                                     ? "Le 5e jour consécutif porte le total à"
                                                     : "Un jour consécutif de plus porte le total à"}{" "}
-                                                  {formatAmount(dayPackHint.totalAtNextDay, true)}
+                                                  {formatAmount(dayPackHint.totalAtNextDay)}
                                                 </p>
                                               )}
                                               {dayPackNotRetained && (
@@ -2906,7 +2911,8 @@ export default function BookingPage() {
                             {selectedDiscountLabel && selectedPricing.discountAmount > 0 && (
                                 <div className={`flex justify-between font-bold ${premiumPricing ? "text-orange-700" : "text-green-600"}`}>
                                     <span>{selectedDiscountLabel}</span>
-                                    <span>{discountSign}{formatAmount(selectedPricing.discountAmount)}</span>
+                                    {/* Remise : vrai signe moins dans toutes les langues (« −9 € »). */}
+                                    <span>{MINUS_SIGN}{formatAmount(selectedPricing.discountAmount)}</span>
                                 </div>
                             )}
 
@@ -2941,18 +2947,18 @@ export default function BookingPage() {
                                           {isPremium ? "Premium actif" : "Fidélité & Premium"}
                                         </p>
                                         <p className="mt-1 text-lg font-extrabold text-gray-950">
-                                          {estimatedPaws} {pawsLabel(estimatedPaws, locale, "Pattes sur cette réservation")}
+                                          {formatPawCount(estimatedPaws, locale)} {pawsLabel(estimatedPaws, locale, "Pattes sur cette réservation")}
                                         </p>
                                         <p className="mt-1 text-xs leading-5 text-gray-600">
                                             {isPremium
                                               ? premiumPricing
-                                                ? `Votre remise Premium est de ${formatPremiumAmount(premiumPricing.discountAmount)} et vos Pattes sont doublées.`
+                                                ? `Votre remise Premium est de ${formatAmount(premiumPricing.discountAmount)} et vos Pattes sont doublées.`
                                                 : "La remise la plus avantageuse est conservée et vos Pattes restent doublées."
                                               : customTotalKeptWithPremium
-                                                ? `Avec Premium : ${premiumPreviewPaws} Pattes. Le tarif personnalisé reste à ${formatPremiumAmount(standardPricing.finalAmount + lastMinuteTotal)}.`
+                                                ? `Avec Premium : ${formatPawCount(premiumPreviewPaws, locale)} Pattes. Le tarif personnalisé reste à ${formatAmount(standardPricing.finalAmount + lastMinuteTotal)}.`
                                                 : premiumPreviewSavings > 0
-                                                  ? `Avec Premium : ${formatPremiumAmount(premiumPreviewSavings)} économisés et ${premiumPreviewPaws} Pattes.`
-                                                  : `Avec Premium : la meilleure remise reste inchangée et vous gagnez ${premiumPreviewPaws} Pattes.`}
+                                                  ? `Avec Premium : ${formatAmount(premiumPreviewSavings)} économisés et ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`
+                                                  : `Avec Premium : la meilleure remise reste inchangée et vous gagnez ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`}
                                         </p>
                                     </div>
 
@@ -2966,24 +2972,24 @@ export default function BookingPage() {
                                 <div className="grid border-t border-amber-200/70 bg-white/70 text-xs sm:grid-cols-2">
                                   <div className="p-4">
                                     <p className="font-bold text-gray-500">Sans Premium</p>
-                                    <p className="mt-1 text-base font-extrabold text-gray-950">{formatPremiumAmount(standardPricing.finalAmount + lastMinuteTotal)}</p>
-                                    <p className="mt-1 text-gray-600">{standardPaws} {pawsLabel(standardPaws, locale)}</p>
+                                    <p className="mt-1 text-base font-extrabold text-gray-950">{formatAmount(standardPricing.finalAmount + lastMinuteTotal)}</p>
+                                    <p className="mt-1 text-gray-600">{formatPawCount(standardPaws, locale)} {pawsLabel(standardPaws, locale)}</p>
                                   </div>
                                   <div className="border-t border-amber-200/70 p-4 sm:border-l sm:border-t-0">
                                     <p className="font-bold text-orange-700">Avec Premium</p>
                                     <p className="mt-1 text-base font-extrabold text-gray-950">
-                                      {formatPremiumAmount(premiumPreviewTotal)}
+                                      {formatAmount(premiumPreviewTotal)}
                                       {!customTotalKeptWithPremium && premiumPreviewSavings > 0 && (
                                         <>
                                           {/* Français et allemand : « 121,50 € −13,50 € » lu d’un bloc (lecteur d’écran, copie), pas « 121,50 €−13,50 € ». */}
                                           {(locale === "fr" || locale === "de") && " "}
                                           <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                                            {minusSign(locale)}{formatPremiumAmount(premiumPreviewSavings)}
+                                            {MINUS_SIGN}{formatAmount(premiumPreviewSavings)}
                                           </span>
                                         </>
                                       )}
                                     </p>
-                                    <p className="mt-1 text-gray-600">{premiumPreviewPaws} {pawsLabel(premiumPreviewPaws, locale)}</p>
+                                    <p className="mt-1 text-gray-600">{formatPawCount(premiumPreviewPaws, locale)} {pawsLabel(premiumPreviewPaws, locale)}</p>
                                   </div>
                                 </div>
                             </div>
@@ -3207,10 +3213,10 @@ export default function BookingPage() {
             <div className="flex flex-wrap items-center gap-x-2">
               <p data-no-translate className="min-w-0 truncate text-lg font-extrabold text-gray-950">
                 {finalDisplayedTotal > 0 && !dayCarePickupMissing
-                  ? formatAmount(finalDisplayedTotal, true)
+                  ? formatAmount(finalDisplayedTotal)
                   : currentServicePreview
-                    ? `${t("Dès")} ${formatAmount(currentServicePreview.amount, true)}`
-                    : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE, true)}`}
+                    ? `${t("Dès")} ${formatAmount(currentServicePreview.amount)}`
+                    : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE)}`}
               </p>
               {dayCarePickupMissing ? null : availabilityStatus.checking ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">

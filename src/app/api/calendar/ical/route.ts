@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 // GET /api/calendar/ical?token=<calendarToken>&mode=admin
 // Flux iCal réservé à l'admin : toutes les réservations + indisponibilités.
@@ -76,7 +77,7 @@ export async function GET(request: NextRequest) {
       booking.client.phone ? `Tel: ${booking.client.phone}` : null,
       `Animaux: ${petNames}`,
       `Statut: ${statusLabel}`,
-      `Prix: ${booking.totalPrice}€`,
+      `Prix: ${formatBookingAmount(booking.totalPrice, "fr")}`,
       booking.startTime ? `Arrivée: ${booking.startTime}` : null,
       booking.endTime ? `Départ: ${booking.endTime}` : null,
     ].filter(Boolean).join("\\n");

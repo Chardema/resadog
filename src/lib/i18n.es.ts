@@ -2,6 +2,7 @@ import {
   CAT_24_HOUR_RATE,
   DOG_24_HOUR_RATE,
   EXTENDED_DAY_CARE_NOTICE,
+  EXTRA_DURATION,
   PUPPY_AGE_LABEL,
   PUPPY_SURCHARGE_NOTICE,
   YOUNG_ANIMAL_AGE_LABEL,
@@ -17,6 +18,20 @@ const curatedEsCatalogue: Record<string, string> = {
   // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
   "Visite chat de": "Visita (gato), duración",
   "Visite chien de": "Visita (perro), duración",
+  // Récapitulatif de /booking : lignes de prix construites dans src/lib/pricing.ts
+  // (« Tarif chien · Jusqu’à 6 h » se traduit avec les fragments existants),
+  // résumé des durées de visite et de promenade, et libellés que le catalogue
+  // généré écrivait en minuscule ou traduisait mal (« Con prima », « el codigo »).
+  "Tarif chien": "Tarifa perro",
+  "Tarif chat": "Tarifa gato",
+  [`${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`]: `${EXTRA_DURATION.DROP_IN.baseDuration} min con la tarifa base, luego +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ por cada ${EXTRA_DURATION.DROP_IN.increment} min adicionales empezados`,
+  [`${EXTRA_DURATION.DOG_WALKING.baseDuration} min inclus, +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ par ${EXTRA_DURATION.DOG_WALKING.increment} min supplémentaire`]: `${EXTRA_DURATION.DOG_WALKING.baseDuration} min incluidos, luego +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ por cada ${EXTRA_DURATION.DOG_WALKING.increment} min adicionales empezados`,
+  "Animal supplémentaire": "Animal adicional",
+  "Total à payer": "Total a pagar",
+  "Le code": "El código",
+  "Avec Premium": "Con Premium",
+  "Avec Premium :": "Con Premium:",
+  "Sans Premium": "Sin Premium",
   // Brand and high-visibility local landing-page copy are curated by hand.
   "La Patte": "La Patte",
   "Garde chien près de Disneyland Paris": "Cuidado de perros cerca de Disneyland Paris",
@@ -156,7 +171,10 @@ const curatedEsCatalogue: Record<string, string> = {
   "2 h :": "2 h:",
   "Un passage ponctuel chez vous pour les repas, la litière, les soins simples, les sorties et un moment de présence.": "Una visita puntual a su domicilio para las comidas, el arenero, los cuidados básicos, las salidas y un momento de compañía.",
   "Un passage ponctuel chez vous pour repas, litière, soins simples et présence.": "Una visita a domicilio para comida, arenero, cuidados básicos y compañía.",
+  "Garderie": "Guardería",
+  "Garderie de jour": "Guardería de día",
   "Garderie de Jour": "Guardería de día",
+  "Garde de jour": "Guardería de día",
   "Plusieurs jours peuvent être réservés : chaque journée respecte les mêmes horaires et reste limitée à 10 h.": "Se pueden reservar varios días: cada jornada mantiene el mismo horario y sigue limitada a 10 h.",
   "Long hébergement": "Alojamiento de larga duración",
   "Garderie de jour au domicile du pet-sitter": "Guardería de día en el domicilio del cuidador",
@@ -196,6 +214,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "Badge Premium": "Insignia Premium",
   "Votre statut est visible dans votre espace client.": "Su estado aparece en su cuenta.",
   "Priorité vacances": "Prioridad en vacaciones",
+  // Carte Premium de /concept : « Report » au sens de report de date (le
+  // catalogue généré donnait « Informe »).
+  "Report": "Aplazamiento",
   "Vos demandes sont priorisées sur les périodes chargées.": "Sus solicitudes tienen prioridad durante los periodos de mayor demanda.",
   "Rejoignez la famille.": "Únase a la familia.",
   "Créez votre compte gratuitement et réservez votre première garde en moins de 2 minutes.": "Cree su cuenta gratis y reserve el primer cuidado de su mascota en menos de 2 minutos.",
@@ -830,7 +851,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vous êtes actuellement en mode simulation rapide. Basculez sur votre compagnon validé pour accéder au paiement sécurisé.": "Actualmente estás en modo de simulación rápida. Cambia a tu mascota validada para acceder al pago seguro.",
   "Vous pouvez simuler votre tarif et vérifier nos disponibilités dès maintenant. Pour confirmer le paiement à l'étape 3, votre compagnon devra avoir un profil complet et validé.": "Puedes simular tu tarifa y comprobar la disponibilidad ahora mismo. Para confirmar el pago en el paso 3, tu mascota deberá tener un perfil completo y validado.",
   "-10 % Bienvenue": "-10 % Bienvenida",
-  "-10 % dès 14 périodes": "-10 % desde 14 períodos",
+  "-10 % dès 14 périodes": "-10 % desde 14 periodos",
   "🇬🇧 Dog Boarding Disneyland Paris": "🇬🇧 Dog Boarding Disneyland Paris",
   "🐈 Chat": "🐈 Gato",
   "🐕 Chien": "🐕 Perro",
@@ -861,7 +882,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Détail des tarifs & remises": "Detalle de tarifas y descuentos",
   "Ferrières-en-Brie": "Ferrières-en-Brie",
   "Fidélité & Avantages Premium": "Fidelidad y Ventajas Premium",
-  "Gagnez gratuitement 1 Patte par euro dépensé dès votre première garde (jusqu’à 24 € de remise fidélité). Besoin de gardes régulières ? L’abonnement Premium offre -10 % jusqu’à 20 € par réservation, les Pattes doublées et la priorité vacances.": "Gana gratis 1 punto Patita por cada euro gastado desde tu primera estancia (hasta 24 € de descuento por fidelidad). ¿Necesitas cuidados regulares? La suscripción Premium ofrece un -10 % hasta 20 € por reserva, puntos Patita dobles y prioridad en vacaciones.",
+  "Gagnez gratuitement 1 Patte par euro dépensé dès votre première garde (jusqu’à 24 € de remise fidélité). Besoin de gardes régulières ? L’abonnement Premium offre -10 % jusqu’à 20 € par réservation, les Pattes doublées et la priorité vacances.": "Gana gratis 1 punto Patita por cada euro gastado desde tu primera estancia (hasta 24 € de descuento por fidelidad). ¿Necesitas cuidados regulares? La suscripción Premium ofrece un −10 % hasta 20 € por reserva, puntos Patita dobles y prioridad en vacaciones.",
   "Garde chat Seine-et-Marne (77)": "Guardería de gatos Seine-et-Marne (77)",
   "Garde chien Seine-et-Marne (77)": "Guardería de perros Seine-et-Marne (77)",
   "Hébergement familial (24 h)": "Alojamiento familiar (24 h)",

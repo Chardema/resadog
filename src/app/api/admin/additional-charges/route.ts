@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db/prisma";
 import { stripe } from "@/lib/stripe/config";
 import Stripe from "stripe";
 import { z } from "zod";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 const chargeSchema = z.object({
   bookingId: z.string(),
@@ -114,7 +115,7 @@ export async function POST(request: NextRequest) {
         status: existingCharge.status,
         reused: true,
         message: existingCharge.status === "SUCCEEDED"
-          ? `Supplément de ${existingCharge.amount}€ déjà débité avec succès.`
+          ? `Supplément de ${formatBookingAmount(existingCharge.amount, "fr")} déjà débité avec succès.`
           : "Le paiement est déjà en cours de traitement.",
       });
     }
@@ -166,7 +167,7 @@ export async function POST(request: NextRequest) {
       paymentIntentId: paymentIntent.id,
       status: paymentIntent.status,
       message: paymentIntent.status === "succeeded"
-        ? `Supplément de ${validatedData.amount}€ débité avec succès sur la carte •••• ${booking.client.cardLast4}`
+        ? `Supplément de ${formatBookingAmount(validatedData.amount, "fr")} débité avec succès sur la carte •••• ${booking.client.cardLast4}`
         : "Le paiement est en cours de traitement",
     });
   } catch (error) {

@@ -9,6 +9,7 @@ import { calculateDirectPrice, directBookingSchema, DIRECT_METHODS } from "@/lib
 import { SERVICE_TYPES, getServiceLabel, type AppServiceType } from "@/lib/services";
 import { getTodayDateKey } from "@/lib/booking-dates";
 import { EXTENDED_DAY_CARE_NOTICE } from "@/lib/pricing";
+import { formatBookingAmount } from "@/lib/booking-locale-format";
 
 type Pet = { id: string; name: string; species: "DOG" | "CAT"; birthDate: string | null; age: number | null };
 type Client = { id: string; name: string; email: string; phone: string | null; pets: Pet[] };
@@ -51,7 +52,7 @@ export default function NewDirectBookingPage() {
       const price = calculateDirectPrice({ serviceType: service, startDate, endDate, startTime, endTime }, pets);
       total = price.total; lastMinuteFee = price.lastMinuteFee;
       const label = getDiscountSourceLabel(price.gridDiscount.source);
-      if (label) gridDiscountText = `Prix avant remise : ${price.priceBeforeDiscounts.toFixed(2)} €. ${label} : -${price.gridDiscount.amount.toFixed(2)} €.`;
+      if (label) gridDiscountText = `Prix avant remise : ${formatBookingAmount(price.priceBeforeDiscounts, "fr")}. ${label} : ${formatBookingAmount(-price.gridDiscount.amount, "fr")}.`;
     }
   } catch (error) { priceError = error instanceof Error ? error.message : "Tarif indisponible."; }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -96,7 +97,7 @@ export default function NewDirectBookingPage() {
           <label className="block text-sm">Précisions sur la garde<textarea name="notes" className={field}/></label>
         </section>
         <section className="space-y-4 rounded-xl border bg-white p-5"><h2 className="text-lg font-bold">3. Tarif et paiement</h2>
-          <div className="rounded-lg bg-orange-50 p-4"><p className="text-2xl font-bold text-orange-900">{total > 0 ? `${total.toFixed(2)} €` : "Renseignez l’animal et les horaires"}</p><p className="mt-1 text-xs text-gray-600">Tarif de la grille, hors code promotionnel et avantage Premium. {gridDiscountText} {lastMinuteFee > 0 && `Supplément dernière minute de ${lastMinuteFee} € inclus.`} Le tarif et les disponibilités sont vérifiés à l’enregistrement.</p></div>
+          <div className="rounded-lg bg-orange-50 p-4"><p className="text-2xl font-bold text-orange-900">{total > 0 ? formatBookingAmount(total, "fr") : "Renseignez l’animal et les horaires"}</p><p className="mt-1 text-xs text-gray-600">Tarif de la grille, hors code promotionnel et avantage Premium. {gridDiscountText} {lastMinuteFee > 0 && `Supplément dernière minute de ${lastMinuteFee} € inclus.`} Le tarif et les disponibilités sont vérifiés à l’enregistrement.</p></div>
           <label className="block text-sm">Mode de paiement convenu<select name="paymentMethod" className={field}>{Object.entries(DIRECT_METHODS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           <label className="flex gap-2 text-sm"><input type="checkbox" checked={paid} onChange={e => setPaid(e.target.checked)}/>J’ai déjà reçu la totalité du paiement</label>
           {paid ? <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">Date réelle de réception<input type="date" name="paidOn" required max={getTodayDateKey()} defaultValue={getTodayDateKey()} className={field}/></label><label className="text-sm">Référence ou justificatif<input name="reference" required className={field} placeholder="Référence du virement ou reçu espèces"/></label></div> : <p className="text-sm text-gray-500">Le paiement sera marqué « à recevoir ». Vous pourrez enregistrer l’encaissement plus tard.</p>}

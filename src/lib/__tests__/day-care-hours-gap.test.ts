@@ -799,7 +799,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
   it("M1 sans langue connue : français, anglais, espagnol ; textes du tableau ; un seul lien, vers la réservation", () => {
     const email = buildDayCareHoursGapEmail("PROPOSED", input);
     const text = flat(email.text);
-    expect(flat(email.subject)).toBe("Horaires modifiés : 10 € à payer pour la garde de Biscuit / New times: €10 to pay for Biscuit’s day care");
+    expect(flat(email.subject)).toBe("Horaires modifiés : 10 € à payer pour la garde de Biscuit / New times: 10 € to pay for Biscuit’s day care");
     expect(text).toContain("Mégane propose de modifier les horaires de la garde de Biscuit, le samedi 12 décembre.");
     expect(text).toContain("Ouvrir ma réservation : https://site.test/");
     expect(text).toContain("Vous pourrez y payer l’écart de 10 € ou refuser la modification. Il faudra vous connecter.");
@@ -1089,12 +1089,12 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     const expected = {
       PROPOSED: {
         fr: ["Horaires modifiés : 10 € à payer pour la garde de Biscuit", "Écart à payer"],
-        en: ["New times: €10 to pay for Biscuit’s day care", "Difference to pay"],
+        en: ["New times: 10 € to pay for Biscuit’s day care", "Difference to pay"],
         es: ["Nuevo horario: 10 € por pagar, guardería de Biscuit", "Diferencia por pagar"],
       },
       REMINDER: {
         fr: ["Rappel : 10 € à payer avant vendredi 20 h, garde de Biscuit", "Rappel : écart à payer"],
-        en: ["Reminder: €10 to pay before Friday 8 pm, Biscuit’s day care", "Reminder: difference to pay"],
+        en: ["Reminder: 10 € to pay before Friday 8 pm, Biscuit’s day care", "Reminder: difference to pay"],
         es: ["Recordatorio: 10 € por pagar antes del viernes a las 20:00, guardería de Biscuit", "Recordatorio: diferencia por pagar"],
       },
       PAID: {
@@ -1147,7 +1147,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
       expect(germanLine("REMINDER", value).endsWith(ending)).toBe(true);
     }
     // Les quatre langues finissent par les mêmes horaires d’origine.
-    const endings = { fr: "restent valables : 9 h 30 à 19 h 30 · 35 €.", en: "stay valid: 9:30 am to 7:30 pm · €35.", es: "horario original: de 9:30 a 19:30 · 35 €.", de: "bleiben gültig: 09:30–19:30 Uhr · 35 €." };
+    const endings = { fr: "restent valables : 9 h 30 à 19 h 30 · 35 €.", en: "stay valid: 9:30 am to 7:30 pm · 35 €.", es: "horario original: de 9:30 a 19:30 · 35 €.", de: "bleiben gültig: 09:30–19:30 Uhr · 35 €." };
     for (const [locale, ending] of Object.entries(endings)) {
       const text = flat(buildDayCareHoursGapEmail("REMINDER", input, locale).text);
       expect(text, locale).toContain(`${ending}\n`);
@@ -1177,7 +1177,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     const nb = (value: string) => value.replace(/ /g, "\u00a0");
     const expected = {
       fr: ["Écart à payer : 10 €", "vendredi 11 décembre", "samedi 12 décembre", "Rappel : écart à payer"],
-      en: ["Difference to pay: €10", "Friday 11 December", "Saturday 12 December", "Reminder: difference to pay"],
+      en: ["Difference to pay: 10 €", "Friday 11 December", "Saturday 12 December", "Reminder: difference to pay"],
       es: ["Diferencia por pagar: 10 €", "viernes 11 de diciembre", "sábado 12 de diciembre", "Recordatorio: diferencia por pagar"],
       de: ["Zu zahlende Differenz: 10 €", "11. Dezember", "12. Dezember", "Erinnerung: Differenz zu zahlen"],
     } as const;
@@ -1238,7 +1238,7 @@ describe("e-mails M1 à M4 : mise en page et typographie (revue PR 50)", () => {
       }
     }
     expect(buildDayCareHoursGapEmail("PROPOSED", input).text).toContain("« Vous restez jusqu'à la fermeture du parc. »");
-    expect(buildDayCareHoursGapEmail("PROPOSED", input, "en").subject).toBe("New times: €10 to pay for Biscuit’s day care");
+    expect(buildDayCareHoursGapEmail("PROPOSED", input, "en").subject).toBe("New times: 10\u00a0€ to pay for Biscuit’s day care");
   });
 
   it("« Une question ? » une seule fois par langue, « e-mail » et jamais « email » en français", () => {
@@ -1257,7 +1257,7 @@ describe("e-mails M1 à M4 : mise en page et typographie (revue PR 50)", () => {
     const relance = buildDayCareHoursGapEmail("REMINDER", input, "fr").html;
     expect(relance).toContain("9 h 30 à 19 h 30 · 35 €");
     const all = buildDayCareHoursGapEmail("PROPOSED", input).html;
-    expect(all).toContain("9:30 am to 7:30 pm · €35");
+    expect(all).toContain("9:30 am to 7:30 pm · 35\u00a0€");
     expect(all).toContain("de 9:30 a 19:30 · 35 €");
     // La coupure de la revue venait des cellules « white-space:nowrap ».
     expect(all).not.toContain("white-space:nowrap; \">9");

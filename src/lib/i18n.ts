@@ -9,8 +9,8 @@ export { isLocale, localeNames, supportedLocales, type Locale } from "@/lib/i18n
 // les scripts et les tests. Les composants client passent par
 // src/lib/i18n-client.ts (import dynamique, rien pour le français).
 const translators = {
-  en: createTranslator(enDictionary),
-  es: createTranslator(esDictionary),
+  en: createTranslator(enDictionary, "en"),
+  es: createTranslator(esDictionary, "es"),
   de: createTranslator(deDictionary, "de"),
 };
 

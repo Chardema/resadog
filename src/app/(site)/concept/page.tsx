@@ -7,6 +7,7 @@ import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { LOYALTY_REWARDS } from "@/lib/loyalty";
+import { formatBookingAmount, formatPawCount } from "@/lib/booking-locale-format";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { withWordBreaks } from "@/lib/word-breaks";
 
@@ -38,7 +39,8 @@ const CONCEPT_PHOTOS = [
 ] as const;
 
 export default function ConceptPage() {
-  const { t } = useLanguage();
+  // Prix mensuel Premium : « 9.99 € » en anglais, « 9,99 € » ailleurs.
+  const { locale, t } = useLanguage();
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] selection:bg-orange-200">
@@ -188,7 +190,7 @@ export default function ConceptPage() {
                     <p className="font-bold text-white">Récompenses</p>
                     {LOYALTY_REWARDS.map((reward) => (
                       <div key={reward.threshold} className="flex justify-between gap-4 text-sm max-[479px]:flex-col max-[479px]:gap-0.5">
-                        <span>{reward.threshold} Pattes</span>
+                        <span>{formatPawCount(reward.threshold, locale)} Pattes</span>
                         <span>{reward.label}</span>
                       </div>
                     ))}
@@ -211,7 +213,7 @@ export default function ConceptPage() {
                 <div className="pt-6 border-t border-white/20">
                   <div className="flex justify-between items-center">
                     <span className="text-orange-100">Prix mensuel</span>
-                    <span className="text-3xl font-extrabold">{PREMIUM_SUBSCRIPTION.monthlyPrice.toFixed(2).replace(".", ",")}€</span>
+                    <span className="text-3xl font-extrabold">{formatBookingAmount(PREMIUM_SUBSCRIPTION.monthlyPrice, locale === "en" ? "en" : "fr")}</span>
                   </div>
                 </div>
               </div>

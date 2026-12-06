@@ -229,6 +229,26 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
     expect(curated.filter((text) => /(^|[^\w−])-\d+\s?%|−\d+ ?%\s?bis zu/.test(text))).toEqual([]);
   });
 
+  // Relecteur d'allemand (PR #52) : carte Premium de l’accueil, « höchstens
+  // 20 € » d’un bloc (insécables avant « % », après « höchstens », avant « € »).
+  it("carte Premium : « Mit Premium: −10 % (höchstens 20 €) und doppelte Treuepunkte. »", () => {
+    const expected = "Mit Premium: \u221210\u00a0% (höchstens\u00a020\u00a0€) und doppelte Treuepunkte.";
+    expect(curatedDeCatalogue["Passez à -10 % jusqu’à 20 € et doublez vos Pattes."]).toBe(expected);
+    expect(translateFrenchText("Passez à -10 % jusqu’à 20 € et doublez vos Pattes.", "de")).toBe(expected);
+    expect(Object.values(curatedDeCatalogue).filter((text) => /bis zu 20/.test(text))).toEqual([]);
+  });
+
+  // Relecteur d'allemand (PR #52) : jamais « bis höchstens » (redondant) ni
+  // « bis zu » devant le plafond Premium de 20 €.
+  it("plafond Premium : « (höchstens 20 € pro Buchung) » et titre de l’abonnement", () => {
+    const active = "Remise de 10 % plafonnée à 20 € par réservation, Pattes doublées et priorité vacances sont actives.";
+    const expected = "10\u00a0% Rabatt (höchstens\u00a020\u00a0€ pro Buchung), doppelte Treuepunkte und Vorrang in der Urlaubszeit sind aktiv.";
+    expect(curatedDeCatalogue[active]).toBe(expected);
+    expect(translateFrenchText(active, "de")).toBe(expected);
+    expect(translateFrenchText("-10 % jusqu’à 20 €", "de")).toBe("\u221210\u00a0%, höchstens\u00a020\u00a0€");
+    expect(Object.values(curatedDeCatalogue).filter((text) => /bis höchstens|bis zu[\s\u00a0]*20/.test(text))).toEqual([]);
+  });
+
   // Étape 3 de la réservation (revue Design du 6/12, point 1) : le bouton de
   // l’étape est « Weiter & buchen → », aucun « Bezahlen ». L’encadré ne cite
   // donc aucun bouton, dans aucune langue.

@@ -34,7 +34,7 @@ export const DISNEY_COMPARISON: Record<RouteLocale, ComparisonTable> = {
       ["Dogs overnight", "Shared kennel (many boxes)", "Only 1 pet boarded per night"],
       ["Walks", "Not provided (you have to leave the park)", "Included: enjoy the park without leaving"],
       ["Advance booking", "Not possible (first come, first served)", "Online and confirmed before you travel"],
-      ["Day / 24h price", "~€25 per day + ~€25 per night (~€50)", "€35 day care (≤ 10 h) · €45 24-hour boarding"],
+      ["Day / 24h price", "~25 € per day + ~25 € per night (~50 €)", "35 € day care (≤ 10 h) · 45 € 24-hour boarding"],
       ["Photos & updates", "No", "Photos and updates sent during the stay"],
       ["Access", "Disney visitor car park", "10-min drive (A4 exit 12) · 2 RER A stops (8 min)"],
     ],

@@ -1,9 +1,10 @@
 import { dateKeyToLocalDate, localDateToDateKey } from "@/lib/booking-dates";
 import type { Locale } from "@/lib/i18n-core";
 
-// Formats d'affichage du tunnel de réservation selon la langue. Le français,
-// l'anglais et l'espagnol gardent l'affichage d'origine (13.80€, dates en
-// majuscules CSS) ; l'allemand suit sa typographie (13,80 €, « um »).
+// Formats d'affichage du tunnel de réservation selon la langue : point
+// décimal en anglais (13.80 €, dates en majuscules CSS), virgule en français
+// (13,80 €), en espagnol (13,80 €, 1121,50 €) et en allemand (13,80 €,
+// 1.121,50 €, « um »).
 
 export const BOOKING_DATE_LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const satisfies Record<Locale, string>;
 
@@ -19,38 +20,79 @@ export function formatLetterDate(date: Date, localeTag: string, options: Intl.Da
     .join("");
 }
 
+// Signe de multiplication entouré d'espaces insécables, dans toutes les
+// langues : « 2 visites × 24 € », « 2 × 1 h ».
+export const MULTIPLICATION_SIGN = "\u00a0×\u00a0";
+
+// Date courte d'un seul tenant : « 13 déc. », « 5 déc. », « 1er déc. »,
+// « 13 Dec », « 13 dic » (jour sans zéro, espace insécable entre le jour et
+// le mois).
+export function formatShortBookingDate(dateKey: string, localeCode: (typeof BOOKING_DATE_LOCALES)[Locale]) {
+  return formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, { day: "numeric", month: "short" }).replace(/[ \u202f]/g, "\u00a0");
+}
+
 export function formatBookingPrice(value: number | undefined | null, locale: Locale) {
   if (value === undefined || value === null || isNaN(value)) return "0";
+  if (locale === "de" || locale === "es") return formatIntlNumber(value, locale);
   const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
-  return locale === "de" ? text.replace(".", ",") : text;
+  return locale === "fr" ? text.replace(".", ",") : text;
 }
 
-// Montant suivi de « € » : collé (ou séparé par une espace si `spaced`) hors
-// allemand, toujours après une espace insécable en allemand.
-export function formatBookingAmount(value: number | undefined | null, locale: Locale, spaced = false) {
-  const price = formatBookingPrice(value, locale);
-  if (locale === "de") return `${price}\u00a0€`;
-  return `${price}${spaced ? " " : ""}€`;
+// Nombre allemand ou espagnol, comme Intl, vrai signe moins (« −13,80 ») :
+// « 45 », « 13,80 ». Allemand : point des milliers (« 1.121,50 »). Espagnol
+// (es-ES) : aucun séparateur à 4 chiffres (« 1121,50 »), point à partir de 5
+// (« 12.345,50 »).
+function formatIntlNumber(value: number, locale: "de" | "es") {
+  return value
+    .toLocaleString(BOOKING_DATE_LOCALES[locale], { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })
+    .replace("-", "\u2212");
 }
 
-// Montant typographié en français et en allemand : « 121,50 € », « 135 € »
-// (virgule, espace insécable). L'anglais et l'espagnol gardent
-// formatBookingAmount. Utilisé par l'encart Premium du tunnel et l'historique.
+// Montant suivi de « € » après une espace insécable, dans toutes les langues,
+// vrai signe moins partout : « 9,99 € » et « −13,50 € » en français,
+// « 13,80 € », « 1.121,50 € » et « −13,80 € » en allemand, « 13,80 € »,
+// « 1121,50 € » et « −13,50 € » en espagnol (comme formatEuroAmount),
+// « 13.80 € » et « −13.50 € » en anglais, comme la barre du total.
+export function formatBookingAmount(value: number | undefined | null, locale: Locale) {
+  return `${formatBookingPrice(value, locale).replace("-", MINUS_SIGN)}\u00a0€`;
+}
+
+// Montant avec séparateur des milliers, espace insécable avant « € » et vrai
+// signe moins : « 1 121,50 € » et « 1 105 € » en français, « 1.121,50 € » en
+// allemand, « 1,121.50 € » en anglais ; l'espagnol suit es-ES comme
+// formatBookingAmount : « 121,50 € », « 1121,50 € » (pas de séparateur à
+// 4 chiffres), « 12.345,50 € ».
+// Français : espace insécable (U+00A0) entre les milliers ; l'espace fine
+// d'Intl (U+202F) ne fait que 2 px dans Geist et ne se voit pas à l'écran.
+// Utilisé par tout le tunnel (barre du bas, récapitulatif, total, encart
+// Premium, code promo) et l'historique.
 export function formatEuroAmount(value: number | undefined | null, locale: Locale) {
-  if (locale !== "fr" && locale !== "de") return formatBookingAmount(value, locale);
-  const amount = value === undefined || value === null || isNaN(value) ? 0 : value;
-  const text = amount.toLocaleString(BOOKING_DATE_LOCALES[locale], {
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `${text}\u00a0€`;
+  return `${formatEuroPrice(value, locale)}\u00a0€`;
 }
 
-// Signe devant une remise : vrai signe moins (« −13,50 € ») en français et en
-// allemand, trait d'union ailleurs.
-export function minusSign(locale: Locale) {
-  return locale === "fr" || locale === "de" ? "\u2212" : "-";
+// Nombre seul de formatEuroAmount, pour une phrase écrite « … {montant} € … »
+// (« Réduction de 3,50 € appliquée ») : « 1 121,50 », « 1,121.50 »,
+// « 1.121,50 », « 1121,50 ».
+export function formatEuroPrice(value: number | undefined | null, locale: Locale) {
+  if (locale === "de" || locale === "es") return formatBookingPrice(value, locale).replace("-", MINUS_SIGN);
+  const amount = value === undefined || value === null || isNaN(value) ? 0 : value;
+  return amount
+    .toLocaleString(BOOKING_DATE_LOCALES[locale], { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })
+    .replace("-", MINUS_SIGN)
+    .replace(/\u202f/g, "\u00a0");
 }
+
+// Nombre de Pattes (points de fidélité), même séparateur des milliers que
+// les montants : « 1 121 Pattes » (espace insécable U+00A0, comme
+// formatEuroAmount), « 1,121 » en anglais, « 1121 » en espagnol (es-ES : pas
+// de séparateur à 4 chiffres, « 12.345 » à partir de 5), « 1.121 » en allemand.
+export function formatPawCount(value: number, locale: Locale) {
+  return value.toLocaleString(BOOKING_DATE_LOCALES[locale]).replace(/\u202f/g, "\u00a0");
+}
+
+// Signe devant une remise : vrai signe moins dans toutes les langues
+// (« −13,50 € », « −13.50 € »), jamais le trait d'union.
+export const MINUS_SIGN = "\u2212";
 
 // Plage de dates allemande, espaces insécables dans chaque date :
 // « 18.–21. Dez. », « 28. Dez. – 2. Jan. » ; avec l'année : « 18.–21. Dez.
@@ -151,10 +193,11 @@ export function formatLongBookingDate(date: string | Date, locale: Locale) {
   return locale === "de" ? text.replace(/(\d)\. /, "$1. ") : text;
 }
 
-// Deux-points après un libellé traduit : « Ihre Auswahl: » en allemand, sans
-// espace avant comme en français.
+// Deux-points après un libellé traduit : espace insécable avant en français
+// (« Fermeture du parc le lundi 7 décembre : 22 h 00 »), aucune espace en
+// anglais, en espagnol et en allemand (« Park closing on Monday 7 December: 10 pm »).
 export function labelColon(locale: Locale) {
-  return locale === "de" ? ":" : " :";
+  return locale === "fr" ? "\u00a0:" : ":";
 }
 
 // Intl écrit déjà jours et mois allemands avec la majuscule voulue : la

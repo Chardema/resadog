@@ -41,6 +41,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    # Base jetable pour le test de l'en-tête mobile (compte client fictif).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: resadog_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d resadog_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v7
 
@@ -80,6 +96,31 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Apply migrations (CI database)
+        run: npx prisma migrate deploy
+
+      - name: Install Chromium (Playwright)
+        run: npx playwright install --with-deps chromium
+
+      # next start sur 3103, compte client fictif créé puis supprimé par le test.
+      - name: Mobile header (FR, EN, ES, NL, DE, 320 to 390 px)
+        env:
+          PORT: "3103"
+          NEXTAUTH_URL: http://localhost:3103
+        run: npm run check:entete-mobile
+
+      # next start sur 3104 en arrière-plan ; deux comptes clients fictifs
+      # créés puis supprimés par le test, aucune écriture vers /api/bookings
+      # ni /api/stripe.
+      - name: Tunnel amounts (FR, EN, ES, DE, 390 px)
+        env:
+          NEXTAUTH_URL: http://localhost:3104
+          TUNNEL_AMOUNTS_BASE_URL: http://localhost:3104
+        run: |
+          npx next start -p 3104 > /tmp/next-tunnel-amounts.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3104/ && break; sleep 1; done
+          npm run check:tunnel-amounts || { tail -n 80 /tmp/next-tunnel-amounts.log; exit 1; }
 
   migrations:
     name: Prisma schema and migrations
