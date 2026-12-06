@@ -209,6 +209,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "Badge Premium": "Insignia Premium",
   "Votre statut est visible dans votre espace client.": "Su estado aparece en su cuenta.",
   "Priorité vacances": "Prioridad en vacaciones",
+  // Carte Premium de /concept : « Report » au sens de report de date (le
+  // catalogue généré donnait « Informe »).
+  "Report": "Aplazamiento",
   "Vos demandes sont priorisées sur les périodes chargées.": "Sus solicitudes tienen prioridad durante los periodos de mayor demanda.",
   "Rejoignez la famille.": "Únase a la familia.",
   "Créez votre compte gratuitement et réservez votre première garde en moins de 2 minutes.": "Cree su cuenta gratis y reserve el primer cuidado de su mascota en menos de 2 minutos.",
