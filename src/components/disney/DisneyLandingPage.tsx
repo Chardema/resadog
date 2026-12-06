@@ -23,6 +23,7 @@ import {
   INTERNATIONAL_DISNEY_PAGES,
 } from "@/lib/disney-pages";
 import type { InternationalDisneyLocale } from "@/lib/disney-pages/types";
+import { withWordBreaks } from "@/lib/word-breaks";
 import { DISNEY_PAGE_PATHS } from "@/lib/seo";
 
 // Page Disneyland Paris en anglais, espagnol, allemand ou néerlandais. Le texte
@@ -42,7 +43,9 @@ export function DisneyLandingPage({ locale }: { locale: InternationalDisneyLocal
       <main data-no-translate lang={locale} className="pt-24 md:pt-32">
         <section className="border-b border-orange-100 bg-white">
           <div className="container mx-auto grid gap-10 px-6 py-14 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
-            <div>
+            {/* min-w-0 : un mot plus large que l'écran (« Hundebetreuung ») ne doit pas
+                élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
+            <div className="min-w-0">
               <DisneyLanguageVersions current={locale} label={content.languageVersionsLabel} />
               <div className="mb-4 flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">
@@ -58,8 +61,8 @@ export function DisneyLandingPage({ locale }: { locale: InternationalDisneyLocal
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">
                 {hero.eyebrow}
               </p>
-              <h1 className="mt-3 max-w-4xl text-4xl font-extrabold leading-tight text-gray-950 sm:text-5xl">
-                {hero.title}
+              <h1 className="mt-3 max-w-4xl text-4xl font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]">
+                {withWordBreaks(hero.title)}
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">
                 {hero.lead.map((part, index) =>
@@ -125,14 +128,16 @@ export function DisneyLandingPage({ locale }: { locale: InternationalDisneyLocal
                     <span>{hero.photo.badge}</span>
                   </span>
                 </div>
-                <figcaption className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-gray-700">
+                {/* Grille plutôt que flex + shrink-0 : le lieu passe à la ligne au lieu de
+                    sortir du cadre quand la légende a un mot long (allemand, 320 px). */}
+                <figcaption className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-2.5 text-xs font-medium text-gray-700">
                   <span>{hero.photo.caption}</span>
-                  <span className="shrink-0 font-bold text-orange-800">{hero.photoLocation}</span>
+                  <span className="text-right font-bold text-orange-800">{hero.photoLocation}</span>
                 </figcaption>
               </figure>
             </div>
 
-            <aside className="rounded-lg border border-gray-200 bg-[#FDFbf7] p-5">
+            <aside className="min-w-0 rounded-lg border border-gray-200 bg-[#FDFbf7] p-5">
               <div className="flex items-center gap-3 border-b border-orange-100 pb-4">
                 <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-orange-800 text-white">
                   <PawPrint className="h-5 w-5" aria-hidden="true" />
@@ -146,9 +151,12 @@ export function DisneyLandingPage({ locale }: { locale: InternationalDisneyLocal
               <div className="mt-5 space-y-3">
                 {sidebar.prices.map((price) => (
                   <div key={price.label} className="rounded-lg bg-white px-4 py-3 text-sm">
-                    <div className="flex items-center justify-between gap-4">
+                    {/* Grille plutôt que flex + shrink-0 : le montant garde toute sa largeur
+                        tant qu'il y a la place, puis passe à la ligne au lieu de sortir du
+                        cadre (« +5 € / Tag bzw. 24 Std. » à 320 px). */}
+                    <div className="grid grid-cols-[1fr_auto] items-center gap-4">
                       <span className="text-gray-700 font-medium">{price.label}</span>
-                      <span className="font-bold text-gray-950 shrink-0">{price.value}</span>
+                      <span className="font-bold text-gray-950 text-right">{price.value}</span>
                     </div>
                     {price.note && <p className="mt-0.5 text-xs text-gray-500">{price.note}</p>}
                   </div>

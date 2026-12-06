@@ -43,6 +43,7 @@ import {
 import { buildMetadata } from "@/lib/seo";
 import { isOfferLive } from "@/lib/offers";
 import { OffersBlock } from "@/components/offers/OffersBlock";
+import { BreakableText } from "@/components/ui/BreakableText";
 
 // Page publique statique, régénérée au plus toutes les heures (ISR).
 export const revalidate = 3600;
@@ -172,10 +173,12 @@ export default function PricingPage() {
       <main className="pt-24 md:pt-32">
         <section className="border-b border-orange-100 bg-white">
           <div className="container mx-auto grid gap-8 px-6 py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-            <div>
+            {/* min-w-0 : un mot plus large que l'écran (« Hundebetreuung ») ne doit pas
+                élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
+            <div className="min-w-0">
               <p className="text-sm font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
-              <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">
-                Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)
+              <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]">
+                <BreakableText>Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)</BreakableText>
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">
                 La grille ci-dessous reprend les prix réellement utilisés par le calculateur de réservation. Le total exact dépend des dates, horaires, animaux et options choisis, puis reste affiché avant l’envoi de la demande.
@@ -197,7 +200,7 @@ export default function PricingPage() {
               </div>
             </div>
 
-            <aside className="rounded-2xl border border-emerald-200 bg-emerald-950 p-6 text-white shadow-xl shadow-emerald-950/10">
+            <aside className="min-w-0 rounded-2xl border border-emerald-200 bg-emerald-950 p-6 text-white shadow-xl shadow-emerald-950/10">
               <ShieldCheck className="h-7 w-7 text-emerald-300" aria-hidden="true" />
               <h2 className="mt-4 text-xl font-bold">Des suppléments annoncés avant validation</h2>
               <p className="mt-2 text-sm leading-6 text-emerald-100">
@@ -255,9 +258,11 @@ export default function PricingPage() {
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
                   <MoonStar className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-bold uppercase tracking-wide text-orange-700">Chez le pet-sitter</p>
-                  <h2 className="text-2xl font-bold">Hébergement et garderie</h2>
+                  <h2 className="text-2xl font-bold hyphens-manual [overflow-wrap:anywhere]">
+                    <BreakableText>Hébergement et garderie</BreakableText>
+                  </h2>
                 </div>
               </div>
 

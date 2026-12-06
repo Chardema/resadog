@@ -2506,7 +2506,8 @@ export default function BookingPage() {
 
                 <div className="flex gap-4">
                     <Button type="button" variant="ghost" onClick={() => router.push(status === "authenticated" ? "/dashboard" : "/")} className="flex-1 h-14 rounded-xl text-gray-500">Annuler</Button>
-                    <Button type="button" onClick={goNext} disabled={!step1CanContinue} className="flex-[2] h-14 rounded-xl text-lg bg-gray-900 hover:bg-orange-800">Continuer vers les dates</Button>
+                    {/* Libellé sur deux lignes plutôt que hors de l'écran (« Weiter zu den Terminen » à 320 px). */}
+                    <Button type="button" onClick={goNext} disabled={!step1CanContinue} className="flex-[2] min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl text-lg bg-gray-900 hover:bg-orange-800">Continuer vers les dates</Button>
                 </div>
               </motion.div>
             )}

@@ -7,6 +7,8 @@ import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { LOYALTY_REWARDS } from "@/lib/loyalty";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { withWordBreaks } from "@/lib/word-breaks";
 
 const CONCEPT_PHOTOS = [
   {
@@ -36,6 +38,7 @@ const CONCEPT_PHOTOS = [
 ] as const;
 
 export default function ConceptPage() {
+  const { t } = useLanguage();
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] selection:bg-orange-200">
@@ -58,9 +61,12 @@ export default function ConceptPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-5xl md:text-7xl font-extrabold text-gray-900 mb-6 leading-tight"
+            className="text-5xl md:text-7xl font-extrabold text-gray-900 mb-6 leading-tight hyphens-manual min-[375px]:[&:lang(fr)]:hyphens-none [overflow-wrap:anywhere]"
           >
-            Des récompenses claires,{" "}<br />
+            {/* Traduit ici pour couper « récompenses » / « Belohnungen » / « Recompensas » quand le
+                mot ne tient pas sur la ligne (withWordBreaks). En français, à partir de 375 px, il
+                tient : hyphens: none garde le titre d'origine (sinon « Des récom- / penses »). */}
+            <span data-no-translate>{withWordBreaks(t("Des récompenses claires,"))}</span>{" "}<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-600">
               faciles à suivre.
             </span>

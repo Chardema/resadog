@@ -17,6 +17,7 @@ import {
 import { DisneyComparisonTable } from "@/components/disney/DisneyComparisonTable";
 import { DisneyLanguageVersions } from "@/components/disney/DisneyLanguageVersions";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { BreakableText } from "@/components/ui/BreakableText";
 import { getLocalSeoPriceItems } from "@/lib/local-seo-prices";
 import {
   buildMetadata,
@@ -208,7 +209,9 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
       <main className="pt-24 md:pt-32">
         <section className="border-b border-orange-100 bg-white">
           <div className="container mx-auto grid gap-10 px-6 py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
-            <div>
+            {/* min-w-0 : un mot plus large que l'écran (« Hundebetreuung ») ne doit pas
+                élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
+            <div className="min-w-0">
               {isDisneyPage && <DisneyLanguageVersions current="fr" label="Cette page dans d'autres langues" />}
               {isDisneyPage && (
                 <div className="mb-4 flex flex-wrap items-center gap-2.5">
@@ -224,8 +227,8 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               )}
 
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">{page.eyebrow}</p>
-              <h1 className="mt-3 max-w-4xl text-4xl font-extrabold leading-tight text-gray-950 sm:text-5xl">
-                {page.title}
+              <h1 className="mt-3 max-w-4xl text-4xl font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]">
+                <BreakableText>{page.title}</BreakableText>
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">{page.lead}</p>
 
@@ -283,14 +286,16 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
                     <span>{pagePhotos.hero.badge}</span>
                   </span>
                 </div>
-                <figcaption className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-gray-700">
+                {/* Grille plutôt que flex + shrink-0 : le lieu passe à la ligne au lieu de
+                    sortir du cadre quand la légende a un mot long (allemand, 320 px). */}
+                <figcaption className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-2.5 text-xs font-medium text-gray-700">
                   <span>{pagePhotos.hero.caption}</span>
-                  <span className="shrink-0 font-bold text-orange-800">Bussy-Saint-Georges (77)</span>
+                  <span className="text-right font-bold text-orange-800">Bussy-Saint-Georges (77)</span>
                 </figcaption>
               </figure>
             </div>
 
-            <aside className="rounded-2xl border border-gray-200 bg-[#FDFbf7] p-5 shadow-sm">
+            <aside className="min-w-0 rounded-2xl border border-gray-200 bg-[#FDFbf7] p-5 shadow-sm">
               <div className="flex items-center gap-3 border-b border-orange-100 pb-4">
                 <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-orange-800 text-white">
                   <PawPrint className="h-5 w-5" aria-hidden="true" />

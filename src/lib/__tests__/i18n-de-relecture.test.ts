@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { translateFrenchText } from "@/lib/i18n";
 import { curatedDeCatalogue, deDictionary } from "@/lib/i18n.de";
 import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
-import { withTitleBreaks } from "@/lib/hero-title-breaks";
+import { withWordBreaks } from "@/lib/word-breaks";
 import { formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatTimeRange, pawsLabel } from "@/lib/booking-locale-format";
 
 // Textes du relecteur d'allemand (PR #56), écrits à la main dans i18n.de.ts.
@@ -76,9 +76,9 @@ describe("A et B : titre et texte de l’accueil (relecture d’allemand)", () =
 
   it("traits d’union conditionnels : sans effet sur le titre relu, toujours posés dans « Familienhundebetreuung »", () => {
     const title = de("Garde familiale de chiens & chats près de Disneyland Paris,");
-    expect(withTitleBreaks(title)).toBe(title);
-    expect(withTitleBreaks("Familienhundebetreuung & Katzen")).toBe("Familien­hunde­betreuung & Katzen");
-    expect(withTitleBreaks("Garde familiale de chiens & chats près de Disneyland Paris,")).toBe(
+    expect(withWordBreaks(title)).toBe(title);
+    expect(withWordBreaks("Familienhundebetreuung & Katzen")).toBe("Familien­hunde­betreuung & Katzen");
+    expect(withWordBreaks("Garde familiale de chiens & chats près de Disneyland Paris,")).toBe(
       "Garde familiale de chiens & chats près de Disneyland Paris,",
     );
   });

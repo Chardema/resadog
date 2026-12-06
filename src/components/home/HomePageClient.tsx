@@ -28,13 +28,13 @@ import {
 import { getServiceDisplayPrice, PUPPY_SURCHARGE_NOTICE } from "@/lib/pricing";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { withTitleBreaks } from "@/lib/hero-title-breaks";
+import { withWordBreaks } from "@/lib/word-breaks";
 
 // Définir le chemin vers "/images/hero-famille.webp" dès que la photo est disponible
 const HERO_PHOTO_SRC = "/images/hero-famille.webp";
 
 // Titre traduit ici (et non par le traducteur du DOM) pour placer des traits
-// d'union conditionnels dans les mots longs (withTitleBreaks).
+// d'union conditionnels dans les mots longs (withWordBreaks).
 const HERO_TITLE = "Garde familiale de chiens & chats près de Disneyland Paris,";
 
 interface HomePageClientProps {
@@ -95,7 +95,7 @@ export function HomePageClient({
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight hyphens-manual [overflow-wrap:anywhere]">
-                <span data-no-translate>{withTitleBreaks(t(HERO_TITLE))}</span>{" "}
+                <span data-no-translate>{withWordBreaks(t(HERO_TITLE))}</span>{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-700 to-amber-700 relative inline-block">
                   comme chez vous.
                   <svg className="absolute w-full h-3 -bottom-1 left-0 text-orange-200 -z-10" viewBox="0 0 100 10" preserveAspectRatio="none">
@@ -162,9 +162,14 @@ export function HomePageClient({
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-700 text-white shadow-md shadow-orange-700/20">
                     <Award className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <div className="min-w-0 [overflow-wrap:anywhere] [&:lang(de)]:hyphens-auto">
-                    <p className="text-sm font-extrabold text-gray-900">Cadre 100 % familial</p>
-                    <p className="text-xs font-medium text-gray-600">Chez nous &amp; suivi personnalisé</p>
+                  {/* Coupes des mots longs : withWordBreaks (« Familien- / atmo- / sphäre »), sans césure automatique. */}
+                  <div className="min-w-0 hyphens-manual [overflow-wrap:anywhere]">
+                    <p className="text-sm font-extrabold text-gray-900">
+                      <span data-no-translate>{withWordBreaks(t("Cadre 100 % familial"))}</span>
+                    </p>
+                    <p className="text-xs font-medium text-gray-600">
+                      <span data-no-translate>{withWordBreaks(t("Chez nous & suivi personnalisé"))}</span>
+                    </p>
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-orange-800 shadow-sm">
@@ -557,7 +562,10 @@ export function HomePageClient({
                 <div className="rounded-2xl bg-white p-4 border border-orange-100 shadow-sm">
                   <PawPrint className="h-5 w-5 text-orange-600 mb-1.5" aria-hidden="true" />
                   <p className="text-sm font-extrabold text-gray-900">1 € = 1 Patte</p>
-                  <p className="text-xs text-gray-600 mt-0.5">Crédité automatiquement dès votre 1re garde</p>
+                  {/* « automatique- / ment » plutôt qu'un mot qui sort de la carte à 320 px (withWordBreaks). */}
+                  <p className="text-xs text-gray-600 mt-0.5 hyphens-manual [overflow-wrap:anywhere]">
+                    <span data-no-translate>{withWordBreaks(t("Crédité automatiquement dès votre 1re garde"))}</span>
+                  </p>
                 </div>
                 <div className="rounded-2xl bg-white p-4 border border-orange-100 shadow-sm">
                   <Gift className="h-5 w-5 text-emerald-600 mb-1.5" aria-hidden="true" />
