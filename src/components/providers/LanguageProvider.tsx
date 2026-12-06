@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { isLocale, type Locale, type Translator } from "@/lib/i18n-core";
+import { applyFrenchTypography, isLocale, type Locale, type Translator } from "@/lib/i18n-core";
 import { loadTranslator } from "@/lib/i18n-client";
 import type { RouteLocale } from "@/lib/route-locale";
 import { translateSiteChrome } from "@/lib/site-chrome-i18n";
@@ -19,11 +19,10 @@ type LanguageContextValue = {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 const STORAGE_KEY = "la-patte-doree-language";
 const COOKIE_NAME = "site-locale";
-const ignoredParents = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE"]);
+const ignoredParents = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "TEXTAREA"]);
 
 type TextSnapshot = { source: string; rendered: string };
 type LoadedTranslator = { locale: Locale; translate: Translator };
-const keepFrench: Translator = (value) => value;
 type AttributeSnapshot = Record<string, TextSnapshot>;
 
 // French is the default. Another locale is only used after an explicit choice
@@ -51,9 +50,6 @@ export function LanguageProvider({
   const attributeSnapshots = useRef(new WeakMap<Element, AttributeSnapshot>());
   const titleSnapshot = useRef<TextSnapshot | null>(null);
   const [loadedTranslator, setLoadedTranslator] = useState<LoadedTranslator | null>(null);
-  // Vrai dès qu'une traduction a été appliquée au DOM : un retour au français
-  // doit alors restaurer les textes d'origine une dernière fois.
-  const domTranslated = useRef(false);
   const translate = locale === "fr" ? null : loadedTranslator?.locale === locale ? loadedTranslator.translate : null;
 
   const setLocale = useCallback((nextLocale: Locale) => {
@@ -94,14 +90,16 @@ export function LanguageProvider({
   useLayoutEffect(() => {
     document.documentElement.lang = chromeLocale;
 
-    if (!translate) {
-      if (locale !== "fr" || !domTranslated.current) return;
-    }
-    const translateText = translate ?? keepFrench;
-    domTranslated.current = Boolean(translate);
+    // Dictionnaire pas encore chargé : la page reste telle quelle.
+    if (!translate && locale !== "fr") return;
+    // En français, aucune traduction : seule la typographie (espaces
+    // insécables avant « € », « % » et dans les durées, « −10 % ») est
+    // appliquée, y compris aux textes déjà passés par t() (data-no-translate).
+    const translateText = translate ?? applyFrenchTypography;
+    const skipped = (element: Element) => Boolean(translate && element.closest("[data-no-translate]"));
 
     const translateTextNode = (node: Text) => {
-      if (!node.parentElement || ignoredParents.has(node.parentElement.tagName) || node.parentElement.closest("[data-no-translate]")) return;
+      if (!node.parentElement || ignoredParents.has(node.parentElement.tagName) || skipped(node.parentElement)) return;
       const current = node.nodeValue ?? "";
       let snapshot = textSnapshots.current.get(node);
       if (!snapshot || current !== snapshot.rendered) snapshot = { source: current, rendered: current };
@@ -112,7 +110,7 @@ export function LanguageProvider({
     };
 
     const translateAttributes = (element: Element) => {
-      if (element.closest("[data-no-translate]")) return;
+      if (skipped(element)) return;
       const attributes = ["placeholder", "aria-label", "title", "alt"];
       const snapshots = attributeSnapshots.current.get(element) ?? {};
       for (const name of attributes) {
@@ -156,8 +154,6 @@ export function LanguageProvider({
 
     translateTree(document.body);
     translateTitle();
-    // Retour au français : textes restaurés, aucun observateur à garder.
-    if (!translate) return;
 
     const observer = new MutationObserver((mutations) => {
       observer.disconnect();

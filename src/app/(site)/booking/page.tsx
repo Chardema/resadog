@@ -2448,14 +2448,14 @@ export default function BookingPage() {
                               <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {formatAmount(displayPrice.dogPrice, true)}</p>
                               <div className="grid gap-1 text-xs text-gray-600 sm:grid-cols-3">
                                 {HOUSE_SITTING_DURATION_TIERS.map((tier) => (
-                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} 🐕 {formatAmount(tier.prices.DOG, true)} · 🐈 {formatAmount(tier.prices.CAT, true)}</span>
+                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} <span className="whitespace-nowrap">🐕 {formatAmount(tier.prices.DOG, true)}</span> · <span className="whitespace-nowrap">🐈 {formatAmount(tier.prices.CAT, true)}</span></span>
                                 ))}
                               </div>
                             </div>
                           ) : (
                             <div data-no-translate className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-sm">
-                              <span className="text-orange-700 font-bold">🐕 {formatAmount(displayPrice.dogPrice)}</span>
-                              <span className="text-blue-600 font-bold">
+                              <span className="whitespace-nowrap text-orange-700 font-bold">🐕 {formatAmount(displayPrice.dogPrice)}</span>
+                              <span className="whitespace-nowrap text-blue-600 font-bold">
                                 🐈 {displayPrice.catRequestOnly ? t("sur demande") : formatAmount(displayPrice.catPrice)}
                               </span>
                               <span className="text-gray-500">/ {t(displayPrice.unit)}</span>

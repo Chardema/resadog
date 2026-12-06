@@ -86,7 +86,30 @@ export function applyGermanTypography(value: string): string {
     .replace(/(\d)[ \u202f]?€/g, "$1\u00a0€");
 }
 
-const localeTypography: Partial<Record<Locale, Translator>> = { en: removeSpaceBeforeColon, es: removeSpaceBeforeColon, de: applyGermanTypography };
+/**
+ * Typographie française appliquée à l'affichage (LanguageProvider) à tout le
+ * texte de la page, y compris les phrases écrites avec une espace normale :
+ * - espace insécable avant « € » et « % » (« 35 € », « 10 % ») ;
+ * - durées sans coupure : « 24h » → « 24 h », « 10h30 » → « 10 h 30 »,
+ *   espace insécable dans « 24 h », « 10 h 01 » et « 30 min » ;
+ * - vrai signe moins devant un pourcentage ou un montant (« −10 % », « −9 € »).
+ * Le texte source (et donc les clés des dictionnaires) ne change pas. React
+ * découpe « +{montant} € » en plusieurs nœuds texte : une espace en début de
+ * nœud devant « € », « % », « h » ou « min » devient aussi insécable.
+ */
+export function applyFrenchTypography(value: string): string {
+  return value
+    .replace(/(^|[\s(«])-(?=\d+(?:,\d+)?[   ]?[%€])/g, "$1−")
+    .replace(/(^|[^\p{L}\p{N}])(\d{1,2})h(\d{2})?(?![\p{L}\p{N}])/gu, (_, before: string, hours: string, minutes?: string) =>
+      `${before}${hours} h${minutes ? ` ${minutes}` : ""}`
+    )
+    .replace(/(\d)[  ]?([€%])/g, "$1 $2")
+    .replace(/^[  ]+([€%])/, " $1")
+    .replace(/(\d|^)[  ](h|min)(?![\p{L}\p{N}])/gu, "$1 $2")
+    .replace(/(\d h|^ h) (?=\d|$)/g, "$1 ");
+}
+
+const localeTypography: Partial<Record<Locale, Translator>> ={ en: removeSpaceBeforeColon, es: removeSpaceBeforeColon, de: applyGermanTypography };
 
 /**
  * Traducteur pour un dictionnaire (texte français → langue cible). Les entrées
