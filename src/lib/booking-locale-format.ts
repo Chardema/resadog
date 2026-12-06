@@ -62,6 +62,24 @@ export function formatGermanDateRange(startDate: string | Date, endDate: string 
   return full(end);
 }
 
+// Dates d'une réservation dans la langue affichée, comme le reste du
+// récapitulatif : « 12 déc. au 13 déc. », « 12 Dec to 13 Dec », « 12 dic al
+// 13 dic » ; en allemand « 12.–13. Dez. 2026 » (formatGermanDateRange). Une
+// seule date si tout tombe le même jour. `dateKeys` (AAAA-MM-JJ) : début et
+// fin d'un séjour, ou les dates des visites ; seules la première et la
+// dernière comptent. "" si aucune date.
+const DATE_RANGE_WORDS = { fr: "au", en: "to", es: "al", de: "bis" } as const satisfies Record<Locale, string>;
+
+export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
+  const sorted = [...new Set(dateKeys.filter(Boolean))].sort();
+  if (sorted.length === 0) return "";
+  const first = dateKeyToLocalDate(sorted[0]);
+  const last = dateKeyToLocalDate(sorted[sorted.length - 1]);
+  if (locale === "de") return formatGermanDateRange(first, last, true);
+  const short = (date: Date) => date.toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "2-digit", month: "short" });
+  return sorted.length === 1 ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
+}
+
 // Date longue dans la langue affichée : « samedi 12 décembre », « Saturday 12
 // December », « sábado, 12 de diciembre », « Samstag, 12. Dezember » (espace
 // insécable après « 12. »). Le français garde « 05 » (affichage d'origine).

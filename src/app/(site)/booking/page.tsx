@@ -74,7 +74,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatDailyDuration, formatEuroAmount, formatStayMoment, labelColon, minusSign } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatStayMoment, labelColon, minusSign } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -1710,18 +1710,26 @@ export default function BookingPage() {
         .join(" · ");
   };
 
-  // `to` : « au » dans le signalement envoyé à l'équipe, mot de la langue du
-  // visiteur dans la fenêtre affichée.
-  const getBookingDateSummary = (to = "au") => {
+  // Signalement envoyé à l'équipe (en français, lu dans l'admin) : dates
+  // AAAA-MM-JJ, comme les passages listés dans le même message.
+  const getBookingDateSummary = () => {
       if (isHourlyService(formData.serviceType)) {
           const dates = getUniqueVisitDates(visitSlots);
           if (dates.length === 0) return "Dates non renseignées";
-          return dates.length === 1 ? dates[0] : `${dates[0]} ${to} ${dates[dates.length - 1]}`;
+          return dates.length === 1 ? dates[0] : `${dates[0]} au ${dates[dates.length - 1]}`;
       }
 
       if (!formData.startDate || !formData.endDate) return "Dates non renseignées";
       if (formData.startDate === formData.endDate) return formData.startDate;
-      return `${formData.startDate} ${to} ${formData.endDate}`;
+      return `${formData.startDate} au ${formData.endDate}`;
+  };
+
+  // Mêmes dates, affichées au visiteur dans sa langue (« 12.–13. Dez. 2026 »).
+  const getBookingDateDisplay = () => {
+      const dateKeys = isHourlyService(formData.serviceType)
+        ? getUniqueVisitDates(visitSlots)
+        : formData.startDate && formData.endDate ? [formData.startDate, formData.endDate] : [];
+      return formatBookingDateSpan(dateKeys, locale) || t("Dates non renseignées");
   };
 
   const buildPriceIssueDescription = () => {
@@ -2726,7 +2734,7 @@ export default function BookingPage() {
                           if (!durationTier) return null;
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
+                              <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
                               <p className="mt-1"><span className="font-bold text-gray-900">Horaires quotidiens : </span>{formData.startTime}–{formData.endTime} · {formatElapsedDuration(durationMinutes)} · <span data-no-translate>{t(durationTier.label)}</span></p>
                               <p className="mt-1 text-xs text-gray-500">Aucune nuitée incluse.</p>
                             </div>
@@ -2738,7 +2746,7 @@ export default function BookingPage() {
                           if (!isValidDayCareSchedule(formData)) return null;
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
+                              <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
                               <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatDailyDuration(durationMinutes, locale)}</p>
                               {isExtendedDayCareDuration(durationMinutes) && <p className="mt-1 text-xs font-semibold text-amber-800">{t(EXTENDED_DAY_CARE_NOTICE)}</p>}
                               <p className="mt-1 text-xs text-gray-500">{t("Aucune nuitée incluse.")}</p>
@@ -3369,7 +3377,7 @@ export default function BookingPage() {
                     </div>
                     <div className="mt-2 flex justify-between gap-3">
                       <span>Dates</span>
-                      <strong className="text-right text-gray-950">{t(getBookingDateSummary(dateRangeWords[localeCode]))}</strong>
+                      <strong className="text-right text-gray-950">{getBookingDateDisplay()}</strong>
                     </div>
                     <div className="mt-2 flex justify-between gap-3">
                       <span>Total affiché</span>
