@@ -62,6 +62,7 @@ interface Booking {
   noShow?: { contactEvidence: string; lossEvidence: string; reminderSentAt: string; responseDeadline: string } | null;
   notices?: { id: string; kind: string; state: string; sentAt?: string | null; error?: string | null }[];
   hoursChanges?: { id: string; changedByName: string; previousStartTime: string; previousEndTime: string; newStartTime: string; newEndTime: string; previousTotal: number; newTotal: number; clientNotifiedAt?: string | null; createdAt: string }[];
+  hoursProposals?: { id: string; status: string; newStartTime: string; newEndTime: string; gapCents: number; deadlineAt: string; reminderSentAt?: string | null; clientNotifiedAt?: string | null; closedByName?: string | null; closeReason?: string | null; lateRefundStatus?: string | null; createdAt: string }[];
   finance?: BookingFinance | null;
   startDate: string;
   endDate: string;

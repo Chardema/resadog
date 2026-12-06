@@ -27,6 +27,30 @@ type HoursChange = {
   createdAt: string;
 };
 
+type HoursProposal = {
+  id: string;
+  status: string;
+  newStartTime: string;
+  newEndTime: string;
+  gapCents: number;
+  deadlineAt: string;
+  reminderSentAt?: string | null;
+  clientNotifiedAt?: string | null;
+  closedByName?: string | null;
+  closeReason?: string | null;
+  lateRefundStatus?: string | null;
+  createdAt: string;
+};
+
+// PROVISOIRE : pastilles simples en attendant les maquettes G3-C / G3-D.
+const PROPOSAL_STATUS_LABELS: Record<string, string> = {
+  AWAITING_PAYMENT: "En attente de paiement",
+  PAID: "Payée",
+  REFUSED: "Refusée",
+  EXPIRED: "Expirée",
+  CANCELLED: "Annulée",
+};
+
 type EditableBooking = {
   id: string;
   status: string;
@@ -37,6 +61,7 @@ type EditableBooking = {
   endTime?: string | null;
   totalPrice: number;
   hoursChanges?: HoursChange[];
+  hoursProposals?: HoursProposal[];
 };
 
 type PickupMode = "PARK_DAY" | "PARK_CLOSING" | "CUSTOM";
@@ -49,8 +74,9 @@ const formatDateTime = (value: string) => new Date(value).toLocaleString("fr-FR"
 
 /**
  * Horaires d'une garderie confirmée (maquette G3). Le serveur recalcule le
- * prix ; seul un écart nul est accepté (horaires changés, trace, e-mail
- * d'information). Un écart non nul est affiché puis refusé.
+ * prix. Écart nul : horaires changés, trace, e-mail d'information. Écart
+ * positif : modification proposée, appliquée quand le client a payé l'écart
+ * dans son espace. Écart négatif : refusé (PR suivante).
  */
 export function DayCareHoursEditor({ booking, onUpdated }: {
   booking: EditableBooking;
@@ -61,7 +87,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const [endTime, setEndTime] = useState(booking.endTime || "18:00");
   const [mode, setMode] = useState<PickupMode>("CUSTOM");
   const [note, setNote] = useState("");
-  const [preview, setPreview] = useState<{ key: string; plan: DayCareHoursPlan | null; error?: string } | null>(null);
+  const [preview, setPreview] = useState<{ key: string; plan: DayCareHoursPlan | null; blocker?: string | null; error?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -79,7 +105,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
         .then(async (response) => {
           const data = await response.json().catch(() => null);
           if (cancelled) return;
-          setPreview({ key: previewKey, plan: data?.plan ?? null, error: response.ok ? undefined : data?.error || "Aperçu impossible." });
+          setPreview({ key: previewKey, plan: data?.plan ?? null, blocker: data?.blocker ?? null, error: response.ok ? undefined : data?.error || "Aperçu impossible." });
         })
         .catch(() => { if (!cancelled) setPreview({ key: previewKey, plan: null, error: "Aperçu impossible." }); });
     }, 250);
@@ -92,7 +118,11 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const plan = changed ? current?.plan ?? null : null;
   const planOk = plan?.ok ? plan : null;
   const planError = changed ? (plan && !plan.ok ? plan.error : current?.error) : "";
+  const blocker = changed ? current?.blocker ?? null : null;
+  const canSubmit = Boolean(planOk?.allowed) && !blocker;
   const history = booking.hoursChanges || [];
+  const proposals = booking.hoursProposals || [];
+  const pending = proposals.find((proposal) => proposal.status === "AWAITING_PAYMENT") || null;
 
   const choose = (next: PickupMode) => {
     setMode(next);
@@ -100,8 +130,24 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
     if (next === "PARK_CLOSING" && parkPickupTime) setEndTime(parkPickupTime);
   };
 
+  async function cancelPending() {
+    if (busy || !pending) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/bookings/${booking.id}/hours/proposal`, { method: "DELETE" });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Annulation impossible.");
+      await onUpdated(result?.message || "Modification annulée.");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Annulation impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit() {
-    if (busy || !planOk?.allowed) return;
+    if (busy || !canSubmit) return;
     setBusy(true);
     setError("");
     try {
@@ -151,6 +197,28 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
           </ul>
         )}
       </div>
+
+      {proposals.length > 0 && (
+        <div className="rounded-lg border border-gray-200 p-3 text-sm" data-provisional="hours-proposals">
+          <p className="font-bold text-gray-950">Modifications avec écart</p>
+          <ul className="mt-1 space-y-1 text-gray-700">
+            {proposals.map((proposal) => (
+              <li key={proposal.id}>
+                <span className="mr-1 rounded border border-gray-300 px-1.5 py-0.5 text-xs font-bold">{PROPOSAL_STATUS_LABELS[proposal.status] || proposal.status}</span>
+                {formatDateTime(proposal.createdAt)} : {clock(proposal.newStartTime)} à {clock(proposal.newEndTime)}, écart {formatSignedEuros(proposal.gapCents / 100)}
+                {proposal.status === "AWAITING_PAYMENT" && ` · limite ${formatDateTime(proposal.deadlineAt)}${proposal.clientNotifiedAt ? "" : " · e-mail non envoyé"}${proposal.reminderSentAt ? " · relance envoyée" : ""}`}
+                {proposal.closeReason && ` · ${proposal.closeReason}`}
+                {proposal.lateRefundStatus && ` · paiement tardif, remboursement ${proposal.lateRefundStatus}`}
+              </li>
+            ))}
+          </ul>
+          {pending && (
+            <button type="button" disabled={busy} onClick={() => void cancelPending()} className="mt-2 min-h-11 w-full rounded-md border border-orange-800 px-3 py-2 text-sm font-bold text-orange-900 disabled:opacity-50">
+              Annuler la modification en attente
+            </button>
+          )}
+        </div>
+      )}
 
       {!open ? (
         <button type="button" onClick={() => { setOpen(true); setStartTime(booking.startTime || "09:00"); setEndTime(booking.endTime || "18:00"); setMode("CUSTOM"); setError(""); }} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-orange-800 px-3 py-2 text-sm font-bold text-white hover:bg-orange-900">
@@ -202,7 +270,14 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
             </p>
           )}
 
-          {planOk?.allowed && (
+          {blocker && (
+            <p role="alert" className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{blocker}</span>
+            </p>
+          )}
+
+          {canSubmit && (
             <>
               <label className="block text-sm font-semibold">
                 Message pour le client (facultatif)
@@ -210,7 +285,11 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
               </label>
               <p className="flex gap-2 rounded-md bg-orange-50 p-3 text-sm text-gray-800">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Prix inchangé : le client reçoit un e-mail d&apos;information avec les anciens et les nouveaux horaires. <strong>Rien n&apos;est envoyé avant votre validation.</strong></span>
+                {planOk?.action === "PROPOSE" ? (
+                  <span>Le prix monte : le client reçoit un e-mail avec un lien vers son espace client, où il paie l&apos;écart ou refuse. Les horaires d&apos;origine restent valables tant que l&apos;écart n&apos;est pas payé (limite : la veille à 20 h). <strong>Rien n&apos;est envoyé avant votre validation.</strong></span>
+                ) : (
+                  <span>Prix inchangé : le client reçoit un e-mail d&apos;information avec les anciens et les nouveaux horaires. <strong>Rien n&apos;est envoyé avant votre validation.</strong></span>
+                )}
               </p>
             </>
           )}
@@ -218,7 +297,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
           {planError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-2 text-sm font-semibold text-red-800">{planError}</p>}
           {!changed && <p className="text-sm text-gray-600">Choisissez de nouveaux horaires pour voir le prix.</p>}
 
-          <button type="button" onClick={() => void submit()} disabled={busy || !planOk?.allowed} className="min-h-11 w-full rounded-md bg-orange-800 px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600">
+          <button type="button" onClick={() => void submit()} disabled={busy || !canSubmit} className="min-h-11 w-full rounded-md bg-orange-800 px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600">
             {busy ? "Enregistrement…" : "Valider et prévenir"}
           </button>
           {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-2 text-sm font-semibold text-red-800">{error}</p>}
