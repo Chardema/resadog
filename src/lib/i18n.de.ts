@@ -1241,6 +1241,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Promenades & sorties": "Spaziergänge & Auslauf",
   "Connexion interrompue": "Anmeldung unterbrochen",
   "Priorité vacances": "Vorrang in der Urlaubszeit",
+  // Carte Premium de /concept : « Incluse » au sens de « comprise dans
+  // l’abonnement » (le catalogue généré donnait « Im Lieferumfang enthalten »),
+  // et remise avec vrai signe moins et « höchstens » comme le reste du relecteur.
+  "Incluse": "Inbegriffen",
+  "-10% jusqu’à 20 €": "−10\u00a0%, höchstens 20\u00a0€",
   // Carte Premium de /concept : « Report » au sens de report de date (le
   // catalogue généré donnait « Bericht »).
   "Report": "Verschiebung",

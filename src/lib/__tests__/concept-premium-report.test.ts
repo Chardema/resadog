@@ -42,4 +42,16 @@ describe("carte Premium de /concept", () => {
     expect(translateFrenchText("Prioritaire au moins 24h avant", "en")).toBe("Priority at least 24 hours before");
     expect(translateFrenchText("Prioritaire au moins 24h avant", "es")).toBe("Prioridad al menos 24 horas antes");
   });
+
+  it("traduit « Incluse » et la remise Premium à la main en allemand", () => {
+    expect(conceptPage).toContain("<span>Priorité vacances</span><span>Incluse</span>");
+    expect(conceptPage).toContain(">-10% jusqu’à 20 €</span>");
+    expect(curatedDeCatalogue.Incluse).toBe("Inbegriffen");
+    expect(generatedDeCatalogue.Incluse).toBe("Im Lieferumfang enthalten");
+    expect(translateFrenchText("Incluse", "de")).toBe("Inbegriffen");
+    expect(curatedDeCatalogue["-10% jusqu’à 20 €"]).toBe("\u221210\u00a0%, höchstens 20\u00a0€");
+    expect(translateFrenchText("-10% jusqu’à 20 €", "de")).toBe("\u221210\u00a0%, höchstens 20\u00a0€");
+    expect(translateFrenchText("Incluse", "en")).toBe("Included");
+    expect(translateFrenchText("Incluse", "es")).toBe("Incluida");
+  });
 });
