@@ -3,6 +3,7 @@ import { groupNearbyBookings } from "@/lib/booking-completion";
 import { prisma } from "@/lib/db/prisma";
 import { getBookingCompletionDate, sendGoogleReviewForBookings } from "@/lib/google-review-requests";
 import { scanBookingAuthorizations } from "@/lib/authorization-expiry";
+import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
@@ -117,6 +118,13 @@ export async function GET(request: NextRequest) {
     // isPaymentPlanEnabled() est faux (production), la réponse reste alors identique.
     const authorizationExpiry = await scanBookingAuthorizations({ now });
 
+    // Modifications d’horaires en attente : l’expiration est aussi constatée à
+    // l’ouverture des pages. Ce passage quotidien garantit que l’écart non payé
+    // expire et que l’e-mail « délai passé » part au plus tard le lendemain à
+    // 5 h (heure de Paris), même si personne n’ouvre rien. Sans relance : elle
+    // reste déclenchée par l’ouverture des pages. N’échoue jamais.
+    const hoursProposals = await sweepHoursProposals({ now, remind: false });
+
     return NextResponse.json({
       success: true,
       deletedPending: deletedAbandoned,
@@ -124,6 +132,7 @@ export async function GET(request: NextRequest) {
       completedBookings,
       reviewEmailErrors,
       ...(authorizationExpiry ? { authorizationExpiry } : {}),
+      hoursProposals,
       message: `Nettoyage effectué : ${deletedAbandoned} réservation(s) abandonnée(s) supprimée(s), ${completedBookings} prestation(s) terminée(s).`
     });
   } catch (error) {

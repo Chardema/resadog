@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { hoursChangeEmailInput } from "@/lib/day-care-hours-change";
+import { resendHoursGapPaidEmail } from "@/lib/day-care-hours-gap";
 import { sendDayCareHoursChangedEmail } from "@/lib/email";
 
 // Un identifiant par clic : un double envoi du même clic n'envoie qu'un e-mail.
@@ -12,7 +13,8 @@ const HOURS_EMAIL_NOT_SENT = "E-mail d’horaires non envoyé (hors production o
 
 /**
  * Renvoie l'e-mail d'horaires de la dernière modification (pas la
- * confirmation), quand le premier envoi n'est pas parti.
+ * confirmation), quand le premier envoi n'est pas parti. Modification payée
+ * (écart) : la confirmation du paiement, jamais « 0 €, prix inchangé ».
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   const session = await auth();
@@ -29,7 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       pets: { select: { name: true } },
       pet: { select: { name: true } },
       client: { select: { name: true, email: true } },
-      hoursChanges: { orderBy: { createdAt: "desc" }, take: 1 },
+      hoursChanges: { orderBy: { createdAt: "desc" }, take: 1, include: { proposal: { select: { id: true } } } },
     },
   });
   if (!booking) return NextResponse.json({ error: "Réservation non trouvée" }, { status: 404 });
@@ -47,11 +49,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const pets = booking.pets.length > 0 ? booking.pets : booking.pet?.name ? [{ name: booking.pet.name }] : [];
   let sent = false;
   try {
-    sent = Boolean(await sendDayCareHoursChangedEmail(
-      booking.client.email,
-      hoursChangeEmailInput({ ...booking, pets }, change),
-      `day-care-hours-${change.id}-resend-${parsed.data.requestId}`
-    ));
+    const idempotencyKey = `day-care-hours-${change.id}-resend-${parsed.data.requestId}`;
+    sent = Boolean(change.proposal
+      ? await resendHoursGapPaidEmail(change.proposal.id, idempotencyKey)
+      : await sendDayCareHoursChangedEmail(booking.client.email, hoursChangeEmailInput({ ...booking, pets }, change), idempotencyKey));
   } catch (error) {
     console.error("Renvoi de l'e-mail d'horaires impossible:", error);
   }

@@ -262,6 +262,7 @@ model Booking {
   notices             BookingNotice[]
   installments        BookingInstallment[]
   hoursChanges        BookingHoursChange[]
+  hoursProposals      BookingHoursProposal[]
 
   @@index([clientId])
   @@index([petId])
@@ -272,7 +273,8 @@ model Booking {
 
 // Trace d'une modification d'horaires par l'équipe (garderie confirmée).
 // Auteur figé (identifiant et nom) : la trace reste lisible même si le compte
-// change. Seuls les changements à prix identique sont enregistrés ici.
+// change. Prix identique : écrite par l'équipe ; prix en hausse : écrite
+// par le webhook quand l'écart est payé (voir BookingHoursProposal).
 model BookingHoursChange {
   id                String    @id @default(cuid())
   bookingId         String
@@ -289,8 +291,78 @@ model BookingHoursChange {
   // Rempli quand l'e-mail d'information est parti (jamais hors production).
   clientNotifiedAt  DateTime?
   createdAt         DateTime  @default(now())
+  // Modification payée par le client (écart de prix) : proposition d'origine.
+  proposal          BookingHoursProposal?
 
   @@index([bookingId, createdAt])
+}
+
+// Garderie : horaires proposés par l'équipe quand le prix monte. Les horaires
+// d'origine restent ceux de la réservation tant que l'écart n'est pas payé ;
+// seul le webhook Stripe (session Checkout payée) les applique, avec une trace
+// BookingHoursChange. Une seule proposition AWAITING_PAYMENT par réservation
+// (index unique partiel posé par la migration). Montants en centimes.
+model BookingHoursProposal {
+  id                      String                     @id @default(cuid())
+  bookingId               String
+  booking                 Booking                    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  status                  BookingHoursProposalStatus @default(AWAITING_PAYMENT)
+  proposedById            String
+  proposedByName          String
+  previousStartTime       String
+  previousEndTime         String
+  newStartTime            String
+  newEndTime              String
+  previousTotalCents      Int
+  newTotalCents           Int
+  gapCents                Int
+  clientNote              String?                    @db.Text
+  // Limite de paiement : veille de la garde, 20 h (heure de Paris).
+  deadlineAt              DateTime
+  clientNotifiedAt        DateTime?
+  // Relance unique (24 h après l'e-mail, garde dans plus de 36 h).
+  reminderSentAt          DateTime?
+  // Alerte « moins de 24 h, appelez le client » envoyée à l'équipe (une fois).
+  teamCallAlertSentAt     DateTime?
+  // Langue du site au moment du paiement (fr, en, es, de) ; inconnue avant.
+  clientLocale            String?
+  // Session Checkout : une tentative = une clé d'idempotence Stripe stable.
+  checkoutAttempt         Int                        @default(0)
+  checkoutExpiresAt       DateTime?
+  stripeCheckoutSessionId String?                    @unique
+  stripePaymentIntentId   String?                    @unique
+  amountPaidCents         Int?
+  paidAt                  DateTime?
+  // Trace créée quand le paiement applique les nouveaux horaires.
+  hoursChangeId           String?                    @unique
+  hoursChange             BookingHoursChange?        @relation(fields: [hoursChangeId], references: [id], onDelete: SetNull)
+  // Refus, expiration ou annulation.
+  closedAt                DateTime?
+  closedByName            String?
+  closeReason             String?                    @db.Text
+  // Paiement reçu sans pouvoir être appliqué (refusée, expirée, annulée,
+  // montant ou réservation changés) : remboursé en entier, équipe alertée.
+  latePaymentIntentId     String?                    @unique
+  lateAmountCents         Int?
+  lateRefundId            String?                    @unique
+  lateRefundStatus        RefundStatus?
+  // « À faire » de l'équipe : à voir tant que teamAcknowledgedAt est vide.
+  teamAttentionAt         DateTime?
+  teamAcknowledgedAt      DateTime?
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+
+  @@index([bookingId, createdAt])
+  @@index([status, deadlineAt])
+  @@index([teamAttentionAt, teamAcknowledgedAt])
+}
+
+enum BookingHoursProposalStatus {
+  AWAITING_PAYMENT
+  PAID
+  REFUSED
+  EXPIRED
+  CANCELLED
 }
 
 enum BookingStatus {

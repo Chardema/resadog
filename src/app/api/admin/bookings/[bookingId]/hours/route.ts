@@ -9,6 +9,16 @@ import {
   planDayCareHoursChange,
   type DayCareHoursPlan,
 } from "@/lib/day-care-hours-change";
+import {
+  createHoursProposal,
+  findAwaitingHoursProposal,
+  getHoursGapProposalBlocker,
+  HoursProposalPendingError,
+  isAwaitingProposalConflict,
+  notifyHoursProposal,
+  sweepHoursProposals,
+} from "@/lib/day-care-hours-gap";
+import { formatParisDateTime } from "@/lib/day-care-hours-gap-rules";
 import { sendDayCareHoursChangedEmail } from "@/lib/email";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide.");
@@ -22,13 +32,17 @@ const bookingInclude = {
   pets: { select: { id: true, name: true, species: true, age: true, birthDate: true } },
   pet: { select: { id: true, name: true, species: true, age: true, birthDate: true } },
   client: { select: { name: true, email: true } },
+  payment: { select: { status: true } },
 } as const;
 
 class PlanRefused extends Error {
-  constructor(readonly plan: DayCareHoursPlan) {
+  constructor(readonly plan: DayCareHoursPlan, readonly reason?: string) {
     super("refused");
   }
 }
+
+// « vendredi 11 décembre, 20 h »
+const formatDeadline = (date: Date) => formatParisDateTime(date, "long");
 
 async function requireTeam() {
   const session = await auth();
@@ -47,14 +61,22 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   });
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const { bookingId } = await params;
+  // Ouverture de la fiche : expiration et relance constatées ici (aucun cron).
+  await sweepHoursProposals({ bookingId });
   const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: bookingInclude });
   if (!booking) return NextResponse.json({ error: "Réservation non trouvée" }, { status: 404 });
   const plan = planDayCareHoursChange({ ...booking, pets: booking.pets.length > 0 ? booking.pets : booking.pet ? [booking.pet] : [] }, parsed.data);
-  return NextResponse.json({ plan });
+  const pending = await findAwaitingHoursProposal(prisma, bookingId);
+  const blocker = pending
+    ? new HoursProposalPendingError().message
+    : plan.ok && plan.action === "PROPOSE" ? getHoursGapProposalBlocker(booking, new Date()) : null;
+  return NextResponse.json({ plan, blocker });
 }
 
 // Écart nul : horaires changés, trace, e-mail d'information au client.
-// Écart non nul : refus, rien n'est modifié (aucun appel Stripe dans cette route).
+// Écart positif : modification proposée (en attente du paiement du client,
+// horaires d'origine conservés), e-mail avec lien vers l'espace client.
+// Écart négatif ou non calculable : refus. Aucun appel Stripe dans cette route.
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   const user = await requireTeam();
   if (!user?.id) return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
@@ -72,6 +94,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const pets = booking.pets.length > 0 ? booking.pets : booking.pet ? [booking.pet] : [];
       const plan = planDayCareHoursChange({ ...booking, pets }, parsed.data);
       if (!plan.ok || !plan.allowed) throw new PlanRefused(plan);
+      // Une seule modification en attente : aucune autre tant qu'elle n'est pas close.
+      if (await findAwaitingHoursProposal(tx, bookingId)) throw new HoursProposalPendingError();
+      if (plan.action === "PROPOSE") {
+        const blocker = getHoursGapProposalBlocker(booking, new Date());
+        if (blocker) throw new PlanRefused(plan, blocker);
+        const proposal = await createHoursProposal(tx, {
+          booking,
+          plan: { before: plan.before, after: { ...plan.after, total: plan.after.total! } },
+          user: { id: user.id!, name: user.name || user.email || "Équipe" },
+          note,
+        });
+        return { kind: "PROPOSED" as const, plan, proposal };
+      }
       await tx.booking.update({
         where: { id: bookingId },
         data: { startTime: plan.after.startTime, endTime: plan.after.endTime },
@@ -90,20 +125,40 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           clientNote: note,
         },
       });
-      return { plan, change, booking, pets };
+      return { kind: "APPLIED" as const, plan, change, booking, pets };
     });
   } catch (error) {
     if (error instanceof PlanRefused) {
       const { plan } = error;
       return NextResponse.json(
-        { error: plan.ok ? plan.refusal : plan.error, plan },
-        { status: refusalStatus(plan) }
+        { error: error.reason ?? (plan.ok ? plan.refusal : plan.error), plan },
+        { status: error.reason ? 409 : refusalStatus(plan) }
       );
+    }
+    if (error instanceof HoursProposalPendingError || isAwaitingProposalConflict(error)) {
+      return NextResponse.json({ error: new HoursProposalPendingError().message }, { status: 409 });
     }
     console.error("Modification des horaires de garderie impossible:", error);
     return NextResponse.json({ error: "Modification impossible." }, { status: 500 });
   }
   if (!result) return NextResponse.json({ error: "Réservation non trouvée" }, { status: 404 });
+
+  if (result.kind === "PROPOSED") {
+    const { plan, proposal } = result;
+    let emailSent = false;
+    try {
+      emailSent = await notifyHoursProposal(proposal.id);
+    } catch (error) {
+      console.error("E-mail de modification proposée non envoyé:", error);
+    }
+    return NextResponse.json({
+      success: true,
+      proposed: true,
+      emailSent,
+      plan,
+      message: `Modification proposée : le client doit payer l’écart de ${formatEuros(proposal.gapCents / 100)} dans son espace client avant le ${formatDeadline(proposal.deadlineAt)}. Les horaires d’origine restent valables d’ici là. ${emailSent ? "Le client a reçu un e-mail avec un lien vers son espace client." : "E-mail au client non envoyé (hors production ou erreur d’envoi) : prévenez-le directement."}`,
+    });
+  }
 
   const { plan, change, booking, pets } = result;
   // Les horaires sont déjà changés : un échec d'envoi est signalé, pas annulé.

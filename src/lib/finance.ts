@@ -117,6 +117,45 @@ export function toBalanceFinanceSource(
   };
 }
 
+// Garderie : écart de prix payé par Checkout quand l'équipe allonge les
+// horaires. Chaque PaymentIntent (écart appliqué, ou paiement tardif remboursé
+// en entier) est une source « BOOKING » distincte du paiement d'origine.
+export type HoursGapFinanceProposal = {
+  id: string; bookingId: string;
+  stripePaymentIntentId: string | null; amountPaidCents: number | null; paidAt: Date | null;
+  latePaymentIntentId: string | null; lateAmountCents: number | null; lateRefundStatus: string | null;
+  createdAt: Date; updatedAt: Date;
+};
+export function toHoursGapFinanceSources(
+  proposal: HoursGapFinanceProposal,
+  booking: Pick<FinanceSource, "clientName" | "pets" | "serviceType" | "bookingStatus" | "startsAt" | "endsAt">,
+): FinanceSource[] {
+  const common = {
+    ...booking, bookingId: proposal.bookingId, kind: "BOOKING" as const,
+    serviceType: `${booking.serviceType} : écart d’horaires`,
+    createdAt: proposal.createdAt.toISOString(), updatedAt: proposal.updatedAt.toISOString(),
+  };
+  const sources: FinanceSource[] = [];
+  if (proposal.stripePaymentIntentId && proposal.amountPaidCents) {
+    sources.push({
+      ...common, id: `${proposal.id}:gap`, amountCents: proposal.amountPaidCents, capturedCents: proposal.amountPaidCents,
+      refundCents: 0, paidAt: proposal.paidAt?.toISOString() || null, refundedAt: null,
+      status: "SUCCEEDED", paymentIntentId: proposal.stripePaymentIntentId,
+    });
+  }
+  if (proposal.latePaymentIntentId && proposal.lateAmountCents) {
+    const refunded = proposal.lateRefundStatus === "SUCCEEDED";
+    sources.push({
+      ...common, id: `${proposal.id}:late`, amountCents: proposal.lateAmountCents, capturedCents: proposal.lateAmountCents,
+      refundCents: refunded ? proposal.lateAmountCents : 0,
+      // Date d'encaissement locale inconnue : celle de Stripe fait foi.
+      paidAt: proposal.updatedAt.toISOString(), refundedAt: refunded ? proposal.updatedAt.toISOString() : null,
+      status: refunded ? "REFUNDED" : "SUCCEEDED", paymentIntentId: proposal.latePaymentIntentId,
+    });
+  }
+  return sources;
+}
+
 export type FinanceAmounts = {
   grossCents: number;
   refundCents: number;

@@ -16,6 +16,8 @@ import { getLegalDocumentVersionLabel, LEGAL_INFORMATION, PREMIUM_COMMITMENT_VER
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { isOfferLive } from "@/lib/offers";
+import { CGV_HOURS_GAP_CLAUSE } from "@/lib/legal-hours-gap";
+import { HoursGapClauseTranslation } from "@/components/legal/HoursGapClauseTranslation";
 
 export const metadata = buildMetadata({
   title: "Conditions générales de vente (CGV)",
@@ -130,6 +132,11 @@ export default function CGVPage() {
           <section id="horaires-retards">
             <h2 className="mb-4 text-2xl font-bold text-gray-900">3 bis. Horaires, retards et absence au dépôt</h2>
             <p>Les horaires confirmés sont exprimés dans le fuseau Europe/Paris. Toute modification nécessite l’accord de l’équipe. Le client prévient dès qu’un retard est prévisible au {LEGAL_INFORMATION.phone} ou à {LEGAL_INFORMATION.contactEmail}.</p>
+            {/* À faire relire par un juriste avant fusion : écart à payer quand les nouveaux horaires d’une garderie font monter le prix (src/lib/legal-hours-gap.ts). */}
+            <div id="garderie-ecart" className="mt-3">
+              <p><strong>{CGV_HOURS_GAP_CLAUSE.fr.label}</strong> {CGV_HOURS_GAP_CLAUSE.fr.text}</p>
+              <HoursGapClauseTranslation />
+            </div>
             <p className="mt-3"><strong>Au dépôt chez MM Services :</strong> une attente de 30 minutes est prévue à compter de l’heure convenue. En l’absence de présentation et de nouvelles, l’équipe adresse une relance écrite demandant au client de se présenter ou de la contacter dans un délai raisonnable, indiqué dans le message et adapté aux circonstances. Cette relance précise qu’à défaut la réservation pourra être annulée pour non-présentation. L’expiration des 30 minutes ne suffit pas à elle seule : le délai de la relance doit aussi être écoulé. L’annulation est décidée manuellement, après vérification des échanges et notification écrite de la décision et de ses motifs.</p>
             <p className="mt-3">Si un nouvel horaire est accepté, la prestation se termine à l’heure initialement prévue sauf prolongation expressément convenue. Le retard du client ne décale pas automatiquement le départ et ne réduit pas le prix du créneau réservé, sous réserve de ses droits légaux. Pour un séjour ou plusieurs journées, les prestations restantes et les possibilités de report ou de réattribution sont examinées séparément ; 30 minutes de retard ne rendent pas automatiquement exigible la totalité d’un séjour non exécuté.</p>
             <p className="mt-3"><strong>À la récupération :</strong> une tolérance de 15 minutes est accordée sans supplément. Au-delà, le propriétaire contacte l’équipe pour convenir d’une heure de récupération. Toute prolongation payante fait l’objet d’un montant détaillé, proportionné à la garde supplémentaire, communiqué puis accepté expressément avant facturation. Aucun forfait punitif, nouvelle journée entière ou débit de carte ne s’applique automatiquement. L’équipe continue à assurer la sécurité et le bien-être de l’animal et contacte, si nécessaire, la personne de confiance désignée par le propriétaire.</p>
