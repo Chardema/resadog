@@ -30,7 +30,7 @@ const REVIEWED: Array<{ source: string; file: string; german: string }> = [
   {
     source: "100 % sans box ni cage",
     file: "src/components/home/HomePageClient.tsx",
-    german: "– 100 % ohne Box oder Käfig",
+    german: "100 % ohne Box oder Käfig",
   },
   {
     source: ", garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.",
@@ -62,7 +62,7 @@ describe("A et B : titre et texte de l’accueil (relecture d’allemand)", () =
     expect(de("comme chez vous.")).toBe("wie zu Hause.");
   });
 
-  it("texte d’accueil lu d’un bloc : « Familiäre Übernachtung ohne Zwinger – 100 % ohne Box oder Käfig, … »", () => {
+  it("texte d’accueil lu d’un bloc : « Familiäre Übernachtung ohne Zwinger, 100 % ohne Box oder Käfig, … »", () => {
     // Trois nœuds de texte, comme dans HomePageClient (le fragment du milieu en gras).
     const text = [
       "Hébergement familial ",
@@ -70,7 +70,7 @@ describe("A et B : titre et texte de l’accueil (relecture d’allemand)", () =
       ", garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.",
     ].map(de).join("");
     expect(text).toBe(
-      "Familiäre Übernachtung ohne Zwinger – 100 % ohne Box oder Käfig, Tagesbetreuung, Hausbesuche und Gassirunden in Seine-et-Marne (77). Gehen Sie beruhigt: Sie erhalten täglich Fotos und Nachrichten.",
+      "Familiäre Übernachtung ohne Zwinger, 100 % ohne Box oder Käfig, Tagesbetreuung, Hausbesuche und Gassirunden in Seine-et-Marne (77). Gehen Sie beruhigt: Sie erhalten täglich Fotos und Nachrichten.",
     );
   });
 

@@ -92,7 +92,7 @@ export function HomePageClient({
                     ))}
                   </span>
                   <span className="min-w-0 text-balance">
-                    <span data-no-translate>5,0/5</span> · Avis vérifiés
+                    <span data-no-translate>5,0/5{"\u00a0"}·{"\u00a0"}</span>Avis vérifiés
                   </span>
                 </Link>
               </div>

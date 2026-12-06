@@ -48,7 +48,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Jour de garderie": "Tag der Tagesbetreuung",
   "Choisir le jour de garderie": "Tag der Tagesbetreuung wählen",
   "Hébergement": "Übernachtung bei der Tiersitterin",
-  "Hébergement familial": "Familiäre Übernachtung ohne Zwinger",
+  "Hébergement familial": "Familiäre Übernachtung ohne Zwinger,",
   "Hébergement Familial": "Familiäre Übernachtung ohne Zwinger",
   "Hébergement familial (24 h)": "Familiäre Übernachtung ohne Zwinger (24 Std.)",
   "Hébergement familial 24 h": "Familiäre Übernachtung ohne Zwinger, 24 Std.",
@@ -690,11 +690,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Hébergement familial 100 % sans box ni cage, garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.": "Familiäre Übernachtung 100 % ohne Box oder Käfig, Tagesbetreuung, Hausbesuche und Spaziergänge in Seine-et-Marne (77). Reisen Sie beruhigt ab, mit Fotos und Nachrichten jeden Tag.",
   // Relecture d'allemand (PR #56) : titre et texte du haut de l'accueil, tels
   // que le code les découpe. Le texte s'affiche « Familiäre Übernachtung ohne
-  // Zwinger – 100 % ohne Box oder Käfig, Tagesbetreuung, … ».
+  // Zwinger, 100 % ohne Box oder Käfig, Tagesbetreuung, … » (virgule du
+  // relecteur, plus de tiret demi-cadratin).
   "Garde familiale de chiens & chats près de Disneyland Paris,": "Familiäre Betreuung für Hunde & Katzen in der Nähe von Disneyland Paris,",
   "Garde familiale chien · À 10 min de Disneyland Paris": "Familiäre Hundebetreuung · 10 Min. von Disneyland Paris",
   "Garde familiale de chiens & chats à Bussy-Saint-Georges, sans box ni chenil": "Familiäre Betreuung für Hunde & Katzen in Bussy-Saint-Georges, ohne Box oder Zwinger",
-  "100 % sans box ni cage": "– 100 % ohne Box oder Käfig",
+  "100 % sans box ni cage": "100 % ohne Box oder Käfig",
   ", garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.": ", Tagesbetreuung, Hausbesuche und Gassirunden in Seine-et-Marne (77). Gehen Sie beruhigt: Sie erhalten täglich Fotos und Nachrichten.",
   "Hébergement familial pour les absences, week-ends et vacances.": "Familiäre Übernachtung bei Abwesenheit, am Wochenende und im Urlaub.",
   "Hébergement familial sans box, visites à domicile et promenades, tout près de Disneyland Paris. Partez l'esprit tranquille, on s'occupe du reste.": "Familiäre Übernachtung ohne Box, Hausbesuche und Spaziergänge, ganz nah bei Disneyland Paris. Reisen Sie beruhigt ab, wir kümmern uns um den Rest.",

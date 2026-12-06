@@ -211,7 +211,7 @@ export default function ConceptPage() {
                   <div className="flex justify-between gap-4"><span>Report</span><span>Prioritaire au moins 24h avant</span></div>
                 </div>
                 <div className="pt-6 border-t border-white/20">
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1">
                     <span className="text-orange-100">Prix mensuel</span>
                     <span className="text-3xl font-extrabold">{formatBookingAmount(PREMIUM_SUBSCRIPTION.monthlyPrice, locale === "en" ? "en" : "fr")}</span>
                   </div>

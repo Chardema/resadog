@@ -56,4 +56,8 @@ describe("carte Premium de /concept", () => {
     expect(translateFrenchText("Incluse", "en")).toBe("Included");
     expect(translateFrenchText("Incluse", "es")).toBe("Incluida");
   });
+
+  it("prix mensuel de la carte Premium : libellé et montant jamais collés (« Monatspreis 9,99 € »)", () => {
+    expect(conceptPage).toMatch(/<div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1">\s*<span className="text-orange-100">Prix mensuel<\/span>/);
+  });
 });
