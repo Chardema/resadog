@@ -27,7 +27,7 @@ function SignInContent() {
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [formData, setFormData] = useState({
-    email: searchParams.get("email")?.slice(0, 254) ?? "",
+    email: "",
     password: "",
     secondFactor: "",
   });
@@ -47,13 +47,14 @@ function SignInContent() {
           ? "La vérification est momentanément indisponible."
           : "";
 
-  // L'adresse ne reste pas dans l'URL (historique, mesure d'audience).
+  // Adresse du lien de l'e-mail, dans le fragment « #email=… » (jamais envoyé
+  // au serveur) : lue ici, puis effacée de la barre d'adresse.
   useEffect(() => {
-    if (!searchParams.has("email")) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete("email");
-    window.history.replaceState(window.history.state, "", url);
-  }, [searchParams]);
+    const prefill = new URLSearchParams(window.location.hash.slice(1)).get("email");
+    if (prefill === null) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    if (prefill.length <= 254) setFormData((current) => (current.email ? current : { ...current, email: prefill }));
+  }, []);
 
   const completeSignIn = async () => {
     const result = await signIn("credentials", {

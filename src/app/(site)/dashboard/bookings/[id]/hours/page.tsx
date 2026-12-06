@@ -27,28 +27,21 @@ const ERROR_MESSAGES: Record<string, string> = {
   STRIPE: "Le service de paiement est momentanément indisponible. Réessayez dans quelques minutes.",
 };
 
-// Adresse transmise par le lien de l'e-mail, seulement pour préremplir la connexion.
-const prefillEmail = (value: string | undefined) =>
-  value && value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value) ? value : null;
-
 export default async function HoursProposalPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; paid?: string; email?: string }>;
+  searchParams: Promise<{ error?: string; paid?: string }>;
 }) {
   const { id } = await params;
-  const { error, paid, email } = await searchParams;
+  const { error, paid } = await searchParams;
   const path = hoursProposalPath(id);
   const session = await auth();
   if (!session?.user?.id) {
-    const prefill = prefillEmail(email);
-    const query = new URLSearchParams({ callbackUrl: path, motif: "modification", ...(prefill ? { email: prefill } : {}) });
-    redirect(`/auth/signin?${query}`);
+    // Le fragment « #email=… » du lien de l'e-mail suit la redirection.
+    redirect(`/auth/signin?${new URLSearchParams({ callbackUrl: path, motif: "modification" })}`);
   }
-  // Connecté : l'adresse n'a plus rien à faire dans l'URL.
-  if (email !== undefined) redirect(path);
 
   // Pas de relance depuis la fiche du client : il la lit déjà.
   await sweepHoursProposals({ bookingId: id, clientId: session.user.id, remind: false });

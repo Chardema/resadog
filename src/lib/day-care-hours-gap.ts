@@ -128,9 +128,11 @@ export async function findClientHoursProposal(bookingId: string, userId: string)
 export const hoursProposalPath = (bookingId: string) => `/dashboard/bookings/${encodeURIComponent(bookingId)}/hours`;
 
 // Lien des e-mails : l'adresse du client préremplit la connexion (maquette
-// H1-F) ; la fiche la retire de l'adresse dès que le client est connecté.
+// H1-F). Elle est dans le fragment (#), jamais envoyé au serveur : le
+// navigateur le garde à travers la redirection vers la connexion, qui le lit
+// puis l'efface.
 export const hoursProposalEmailUrl = (bookingId: string, email: string) =>
-  getAppUrl(`${hoursProposalPath(bookingId)}?email=${encodeURIComponent(email)}`);
+  getAppUrl(`${hoursProposalPath(bookingId)}#email=${encodeURIComponent(email)}`);
 
 function clientEmailInput(proposal: HoursProposal): DayCareHoursGapEmailInput {
   const { booking } = proposal;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { Check, ChevronLeft, Clock3, Phone, ShieldCheck, X } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -88,6 +89,13 @@ export function HoursProposalView({
 }) {
   const { locale } = useLanguage();
   const { day, amount, range, deadline } = formatters(locale);
+
+  // Lien de l'e-mail ouvert déjà connecté : l'adresse du fragment s'efface.
+  useEffect(() => {
+    if (window.location.hash.startsWith("#email=")) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+  }, []);
   const status = BOOKING_STATUS[bookingStatus];
   const dates = startDate === endDate ? day(startDate) : `${day(startDate)} – ${day(endDate)}`;
   const colon = locale === "fr" ? " : " : ": ";

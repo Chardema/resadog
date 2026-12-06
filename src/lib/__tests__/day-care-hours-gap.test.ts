@@ -338,7 +338,7 @@ describe("proposition par l'équipe (écart positif)", () => {
     expect(proposalRow()).toMatchObject({ status: "AWAITING_PAYMENT", gapCents: GAP_CENTS, deadlineAt: DEADLINE, clientNotifiedAt: expect.any(Date) });
     expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledWith(
       "PROPOSED", "camille@example.com",
-      expect.objectContaining({ accountUrl: expect.stringMatching(/\/dashboard\/bookings\/booking-1\/hours\?email=camille%40example\.com$/) }),
+      expect.objectContaining({ accountUrl: expect.stringMatching(/\/dashboard\/bookings\/booking-1\/hours#email=camille%40example\.com$/) }),
       null, `day-care-hours-gap-proposed-${proposalRow().id}`
     );
     expect(fakeStripe.checkout.sessions.create).not.toHaveBeenCalled();
@@ -737,7 +737,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     clientName: "Camille", petName: "Biscuit", startDate: "2026-12-12", endDate: "2026-12-12",
     before: { startTime: "09:30", endTime: "19:30", total: 35 }, after: { startTime: "09:30", endTime: "23:30", total: 45 },
     gap: 10, deadlineAt: new Date("2026-12-11T19:00:00Z"),
-    accountUrl: "https://site.test/dashboard/bookings/booking-1/hours?email=camille%40exemple.fr",
+    accountUrl: "https://site.test/dashboard/bookings/booking-1/hours#email=camille%40exemple.fr",
     note: "Vous restez jusqu'à la fermeture du parc.",
   };
   const links = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
@@ -758,7 +758,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     expect(text).toContain("Mientras no se pague la diferencia, se mantiene su horario original. Tiene hasta el viernes 11 de diciembre a las 20:00.");
     expect(text).toContain("La Patte Dorée, Bussy-Saint-Georges (77). Service indépendant, non affilié à Disneyland Paris.");
     expect(email.html).toContain("Abrir mi reserva");
-    expect(links(email.html).every((link) => link === input.accountUrl.replace("&", "&amp;"))).toBe(true);
+    expect(links(email.html).every((link) => link === input.accountUrl)).toBe(true);
     expect(links(email.html)).toHaveLength(3);
     expect(email.html).not.toMatch(/checkout\.stripe|buy\.stripe|Payer l|Pay the|Pagar la/);
     // Pas de ligne allemande sans client allemand : seulement le renvoi vers l'anglais.
