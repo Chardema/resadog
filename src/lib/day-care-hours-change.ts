@@ -3,9 +3,11 @@
  *
  * Le prix est recalculé avec les règles du site (seuil de 10 h, tarif 24 h,
  * remises de grille, dernière minute) à la date de la demande (`createdAt`).
- * Seul un écart nul est accepté : rien ne touche à l'argent ici (ni
- * encaissement, ni remboursement, ni appel Stripe). Un écart non nul est
- * affiché, puis refusé : les horaires ne changent pas.
+ * - écart nul : horaires changés tout de suite (APPLY) ;
+ * - écart positif : modification proposée, appliquée seulement quand le client
+ *   a payé l'écart dans son espace (PROPOSE, voir day-care-hours-gap.ts) ;
+ * - écart négatif ou non calculable : refus, les horaires ne changent pas.
+ * Rien ne touche à l'argent ici (ni encaissement, ni remboursement, ni Stripe).
  */
 
 import { calculateBookingPrice, isValidDayCareSchedule, type Species } from "@/lib/pricing";
@@ -15,6 +17,8 @@ export const DAY_CARE_HOURS_EDITABLE_STATUSES = ["CONFIRMED"] as const;
 export const DAY_CARE_HOURS_NOTE_MAX_LENGTH = 500;
 export const PRICE_CHANGE_REFUSED_MESSAGE =
   "La modification n'est pas encore possible quand le prix change. Les horaires ne changent pas.";
+export const PRICE_DECREASE_REFUSED_MESSAGE =
+  "La modification n'est pas encore possible quand le prix baisse. Les horaires ne changent pas.";
 
 // Remises recalculées par la grille elle-même : le nouveau total est exact.
 const GRID_DISCOUNT_SOURCES: (DiscountSource | null | undefined)[] = [null, undefined, "NONE", "LONG_STAY", "WEEKDAY", "DAY_PACK"];
@@ -33,6 +37,8 @@ export type DayCareHoursBooking = {
   pets: { id: string; species: Species; age?: number | null; birthDate?: Date | string | null }[];
 };
 
+export type DayCareHoursAction = "APPLY" | "PROPOSE" | "REFUSE";
+
 export type DayCareHoursSlot = { startTime: string; endTime: string; total: number | null };
 
 export type DayCareHoursPlan =
@@ -42,7 +48,9 @@ export type DayCareHoursPlan =
       after: DayCareHoursSlot;
       // Nouveau total − total d'origine, en euros ; null si non calculable.
       gap: number | null;
-      // Écart nul : modification possible (horaires, trace, e-mail d'information).
+      // APPLY : écart nul, horaires changés tout de suite. PROPOSE : écart
+      // positif, à payer par le client. REFUSE : rien ne change.
+      action: DayCareHoursAction;
       allowed: boolean;
       refusal?: string;
     }
@@ -107,18 +115,19 @@ export function planDayCareHoursChange(
     && toCents(beforePrice.total) === toCents(booking.totalPrice);
   const newTotal = sameGrossPrice ? booking.totalPrice : reproducible ? afterPrice.total : null;
   const gap = newTotal === null ? null : (toCents(newTotal) - toCents(booking.totalPrice)) / 100;
-  const allowed = gap === 0;
+  const action: DayCareHoursAction = gap === 0 ? "APPLY" : gap !== null && gap > 0 ? "PROPOSE" : "REFUSE";
 
   return {
     ok: true,
     before: { startTime: booking.startTime, endTime: booking.endTime, total: booking.totalPrice },
     after: { startTime: input.startTime, endTime: input.endTime, total: newTotal },
     gap,
-    allowed,
-    ...(allowed ? {} : {
+    action,
+    allowed: action !== "REFUSE",
+    ...(action !== "REFUSE" ? {} : {
       refusal: gap === null
         ? `${PRICE_CHANGE_REFUSED_MESSAGE} (Remise liée au client : l'écart exact n'est pas calculable automatiquement.)`
-        : PRICE_CHANGE_REFUSED_MESSAGE,
+        : PRICE_DECREASE_REFUSED_MESSAGE,
     }),
   };
 }

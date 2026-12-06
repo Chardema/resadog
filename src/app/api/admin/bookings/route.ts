@@ -6,6 +6,7 @@ import { extractServiceDetails, stripServiceDetails } from "@/lib/booking-detail
 import { calculateBookingPrice, LAST_MINUTE_LABEL, type PriceRateGroup, type Species } from "@/lib/pricing";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { NO_OFFERS, type DiscountSource } from "@/lib/offers";
+import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import type { Prisma } from "@prisma/client";
 
 export const maxDuration = 60;
@@ -187,6 +188,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Ouverture des fiches : expiration et relance des modifications
+    // d'horaires en attente constatées ici (aucune tâche planifiée).
+    await sweepHoursProposals();
+
     const searchParams = request.nextUrl.searchParams;
     const filter = searchParams.get("filter") || "all";
     
@@ -228,6 +233,15 @@ export async function GET(request: NextRequest) {
         notices: { select: { id: true, kind: true, state: true, sentAt: true, error: true }, orderBy: { createdAt: "desc" } },
         // Garderie : historique des horaires modifiés par l'équipe.
         hoursChanges: { orderBy: { createdAt: "desc" } },
+        // Garderie : modifications avec écart de prix (en attente, payées, closes).
+        hoursProposals: {
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true, status: true, newStartTime: true, newEndTime: true, gapCents: true, deadlineAt: true,
+            reminderSentAt: true, clientNotifiedAt: true, closedByName: true, closeReason: true, lateRefundStatus: true, createdAt: true,
+          },
+        },
         pet: {
           select: { id: true, name: true, breed: true, imageUrl: true, species: true, age: true, birthDate: true },
         },

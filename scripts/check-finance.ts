@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {
   allocateCents, buildFinanceReport, contributionRate, DEFAULT_FINANCE_SETTINGS,
-  financeDay, financeMonth, financeSettingsSchema, summarizeFinanceYear,
+  financeDay, financeMonth, financeSettingsSchema, summarizeFinanceYear, toHoursGapFinanceSources,
   type FinanceSource, type StripeFinanceSnapshot,
 } from "../src/lib/finance";
 
@@ -199,5 +199,27 @@ check("paiement partagé et supplément : une seule prévision par réservation,
   assert.equal(totals.upcomingSummary.grossCents, 13000);
   assert.equal(totals.upcomingSummary.feeCents, 245);
   assert.equal(totals.summary.grossCents, 13000);
+});
+check("garderie : écart d'horaires payé compté avec la réservation, paiement tardif remboursé à zéro", () => {
+  const booking = { clientName: "Client test", pets: ["Roma"], serviceType: "DAY_CARE", bookingStatus: "CONFIRMED", startsAt: "2026-09-12T08:00:00Z", endsAt: "2026-09-12T21:30:00Z" };
+  const gap = toHoursGapFinanceSources({
+    id: "proposal-a", bookingId: "booking-a", stripePaymentIntentId: "pi_gap", amountPaidCents: 1000, paidAt: now,
+    latePaymentIntentId: null, lateAmountCents: null, lateRefundStatus: null, createdAt: now, updatedAt: now,
+  }, booking);
+  const late = toHoursGapFinanceSources({
+    id: "proposal-b", bookingId: "booking-a", stripePaymentIntentId: null, amountPaidCents: null, paidAt: null,
+    latePaymentIntentId: "pi_late", lateAmountCents: 1000, lateRefundStatus: "SUCCEEDED", createdAt: now, updatedAt: now,
+  }, booking);
+  assert.equal(gap.length, 1);
+  assert.equal(late[0].refundCents, 1000);
+  const result = report([source({ amountCents: 3500, bookingStatus: "CONFIRMED", serviceType: "DAY_CARE" }), ...gap, ...late], new Map([
+    ["pi_a", snapshot({ grossCents: 3500, feeCents: 78 })],
+    ["pi_gap", snapshot({ grossCents: 1000, feeCents: 40 })],
+    ["pi_late", snapshot({ grossCents: 1000, feeCents: 40, refunds: [{ id: "re_late", bookingId: "booking-a", amountCents: 1000, occurredAt: now.toISOString(), feeCents: 0 }] })],
+  ]));
+  assert.equal(result.bookings["booking-a"].grossCents, 5500);
+  assert.equal(result.bookings["booking-a"].refundCents, 1000);
+  assert.equal(result.bookings["booking-a"].grossCents - result.bookings["booking-a"].refundCents, 4500);
+  assert.equal(result.events.filter((event) => event.kind === "CAPTURE").length, 3);
 });
 console.log(`\n${checks} contrôles financiers réussis.`);

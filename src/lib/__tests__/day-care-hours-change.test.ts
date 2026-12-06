@@ -6,11 +6,13 @@ const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoi
     $queryRaw: vi.fn(),
     booking: { findUnique: vi.fn(), update: vi.fn() },
     bookingHoursChange: { create: vi.fn() },
+    bookingHoursProposal: { findFirst: vi.fn(), create: vi.fn() },
   };
   const prismaMock = {
     $transaction: vi.fn(),
     booking: { findUnique: vi.fn() },
     bookingHoursChange: { update: vi.fn() },
+    bookingHoursProposal: { findFirst: vi.fn(), findMany: vi.fn() },
   };
   return {
     mockAuth: vi.fn(),
@@ -23,6 +25,8 @@ const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoi
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: prismaMock }));
+// Stripe vide : la route des horaires ne doit jamais l'appeler.
+vi.mock("@/lib/stripe/config", () => ({ stripe: {} }));
 // E-mail simulé : jamais de Resend dans les tests.
 vi.mock("@/lib/email", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/email")>()),
@@ -30,7 +34,7 @@ vi.mock("@/lib/email", async (importOriginal) => ({
 }));
 
 import { GET as previewHours, PATCH as patchHours } from "@/app/api/admin/bookings/[bookingId]/hours/route";
-import { planDayCareHoursChange, PRICE_CHANGE_REFUSED_MESSAGE, type DayCareHoursBooking } from "@/lib/day-care-hours-change";
+import { planDayCareHoursChange, PRICE_DECREASE_REFUSED_MESSAGE, type DayCareHoursBooking } from "@/lib/day-care-hours-change";
 import { buildDayCareHoursChangedEmail } from "@/lib/email";
 import { calculateBookingPrice } from "@/lib/pricing";
 
@@ -75,17 +79,20 @@ describe("recalcul du prix d'une garderie confirmée", () => {
       before: { startTime: "08:00", endTime: "20:00", total: 45 },
       after: { startTime: "08:00", endTime: "23:00", total: 45 },
       gap: 0,
+      action: "APPLY",
       allowed: true,
     });
   });
 
-  it("écart positif : 35 € → 45 € au-delà de 10 h, refusé avec le message clair", () => {
+  it("écart positif : 35 € → 45 € au-delà de 10 h, proposé au client (écart à payer)", () => {
     const plan = planDayCareHoursChange(booking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }), { startTime: "09:30", endTime: "23:30" });
-    expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, allowed: false, refusal: PRICE_CHANGE_REFUSED_MESSAGE });
+    expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, action: "PROPOSE", allowed: true });
+    expect(plan).not.toHaveProperty("refusal");
   });
 
-  it("écart négatif : raccourcir sous 10 h est aussi refusé", () => {
-    expect(planDayCareHoursChange(booking(), { startTime: "09:00", endTime: "18:00" })).toMatchObject({ gap: -10, allowed: false });
+  it("écart négatif : raccourcir sous 10 h est refusé avec le message clair", () => {
+    expect(planDayCareHoursChange(booking(), { startTime: "09:00", endTime: "18:00" }))
+      .toMatchObject({ gap: -10, action: "REFUSE", allowed: false, refusal: PRICE_DECREASE_REFUSED_MESSAGE });
   });
 
   it("plusieurs journées : même configuration d'offres que le site (OFFERS), écart sur le total", () => {
@@ -121,6 +128,9 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
     mockAuth.mockResolvedValue({ user: { id: "megane", name: "Mégane", role: "SITTER" } });
     mockTransaction.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
     tx.bookingHoursChange.create.mockResolvedValue({ id: "change-1" });
+    tx.bookingHoursProposal.findFirst.mockResolvedValue(null);
+    prismaMock.bookingHoursProposal.findFirst.mockResolvedValue(null);
+    prismaMock.bookingHoursProposal.findMany.mockResolvedValue([]);
     mockSendHoursEmail.mockResolvedValue({ id: "email-1" });
   });
 
@@ -168,13 +178,13 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
     expect(prismaMock.bookingHoursChange.update).not.toHaveBeenCalled();
   });
 
-  it("écart non nul : refus, aucun changement, aucune trace, aucun e-mail", async () => {
-    tx.booking.findUnique.mockResolvedValue(dbBooking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }));
-    const response = await patchHours(patchRequest({ startTime: "09:30", endTime: "23:30" }), params);
+  it("écart négatif : refus, aucun changement, aucune trace, aucun e-mail", async () => {
+    tx.booking.findUnique.mockResolvedValue(dbBooking());
+    const response = await patchHours(patchRequest({ startTime: "09:00", endTime: "18:00" }), params);
     expect(response.status).toBe(409);
     const body = await response.json();
-    expect(body.error).toBe(PRICE_CHANGE_REFUSED_MESSAGE);
-    expect(body.plan).toMatchObject({ gap: 10, allowed: false, before: { total: 35 }, after: { total: 45 } });
+    expect(body.error).toBe(PRICE_DECREASE_REFUSED_MESSAGE);
+    expect(body.plan).toMatchObject({ gap: -10, allowed: false, before: { total: 45 }, after: { total: 35 } });
     expect(tx.booking.update).not.toHaveBeenCalled();
     expect(tx.bookingHoursChange.create).not.toHaveBeenCalled();
     expect(mockSendHoursEmail).not.toHaveBeenCalled();
@@ -183,7 +193,7 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
   it("aperçu : Avant / Maintenant / écart, sans rien écrire", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(dbBooking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }));
     const response = await previewHours(new NextRequest("http://localhost/api/admin/bookings/booking-1/hours?startTime=09:30&endTime=23:30"), params);
-    expect((await response.json()).plan).toMatchObject({ before: { total: 35 }, after: { total: 45 }, gap: 10, allowed: false });
+    expect((await response.json()).plan).toMatchObject({ before: { total: 35 }, after: { total: 45 }, gap: 10, action: "PROPOSE" });
     expect(mockTransaction).not.toHaveBeenCalled();
   });
 

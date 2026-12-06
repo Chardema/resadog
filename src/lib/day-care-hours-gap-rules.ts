@@ -1,0 +1,76 @@
+import type Stripe from "stripe";
+import { addCalendarDays, parisAppointment } from "@/lib/booking-dates";
+
+// Garderie, écart de prix : règles pures (délais, relance, conditions), sans
+// base ni Stripe. Utilisées par day-care-hours-gap.ts et check:payments.
+
+export const HOURS_GAP_TYPE = "day_care_hours_gap";
+export const HOURS_GAP_DEADLINE_TIME = "20:00";
+export const HOURS_GAP_REMINDER_AFTER_HOURS = 24;
+export const HOURS_GAP_REMINDER_MIN_LEAD_HOURS = 36;
+// Stripe : une session Checkout vit entre 30 min et 24 h.
+export const HOURS_GAP_CHECKOUT_MIN_MINUTES = 31;
+export const HOURS_GAP_CHECKOUT_MAX_MINUTES = 23 * 60;
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+export const isHoursGapMetadata = (metadata: Stripe.Metadata | null | undefined) =>
+  metadata?.type === HOURS_GAP_TYPE;
+
+export const hoursGapCheckoutKey = (proposalId: string, attempt: number) =>
+  `day-care-hours-gap:${proposalId}:checkout:${attempt}`;
+
+const toDateKey = (date: Date) => date.toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------------------
+// Règles pures (délais, relance)
+// ---------------------------------------------------------------------------
+
+/** Limite de paiement : veille du premier jour de garde, 20 h (heure de Paris). */
+export function getHoursGapDeadline(startDate: Date | string): Date {
+  const key = typeof startDate === "string" ? startDate.slice(0, 10) : toDateKey(startDate);
+  const deadline = parisAppointment(addCalendarDays(key, -1), HOURS_GAP_DEADLINE_TIME);
+  if (!deadline) throw new Error(`Limite de paiement impossible à calculer pour ${key}`);
+  return deadline;
+}
+
+type ReminderInput = {
+  status: string;
+  clientNotifiedAt: Date | null;
+  reminderSentAt: Date | null;
+  deadlineAt: Date;
+};
+
+/**
+ * Relance unique : au moins 24 h après l'e-mail de proposition, seulement si
+ * la garde commence dans plus de 36 h à ce moment, avant la limite.
+ */
+export function isHoursGapReminderDue(proposal: ReminderInput, startsAt: Date, now: Date) {
+  if (proposal.status !== "AWAITING_PAYMENT" || !proposal.clientNotifiedAt || proposal.reminderSentAt) return false;
+  const time = now.getTime();
+  if (time >= proposal.deadlineAt.getTime()) return false;
+  if (time - proposal.clientNotifiedAt.getTime() < HOURS_GAP_REMINDER_AFTER_HOURS * HOUR_MS) return false;
+  return startsAt.getTime() - time > HOURS_GAP_REMINDER_MIN_LEAD_HOURS * HOUR_MS;
+}
+
+type ProposalBlockerInput = {
+  paymentPlan: string;
+  startDate: Date;
+  payment: { status: string } | null;
+};
+
+/** Raison de ne pas proposer d'écart à payer, ou null. */
+export function getHoursGapProposalBlocker(booking: ProposalBlockerInput, now: Date): string | null {
+  if (booking.paymentPlan !== "FULL") {
+    return "Paiement en deux fois : la modification avec un écart à payer n'est pas encore possible. Les horaires ne changent pas.";
+  }
+  if (booking.payment?.status !== "SUCCEEDED") {
+    return "Le paiement de la réservation n'est pas encaissé : la modification avec un écart à payer n'est pas possible. Les horaires ne changent pas.";
+  }
+  const deadline = getHoursGapDeadline(booking.startDate);
+  if (deadline.getTime() - now.getTime() < HOURS_GAP_CHECKOUT_MIN_MINUTES * MINUTE_MS) {
+    return "Trop tard pour un paiement en ligne (limite : la veille de la garde à 20 h). Les horaires ne changent pas : prévenez le client par téléphone.";
+  }
+  return null;
+}
