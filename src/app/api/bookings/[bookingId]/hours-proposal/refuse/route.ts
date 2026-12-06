@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { hoursProposalPath, refuseHoursProposal } from "@/lib/day-care-hours-gap";
-import { getStripeReturnBaseUrl } from "@/lib/stripe/checkout";
+import { getStripeCheckoutLocale, getStripeReturnBaseUrl } from "@/lib/stripe/checkout";
 
 // Refus par le client connecté : les horaires d'origine restent valables,
-// l'équipe est prévenue (« À faire » et e-mail).
+// l'équipe est prévenue (« À faire » et e-mail), le client reçoit l'e-mail M4
+// dans la langue du site.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
   const { bookingId } = await params;
   const baseUrl = getStripeReturnBaseUrl(request);
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   try {
-    const result = await refuseHoursProposal({ bookingId, userId: session.user.id });
+    const result = await refuseHoursProposal({ bookingId, userId: session.user.id, locale: getStripeCheckoutLocale(request) });
     return NextResponse.redirect(result.ok ? `${page}?refused=1` : `${page}?error=${result.reason}`, 303);
   } catch (error) {
     console.error(`hours-proposal refuse ${bookingId}:`, error);

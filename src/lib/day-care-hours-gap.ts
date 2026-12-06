@@ -18,6 +18,7 @@ import {
   HOURS_GAP_CHECKOUT_MAX_MINUTES,
   HOURS_GAP_CHECKOUT_MIN_MINUTES,
   HOURS_GAP_TYPE,
+  isHoursGapCallAlert,
   isHoursGapMetadata,
   isHoursGapReminderDue,
 } from "@/lib/day-care-hours-gap-rules";
@@ -44,10 +45,14 @@ import { stripe } from "@/lib/stripe/config";
 //   ou annulée, réservation changée, montant différent) n'est jamais appliqué
 //   en silence : il est remboursé en entier et l'équipe est alertée ;
 // - aucune tâche planifiée : expiration et relance sont constatées quand une
-//   fiche est ouverte (client ou équipe) ou lors d'une action.
+//   fiche est ouverte (client ou équipe), au chargement de « À faire » ou lors
+//   d'une action ; moins de 24 h avant la garde, pas de relance : « À faire »
+//   affiche l'alerte « Mégane appelle ».
 
 export {
   getHoursGapDeadline,
+  HOURS_GAP_CALL_ALERT_HOURS,
+  isHoursGapCallAlert,
   getHoursGapProposalBlocker,
   hoursGapCheckoutKey,
   HOURS_GAP_CHECKOUT_MAX_MINUTES,
@@ -61,7 +66,8 @@ export {
 } from "@/lib/day-care-hours-gap-rules";
 
 const SWEEP_LIMIT = 20;
-const SYSTEM_NAME = "Système";
+export const HOURS_PROPOSAL_SYSTEM_NAME = "Système";
+const SYSTEM_NAME = HOURS_PROPOSAL_SYSTEM_NAME;
 const MINUTE_MS = 60_000;
 
 const toCents = (amount: number) => Math.round(amount * 100);
@@ -77,7 +83,7 @@ const petSelect = { id: true, name: true, species: true, age: true, birthDate: t
 export const hoursProposalInclude = {
   booking: {
     include: {
-      client: { select: { id: true, name: true, email: true } },
+      client: { select: { id: true, name: true, email: true, phone: true } },
       pets: { select: petSelect },
       pet: { select: petSelect },
       payment: { select: { status: true, stripeCustomerId: true } },
@@ -121,6 +127,11 @@ export async function findClientHoursProposal(bookingId: string, userId: string)
 
 export const hoursProposalPath = (bookingId: string) => `/dashboard/bookings/${encodeURIComponent(bookingId)}/hours`;
 
+// Lien des e-mails : l'adresse du client préremplit la connexion (maquette
+// H1-F) ; la fiche la retire de l'adresse dès que le client est connecté.
+export const hoursProposalEmailUrl = (bookingId: string, email: string) =>
+  getAppUrl(`${hoursProposalPath(bookingId)}?email=${encodeURIComponent(email)}`);
+
 function clientEmailInput(proposal: HoursProposal): DayCareHoursGapEmailInput {
   const { booking } = proposal;
   return {
@@ -132,7 +143,7 @@ function clientEmailInput(proposal: HoursProposal): DayCareHoursGapEmailInput {
     after: { startTime: proposal.newStartTime, endTime: proposal.newEndTime, total: proposal.newTotalCents / 100 },
     gap: proposal.gapCents / 100,
     deadlineAt: proposal.deadlineAt,
-    accountUrl: getAppUrl(hoursProposalPath(booking.id)),
+    accountUrl: hoursProposalEmailUrl(booking.id, booking.client.email),
     note: proposal.clientNote,
   };
 }
@@ -240,7 +251,14 @@ type ClosedStatus = "REFUSED" | "EXPIRED" | "CANCELLED";
 async function closeHoursProposal(
   proposal: HoursProposal,
   status: ClosedStatus,
-  { now, byName, reason, team }: { now: Date; byName: string; reason: string; team: DayCareHoursGapTeamKind | null }
+  { now, byName, reason, team, client = null }: {
+    now: Date;
+    byName: string;
+    reason: string;
+    team: DayCareHoursGapTeamKind | null;
+    // E-mail M4 au client (refus ou délai passé), s'il a reçu la proposition.
+    client?: "REFUSED" | "EXPIRED" | null;
+  }
 ): Promise<HoursProposalCloseResult> {
   // Une session payée (avant la limite) attend son webhook : on ne clôt pas.
   const lock = await releaseHoursGapCheckout(proposal.stripeCheckoutSessionId);
@@ -270,6 +288,14 @@ async function closeHoursProposal(
       console.error(`Information équipe (${status}) non envoyée pour ${proposal.id}:`, error);
     }
   }
+  if (client && proposal.clientNotifiedAt) {
+    try {
+      await sendClientEmail(client, proposal, `day-care-hours-gap-${client.toLowerCase()}-${proposal.id}`);
+    } catch (error) {
+      // La fiche du client affiche déjà l'état : la clôture n'est pas annulée.
+      console.error(`E-mail client (${status}) non envoyé pour ${proposal.id}:`, error);
+    }
+  }
   return "CLOSED";
 }
 
@@ -290,7 +316,7 @@ async function settleHoursProposal(proposal: HoursProposal, { now, remind }: { n
   }
   if (now.getTime() >= proposal.deadlineAt.getTime()) {
     const result = await closeHoursProposal(proposal, "EXPIRED", {
-      now, byName: SYSTEM_NAME, reason: "Écart non payé avant la limite (veille de la garde, 20 h)", team: "EXPIRED",
+      now, byName: SYSTEM_NAME, reason: "Écart non payé avant la limite (veille de la garde, 20 h)", team: "EXPIRED", client: "EXPIRED",
     });
     return result === "CLOSED" ? "EXPIRED" : "NONE";
   }
@@ -506,16 +532,23 @@ const closeResult = (result: HoursProposalCloseResult): HoursProposalActionResul
     : result === "ALREADY_CLOSED" ? { ok: false, reason: "CLOSED" }
     : { ok: false, reason: "BUSY" };
 
-/** Refus par le client connecté : horaires d'origine conservés, équipe prévenue. */
-export async function refuseHoursProposal(input: { bookingId: string; userId: string; now?: Date }): Promise<HoursProposalActionResult> {
+/**
+ * Refus par le client connecté : horaires d'origine conservés, équipe
+ * prévenue, e-mail M4 dans la langue du site au moment du refus.
+ */
+export async function refuseHoursProposal(input: { bookingId: string; userId: string; locale?: string | null; now?: Date }): Promise<HoursProposalActionResult> {
   const now = input.now ?? new Date();
   await sweepHoursProposals({ now, bookingId: input.bookingId, clientId: input.userId, remind: false });
-  const proposal = await findClientHoursProposal(input.bookingId, input.userId);
+  let proposal = await findClientHoursProposal(input.bookingId, input.userId);
   if (!proposal) return { ok: false, reason: "NOT_FOUND" };
   if (proposal.status === "PAID") return { ok: false, reason: "PAID" };
   if (proposal.status !== "AWAITING_PAYMENT") return { ok: false, reason: "CLOSED" };
+  if (input.locale && CHECKOUT_LOCALES.has(input.locale) && input.locale !== proposal.clientLocale) {
+    await prisma.bookingHoursProposal.updateMany({ where: { id: proposal.id, status: "AWAITING_PAYMENT" }, data: { clientLocale: input.locale } });
+    proposal = { ...proposal, clientLocale: input.locale };
+  }
   return closeResult(await closeHoursProposal(proposal, "REFUSED", {
-    now, byName: proposal.booking.client.name || proposal.booking.client.email, reason: "Refusée par le client", team: "REFUSED",
+    now, byName: proposal.booking.client.name || proposal.booking.client.email, reason: "Refusée par le client", team: "REFUSED", client: "REFUSED",
   }));
 }
 
@@ -719,6 +752,14 @@ export async function handleHoursGapRefundChanged(refund: Stripe.Refund) {
 // ---------------------------------------------------------------------------
 // « À faire » de l'équipe
 // ---------------------------------------------------------------------------
+
+/** Début de la garde (premier jour, heure de dépôt d'origine). */
+export const hoursProposalStartsAt = (proposal: Pick<HoursProposal, "booking" | "previousStartTime">) =>
+  getBookingStartsAt(proposal.booking.startDate, proposal.previousStartTime);
+
+/** Alerte « Mégane appelle » : en attente, garde dans moins de 24 h. */
+export const needsHoursProposalCall = (proposal: HoursProposal, now: Date) =>
+  isHoursGapCallAlert(proposal, hoursProposalStartsAt(proposal), now);
 
 export async function listHoursProposalTodo() {
   return prisma.bookingHoursProposal.findMany({

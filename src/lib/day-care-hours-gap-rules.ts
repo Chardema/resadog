@@ -8,6 +8,8 @@ export const HOURS_GAP_TYPE = "day_care_hours_gap";
 export const HOURS_GAP_DEADLINE_TIME = "20:00";
 export const HOURS_GAP_REMINDER_AFTER_HOURS = 24;
 export const HOURS_GAP_REMINDER_MIN_LEAD_HOURS = 36;
+// Moins de 24 h avant la garde sans paiement : pas de relance, Mégane appelle.
+export const HOURS_GAP_CALL_ALERT_HOURS = 24;
 // Stripe : une session Checkout vit entre 30 min et 24 h.
 export const HOURS_GAP_CHECKOUT_MIN_MINUTES = 31;
 export const HOURS_GAP_CHECKOUT_MAX_MINUTES = 23 * 60;
@@ -52,6 +54,15 @@ export function isHoursGapReminderDue(proposal: ReminderInput, startsAt: Date, n
   if (time >= proposal.deadlineAt.getTime()) return false;
   if (time - proposal.clientNotifiedAt.getTime() < HOURS_GAP_REMINDER_AFTER_HOURS * HOUR_MS) return false;
   return startsAt.getTime() - time > HOURS_GAP_REMINDER_MIN_LEAD_HOURS * HOUR_MS;
+}
+
+/**
+ * Alerte « Mégane appelle » de « À faire » : modification toujours en attente
+ * alors que la garde commence dans moins de 24 h (aucune relance n'est faite).
+ */
+export function isHoursGapCallAlert(proposal: { status: string }, startsAt: Date, now: Date) {
+  if (proposal.status !== "AWAITING_PAYMENT") return false;
+  return startsAt.getTime() - now.getTime() < HOURS_GAP_CALL_ALERT_HOURS * HOUR_MS;
 }
 
 type ProposalBlockerInput = {

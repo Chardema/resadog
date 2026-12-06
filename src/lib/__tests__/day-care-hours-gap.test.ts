@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import Stripe from "stripe";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Écart de prix d'une garderie (prix en hausse) : faux Stripe, faux e-mails,
 // base en mémoire. Aucun appel réel (ni Stripe, ni Resend, ni base).
@@ -182,8 +182,10 @@ vi.mock("@/lib/email", async (importOriginal) => ({
 import { Prisma } from "@prisma/client";
 import { PATCH as patchHours } from "@/app/api/admin/bookings/[bookingId]/hours/route";
 import { POST as checkoutRoute } from "@/app/api/bookings/[bookingId]/hours-proposal/checkout/route";
+import { GET as todoRoute } from "@/app/api/admin/day-care-hours-proposals/route";
 import { POST as webhook } from "@/app/api/stripe/webhook/route";
 import { addCalendarDays } from "@/lib/booking-dates";
+import { priceChangeRefusal } from "@/lib/day-care-hours-change";
 import {
   createHoursGapCheckout,
   getHoursGapDeadline,
@@ -336,7 +338,7 @@ describe("proposition par l'équipe (écart positif)", () => {
     expect(proposalRow()).toMatchObject({ status: "AWAITING_PAYMENT", gapCents: GAP_CENTS, deadlineAt: DEADLINE, clientNotifiedAt: expect.any(Date) });
     expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledWith(
       "PROPOSED", "camille@example.com",
-      expect.objectContaining({ accountUrl: expect.stringMatching(/\/dashboard\/bookings\/booking-1\/hours$/) }),
+      expect.objectContaining({ accountUrl: expect.stringMatching(/\/dashboard\/bookings\/booking-1\/hours\?email=camille%40example\.com$/) }),
       null, `day-care-hours-gap-proposed-${proposalRow().id}`
     );
     expect(fakeStripe.checkout.sessions.create).not.toHaveBeenCalled();
@@ -368,7 +370,7 @@ describe("proposition par l'équipe (écart positif)", () => {
     seedBooking({ startTime: "08:00", endTime: "20:00", totalPrice: priceOf("08:00", "20:00").total });
     const response = await patch({ startTime: "09:00", endTime: "18:00" });
     expect(response.status).toBe(409);
-    expect((await response.json()).error).toContain("quand le prix baisse");
+    expect((await response.json()).error).toBe(priceChangeRefusal(-10));
     expect(db.tables.bookingHoursProposal).toHaveLength(0);
   });
 });
@@ -455,6 +457,23 @@ describe("session Checkout de l'écart (espace client)", () => {
     expect(proposalRow()).toMatchObject({ status: "REFUSED", teamAttentionAt: expect.any(Date) });
     expect(bookingRow()).toMatchObject({ endTime: "19:30", totalPrice: ORIGINAL.total });
     expect(emailMock.sendDayCareHoursGapTeamEmail).toHaveBeenCalledWith("REFUSED", expect.anything(), "day-care-hours-gap-team-refused-proposal-1");
+    // Proposition jamais reçue par e-mail : pas d'e-mail de refus.
+    expect(emailMock.sendDayCareHoursGapEmail).not.toHaveBeenCalled();
+  });
+
+  it("refus : e-mail M4 dans la langue du site au moment du refus", async () => {
+    seedBooking();
+    seedProposal({ clientNotifiedAt: new Date(BEFORE_DEADLINE.getTime() - 3600_000) });
+    expect(await refuseHoursProposal({ bookingId: "booking-1", userId: "client-1", locale: "es", now: BEFORE_DEADLINE })).toEqual({ ok: true });
+    expect(proposalRow().clientLocale).toBe("es");
+    expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledWith("REFUSED", "camille@example.com", expect.anything(), "es", "day-care-hours-gap-refused-proposal-1");
+  });
+
+  it("refus avec une langue inconnue : langue non enregistrée, e-mail en trois langues", async () => {
+    seedBooking();
+    seedProposal({ clientNotifiedAt: new Date(BEFORE_DEADLINE.getTime() - 3600_000) });
+    await refuseHoursProposal({ bookingId: "booking-1", userId: "client-1", locale: "auto", now: BEFORE_DEADLINE });
+    expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledWith("REFUSED", "camille@example.com", expect.anything(), null, "day-care-hours-gap-refused-proposal-1");
   });
 });
 
@@ -477,6 +496,23 @@ describe("limite : veille de la garde à 20 h (Europe/Paris)", () => {
     expect(proposalRow()).toMatchObject({ status: "EXPIRED", teamAttentionAt: DEADLINE });
     expect(bookingRow()).toMatchObject({ startTime: "09:30", endTime: "19:30", totalPrice: ORIGINAL.total });
     expect(emailMock.sendDayCareHoursGapTeamEmail).toHaveBeenCalledWith("EXPIRED", expect.anything(), "day-care-hours-gap-team-expired-proposal-1");
+    expect(emailMock.sendDayCareHoursGapEmail).not.toHaveBeenCalled();
+  });
+
+  it("expiration d'une proposition reçue par e-mail : e-mail M4 « délai passé » au client", async () => {
+    seedBooking();
+    seedProposal({ clientNotifiedAt: BEFORE_DEADLINE, clientLocale: "en" });
+    await sweepHoursProposals({ now: DEADLINE });
+    expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledWith("EXPIRED", "camille@example.com", expect.anything(), "en", "day-care-hours-gap-expired-proposal-1");
+  });
+
+  it("e-mail M4 non parti : l'expiration est conservée quand même", async () => {
+    seedBooking();
+    seedProposal({ clientNotifiedAt: BEFORE_DEADLINE });
+    emailMock.sendDayCareHoursGapEmail.mockRejectedValueOnce(new Error("Resend indisponible"));
+    const sweep = await sweepHoursProposals({ now: DEADLINE });
+    expect(sweep).toMatchObject({ expired: 1, errors: [] });
+    expect(proposalRow().status).toBe("EXPIRED");
   });
 
   it("ouverture de la fiche client après la limite : plus de paiement possible", async () => {
@@ -538,6 +574,57 @@ describe("relance unique, sans tâche planifiée", () => {
     expect((await sweepHoursProposals({ now: at })).errors).toHaveLength(1);
     expect(proposalRow().reminderSentAt).toBeNull();
     expect((await sweepHoursProposals({ now: at })).reminded).toBe(1);
+  });
+});
+
+describe("« À faire » de l'équipe (maquette H2-A)", () => {
+  const startsAt = new Date(`${START_KEY}T09:30:00+01:00`);
+  const loadTodo = async () => (await todoRoute()).json();
+
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("point Dev 1 : l'expiration est constatée au chargement, même si personne n'ouvre la fiche du client", async () => {
+    seedBooking();
+    seedProposal({ clientNotifiedAt: BEFORE_DEADLINE });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(DEADLINE.getTime() + 60_000));
+
+    const body = await loadTodo();
+    expect(proposalRow()).toMatchObject({ status: "EXPIRED", closedByName: "Système" });
+    expect(body.toHandle).toEqual([]);
+    expect(body.toFollow).toEqual([expect.objectContaining({ id: "proposal-1", kind: "STATUS", status: "EXPIRED", acknowledgeable: true })]);
+    expect(emailMock.sendDayCareHoursGapTeamEmail).toHaveBeenCalledWith("EXPIRED", expect.anything(), "day-care-hours-gap-team-expired-proposal-1");
+    expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledWith("EXPIRED", "camille@example.com", expect.anything(), null, "day-care-hours-gap-expired-proposal-1");
+  });
+
+  it("point Dev 5 : moins de 24 h avant la garde, pas de relance et alerte « Mégane appelle » à traiter", async () => {
+    seedBooking({ client: { id: "client-1", name: "Camille", email: "camille@example.com", phone: "06 12 34 56 78" } });
+    // E-mail parti il y a 28 h : la relance serait due, mais la garde est dans 20 h.
+    seedProposal({ clientNotifiedAt: new Date(startsAt.getTime() - 48 * 3600_000) });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(startsAt.getTime() - 20 * 3600_000));
+
+    const body = await loadTodo();
+    expect(emailMock.sendDayCareHoursGapEmail).not.toHaveBeenCalled();
+    expect(proposalRow()).toMatchObject({ status: "AWAITING_PAYMENT", reminderSentAt: null });
+    expect(body.toHandle).toEqual([expect.objectContaining({ id: "proposal-1", kind: "CALL", clientPhone: "06 12 34 56 78", acknowledgeable: false })]);
+    expect(body.toFollow).toEqual([]);
+  });
+
+  it("garde dans plus de 24 h : en attente, à suivre, sans alerte", async () => {
+    seedBooking();
+    seedProposal();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(startsAt.getTime() - 25 * 3600_000));
+
+    const body = await loadTodo();
+    expect(body.toHandle).toEqual([]);
+    expect(body.toFollow).toEqual([expect.objectContaining({ kind: "STATUS", status: "AWAITING_PAYMENT" })]);
+  });
+
+  it("réservé à l'équipe", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "client-1", role: "CLIENT" } });
+    expect((await todoRoute()).status).toBe(403);
   });
 });
 
@@ -645,30 +732,98 @@ describe("webhook Stripe : seule source de vérité", () => {
   });
 });
 
-describe("e-mails (provisoires, structure G4)", () => {
+describe("e-mails M1 à M4 (maquette H3)", () => {
   const input = {
-    clientName: "Camille", petName: "Roma", startDate: "2026-12-12", endDate: "2026-12-12",
+    clientName: "Camille", petName: "Biscuit", startDate: "2026-12-12", endDate: "2026-12-12",
     before: { startTime: "09:30", endTime: "19:30", total: 35 }, after: { startTime: "09:30", endTime: "23:30", total: 45 },
-    gap: 10, deadlineAt: new Date("2026-12-11T19:00:00Z"), accountUrl: "https://site.test/dashboard/bookings/booking-1/hours",
+    gap: 10, deadlineAt: new Date("2026-12-11T19:00:00Z"),
+    accountUrl: "https://site.test/dashboard/bookings/booking-1/hours?email=camille%40exemple.fr",
+    note: "Vous restez jusqu'à la fermeture du parc.",
   };
+  const links = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  const flat = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
 
-  it("proposition sans langue connue : français, anglais et espagnol, lien vers l'espace client seulement", () => {
+  it("M1 sans langue connue : français, anglais, espagnol ; textes du tableau ; un seul lien, vers la réservation", () => {
     const email = buildDayCareHoursGapEmail("PROPOSED", input);
-    expect(email.text).toContain("Écart à payer : +10 €");
-    expect(email.text).toMatch(/avant le vendredi 11 décembre à 20\s+h/);
-    expect(email.text).toContain("Difference to pay: +€10");
-    expect(email.text).toContain("Diferencia por pagar: +10 €");
-    expect(email.html).toContain('<section lang="es">');
-    const links = [...email.html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
-    expect(links.length).toBeGreaterThan(0);
-    expect(links.every((link) => link === input.accountUrl)).toBe(true);
-    expect(email.html).not.toMatch(/checkout\.stripe|buy\.stripe/);
+    const text = flat(email.text);
+    expect(flat(email.subject)).toBe("Horaires modifiés : 10 € à payer pour la garde de Biscuit / New times: €10 to pay for Biscuit's day care");
+    expect(text).toContain("Mégane propose de modifier les horaires de la garde de Biscuit, le samedi 12 décembre.");
+    expect(text).toContain("Ouvrir ma réservation : https://site.test/");
+    expect(text).toContain("Vous pourrez y payer l'écart de 10 € ou refuser la modification. Il faudra vous connecter.");
+    expect(text).toContain("Tant que l'écart n'est pas payé, vos horaires d'origine restent valables. Vous avez jusqu'au vendredi 11 décembre, 20 h.");
+    expect(text).toContain("Le paiement se fait uniquement sur le site, dans votre espace client.");
+    expect(text).toContain("Mégane suggests new times for Biscuit's day care on Saturday 12 December.");
+    expect(text).toContain("Until the difference is paid, your original times stay valid. You have until Friday 11 December, 8 pm.");
+    expect(text).toContain("Mégane propone cambiar el horario de la guardería de Biscuit el sábado 12 de diciembre.");
+    expect(text).toContain("Mientras no se pague la diferencia, se mantiene su horario original. Tiene hasta el viernes 11 de diciembre a las 20:00.");
+    expect(text).toContain("La Patte Dorée, Bussy-Saint-Georges (77). Service indépendant, non affilié à Disneyland Paris.");
+    expect(email.html).toContain("Abrir mi reserva");
+    expect(links(email.html).every((link) => link === input.accountUrl.replace("&", "&amp;"))).toBe(true);
+    expect(links(email.html)).toHaveLength(3);
+    expect(email.html).not.toMatch(/checkout\.stripe|buy\.stripe|Payer l|Pay the|Pagar la/);
+    // Pas de ligne allemande sans client allemand : seulement le renvoi vers l'anglais.
+    expect(email.html).not.toContain('<section lang="de">');
+    expect(email.text).toContain("Hinweis: Die englische Version");
   });
 
-  it("confirmation dans la langue du client quand elle est connue", () => {
-    const email = buildDayCareHoursGapEmail("PAID", input, "en");
-    expect(email.subject).toBe("New times confirmed for Roma's day care");
-    expect(email.text).toContain("Difference paid: €10");
-    expect(email.html).not.toContain('<section lang="fr">');
+  it("le mot de Mégane reste en français, signalé « (en français) » dans les blocs anglais et espagnol", () => {
+    const text = buildDayCareHoursGapEmail("PROPOSED", input).text;
+    expect(text).toContain("Mot de Mégane : « Vous restez jusqu'à la fermeture du parc. »");
+    expect(text).toContain("Note from Mégane (in French): “Vous restez jusqu'à la fermeture du parc.”");
+    expect(text).toContain("Mensaje de Mégane (en francés): «Vous restez jusqu'à la fermeture du parc.»");
+  });
+
+  it("M2 relance : objet et texte du tableau, bouton vers la réservation", () => {
+    const email = buildDayCareHoursGapEmail("REMINDER", input, "fr");
+    expect(flat(email.subject)).toBe("Rappel : 10 € à payer avant vendredi 20 h, garde de Biscuit");
+    expect(flat(email.text)).toContain("La modification des horaires de la garde de Biscuit attend votre réponse. Écart à payer : 10 €.");
+    expect(flat(email.text)).toContain("Passé ce délai, la modification est annulée et vos horaires d'origine restent valables : 9 h 30 à 19 h 30 · 35 €.");
+    expect(links(email.html)).toEqual([input.accountUrl]);
+  });
+
+  it("M3 reçu : objet, texte et lignes de la maquette, sans bouton", () => {
+    const email = buildDayCareHoursGapEmail("PAID", input, "fr");
+    const text = flat(email.text);
+    expect(flat(email.subject)).toBe("Horaires modifiés et payés : garde de Biscuit, samedi 12 décembre");
+    expect(text).toContain("Merci, l'écart de 10 € est payé. Les nouveaux horaires de la garde de Biscuit sont en vigueur.");
+    expect(text).toContain("Horaires : 9 h 30 à 23 h 30");
+    expect(text).toContain("Prix de la garde : 45 €");
+    expect(text).toContain("Écart payé : 10 €");
+    expect(text).toContain("Ce message sert de reçu pour l'écart.");
+    expect(links(email.html)).toEqual([]);
+  });
+
+  it("M4 refus et délai passé : objet commun, texte de chaque variante, « Appelez Mégane avant »", () => {
+    const refused = buildDayCareHoursGapEmail("REFUSED", input, "fr");
+    const expired = buildDayCareHoursGapEmail("EXPIRED", input, "fr");
+    expect(refused.subject).toBe("Modification des horaires annulée : garde de Biscuit");
+    expect(expired.subject).toBe(refused.subject);
+    expect(refused.text).toContain("Vous avez refusé la modification des horaires de la garde de Biscuit. Rien n'est débité.");
+    expect(expired.text).toContain("Le délai pour payer est passé. La modification est annulée. Rien n'est débité.");
+    expect(flat(refused.text)).toContain("Vos horaires : 9 h 30 à 19 h 30");
+    expect(refused.text).toContain("Vous restez plus longtemps que prévu ? Appelez Mégane avant.");
+    expect(refused.text).not.toContain("Mot de Mégane");
+  });
+
+  it("langue du client connue : un seul bloc, dans cette langue", () => {
+    const en = buildDayCareHoursGapEmail("PAID", input, "en");
+    expect(en.subject).toBe("New times confirmed and paid: Biscuit's day care, Saturday 12 December");
+    expect(en.text).toContain("This message is your receipt for the difference.");
+    expect(en.html).not.toContain('<section lang="fr">');
+    const es = buildDayCareHoursGapEmail("EXPIRED", input, "es");
+    expect(es.subject).toBe("Cambio de horario cancelado: guardería de Biscuit");
+    expect(es.text).toContain("Ha pasado el plazo para pagar. El cambio se cancela. No se cobra nada.");
+    expect(es.text).toContain("¿Se queda más tiempo del previsto? Llame antes a Mégane.");
+  });
+
+  it("client allemand : ligne allemande du document en tête, puis français, anglais et espagnol", () => {
+    const proposed = buildDayCareHoursGapEmail("PROPOSED", input, "de");
+    expect(proposed.html).toContain('<section lang="de">');
+    expect(proposed.html.indexOf('lang="de"')).toBeLessThan(proposed.html.indexOf('<section lang="fr">'));
+    expect(proposed.html).toContain('<section lang="es">');
+    expect(proposed.text.split("\n")[0]).toBe("Die Betreuungszeiten wurden geändert. Zahlung oder Ablehnung nur auf der Website, in Ihrem Kundenbereich, bis Freitag, 11. Dezember, 20 Uhr.");
+    expect(buildDayCareHoursGapEmail("PAID", input, "de").text.split("\n")[0]).toBe("Die Differenz von 10\u00a0€ ist bezahlt. Die neuen Zeiten gelten.");
+    expect(buildDayCareHoursGapEmail("REFUSED", input, "de").text.split("\n")[0]).toBe("Die Änderung der Betreuungszeiten wurde abgelehnt oder ist abgelaufen. Es wird nichts abgebucht.");
+    expect(links(proposed.html).every((link) => link === input.accountUrl)).toBe(true);
   });
 });
