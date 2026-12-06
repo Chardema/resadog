@@ -2655,7 +2655,8 @@ function hoursGapGermanText(kind: DayCareHoursGapEmailKind, input: DayCareHoursG
   const days = single
     ? `am ${germanDay(input.startDate)},`
     : `von ${germanDay(input.startDate)}, bis ${germanDay(input.endDate)},`;
-  const price = (value: number) => `${formatBookingPrice(value, "de")}${NBSP}€`;
+  // « 35 € », « 1.121,50 € » (point des milliers), comme sur le site.
+  const price = (value: number) => formatBookingAmount(value, "de");
   const gap = price(input.gap);
   // « 09:30–23:30 Uhr », comme sur la fiche ; « 09:30–19:30 Uhr · 35 € » d’un bloc.
   const range = (slot: HoursEmailSlot) => `${slot.startTime}–${slot.endTime}${NBSP}Uhr`;

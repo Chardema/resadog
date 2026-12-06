@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n-core";
 
 // Formats d'affichage du tunnel de réservation selon la langue : point
 // décimal en anglais et en espagnol (13.80 €, dates en majuscules CSS),
-// virgule en français (13,80 €) et en allemand (13,80 €, « um »).
+// virgule en français (13,80 €) et en allemand (13,80 €, 1.121,50 €, « um »).
 
 export const BOOKING_DATE_LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const satisfies Record<Locale, string>;
 
@@ -21,26 +21,38 @@ export function formatShortBookingDate(dateKey: string, localeCode: (typeof BOOK
 
 export function formatBookingPrice(value: number | undefined | null, locale: Locale) {
   if (value === undefined || value === null || isNaN(value)) return "0";
+  if (locale === "de") return formatGermanNumber(value);
   const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
-  return locale === "fr" || locale === "de" ? text.replace(".", ",") : text;
+  return locale === "fr" ? text.replace(".", ",") : text;
+}
+
+// Nombre allemand : « 45 », « 13,80 », « 1.121,50 » (point des milliers),
+// « −13,80 » (vrai signe moins).
+function formatGermanNumber(value: number) {
+  return value
+    .toLocaleString("de-DE", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })
+    .replace("-", "\u2212");
 }
 
 // Montant suivi de « € » après une espace insécable, dans toutes les langues :
-// « 9,99 € » et « −13,50 € » (vrai signe moins) en français, « 13,80 € » en
-// allemand, « 13.80 € » en anglais et en espagnol, comme la barre du total.
+// « 9,99 € » et « −13,50 € » (vrai signe moins) en français, « 13,80 € »,
+// « 1.121,50 € » et « −13,80 € » en allemand (comme formatEuroAmount),
+// « 13.80 € » en anglais et en espagnol, comme la barre du total.
 export function formatBookingAmount(value: number | undefined | null, locale: Locale) {
   const price = formatBookingPrice(value, locale);
   return `${locale === "fr" ? price.replace("-", "\u2212") : price}\u00a0€`;
 }
 
 // Montant typographié en français et en allemand : « 121,50 € », « 135 € »,
-// « 1 121,50 € » (virgule, séparateur des milliers, espace insécable).
-// L'anglais et l'espagnol gardent formatBookingAmount (« 121.50 € »).
+// avec séparateur des milliers, « 1 121,50 € » en français, « 1.121,50 € »
+// en allemand (virgule, espace insécable avant « € »). L'allemand et
+// formatBookingAmount donnent le même texte ; l'anglais et l'espagnol gardent
+// formatBookingAmount (« 121.50 € »).
 // Utilisé par l'encart Premium du tunnel et l'historique.
 export function formatEuroAmount(value: number | undefined | null, locale: Locale) {
-  if (locale !== "fr" && locale !== "de") return formatBookingAmount(value, locale);
+  if (locale !== "fr") return formatBookingAmount(value, locale);
   const amount = value === undefined || value === null || isNaN(value) ? 0 : value;
-  const text = amount.toLocaleString(BOOKING_DATE_LOCALES[locale], {
+  const text = amount.toLocaleString(BOOKING_DATE_LOCALES.fr, {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2,
   });

@@ -39,6 +39,17 @@ describe("montants de l’encart Premium et de l’historique", () => {
     expect(formatEuroAmount(81, "de")).toBe("81\u00a0€");
   });
 
+  it("allemand : point des milliers et vrai signe moins dans chaque fonction", () => {
+    expect(formatEuroAmount(1121.5, "de")).toBe("1.121,50 €");
+    expect(formatEuroAmount(-1121.5, "de")).toBe("−1.121,50 €");
+    expect(formatBookingAmount(1121.5, "de")).toBe("1.121,50 €");
+    expect(formatBookingAmount(-13.8, "de")).toBe("−13,80 €");
+    expect(formatBookingAmount(-1121.5, "de")).toBe("−1.121,50 €");
+    expect(formatBookingPrice(1121.5, "de")).toBe("1.121,50");
+    expect(formatBookingPrice(-1121.5, "de")).toBe("−1.121,50");
+    expect(formatBookingAmount(45, "de")).toBe("45 €");
+  });
+
   it("anglais et espagnol : formatBookingAmount, « 121.50 € »", () => {
     for (const locale of ["en", "es"] as const) {
       expect(formatEuroAmount(121.5, locale)).toBe(formatBookingAmount(121.5, locale));
