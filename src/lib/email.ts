@@ -2556,14 +2556,16 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
 }
 
 // Texte allemand écrit à la main, un par e-mail (relecture allemande du
-// 6/12 : annonce et relance, refus et délai passé sont distincts), sous la
-// mention vers la version anglaise. Dates « Freitag, 11. Dezember, 20 Uhr »
-// avec espaces insécables après le jour et avant « Uhr ».
-type HoursGapGermanValues = { sitter: string; pet: string; days: string; gap: string; deadline: string };
+// 6/12 : annonce et relance, refus et délai passé sont distincts), après
+// « Hallo Camille, ». Dates « Freitag, 11. Dezember, 20 Uhr » avec espaces
+// insécables après le jour et avant « Uhr ». L’annonce donne les nouveaux
+// horaires : le tableau Avant / Maintenant n’est qu’en français, anglais et
+// espagnol (relecture des captures du 6/12, §3).
+type HoursGapGermanValues = { sitter: string; pet: string; days: string; gap: string; deadline: string; before: string; after: string };
 
 export const HOURS_GAP_GERMAN_TEXTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanValues) => string> = {
-  PROPOSED: ({ sitter, pet, days, gap, deadline }) =>
-    `${sitter} schlägt neue Betreuungszeiten für ${pet} ${days} vor. Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.`,
+  PROPOSED: ({ sitter, pet, days, gap, deadline, before, after }) =>
+    `${sitter} schlägt neue Betreuungszeiten für ${pet} ${days} vor: ${after} statt ${before}. Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.`,
   REMINDER: ({ pet, gap, deadline }) =>
     `Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für ${pet} wartet auf Ihre Antwort. Zu zahlende Differenz: ${gap}. Bitte bezahlen Sie bis ${deadline}. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig.`,
   PAID: ({ pet, gap }) =>
@@ -2574,10 +2576,8 @@ export const HOURS_GAP_GERMAN_TEXTS: Record<DayCareHoursGapEmailKind, (values: H
     `Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
 };
 
-// Objets allemands (rapport de relecture allemande v2 du 6/12, §2) : refus et
-// délai passé partagent l’objet, comme en français. Titres d’en-tête : termes
-// relus de la fiche (« Zu zahlende Differenz », « Die Änderung entfällt ») et
-// de l’objet M3 ; celui de la relance est à faire relire.
+// Objets et titres allemands (relecture des captures du 6/12, §1) : refus et
+// délai passé partagent l’objet et le titre, comme en français.
 type HoursGapGermanSubjectValues = { pet: string; gap: string; dates: string; weekday: string; time: string };
 
 export const HOURS_GAP_GERMAN_SUBJECTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanSubjectValues) => string> = {
@@ -2589,15 +2589,18 @@ export const HOURS_GAP_GERMAN_SUBJECTS: Record<DayCareHoursGapEmailKind, (values
 };
 
 export const HOURS_GAP_GERMAN_TITLES: Record<DayCareHoursGapEmailKind, string> = {
-  PROPOSED: "Zu zahlende Differenz",
-  REMINDER: "Erinnerung: zu zahlende Differenz",
-  PAID: "Neue Zeiten bezahlt",
+  PROPOSED: "Differenz zu zahlen",
+  REMINDER: "Erinnerung: Differenz zu zahlen",
+  PAID: "Differenz bezahlt",
   REFUSED: "Änderung entfällt",
   EXPIRED: "Änderung entfällt",
 };
 
-// Sous le titre allemand : le reste du message suit en trois langues (à faire relire).
-const HOURS_GAP_GERMAN_SUBTITLE = "Französische, englische und spanische Version weiter unten";
+// Sous le titre allemand, et en bas du bloc allemand : le reste du message
+// suit en trois langues (relecture des captures du 6/12, §1 et §2).
+const HOURS_GAP_GERMAN_SUBTITLE = "Weiter unten auf Französisch, Englisch und Spanisch";
+export const HOURS_GAP_GERMAN_POINTER = "Hinweis: Die vollständige Nachricht folgt unten auf Französisch, Englisch und Spanisch.";
+const HOURS_GAP_GERMAN_BUTTON = "Meine Buchung öffnen";
 
 // « Samstag, 12. Dezember », insécable après « 12. » : le jour reste avec le mois.
 const germanDay = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`)
@@ -2615,6 +2618,8 @@ function hoursGapGerman(kind: DayCareHoursGapEmailKind, input: DayCareHoursGapEm
     ? `am ${germanDay(input.startDate)},`
     : `von ${germanDay(input.startDate)}, bis ${germanDay(input.endDate)},`;
   const gap = `${formatBookingPrice(input.gap, "de")}${NBSP}€`;
+  // « 09:30–23:30 Uhr », comme sur la fiche.
+  const range = (slot: HoursEmailSlot) => `${slot.startTime}–${slot.endTime}${NBSP}Uhr`;
   const subject = HOURS_GAP_GERMAN_SUBJECTS[kind]({
     pet: input.petName,
     gap,
@@ -2628,8 +2633,10 @@ function hoursGapGerman(kind: DayCareHoursGapEmailKind, input: DayCareHoursGapEm
     days,
     gap,
     deadline: `${germanDay(limit.dateKey)}, ${time}`,
+    before: range(input.before),
+    after: range(input.after),
   });
-  return { subject, title: HOURS_GAP_GERMAN_TITLES[kind], line };
+  return { subject, title: HOURS_GAP_GERMAN_TITLES[kind], greeting: `Hallo ${input.clientName},`, line };
 }
 
 const GAP_EMAIL_BUTTON = "#9a3412";
@@ -2701,12 +2708,19 @@ export function buildDayCareHoursGapEmail(
   const fr = hoursGapEmailText("fr", kind, input);
   const en = hoursGapEmailText("en", kind, input);
   const es = hoursGapEmailText("es", kind, input);
-  // Mention vers l’anglais, la ligne allemande juste dessous : en tête pour un
-  // client allemand (objet et titre en allemand), sinon au début de la partie
-  // anglaise.
-  const { subject: germanSubject, title: germanTitle, line: german } = hoursGapGerman(kind, input);
-  const germanHtml = `${germanPointerHtml}<p lang="de" style="margin:0 0 14px; font-size:15px; line-height:1.6;">${escapeHtml(german)}</p>`;
+  // Client allemand : objet, titre et bloc allemand en tête (« Hallo Camille, »,
+  // texte, bouton, puis la note vers les trois autres langues). Sinon, la
+  // mention vers l’anglais et le texte allemand au début de la partie
+  // anglaise, comme avant.
+  const { subject: germanSubject, title: germanTitle, greeting: germanGreeting, line: german } = hoursGapGerman(kind, input);
+  const germanParagraph = (value: string) => `<p lang="de" style="margin:0 0 14px; font-size:15px; line-height:1.6;">${escapeHtml(value)}</p>`;
+  const germanHtml = `${germanPointerHtml}${germanParagraph(germanGreeting)}${germanParagraph(german)}`;
   const germanFirst = locale === "de";
+  const germanButton = fr.button !== null;
+  const germanFirstHtml = `
+      ${germanParagraph(germanGreeting)}${germanParagraph(german)}
+      ${germanButton ? `${actionButton(HOURS_GAP_GERMAN_BUTTON, input.accountUrl, GAP_EMAIL_BUTTON)}<div style="height:14px;"></div>` : ""}
+      <p lang="de" style="margin:0 0 14px; color:#5f6b76; font-size:14px; line-height:1.6;">${escapeHtml(HOURS_GAP_GERMAN_POINTER)}</p>`;
   const separator = `<div style="margin:32px 0; border-top:2px solid #eadfce;"></div>`;
   const html = emailLayout({
     preview: germanFirst ? german : fr.lead[0],
@@ -2715,7 +2729,7 @@ export function buildDayCareHoursGapEmail(
     bilingualFooter: true,
     footerContact: false,
     children: `
-      ${germanFirst ? `<section lang="de">${germanHtml}</section>${separator}` : ""}
+      ${germanFirst ? `<section lang="de">${germanFirstHtml}</section>${separator}` : ""}
       <section lang="fr">${hoursGapEmailSectionHtml(fr, input)}</section>
       ${separator}
       <section lang="en">${germanFirst ? "" : germanHtml}${hoursGapEmailSectionHtml(en, input)}</section>
@@ -2724,8 +2738,10 @@ export function buildDayCareHoursGapEmail(
     `,
   });
   const text = [
-    ...(germanFirst ? [GERMAN_POINTER, german, "", "──────────"] : []),
-    hoursGapEmailTextSection(fr, input), "", "────────── ENGLISH ──────────", "", ...(germanFirst ? [] : [GERMAN_POINTER, german, ""]), hoursGapEmailTextSection(en, input),
+    ...(germanFirst
+      ? [germanGreeting, "", german, "", ...(germanButton ? [`${HOURS_GAP_GERMAN_BUTTON}: ${input.accountUrl}`, ""] : []), HOURS_GAP_GERMAN_POINTER, "", "──────────", ""]
+      : []),
+    hoursGapEmailTextSection(fr, input), "", "────────── ENGLISH ──────────", "", ...(germanFirst ? [] : [GERMAN_POINTER, germanGreeting, german, ""]), hoursGapEmailTextSection(en, input),
     "", "────────── ESPAÑOL ──────────", "", hoursGapEmailTextSection(es, input),
   ].join("\n");
   return { subject: germanFirst ? germanSubject : `${fr.subject} / ${en.subject}`, html, text };
