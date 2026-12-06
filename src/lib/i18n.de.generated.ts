@@ -1412,7 +1412,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Pattes. Le tarif personnalisé reste à": "Treuepunkte. Der personalisierte Tarif bleibt bestehen",
   "Payée": "Bezahlt",
   "Payer & confirmer": "Bezahlen und bestätigen",
-  "Payer et Confirmer 💳": "Bezahlen und bestätigen 💳",
+  "Payer & confirmer 💳": "Bezahlen und bestätigen 💳",
   "Payer le solde par carte": "Bezahlen Sie den Restbetrag per Karte",
   "PaymentIntent absent de la session Checkout terminée": "PaymentIntent fehlt in der abgeschlossenen Checkout-Sitzung",
   "Pensez à vérifier le dossier des courriers indésirables.": "Denken Sie daran, den Spam-Ordner zu überprüfen.",

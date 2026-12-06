@@ -15,7 +15,10 @@
 // - boutons de paiement (barre et formulaire) annoncés désactivés (attribut
 //   disabled) tant que les conditions ne sont pas cochées ;
 // - bas de page défilé jusqu'au bout : aucun texte ni lien sous la barre, avec
-//   le compte client et sans compte (pied de page affiché).
+//   le compte client et sans compte (pied de page affiché) ;
+// - badge « Indisponible » (le plus long, DE « Nicht verfügbar ») : réponse de
+//   /api/availability/check interceptée (créneau indisponible), mêmes écarts
+//   sans recouvrement, badge sur une ligne et non coupé.
 //
 // À lancer contre un serveur local (`next start`) avec une base de test :
 //   PAYMENT_BAR_BASE_URL=http://127.0.0.1:3105 \
@@ -52,10 +55,10 @@ const MIN_CONTRAST = 4.5;
 // le numéro.
 const DE_PAY = "Zahlungspflichtig buchen";
 const EXPECTED = {
-  fr: { button: "Payer & confirmer", formButton: "Payer et Confirmer 💳", label: "Total estimé", step3: "3. Récapitulatif" },
-  en: { button: "Pay & confirm", formButton: "Pay and Confirm 💳", label: "Estimated total", step3: "3. Summary" },
-  es: { button: "Pagar y confirmar", formButton: "Paga y confirma 💳", label: "Total estimado", step3: "3. Resumen" },
-  de: { button: DE_PAY, formButton: `${DE_PAY} 💳`, label: "Geschätzte Gesamtsumme", step3: "3. Übersicht" },
+  fr: { button: "Payer & confirmer", formButton: "Payer & confirmer 💳", label: "Total estimé", step3: "3. Récapitulatif", unavailable: "Indisponible" },
+  en: { button: "Pay & confirm", formButton: "Pay and Confirm 💳", label: "Estimated total", step3: "3. Summary", unavailable: "Unavailable" },
+  es: { button: "Pagar y confirmar", formButton: "Paga y confirma 💳", label: "Total estimado", step3: "3. Resumen", unavailable: "No disponible" },
+  de: { button: DE_PAY, formButton: `${DE_PAY} 💳`, label: "Geschätzte Gesamtsumme", step3: "3. Übersicht", unavailable: "Nicht verfügbar" },
 };
 
 // Séjour en pension de 3 nuits, environ trois mois plus tard.
@@ -89,8 +92,14 @@ async function signIn(context) {
   }
 }
 
-async function openBooking(context, locale, width) {
+async function openBooking(context, locale, width, unavailable = false) {
   const page = await context.newPage();
+  if (unavailable) {
+    await page.route("**/api/availability/check**", (route) => {
+      const startDate = new URL(route.request().url()).searchParams.get("startDate");
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ available: false, unavailableDates: [startDate] }) });
+    });
+  }
   await page.setViewportSize({ width, height: width === 375 ? 667 : 844 });
   await page.addInitScript(
     ([locale, draft]) => {
@@ -105,15 +114,17 @@ async function openBooking(context, locale, width) {
   return page;
 }
 
-async function openPaymentStep(context, locale, width) {
-  const page = await openBooking(context, locale, width);
+// `unavailable` : la vérification de disponibilité répond « indisponible »
+// (réponse interceptée, aucune donnée modifiée) pour afficher le badge rouge.
+async function openPaymentStep(context, locale, width, { unavailable = false } = {}) {
+  const page = await openBooking(context, locale, width, unavailable);
   // Attend le badge de disponibilité et le bouton de paiement (hors simulation).
   await page.waitForFunction(
-    ([bar, button]) => {
+    ([bar, button, badge]) => {
       const element = document.querySelector(bar);
-      return Boolean(element?.querySelector("span.rounded-full.bg-emerald-100") && document.querySelector(button));
+      return Boolean(element?.querySelector(badge) && document.querySelector(button));
     },
-    [BAR, PAY_BUTTON],
+    [BAR, PAY_BUTTON, unavailable ? "span.rounded-full.bg-red-100" : "span.rounded-full.bg-emerald-100"],
     { timeout: 20000 }
   );
   await page.waitForTimeout(500);
@@ -199,6 +210,10 @@ function measure(page) {
       labelLines: lines(parts.label),
       labelClipped: clipped(parts.label),
       amountClipped: clipped(parts.amount),
+      badge: parts.badge.textContent.trim(),
+      badgeWidth: Math.round(box.badge.width),
+      badgeLines: lines(parts.badge),
+      badgeClipped: clipped(parts.badge) || box.badge.right > window.innerWidth,
       badgeButton: gap(box.badge, button),
       labelButton: gap(box.label, button),
       amountButton: gap(box.amount, button),
@@ -503,6 +518,7 @@ const rows = [];
 const formRows = [];
 const stepRows = [];
 const bottomRows = [];
+const unavailableRows = [];
 const failures = [];
 try {
   await signIn(context);
@@ -604,6 +620,38 @@ try {
       }
     }
   }
+
+  // Badge « Indisponible » (créneau indisponible), conditions cochées.
+  for (const locale of LOCALES) {
+    for (const width of WIDTHS) {
+      const page = await openPaymentStep(context, locale, width, { unavailable: true });
+      const where = `${locale} ${width} px, indisponible`;
+      await page.locator("#legal-checkbox").check();
+      const mandate = page.locator("#balance-mandate-checkbox");
+      if (await mandate.count()) await mandate.check();
+      await page.waitForTimeout(300);
+      const result = await measure(page);
+      let trialClick = true;
+      try {
+        await page.locator(PAY_BUTTON).click({ trial: true, timeout: 3000 });
+      } catch {
+        trialClick = false;
+      }
+      await page.close();
+      unavailableRows.push({ locale, width, ...result, trialClick });
+      for (const key of ["badgeButton", "labelButton", "amountButton", "badgeLabel", "badgeAmount"]) {
+        if (result[key] < 0) failures.push(`${where} : ${key} = ${result[key]} px`);
+      }
+      if (result.badge !== EXPECTED[locale].unavailable) failures.push(`${where} : badge « ${result.badge} » au lieu de « ${EXPECTED[locale].unavailable} »`);
+      if (result.badgeLines > 1) failures.push(`${where} : badge sur ${result.badgeLines} lignes`);
+      if (result.badgeClipped) failures.push(`${where} : badge coupé`);
+      if (result.buttonLines > 2) failures.push(`${where} : bouton sur ${result.buttonLines} lignes`);
+      if (result.buttonSplitWords.length) failures.push(`${where} : mot coupé dans le bouton (${result.buttonSplitWords.join(", ")})`);
+      if (result.amountClipped) failures.push(`${where} : montant tronqué`);
+      if (!result.buttonVisible) failures.push(`${where} : bouton hors de l'écran`);
+      if (!result.buttonOnTop || !trialClick) failures.push(`${where} : bouton recouvert`);
+    }
+  }
 } finally {
   await browser.close();
 }
@@ -666,6 +714,23 @@ console.table(
     ),
   }))
 );
+console.log("Barre de paiement, créneau indisponible (écarts en px, négatif = recouvrement)");
+console.table(
+  unavailableRows.map((row) => ({
+    langue: row.locale,
+    largeur: row.width,
+    badge: row.badge,
+    "badge px": row.badgeWidth,
+    "badge/bouton": row.badgeButton,
+    "badge/montant": row.badgeAmount,
+    "badge/libellé": row.badgeLabel,
+    "libellé/bouton": row.labelButton,
+    "montant/bouton": row.amountButton,
+    cliquable: row.buttonOnTop && row.trialClick,
+    "lignes bouton/libellé": `${row.buttonLines}/${row.labelLines}`,
+    "hauteur barre": row.barHeight,
+  }))
+);
 console.log("Bas de page défilé (écart entre le dernier texte ou lien et la barre)");
 console.table(
   bottomRows.map((row) => ({
@@ -681,4 +746,4 @@ if (failures.length > 0) {
   console.error(`Étape de paiement : ${failures.length} défaut(s)\n${failures.join("\n")}`);
   process.exit(1);
 }
-console.log(`Étape de paiement OK : ${rows.length} combinaisons (langue × largeur), ${bottomRows.length} bas de page.`);
+console.log(`Étape de paiement OK : ${rows.length} combinaisons (langue × largeur), ${unavailableRows.length} avec créneau indisponible, ${bottomRows.length} bas de page.`);

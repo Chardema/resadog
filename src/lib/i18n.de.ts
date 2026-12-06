@@ -115,12 +115,17 @@ export const curatedDeCatalogue: Record<string, string> = {
   // « Geschätzte » (deux lignes possibles à côté du bouton, vérifié par
   // npm run check:payment-bar de 320 à 390 px).
   "Total estimé": "Geschätzte Gesamtsumme",
+  // Badge de disponibilité de la barre du bas, écrit ici pour qu'aucune
+  // traduction générée ne le change (« Nicht verfügbar » tient à côté du
+  // bouton de 320 à 390 px, npm run check:payment-bar).
+  "Disponible": "Verfügbar",
+  "Indisponible": "Nicht verfügbar",
   // Bouton de commande, barre du bas et formulaire de l'étape 3 : même
   // libellé (bouton de commande, § 312j Abs. 3 BGB). À faire valider par un
   // juriste. Tient sur deux lignes au plus de 320 à 390 px, sans mot coupé
   // (npm run check:payment-bar).
   "Payer & confirmer": "Zahlungspflichtig buchen",
-  "Payer et Confirmer 💳": "Zahlungspflichtig buchen 💳",
+  "Payer & confirmer 💳": "Zahlungspflichtig buchen 💳",
   "Aucune nuitée incluse.": "Keine Übernachtung inbegriffen.",
   "Journées :": "Tage:",
   "Horaires quotidiens :": "Tägliche Uhrzeiten:",

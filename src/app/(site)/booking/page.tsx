@@ -3201,7 +3201,7 @@ export default function BookingPage() {
                           <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="h-auto min-h-14 whitespace-normal rounded-xl bg-green-700 py-2 text-center leading-tight text-white shadow-lg hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none sm:flex-1">
                               {/* DE « Zahlungspflichtig buchen 💳 » : à faire valider par un
                                   juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
-                              {isLoading ? "Chargement..." : "Payer et Confirmer 💳"}
+                              {isLoading ? "Chargement..." : "Payer & confirmer 💳"}
                           </Button>
                         </div>
                       </>
