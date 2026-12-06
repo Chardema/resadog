@@ -30,7 +30,7 @@ describe("CGV : écart à payer d’une garderie (prix qui monte)", () => {
   });
 
   it("allemand de la relecture, veille de la date de la garderie et heure de Paris (Fonctionnalités), version française maßgeblich", () => {
-    expect(flat(CGV_HOURS_GAP_CLAUSE.de.text)).toBe("Wenn die neuen Zeiten den Preis erhöhen, wird die Differenz ausschließlich auf der Website in Ihrem Kundenbereich bezahlt, spätestens am Tag vor dem Datum Ihrer Tagesbetreuung um 20 Uhr (Pariser Zeit). Solange die Differenz nicht bezahlt ist, gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bei Abweichungen ist die französische Fassung maßgeblich.");
+    expect(flat(CGV_HOURS_GAP_CLAUSE.de.text)).toBe("Wenn die neuen Zeiten den Preis erhöhen, wird die Differenz ausschließlich auf der Website in Ihrem Kundenbereich bezahlt, spätestens am Tag vor Ihrer Tagesbetreuung um 20 Uhr (Pariser Zeit). Solange die Differenz nicht bezahlt ist, gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bei Abweichungen ist die französische Fassung maßgeblich.");
   });
 
   it("anglais et espagnol : site seulement, veille de la date à 20 h (heure de Paris), horaires d’origine, modification annulée, le français fait foi", () => {
@@ -56,7 +56,7 @@ describe("CGV : écart à payer d’une garderie (prix qui monte)", () => {
     expect(CGV_HOURS_GAP_CLAUSE.fr.text).not.toMatch(/fait foi|divergence/);
     expect(CGV_HOURS_GAP_CLAUSE.en.text).toContain("before your day care date");
     expect(CGV_HOURS_GAP_CLAUSE.es.text).toContain("antes de la fecha de la guardería");
-    expect(CGV_HOURS_GAP_CLAUSE.de.text).toContain("vor dem Datum Ihrer Tagesbetreuung");
+    expect(CGV_HOURS_GAP_CLAUSE.de.text).toContain("am Tag vor Ihrer Tagesbetreuung");
     // Toujours limitée à la hausse de prix.
     expect(CGV_HOURS_GAP_CLAUSE.en.text).toMatch(/^If the new times increase the price/);
     expect(CGV_HOURS_GAP_CLAUSE.es.text).toMatch(/^Si el nuevo horario aumenta el precio/);

@@ -31,6 +31,6 @@ export const CGV_HOURS_GAP_CLAUSE: Record<Locale, { label: string; text: string 
   },
   de: {
     label: "Änderung der Zeiten bei Tagesbetreuung:",
-    text: "Wenn die neuen Zeiten den Preis erhöhen, wird die Differenz ausschließlich auf der Website in Ihrem Kundenbereich bezahlt, spätestens am Tag vor dem Datum Ihrer Tagesbetreuung um 20 Uhr (Pariser Zeit). Solange die Differenz nicht bezahlt ist, gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bei Abweichungen ist die französische Fassung maßgeblich.",
+    text: "Wenn die neuen Zeiten den Preis erhöhen, wird die Differenz ausschließlich auf der Website in Ihrem Kundenbereich bezahlt, spätestens am Tag vor Ihrer Tagesbetreuung um 20 Uhr (Pariser Zeit). Solange die Differenz nicht bezahlt ist, gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bei Abweichungen ist die französische Fassung maßgeblich.",
   },
 };
