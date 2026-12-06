@@ -23,10 +23,11 @@ export function formatBookingAmount(value: number | undefined | null, locale: Lo
   return `${price}${spaced ? " " : ""}€`;
 }
 
-// Deux-points après un libellé traduit : « Ihre Auswahl: » en allemand, sans
-// espace avant comme en français.
+// Deux-points après un libellé traduit : espace insécable avant en français
+// (« Fermeture du parc le lundi 7 décembre : 22 h 00 »), aucune espace en
+// anglais, en espagnol et en allemand (« Park closing on Monday 7 December: 10 pm »).
 export function labelColon(locale: Locale) {
-  return locale === "de" ? ":" : " :";
+  return locale === "fr" ? "\u00a0:" : ":";
 }
 
 // Intl écrit déjà jours et mois allemands avec la majuscule voulue : la

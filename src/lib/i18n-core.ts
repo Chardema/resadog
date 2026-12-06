@@ -68,25 +68,32 @@ function isWordChar(char: string | undefined): boolean {
 }
 
 /**
- * Typographie allemande appliquée à tout texte affiché en allemand, y compris
- * les fragments que le code assemble avec un libellé français (« Ihre Auswahl
- * : ») : pas d'espace avant les deux-points, montants « 13,80 € » au lieu de
- * « 13.80€ ».
+ * Pas d'espace avant les deux-points en anglais, en espagnol et en allemand, y
+ * compris dans les fragments que le code assemble avec un libellé français
+ * (« Your selection : », « Address : »).
+ */
+export function removeSpaceBeforeColon(value: string): string {
+  return value.replace(/[ \u00a0\u202f]+:/g, ":");
+}
+
+/**
+ * Typographie allemande appliquée à tout texte affiché en allemand : pas
+ * d'espace avant les deux-points, montants « 13,80 € » au lieu de « 13.80€ ».
  */
 export function applyGermanTypography(value: string): string {
-  return value
-    .replace(/[ \u00a0\u202f]+:/g, ":")
+  return removeSpaceBeforeColon(value)
     .replace(/(\d)\.(\d{2})(?=[ \u00a0\u202f]?€)/g, "$1,$2")
     .replace(/(\d)[ \u202f]?€/g, "$1\u00a0€");
 }
 
-const localeTypography: Partial<Record<Locale, Translator>> = { de: applyGermanTypography };
+const localeTypography: Partial<Record<Locale, Translator>> = { en: removeSpaceBeforeColon, es: removeSpaceBeforeColon, de: applyGermanTypography };
 
 /**
  * Traducteur pour un dictionnaire (texte français → langue cible). Les entrées
  * longues sont essayées avant les fragments courts ; un texte n'est traduit
  * que si tous ses mots sont couverts. `locale` ajoute la typographie de la
- * langue (allemand seulement).
+ * langue (deux-points en anglais et en espagnol, deux-points et montants en
+ * allemand).
  */
 export function createTranslator(dictionary: Record<string, string>, locale?: Locale): Translator {
   const translate = createDictionaryTranslator(dictionary);

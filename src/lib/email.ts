@@ -291,12 +291,15 @@ function emailLayout({
   `;
 }
 
-function detailRows(rows: { label: string; value: string }[]) {
+// « Libellé : valeur » : espace avant les deux-points en français seulement.
+const rowColon = (locale: PlanEmailLocale) => (locale === "fr" ? " :" : ":");
+
+function detailRows(rows: { label: string; value: string }[], locale: PlanEmailLocale = "fr") {
   return `
     <div style="margin:20px 0; padding:16px 18px; border:1px solid #eadfce; border-radius:10px; background:#fffdf9;">
       ${rows.map((row, index) => `
         <p style="margin:${index === 0 ? "0" : "10px"} 0 0; color:#202124; font-size:15px; line-height:1.5;">
-          <strong>${escapeHtml(row.label)} :</strong> ${escapeHtml(row.value)}
+          <strong>${escapeHtml(row.label)}${rowColon(locale)}</strong> ${escapeHtml(row.value)}
         </p>
       `).join("")}
     </div>
@@ -367,7 +370,7 @@ function plainTextEmail({
     ...(rows.length > 0
       ? [
           "",
-          ...rows.map((row) => `${row.label} : ${row.value}`),
+          ...rows.map((row) => `${row.label}${rowColon(locale)} ${row.value}`),
         ]
       : []),
     ...(url ? ["", `${urlLabel}: ${url}`] : []),
@@ -576,7 +579,7 @@ export const sendBookingConfirmationEmail = async (
           <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
             Good news: the booking for <strong>${escapeHtml(bookingDetails.petName)}</strong> has been officially accepted by our team.
           </p>
-          ${detailRows(rowsEn)}
+          ${detailRows(rowsEn, "en")}
           <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; background:#f0fdf4;">
             <p style="margin:0; color:#166534; font-size:15px; font-weight:700; line-height:1.5;">
               Please bring
@@ -688,7 +691,7 @@ export function buildBookingInvoiceEmail(
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
           Your invoice is generated automatically for <strong>${escapeHtml(LEGAL_INFORMATION.commercialName)}</strong> after payment is captured.
         </p>
-        ${detailRows(rowsEn)}
+        ${detailRows(rowsEn, "en")}
         ${actionButton("View and download my invoice", invoice.hostedUrl, "#15803d")}
       `,
     }),
@@ -816,7 +819,7 @@ export const sendBookingRequestEmail = async (
           <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
             Your request for <strong>${escapeHtml(petName)}</strong> is awaiting confirmation by our team.
           </p>
-          ${rowsEn.length > 0 ? detailRows(rowsEn) : ""}
+          ${rowsEn.length > 0 ? detailRows(rowsEn, "en") : ""}
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
             Your card is not charged until the booking is confirmed.
           </p>
@@ -954,7 +957,7 @@ export const sendBookingTeamCancellationEmail = async (
           <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
             Unfortunately, we have to cancel the service planned for <strong>${escapeHtml(bookingDetails.petName)}</strong>.
           </p>
-          ${detailRows(rowsEn)}
+          ${detailRows(rowsEn, "en")}
           <div style="margin:20px 0 0; padding:16px 18px; border:1px solid #fecaca; border-radius:10px; background:#fef2f2;">
             <p style="margin:0 0 8px; color:#991b1b; font-size:15px; line-height:1.5;"><strong>Reason for cancellation:</strong></p>
             <p style="margin:0; color:#451a1a; font-size:15px; line-height:1.7; white-space:pre-wrap;">${escapeHtml(reason)}</p>
@@ -1059,7 +1062,7 @@ export const sendBookingRefundCompletedEmail = async (
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
           Stripe has confirmed the refund of <strong>€${escapeHtml(formatCurrency(refundDetails.amount))}</strong> for the booking for <strong>${escapeHtml(bookingDetails.petName)}</strong>.
         </p>
-        ${detailRows(rowsEn)}
+        ${detailRows(rowsEn, "en")}
         <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
           The refund was returned to the payment method used for the booking. Depending on your bank, it may still take a few days to appear on your statement.
         </p>
@@ -1148,7 +1151,7 @@ export const sendSubscriptionRefundCompletedEmail = async (
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
           Stripe has confirmed the <strong>€${escapeHtml(formatCurrency(refundDetails.amount))}</strong> refund for your <strong>La Patte Dorée Premium</strong> subscription.
         </p>
-        ${detailRows(rowsEn)}
+        ${detailRows(rowsEn, "en")}
         <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
           The refund was returned to the payment method used for the subscription. Depending on your bank, it may still take a few days to appear on your statement.
         </p>
@@ -1513,7 +1516,7 @@ export const sendWelcomeEmail = async (
             <li>Register your card: it is not charged at this stage.</li>
             <li>We reply within 48 hours. Payment is confirmed only if the booking is accepted.</li>
           </ol>
-          ${detailRows(ratesEn)}
+          ${detailRows(ratesEn, "en")}
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
             <strong>Before the booking:</strong> add identification, up-to-date vaccinations, health and behaviour details, feeding instructions and an emergency contact.
           </p>
@@ -1789,7 +1792,7 @@ export const sendEmailVerificationEmail = async (
           </p>
         </div>
         <h3 style="margin:24px 0 10px; color:#171717; font-size:18px;">Services and base rates</h3>
-        ${detailRows(ratesEn)}
+        ${detailRows(ratesEn, "en")}
         <p style="margin:0; color:#667085; font-size:13px; line-height:1.7;">The exact total, including any applicable extras, is always shown before you submit your request.</p>
         <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; background:#ecfdf3; border:1px solid #a7f3d0;">
           <p style="margin:0; color:#166534; font-size:15px; line-height:1.7;">
@@ -1943,9 +1946,9 @@ export function buildPaymentPlanEmail({
       "",
       section.subtitle,
       ...section.paragraphs.flatMap((line) => ["", line]),
-      ...(section.rows.length > 0 ? ["", ...section.rows.map((row) => `${row.label} : ${row.value}`)] : []),
+      ...(section.rows.length > 0 ? ["", ...section.rows.map((row) => `${row.label}${rowColon(locale)} ${row.value}`)] : []),
       "",
-      `${section.buttonLabel} : ${url}`,
+      `${section.buttonLabel}${rowColon(locale)} ${url}`,
       "",
       PLAN_SUPPORT_LINE[locale],
     ].join("\n");
@@ -1962,7 +1965,7 @@ export function buildPaymentPlanEmail({
         ${locale === "en" ? germanPointerHtml : ""}
         ${heading}
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(PLAN_GREETING[locale](userName))}</p>
-        ${section.rows.length > 0 ? detailRows(section.rows) : ""}
+        ${section.rows.length > 0 ? detailRows(section.rows, locale) : ""}
         ${section.paragraphs.map((line) => `<p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(line)}</p>`).join("")}
         ${actionButton(section.buttonLabel, url, accent)}
       </section>

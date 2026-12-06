@@ -196,7 +196,7 @@ describe("langue allemande (DE)", () => {
     expect(labelColon("de")).toBe(":");
     // Le français garde son espace.
     expect(translateFrenchText("Votre sélection :", "fr")).toBe("Votre sélection :");
-    expect(labelColon("fr")).toBe(" :");
+    expect(labelColon("fr")).toBe("\u00a0:");
   });
 
   it("écrit les montants allemands avec virgule et espace avant €", () => {
