@@ -142,7 +142,7 @@ if (process.argv.includes("--check")) {
 const protectedWords = {
   en: { cats: "cats", cat: "cat", dogs: "dogs", dog: "dog", paw: "Paw points" },
   es: { cats: "gatos", cat: "gato", dogs: "perros", dog: "perro", paw: "puntos Patita" },
-  de: { cats: "Katzen", cat: "Katze", paw: "Pfotenpunkte" },
+  de: { cats: "Katzen", cat: "Katze", paw: "Treuepunkte" },
 };
 
 async function translate(text, target) {
