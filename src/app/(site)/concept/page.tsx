@@ -173,7 +173,8 @@ export default function ConceptPage() {
 
           <div className="relative z-10">
             <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">Gratuit ou Premium ?</h2>
+              {/* balance : avec la marge de 20 px, « ? » restait seul sur sa ligne (français, 375 px). */}
+              <h2 className="text-3xl md:text-4xl font-bold mb-4 max-[479px]:text-balance">Gratuit ou Premium ?</h2>
               <p className="text-gray-300">Le programme fidélité reste inclus pour tous les clients.</p>
             </div>
 
