@@ -10,11 +10,15 @@ describe("bouton principal de l'en-tête", () => {
     expect(translateHeaderButton("Mon espace", "de")).toBe("Konto");
   });
 
-  it("garde « Réserver » et « Admin » du catalogue commun", () => {
+  it("affiche « Boeken » au visiteur néerlandais, pour tenir à 320 px", () => {
+    expect(translateHeaderButton("Réserver", "nl")).toBe("Boeken");
+  });
+
+  it("garde « Réserver » et « Admin » du catalogue commun dans les autres langues", () => {
     expect(translateHeaderButton("Réserver", "fr")).toBe("Réserver");
+    expect(translateHeaderButton("Réserver", "en")).toBe("Book");
     expect(translateHeaderButton("Réserver", "es")).toBe("Reservar");
     expect(translateHeaderButton("Réserver", "de")).toBe("Buchen");
-    expect(translateHeaderButton("Réserver", "nl")).toBe("Reserveren");
     expect(translateHeaderButton("Admin", "fr")).toBe("Admin");
   });
 
@@ -25,5 +29,6 @@ describe("bouton principal de l'en-tête", () => {
     expect(translateSiteChrome("Mon espace", "nl")).toBe("Mijn account");
     expect(translateSiteChrome("Mon espace", "de")).toBe("Mein Konto");
     expect(translateSiteChrome("Mon Espace", "de")).toBe("Mein Konto");
+    expect(translateSiteChrome("Réserver", "nl")).toBe("Reserveren");
   });
 });
