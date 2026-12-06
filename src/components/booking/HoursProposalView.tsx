@@ -26,26 +26,38 @@ const BOOKING_STATUS: Record<string, { label: string; className: string }> = {
   CANCELLED: { label: "Annulée", className: "bg-stone-200 text-stone-800" },
 };
 
-function formatters(locale: Locale) {
+const NBSP = "\u00a0";
+
+// Partagés avec le bandeau de l’accueil (HoursProposalBanner).
+export function hoursProposalFormatters(locale: Locale) {
   const dateLocale = BOOKING_DATE_LOCALES[locale];
   // « samedi 12 décembre », « Saturday 12 December », « sábado 12 de diciembre », « Samstag, 12. Dezember »
   const day = (dateKey: string) => {
     const text = new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(dateLocale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     return locale === "es" ? text.replace(",", "") : text;
   };
-  const clock = (time: string) => formatClockTime(time, locale);
-  const amount = (cents: number) => formatBookingAmount(cents / 100, locale, true);
+  // « sam. 12 déc. », « Sat 12 Dec », « sáb 12 dic », « Sa., 12. Dez. »
+  const shortDay = (dateKey: string) => {
+    const text = new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(dateLocale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    return locale === "es" ? text.replace(",", "") : text;
+  };
+  // Heure d’un bloc : « 19 h 30 », « 7:30 pm ».
+  const clock = (time: string) => formatClockTime(time, locale).replace(/ /g, NBSP);
+  const amount = (cents: number) => formatBookingAmount(cents / 100, locale, true).replace(/ /g, NBSP);
   // Allemand : « 09:30–19:30 Uhr », plus court que deux fois « Uhr ».
   const range = (slot: Slot) => locale === "de"
     ? `${slot.startTime}–${clock(slot.endTime)}`
-    : `${clock(slot.startTime)} ${TO[locale]} ${clock(slot.endTime)}`;
-  const deadline = (iso: string) => {
+    : `${clock(slot.startTime)}${NBSP}${TO[locale]}${NBSP}${clock(slot.endTime)}`;
+  const deadlineWith = (iso: string, format: (dateKey: string) => string) => {
     const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
       timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     }).formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
-    return `${day(`${parts.year}-${parts.month}-${parts.day}`)}, ${clock(`${parts.hour}:${parts.minute}`)}`;
+    return `${format(`${parts.year}-${parts.month}-${parts.day}`)}, ${clock(`${parts.hour}:${parts.minute}`)}`;
   };
-  return { day, amount, range, deadline };
+  // « vendredi 11 décembre, 20 h » ; court : « ven. 11 déc., 20 h »
+  const deadline = (iso: string) => deadlineWith(iso, day);
+  const shortDeadline = (iso: string) => deadlineWith(iso, shortDay);
+  return { day, shortDay, amount, range, deadline, shortDeadline };
 }
 
 const Value = ({ children, className }: { children: React.ReactNode; className?: string }) => (
@@ -92,7 +104,7 @@ export function HoursProposalView({
   phoneE164: string;
 }) {
   const { locale } = useLanguage();
-  const { day, amount, range, deadline } = formatters(locale);
+  const { day, amount, range, deadline } = hoursProposalFormatters(locale);
 
   // Lien de l'e-mail ouvert déjà connecté : l'adresse du fragment s'efface.
   useEffect(() => {
@@ -152,7 +164,7 @@ export function HoursProposalView({
           <p className="mt-4 flex gap-3 rounded-2xl bg-amber-50 p-4 text-base leading-6 text-amber-950">
             <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-amber-800" />
             <span>
-              <strong>Vos horaires d&apos;origine restent valables</strong> tant que vous n&apos;avez pas payé. À payer avant le <Value>{deadline(deadlineAt)}</Value>.
+              <strong>Vos horaires d’origine restent valables</strong> tant que vous n’avez pas payé. À payer avant le <Value>{deadline(deadlineAt)}</Value>.
             </span>
           </p>
         )}
@@ -163,7 +175,7 @@ export function HoursProposalView({
         <>
           <form method="POST" action={`${actionBase}/checkout`}>
             <button type="submit" className="min-h-14 w-full rounded-xl bg-orange-800 px-4 text-lg font-bold text-white hover:bg-orange-900">
-              Payer l&apos;écart de <Value>{amount(gapCents)}</Value>
+              Payer l’écart de <Value>{amount(gapCents)}</Value>
             </button>
           </form>
           <form method="POST" action={`${actionBase}/refuse`} className="mt-2">
@@ -193,7 +205,7 @@ export function HoursProposalView({
         </dl>
         <h2 className="mt-6 text-lg font-bold text-gray-950">Historique</h2>
         <p className="mt-2 rounded-2xl border border-gray-200 bg-white p-4 text-base font-semibold text-gray-950">
-          Horaires d&apos;origine<Value>{colon}{range(before)} · {amount(before.totalCents)}</Value>
+          Horaires d’origine<Value>{colon}{range(before)} · {amount(before.totalCents)}</Value>
         </p>
       </>
     );
@@ -223,8 +235,8 @@ export function HoursProposalView({
         <Pill className="bg-stone-200 text-stone-800">Modification expirée</Pill>
         <h2 className="mt-3 text-xl font-bold text-gray-950">Le délai pour payer est passé</h2>
         <p className="mt-2 text-base leading-6 text-gray-600">
-          C&apos;était jusqu&apos;au <Value>{deadline(deadlineAt)}</Value>.
-          {originalValid && <> Vos horaires d&apos;origine restent valables<Value>{colon}</Value>{original}.</>}
+          C’était jusqu’au <Value>{deadline(deadlineAt)}</Value>.
+          {originalValid && <> Vos horaires d’origine restent valables<Value>{colon}</Value>{original}.</>}
         </p>
         <a href={callHref} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white text-base font-bold text-gray-950 hover:bg-gray-50">
           <Phone className="h-5 w-5" />
@@ -238,8 +250,8 @@ export function HoursProposalView({
         <Pill className="bg-stone-200 text-stone-800">Modification annulée</Pill>
         <h2 className="mt-3 text-xl font-bold text-gray-950">{cancelledBySitter ? "Mégane a annulé la modification" : "La modification est annulée"}</h2>
         <p className="mt-2 text-base leading-6 text-gray-600">
-          Rien n&apos;est à payer.
-          {originalValid && <> Vos horaires d&apos;origine restent valables<Value>{colon}</Value>{original}.</>}
+          Rien n’est à payer.
+          {originalValid && <> Vos horaires d’origine restent valables<Value>{colon}</Value>{original}.</>}
         </p>
       </section>
     );

@@ -45,7 +45,7 @@ describe("fiche client : modification proposée (H1)", () => {
     expect(html).toContain("9 h 30 à 23 h 30 · 45 €");
     expect(html).toContain("Écart à payer");
     expect(html).toContain("À payer avant le <span data-no-translate=\"true\">vendredi 11 décembre, 20 h</span>");
-    expect(html.indexOf("Vos horaires d'origine restent valables")).toBeLessThan(html.indexOf("Payer l'écart de"));
+    expect(html.indexOf("Vos horaires d’origine restent valables")).toBeLessThan(html.indexOf("Payer l’écart de"));
     expect(html).toContain('action="/api/bookings/booking-1/hours-proposal/checkout"');
     expect(html).toContain('action="/api/bookings/booking-1/hours-proposal/refuse"');
     expect(html).toContain("Refuser la modification");
@@ -58,7 +58,7 @@ describe("fiche client : modification proposée (H1)", () => {
     expect(html).toContain("Modification payée.");
     expect(html).toContain("Un reçu est parti à <span data-no-translate=\"true\">camille@exemple.fr</span>");
     expect(html).toContain("Historique");
-    expect(html).toContain("Horaires d'origine<span data-no-translate=\"true\"> : 9 h 30 à 19 h 30 · 35 €");
+    expect(html).toContain("Horaires d’origine<span data-no-translate=\"true\"> : 9 h 30 à 19 h 30 · 35 €");
     expect(html).not.toContain("/checkout");
   });
 
@@ -73,11 +73,11 @@ describe("fiche client : modification proposée (H1)", () => {
   it("D. expirée et E. annulée par Mégane : rien à payer, horaires d'origine rappelés", async () => {
     const expired = await render("EXPIRED");
     expect(expired).toContain("Le délai pour payer est passé");
-    expect(expired).toContain("C'était jusqu'au <span data-no-translate=\"true\">vendredi 11 décembre, 20 h</span>");
+    expect(expired).toContain("C’était jusqu’au <span data-no-translate=\"true\">vendredi 11 décembre, 20 h</span>");
     expect(expired).toContain("Appeler Mégane pour changer");
     const cancelled = await render("CANCELLED");
     expect(cancelled).toContain("Mégane a annulé la modification");
-    expect(cancelled).toContain("Rien n'est à payer.");
+    expect(cancelled).toContain("Rien n’est à payer.");
     expect(cancelled).toContain("9 h 30 à 19 h 30 · 35 €");
   });
 
@@ -97,4 +97,80 @@ describe("fiche client : modification proposée (H1)", () => {
     expect(html).toContain("Mot de Mégane (en français)");
     locale = "fr";
   });
+
+  it("textes fixes avec apostrophes typographiques ; seul le mot de Mégane garde les siennes", async () => {
+    locale = "fr";
+    for (const state of ["AWAITING", "PAID", "REFUSED", "EXPIRED", "CANCELLED"] as const) {
+      const html = (await render(state)).replace(/<[^>]+>/g, " ").replaceAll("Vous restez jusqu'à la fermeture du parc.", "");
+      expect(html, state).not.toMatch(/[A-Za-zÀ-ÿ]'[A-Za-zÀ-ÿ]/);
+    }
+  });
+
+  it("horaire d’un bloc dans chaque langue (« 9 h 30 à 19 h 30 », « 9:30 am to 7:30 pm », « 09:30–19:30 Uhr »)", async () => {
+    const raw = async (value: Locale) => {
+      locale = value;
+      const { HoursProposalView } = await import("@/components/booking/HoursProposalView");
+      return renderToStaticMarkup(createElement(HoursProposalView, {
+        state: "AWAITING", bookingStatus: "CONFIRMED", petNames: "Biscuit", startDate: "2026-12-12", endDate: "2026-12-12",
+        before: { startTime: "09:30", endTime: "19:30", totalCents: 3500 }, after: { startTime: "09:30", endTime: "23:30", totalCents: 4500 },
+        gapCents: 1000, deadlineAt: "2026-12-11T19:00:00.000Z", note: null, cancelledBySitter: false, originalValid: true,
+        receiptEmail: null, error: null, actionBase: "/x", phoneE164: "+33764461270",
+      }));
+    };
+    expect(await raw("fr")).toContain("9\u00a0h\u00a030\u00a0à\u00a019\u00a0h\u00a030");
+    expect(await raw("en")).toContain("9:30\u00a0am\u00a0to\u00a07:30\u00a0pm");
+    expect(await raw("de")).toContain("09:30–19:30\u00a0Uhr");
+    locale = "fr";
+  });
 });
+
+describe("accueil client : bandeau de la modification à payer (H5)", () => {
+  async function banner(items: { bookingId: string; petNames: string; startDate: string; gapCents: number; deadlineAt: string }[]) {
+    const { HoursProposalBanner } = await import("@/components/booking/HoursProposalBanner");
+    return renderToStaticMarkup(createElement(HoursProposalBanner, { items }))
+      .replace(/[\u00a0\u202f]/g, " ").replace(/<!-- -->/g, "");
+  }
+  const biscuit = { bookingId: "booking-1", petNames: "Biscuit", startDate: "2026-12-12", gapCents: 1000, deadlineAt: "2026-12-11T19:00:00.000Z" };
+  const roma = { bookingId: "booking-2", petNames: "Roma", startDate: "2026-12-20", gapCents: 800, deadlineAt: "2026-12-19T19:00:00.000Z" };
+  const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+
+  it("une modification : pastille, garde, écart, date limite écrite et un seul bouton vers la fiche", async () => {
+    locale = "fr";
+    const html = await banner([biscuit]);
+    expect(text(html)).toContain("Modification à payer");
+    expect(text(html)).toContain("Biscuit · garderie du sam. 12 déc.");
+    expect(text(html)).toContain("Écart à payer10 €");
+    expect(text(html)).toContain("À payer avant le vendredi 11 décembre, 20 h.");
+    expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual(["/dashboard/bookings/booking-1/hours"]);
+    expect(text(html)).toContain("Voir la modification");
+    // Pas de paiement ni de fermeture sur l’accueil.
+    expect(html).not.toMatch(/checkout|Payer|Fermer|aria-label="Fermer/);
+  });
+
+  it("deux modifications : un seul bandeau, une ligne par garde, la plus urgente en premier", async () => {
+    locale = "fr";
+    const html = await banner([roma, biscuit]);
+    expect(html.match(/<section/g)).toHaveLength(1);
+    expect(text(html)).toContain("2 modifications à payer");
+    expect(text(html)).toContain("Biscuit · sam. 12 déc.10 € avant ven. 11 déc., 20 h");
+    expect(text(html)).toContain("Roma · dim. 20 déc.8 € avant sam. 19 déc., 20 h");
+    expect(text(html).indexOf("Biscuit")).toBeLessThan(text(html).indexOf("Roma"));
+    expect([...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1])).toEqual([
+      "/dashboard/bookings/booking-1/hours",
+      "/dashboard/bookings/booking-2/hours",
+    ]);
+  });
+
+  it("aucune modification : aucun bandeau", async () => {
+    expect(await banner([])).toBe("");
+  });
+
+  it("en allemand : dates et heures de la langue (« 20:00 Uhr »)", async () => {
+    locale = "de";
+    const html = await banner([biscuit]);
+    expect(text(html)).toContain("Freitag, 11. Dezember, 20:00 Uhr");
+    expect(text(html)).toContain("10 €");
+    locale = "fr";
+  });
+});
+

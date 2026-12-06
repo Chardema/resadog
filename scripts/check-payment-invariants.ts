@@ -180,8 +180,8 @@ assert(schedule.finalDeadlineAt < startsAt, "La limite J-2 précède le début")
 
 // --- Garderie : écart de prix payé dans l'espace client ---
 // Limite : veille de la garde, 20 h à Paris (heure d'hiver puis d'été).
-assertEqual(getHoursGapDeadline("2026-12-12").getTime(), Date.parse("2026-12-11T19:00:00Z"), "Limite d'hiver : veille 20 h (UTC+1)");
-assertEqual(getHoursGapDeadline("2026-03-30").getTime(), Date.parse("2026-03-29T18:00:00Z"), "Limite au passage à l'heure d'été : veille 20 h (UTC+2)");
+assertEqual(getHoursGapDeadline("2026-12-12").getTime(), Date.parse("2026-12-11T19:00:00Z"), "Limite d’hiver : veille 20 h (UTC+1)");
+assertEqual(getHoursGapDeadline("2026-03-30").getTime(), Date.parse("2026-03-29T18:00:00Z"), "Limite au passage à l’heure d’été : veille 20 h (UTC+2)");
 const gapNotified = new Date("2026-12-08T10:00:00Z");
 const gapProposal = { status: "AWAITING_PAYMENT", clientNotifiedAt: gapNotified, reminderSentAt: null, deadlineAt: getHoursGapDeadline("2026-12-12") };
 const gapStartsAt = new Date("2026-12-12T08:00:00Z");

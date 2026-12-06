@@ -23,6 +23,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { HoursProposalBanner, type HoursProposalBannerItem } from "@/components/booking/HoursProposalBanner";
 import { getServiceLabel } from "@/lib/services";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
 
@@ -253,7 +254,14 @@ function DashboardContent() {
   const pendingBookings = data?.upcomingBookings.filter((booking) => booking.status === "PENDING").length || 0;
   // Solde en échec encore payable en ligne (plan acompte + solde).
   const balanceDueBooking = data?.upcomingBookings.find((booking) => booking.balance?.state === "PAYABLE") || null;
-  const hoursProposalBooking = data?.upcomingBookings.find((booking) => booking.hoursProposal) || null;
+  // Garderie : modifications d’horaires dont l’écart reste à payer (maquette H5).
+  const hoursProposals: HoursProposalBannerItem[] = (data?.upcomingBookings || []).flatMap((booking) => booking.hoursProposal ? [{
+    bookingId: booking.id,
+    petNames: getPetNames(booking),
+    startDate: booking.startDate.slice(0, 10),
+    gapCents: booking.hoursProposal.gapCents,
+    deadlineAt: booking.hoursProposal.deadlineAt,
+  }] : []);
   const firstName = session?.user?.name?.split(" ")[0] || "bonjour";
   const premiumReferenceAmount = nextBooking?.totalPrice || 81;
   const premiumQuote = calculatePremiumDiscount(premiumReferenceAmount);
@@ -320,6 +328,9 @@ function DashboardContent() {
           </div>
         </div>
 
+        {/* Au-dessus de tout le reste de l’accueil (maquette H5). */}
+        <HoursProposalBanner items={hoursProposals} />
+
         {showSubscriptionSuccess && (
           <motion.div
             initial={{ opacity: 0, y: -16 }}
@@ -379,24 +390,6 @@ function DashboardContent() {
               Régler le solde
             </Link>
           </motion.div>
-        )}
-
-        {/* PROVISOIRE : bandeau minimal en attendant les maquettes (bloc « modification proposée »). */}
-        {hoursProposalBooking && (
-          <div
-            role="status"
-            className="mb-6 flex flex-col items-start justify-between gap-4 rounded-lg border border-orange-200 bg-orange-50 px-5 py-4 text-orange-950 shadow-sm md:flex-row md:items-center"
-          >
-            <div>
-              <p className="font-bold">Nouveaux horaires proposés</p>
-              <p className="text-sm text-orange-900">
-                De nouveaux horaires sont proposés pour la garderie de {getPetNames(hoursProposalBooking)} : payez l&apos;écart ou refusez la modification dans la fiche.
-              </p>
-            </div>
-            <Link href={`/dashboard/bookings/${hoursProposalBooking.id}/hours`} className="rounded-md bg-orange-800 px-4 py-2 text-sm font-bold text-white hover:bg-orange-900">
-              Voir la modification
-            </Link>
-          </div>
         )}
 
         {hasCanceledSub && (

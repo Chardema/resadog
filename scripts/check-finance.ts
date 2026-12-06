@@ -200,7 +200,7 @@ check("paiement partagé et supplément : une seule prévision par réservation,
   assert.equal(totals.upcomingSummary.feeCents, 245);
   assert.equal(totals.summary.grossCents, 13000);
 });
-check("garderie : écart d'horaires payé compté avec la réservation, paiement tardif remboursé à zéro", () => {
+check("garderie : écart d’horaires payé compté avec la réservation, paiement tardif remboursé à zéro", () => {
   const booking = { clientName: "Client test", pets: ["Roma"], serviceType: "DAY_CARE", bookingStatus: "CONFIRMED", startsAt: "2026-09-12T08:00:00Z", endsAt: "2026-09-12T21:30:00Z" };
   const gap = toHoursGapFinanceSources({
     id: "proposal-a", bookingId: "booking-a", stripePaymentIntentId: "pi_gap", amountPaidCents: 1000, paidAt: now,

@@ -132,7 +132,7 @@ export function toHoursGapFinanceSources(
 ): FinanceSource[] {
   const common = {
     ...booking, bookingId: proposal.bookingId, kind: "BOOKING" as const,
-    serviceType: `${booking.serviceType} : écart d'horaires`,
+    serviceType: `${booking.serviceType} : écart d’horaires`,
     createdAt: proposal.createdAt.toISOString(), updatedAt: proposal.updatedAt.toISOString(),
   };
   const sources: FinanceSource[] = [];

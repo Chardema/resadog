@@ -53,7 +53,7 @@ function describe(item: Item) {
     return {
       title: `${pets} · garde dans moins de 24 h`,
       pill: "TO_HANDLE",
-      detail: `${item.clientName} n'a pas payé l'écart (${formatSignedEuros(item.gapCents / 100)}). Pas de relance si près de la garde : appelez ${item.clientName}. Limite : ${formatDeadline(item.deadlineAt)}.`,
+      detail: `${item.clientName} n’a pas payé l’écart (${formatSignedEuros(item.gapCents / 100)}). Pas de relance si près de la garde : appelez ${item.clientName}. Limite : ${formatDeadline(item.deadlineAt)}.`,
     };
   }
   if (item.kind === "LATE") {
@@ -62,16 +62,16 @@ function describe(item: Item) {
       pill: "TO_HANDLE",
       detail: item.lateRefundStatus === "FAILED" || item.lateRefundStatus === "CANCELED"
         ? `Remboursement automatique impossible : remboursez ${formatEuros(item.gapCents / 100)} à la main dans Stripe et prévenez ${item.clientName}.`
-        : `Paiement reçu après la clôture, remboursé en entier. Horaires d'origine conservés. Prévenez ${item.clientName}.`,
+        : `Paiement reçu après la clôture, remboursé en entier. Horaires d’origine conservés. Prévenez ${item.clientName}.`,
     };
   }
   const detail = item.status === "AWAITING_PAYMENT"
-    ? `${item.clientName} a jusqu'au ${formatDeadline(item.deadlineAt)}. Écart : ${formatSignedEuros(item.gapCents / 100)}.${item.reminderSentAt ? " Relance envoyée." : ""}`
+    ? `${item.clientName} a jusqu’au ${formatDeadline(item.deadlineAt)}. Écart : ${formatSignedEuros(item.gapCents / 100)}.${item.reminderSentAt ? " Relance envoyée." : ""}`
     : item.status === "PAID"
       ? `Nouveau prix : ${formatEuros(item.newTotalCents / 100)}.`
       : item.status === "CANCELLED" && item.closedByName
-        ? `Annulée par ${item.closedByName}. Horaires d'origine conservés.`
-        : "Horaires d'origine conservés.";
+        ? `Annulée par ${item.closedByName}. Horaires d’origine conservés.`
+        : "Horaires d’origine conservés.";
   return { title: `${pets} · ${STATUS_TITLES[item.status] || item.status}`, pill: item.status, detail };
 }
 
@@ -129,7 +129,7 @@ export function DayCareHoursTodo() {
               Appeler {item.clientName}
             </a>
           )}
-          <Link href="/admin/bookings" className="inline-flex min-h-11 items-center text-orange-800">Ouvrir la réservation</Link>
+          <Link href={`/admin/bookings?bookingId=${encodeURIComponent(item.bookingId)}`} className="inline-flex min-h-11 items-center text-orange-800">Ouvrir la réservation</Link>
           {item.acknowledgeable && (
             <button type="button" onClick={() => void acknowledge(item.id)} className="min-h-11 text-gray-600">Vu, retirer</button>
           )}
@@ -147,7 +147,7 @@ export function DayCareHoursTodo() {
 
   return (
     <section className="rounded-lg border border-gray-200 bg-[#FDFbf7] p-5 shadow-sm">
-      <h2 className="text-2xl font-bold tracking-tight text-gray-950">À faire aujourd&apos;hui</h2>
+      <h2 className="text-2xl font-bold tracking-tight text-gray-950">À faire aujourd’hui</h2>
       {today && <p className="text-sm text-gray-600">{formatToday(today)}</p>}
       {error && <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-2 text-sm font-semibold text-red-800">{error}</p>}
       {toHandle.length > 0 && (

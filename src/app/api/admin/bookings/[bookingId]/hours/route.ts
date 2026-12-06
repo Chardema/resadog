@@ -18,6 +18,7 @@ import {
   notifyHoursProposal,
   sweepHoursProposals,
 } from "@/lib/day-care-hours-gap";
+import { formatParisDateTime } from "@/lib/day-care-hours-gap-rules";
 import { sendDayCareHoursChangedEmail } from "@/lib/email";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide.");
@@ -40,9 +41,8 @@ class PlanRefused extends Error {
   }
 }
 
-const formatDeadline = (date: Date) => date.toLocaleString("fr-FR", {
-  timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
-});
+// « vendredi 11 décembre, 20 h »
+const formatDeadline = (date: Date) => formatParisDateTime(date, "long");
 
 async function requireTeam() {
   const session = await auth();

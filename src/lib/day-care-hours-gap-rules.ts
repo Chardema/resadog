@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { addCalendarDays, parisAppointment } from "@/lib/booking-dates";
+import { formatClockTime } from "@/lib/booking-locale-format";
 
 // Garderie, écart de prix : règles pures (délais, relance, conditions), sans
 // base ni Stripe. Utilisées par day-care-hours-gap.ts et check:payments.
@@ -24,6 +25,20 @@ export const hoursGapCheckoutKey = (proposalId: string, attempt: number) =>
   `day-care-hours-gap:${proposalId}:checkout:${attempt}`;
 
 const toDateKey = (date: Date) => date.toISOString().slice(0, 10);
+
+/**
+ * Date et heure de Paris pour l’équipe, heure au format du site :
+ * « 6 déc., 11 h 15 » (court) ou « vendredi 11 décembre, 20 h » (long).
+ */
+export function formatParisDateTime(value: Date | string, style: "short" | "long" = "short") {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    ...(style === "long" ? { weekday: "long", month: "long" } : { month: "short" }),
+    day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(value)).map((part) => [part.type, part.value]));
+  const day = style === "long" ? `${parts.weekday} ${parts.day} ${parts.month}` : `${parts.day} ${parts.month}`;
+  return `${day}, ${formatClockTime(`${parts.hour}:${parts.minute}`, "fr")}`;
+}
 
 // ---------------------------------------------------------------------------
 // Règles pures (délais, relance)
@@ -74,10 +89,10 @@ type ProposalBlockerInput = {
 /** Raison de ne pas proposer d'écart à payer, ou null. */
 export function getHoursGapProposalBlocker(booking: ProposalBlockerInput, now: Date): string | null {
   if (booking.paymentPlan !== "FULL") {
-    return "Paiement en deux fois : la modification avec un écart à payer n'est pas encore possible. Les horaires ne changent pas.";
+    return "Paiement en deux fois : la modification avec un écart à payer n’est pas encore possible. Les horaires ne changent pas.";
   }
   if (booking.payment?.status !== "SUCCEEDED") {
-    return "Le paiement de la réservation n'est pas encaissé : la modification avec un écart à payer n'est pas possible. Les horaires ne changent pas.";
+    return "Le paiement de la réservation n’est pas encaissé : la modification avec un écart à payer n’est pas possible. Les horaires ne changent pas.";
   }
   const deadline = getHoursGapDeadline(booking.startDate);
   if (deadline.getTime() - now.getTime() < HOURS_GAP_CHECKOUT_MIN_MINUTES * MINUTE_MS) {

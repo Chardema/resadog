@@ -116,7 +116,7 @@ function SignInContent() {
             {needsTwoFactor
               ? "Saisissez le code de votre application d'authentification."
               : forHoursChange
-                ? "Pour votre sécurité, l'écart se paie depuis votre espace client."
+                ? "Pour votre sécurité, l’écart se paie depuis votre espace client."
                 : "Connectez-vous pour gérer vos gardes."}
           </p>
         </div>

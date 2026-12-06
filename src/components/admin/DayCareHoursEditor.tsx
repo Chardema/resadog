@@ -12,7 +12,7 @@ import {
   formatSignedEuros,
   type DayCareHoursPlan,
 } from "@/lib/day-care-hours-change";
-import { getHoursGapDeadline } from "@/lib/day-care-hours-gap-rules";
+import { formatParisDateTime, getHoursGapDeadline } from "@/lib/day-care-hours-gap-rules";
 import { PARK_DAY_END_TIME } from "@/lib/day-care-pickup";
 import { planParkPickup } from "@/lib/park-hours";
 
@@ -65,9 +65,8 @@ const clock = (time: string) => formatClockTime(time, "fr");
 // Heures liées à la fermeture du parc : « 22 h 00 » comme « 22 h 30 ».
 const parkClock = (time: string) => formatClockTime(time, "fr", true);
 const range = (start: string, end: string) => `${clock(start)} à ${clock(end)}`;
-const formatDateTime = (value: string) => new Date(value).toLocaleString("fr-FR", {
-  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
-});
+// « 6 déc., 11 h 15 » : même format d’heure que le reste de l’écran.
+const formatDateTime = (value: string) => formatParisDateTime(value);
 const formatDay = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("fr-FR", {
   weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
 });
