@@ -78,10 +78,10 @@ const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
 };
 
 // Bouton principal de l'en-tête (à côté du menu) : sur mobile, la marque doit
-// rester entière à côté de lui. Libellés plus courts qu'ailleurs ; le menu et
-// le pied de page gardent ceux du catalogue (« Mein Konto »).
+// rester entière à côté de lui. Un mot court dans toutes les langues ; le menu
+// et le pied de page gardent ceux du catalogue (« Mon espace », « Mein Konto »).
 const HEADER_BUTTON_CATALOGUE: Record<string, Partial<Record<RouteLocale, string>>> = {
-  "Mon espace": { de: "Konto" },
+  "Mon espace": { fr: "Compte", en: "Account", es: "Cuenta", de: "Konto", nl: "Account" },
 };
 
 /** Libellé du bouton principal de l'en-tête ; sinon celui du catalogue commun. */
