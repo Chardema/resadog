@@ -9,7 +9,7 @@ export const englishDisneyPage: DisneyPageContent = {
     // 51 caractères : la version précédente (73) était tronquée dans Google.
     title: "Dog Boarding Near Disneyland Paris | La Patte Dorée",
     description:
-      "Looking for a cage-free alternative to the Disneyland Paris kennel? Family dog daycare (€35/10h) & 24h boarding (€45) 10 mins from the parks. Walks included.",
+      "Looking for a cage-free alternative to the Disneyland Paris kennel? Family dog daycare (35 €/10h) & 24h boarding (45 €) 10 mins from the parks. Walks included.",
     keywords: [
       "dog boarding Disneyland Paris",
       "Disneyland Paris kennel alternative",
@@ -53,11 +53,11 @@ export const englishDisneyPage: DisneyPageContent = {
     title: "La Patte Dorée",
     subtitle: "Family Dog Care · 10 mins from the Parks",
     prices: [
-      { label: "Dog Day Care (up to 10 hrs)", value: "€35", note: "Ideal for a daytime park visit" },
-      { label: "24-Hour Family Boarding (overnight)", value: "€45 / 24h", note: "Ideal for late fireworks or hotel stays" },
-      { label: "Puppy Surcharge (< 1 year old)", value: "+€5 / day or 24h" },
+      { label: "Dog Day Care (up to 10 hrs)", value: "35 €", note: "Ideal for a daytime park visit" },
+      { label: "24-Hour Family Boarding (overnight)", value: "45 € / 24h", note: "Ideal for late fireworks or hotel stays" },
+      { label: "Puppy Surcharge (< 1 year old)", value: "+5 € / day or 24h" },
       { label: "Long Stay Discount (14+ days)", value: "-10% automatic" },
-      { label: "30-Min Dog Walk / Drop-In Visit", value: "€15 – €16" },
+      { label: "30-Min Dog Walk / Drop-In Visit", value: "15 € – 16 €" },
     ],
     clockTitle: "Fair 24-hour clock:",
     clockText:
@@ -98,12 +98,12 @@ export const englishDisneyPage: DisneyPageContent = {
     text: "Whether you are visiting Disneyland Park and Walt Disney Studios for a single day or spending a week at a Val d'Europe or Disney hotel where pets aren't allowed, we match your schedule so you never have to rush back mid-day.",
     items: [
       {
-        title: "Dog Day Care — €35 (Up to 10 Hours)",
+        title: "Dog Day Care — 35 € (Up to 10 Hours)",
         text: "Drop your dog off in the morning before rope drop and pick them up in the evening (up to 10 hours total). Includes walks, playtime, rest inside our home, and photo updates.",
       },
       {
-        title: "24-Hour Family Boarding — €45 (10h to 24h, Overnight Included)",
-        text: "Staying for the night-time fireworks show or sleeping at a nearby hotel? For €45 per rolling 24-hour period, your dog enjoys a full day of care plus a peaceful night indoors with us — or late pick-up without stress.",
+        title: "24-Hour Family Boarding — 45 € (10h to 24h, Overnight Included)",
+        text: "Staying for the night-time fireworks show or sleeping at a nearby hotel? For 45 € per rolling 24-hour period, your dog enjoys a full day of care plus a peaceful night indoors with us — or late pick-up without stress.",
       },
       {
         title: "Multi-Day Holiday Boarding",
@@ -123,7 +123,7 @@ export const englishDisneyPage: DisneyPageContent = {
       bullets: [
         "No cages, no concrete runs: your dog relaxes on the sofa in our apartment and enjoys real walks",
         "Walks are included: stay inside the parks all day without having to leave at lunchtime",
-        "Stay for the evening fireworks: our €45 / 24h boarding lets you enjoy the night show or pick up the next morning",
+        "Stay for the evening fireworks: our 45 € / 24h boarding lets you enjoy the night show or pick up the next morning",
         "Regular photo and message updates so your whole family can enjoy the rides worry-free",
       ],
     },
@@ -164,9 +164,9 @@ export const englishDisneyPage: DisneyPageContent = {
           "At the official Disneyland Paris Animal Care Center, dogs stay in individual kennel cages and staff do not walk them — owners must leave the parks during the day to walk their dogs themselves. At La Patte Dorée, your dog stays in our family apartment in Bussy-Saint-Georges (10 minutes away) with zero cages, real walks included, and photo updates sent to you while you enjoy the parks.",
       },
       {
-        question: "Should I book Day Care (€35) or 24-Hour Boarding (€45) for a full park day?",
+        question: "Should I book Day Care (35 €) or 24-Hour Boarding (45 €) for a full park day?",
         answer:
-          "Day Care (€35) covers up to 10 hours on the same day. A full day at Disneyland Paris — from morning opening to the night-time fireworks show (often around 10 or 11pm) — usually lasts longer, so most park visitors choose our 24-Hour Family Boarding (€45): your dog spends a calm night with us and you pick them up the next morning, from 6:30am or at the time agreed when you book.",
+          "Day Care (35 €) covers up to 10 hours on the same day. A full day at Disneyland Paris — from morning opening to the night-time fireworks show (often around 10 or 11pm) — usually lasts longer, so most park visitors choose our 24-Hour Family Boarding (45 €): your dog spends a calm night with us and you pick them up the next morning, from 6:30am or at the time agreed when you book.",
       },
       {
         question: "How far are you from Disneyland Paris and how do I get there?",
@@ -200,7 +200,7 @@ export const englishDisneyPage: DisneyPageContent = {
     WEEKDAY: {
       question: "Is there a weekday boarding offer?",
       answer:
-        "Yes. A 24-hour period starting Monday to Thursday costs €38.25 instead of €45 for a dog (cat: €29.75, puppy: €42.50). The offer does not apply during Paris-area (zone C) school holidays or on public holidays. It cannot be combined with another discount: the better one is applied.",
+        "Yes. A 24-hour period starting Monday to Thursday costs 38.25 € instead of 45 € for a dog (cat: 29.75 €, puppy: 42.50 €). The offer does not apply during Paris-area (zone C) school holidays or on public holidays. It cannot be combined with another discount: the better one is applied.",
     },
     // First online booking (offer 2): listed only while the offer is live.
     FIRST_BOOKING: {
@@ -212,7 +212,7 @@ export const englishDisneyPage: DisneyPageContent = {
     DAY_PACK: {
       question: "Is there a multi-day dog day care package?",
       answer:
-        "Yes: 5 consecutive days of day care cost €150 for a dog instead of €175 (puppy: €175 instead of €200). The 5 days are booked in one go, with the same hours, up to 10 hours a day. Extra days are charged at the usual rate. The booking is cancelled as a whole, under the usual terms: a single day cannot be cancelled or moved. This package cannot be combined with another offer.",
+        "Yes: 5 consecutive days of day care cost 150 € for a dog instead of 175 € (puppy: 175 € instead of 200 €). The 5 days are booked in one go, with the same hours, up to 10 hours a day. Extra days are charged at the usual rate. The booking is cancelled as a whole, under the usual terms: a single day cannot be cancelled or moved. This package cannot be combined with another offer.",
     },
   },
   finalCta: {
@@ -224,7 +224,7 @@ export const englishDisneyPage: DisneyPageContent = {
   jsonLd: {
     serviceName: "Cage-Free Dog Boarding & Daycare Near Disneyland Paris",
     serviceDescription:
-      "Cage-free family dog daycare (€35 up to 10h) and 24-hour dog boarding (€45) in Bussy-Saint-Georges, 10 minutes from Disneyland Paris. Walks and photo updates included.",
+      "Cage-free family dog daycare (35 € up to 10h) and 24-hour dog boarding (45 €) in Bussy-Saint-Georges, 10 minutes from Disneyland Paris. Walks and photo updates included.",
     serviceType: "Dog Boarding and Daycare near Disneyland Paris",
     dayCareOffer: "Dog Day Care (up to 10 hours)",
     boardingOffer: "24-Hour Cage-Free Family Dog Boarding",

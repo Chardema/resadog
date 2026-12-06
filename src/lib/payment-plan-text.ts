@@ -15,7 +15,10 @@ export function toPaymentPlanLocale(locale: string | null | undefined): PaymentP
 
 const NUMBER_LOCALES: Record<PaymentPlanLocale, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" };
 
+// « 90,00 € » ; en anglais « 90.00 € » (montant puis « € », comme le site),
+// et non « €90.00 » d'Intl en-GB.
 export function formatPlanAmount(amount: number, locale: PaymentPlanLocale) {
+  if (locale === "en") return `${new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)}\u00a0€`;
   return new Intl.NumberFormat(NUMBER_LOCALES[locale], { style: "currency", currency: "EUR" }).format(amount);
 }
 

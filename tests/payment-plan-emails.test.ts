@@ -25,9 +25,9 @@ describe("e-mail de confirmation avec calendrier (FR / EN / ES)", () => {
     expect(text).toContain("19/04/2027");
     expect(text).toContain("27/11/2026");
     expect(text).toContain("4242");
-    expect(text).toMatch(/90,00\s?€|€90\.00/);
-    expect(text).toMatch(/210,00\s?€|€210\.00/);
-    expect(text).toMatch(/300,00\s?€|€300\.00/);
+    expect(text).toMatch(/90,00\s?€|90\.00\u00a0€/);
+    expect(text).toMatch(/210,00\s?€|210\.00\u00a0€/);
+    expect(text).toMatch(/300,00\s?€|300\.00\u00a0€/);
     expect(text).toMatch(/48/);
     expect(section.rows).toHaveLength(4);
   });

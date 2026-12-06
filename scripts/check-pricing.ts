@@ -739,7 +739,7 @@ assert(
 );
 assert(
   translateFrenchText("5 € par jour de garderie ou par période de 24 h commencée en hébergement. Aucun supplément jeune animal pour les chats ni pour les autres services.", "en")
-    === "€5 per day of day care or per started 24-hour boarding period. No age-related surcharge applies to cats or any other service.",
+    === "5\u00a0€ per day of day care or per started 24-hour boarding period. No age-related surcharge applies to cats or any other service.",
   "La règle du supplément chiot doit être claire en anglais"
 );
 assert(translateFrenchText("Chien :", "es") === "Perro:", "Les libellés d’espèce ne doivent jamais exposer un marqueur technique en espagnol");

@@ -24,7 +24,7 @@ import {
   type PlanEmailSection,
 } from "@/lib/payment-plan-text";
 import { isProductionDeployment } from "@/lib/runtime-env";
-import { formatBookingAmount, formatBookingPrice, formatClockTime } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatClockTime } from "@/lib/booking-locale-format";
 
 let resend: Resend | null | undefined;
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'christo59@pm.me';
@@ -96,6 +96,12 @@ function formatCurrency(value: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+}
+
+// Montant des e-mails anglais : « 121.50 € », point décimal et espace
+// insécable avant « € », comme le site (jamais le symbole avant le montant).
+function formatEnglishCurrency(value: number): string {
+  return `${value.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
 }
 
 function getErrorMessage(error: unknown): string {
@@ -317,7 +323,7 @@ function detailRows(rows: { label: string; value: string }[], locale: PlanEmailL
 // affiché avant la ligne du montant. Rien pour les anciennes réservations.
 function pricingSummaryRows(summary: BookingPricingSummary | null | undefined, locale: "fr" | "en") {
   if (!summary || (summary.discountAmount <= 0 && summary.lastMinuteFee <= 0)) return [];
-  const amount = (value: number) => locale === "fr" ? `${formatCurrency(value)} €` : `€${formatCurrency(value)}`;
+  const amount = (value: number) => locale === "fr" ? `${formatCurrency(value)} €` : formatEnglishCurrency(value);
   return [
     {
       label: summary.discountAmount > 0
@@ -470,11 +476,11 @@ function getWelcomeRates() {
       { label: "Promenade (30 min)", value: `chien à partir de ${dogWalking.dogPrice} €` },
     ],
     en: [
-      { label: "Family boarding", value: `dog €${boarding.dogPrice} · cat €${boarding.catPrice} / started 24-hour period` },
-      { label: "Pet sitting in your home", value: `from €${houseSitting.dogPrice} for one dog` },
-      { label: "Day care", value: `dog €${dayCare.dogPrice} · cat €${dayCare.catPrice} / day` },
-      { label: "Home visit (30 min)", value: `dog €${dropIn.dogPrice} · cat €${dropIn.catPrice}` },
-      { label: "Dog walk (30 min)", value: `from €${dogWalking.dogPrice}` },
+      { label: "Family boarding", value: `dog ${boarding.dogPrice}\u00a0€ · cat ${boarding.catPrice}\u00a0€ / started 24-hour period` },
+      { label: "Pet sitting in your home", value: `from ${houseSitting.dogPrice}\u00a0€ for one dog` },
+      { label: "Day care", value: `dog ${dayCare.dogPrice}\u00a0€ · cat ${dayCare.catPrice}\u00a0€ / day` },
+      { label: "Home visit (30 min)", value: `dog ${dropIn.dogPrice}\u00a0€ · cat ${dropIn.catPrice}\u00a0€` },
+      { label: "Dog walk (30 min)", value: `from ${dogWalking.dogPrice}\u00a0€` },
     ],
   };
 }
@@ -517,7 +523,7 @@ export const sendBookingConfirmationEmail = async (
       { label: "Address", value: bookingDetails.serviceAddress || BOOKING_ADDRESS },
       { label: "Phone", value: LEGAL_INFORMATION.phone },
       ...pricingSummaryRows(bookingDetails.pricingSummary, "en"),
-      { label: "Payment", value: `€${formatCurrency(bookingDetails.totalPrice)} confirmed` },
+      { label: "Payment", value: `${formatEnglishCurrency(bookingDetails.totalPrice)} confirmed` },
     ];
 
     await sendTransactionalEmail({
@@ -652,7 +658,7 @@ export function buildBookingInvoiceEmail(
     ...(bookingDetails.serviceLabel ? [{ label: "Service", value: bookingDetails.serviceLabel }] : []),
     { label: "Pet", value: bookingDetails.petName },
     { label: "Period", value: period },
-    { label: "Amount paid", value: `€${formatCurrency(invoice.amountPaid)}` },
+    { label: "Amount paid", value: formatEnglishCurrency(invoice.amountPaid) },
   ];
 
   return {
@@ -763,7 +769,7 @@ export const sendBookingRequestEmail = async (
       ...(depositPlan
         ? [{ label: "Payment", value: getDepositRequestPaymentRow(depositPlan, "en") }]
         : typeof bookingDetails?.totalPrice === "number"
-          ? [{ label: "Payment", value: `€${formatCurrency(bookingDetails.totalPrice)} awaiting confirmation` }]
+          ? [{ label: "Payment", value: `${formatEnglishCurrency(bookingDetails.totalPrice)} awaiting confirmation` }]
           : []),
     ];
     const depositScheduleFr = depositPlan ? getDepositRequestSchedule(depositPlan, "fr") : null;
@@ -876,9 +882,9 @@ export const sendBookingTeamCancellationEmail = async (
     const paymentMessageEn = paymentAction === "AUTHORIZATION_RELEASED"
       ? "The card authorisation has been released: no payment will be collected."
       : paymentAction === "REFUND_SUCCEEDED"
-        ? `Stripe has confirmed the full refund of €${formatCurrency(refundAmount)}. Depending on your bank, it may take a few days to appear.`
+        ? `Stripe has confirmed the full refund of ${formatEnglishCurrency(refundAmount)}. Depending on your bank, it may take a few days to appear.`
         : paymentAction === "REFUND_PENDING"
-          ? `The full refund of €${formatCurrency(refundAmount)} has been initiated through Stripe. Depending on your bank, processing may take a few days.`
+          ? `The full refund of ${formatEnglishCurrency(refundAmount)} has been initiated through Stripe. Depending on your bank, processing may take a few days.`
           : "No payment was collected for this booking.";
     const rows = [
       ...(bookingDetails.bookingId ? [{ label: "Réservation", value: `#${bookingDetails.bookingId.slice(-8).toUpperCase()}` }] : []),
@@ -902,7 +908,7 @@ export const sendBookingTeamCancellationEmail = async (
         : []),
       { label: "Start", value: bookingDetails.startDate },
       { label: "End", value: bookingDetails.endDate },
-      { label: "Amount", value: `€${formatCurrency(bookingDetails.totalPrice)}` },
+      { label: "Amount", value: formatEnglishCurrency(bookingDetails.totalPrice) },
     ];
 
     await sendTransactionalEmail({
@@ -1014,7 +1020,7 @@ export const sendBookingRefundCompletedEmail = async (
     { label: "Pet", value: bookingDetails.petName },
     ...(bookingDetails.serviceLabel ? [{ label: "Service", value: bookingDetails.serviceLabel }] : []),
     { label: "Refund status", value: "Completed by Stripe" },
-    { label: "Amount refunded", value: `€${formatCurrency(refundDetails.amount)}` },
+    { label: "Amount refunded", value: formatEnglishCurrency(refundDetails.amount) },
     { label: "Stripe reference", value: refundDetails.refundId },
   ];
 
@@ -1037,7 +1043,7 @@ export const sendBookingRefundCompletedEmail = async (
         title: "Refund completed",
         greeting: `Hello ${userName},`,
         body: [
-          `Stripe has confirmed the refund of €${formatCurrency(refundDetails.amount)} for the booking for ${bookingDetails.petName}.`,
+          `Stripe has confirmed the refund of ${formatEnglishCurrency(refundDetails.amount)} for the booking for ${bookingDetails.petName}.`,
           "The refund was returned to the payment method used for the booking. Depending on your bank, it may still take a few days to appear on your statement.",
         ],
         rows: rowsEn,
@@ -1046,7 +1052,7 @@ export const sendBookingRefundCompletedEmail = async (
     }),
     html: bilingualEmailLayout({
       previewFr: `Votre remboursement de ${formatCurrency(refundDetails.amount)} € est finalisé.`,
-      previewEn: `Your €${formatCurrency(refundDetails.amount)} refund is complete.`,
+      previewEn: `Your ${formatEnglishCurrency(refundDetails.amount)} refund is complete.`,
       titleFr: "Remboursement finalisé",
       titleEn: "Refund completed",
       subtitleFr: `Bonjour ${userName}, Stripe a confirmé le remboursement sur votre moyen de paiement d'origine.`,
@@ -1067,7 +1073,7 @@ export const sendBookingRefundCompletedEmail = async (
       `,
       childrenEn: `
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
-          Stripe has confirmed the refund of <strong>€${escapeHtml(formatCurrency(refundDetails.amount))}</strong> for the booking for <strong>${escapeHtml(bookingDetails.petName)}</strong>.
+          Stripe has confirmed the refund of <strong>${escapeHtml(formatEnglishCurrency(refundDetails.amount))}</strong> for the booking for <strong>${escapeHtml(bookingDetails.petName)}</strong>.
         </p>
         ${detailRows(rowsEn, "en")}
         <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
@@ -1097,7 +1103,7 @@ export const sendSubscriptionRefundCompletedEmail = async (
   ];
   const rowsEn = [
     { label: "Refund status", value: "Completed by Stripe" },
-    { label: "Amount refunded", value: `€${formatCurrency(refundDetails.amount)}` },
+    { label: "Amount refunded", value: formatEnglishCurrency(refundDetails.amount) },
     { label: "Subscription", value: "La Patte Dorée Premium cancelled" },
     { label: "Stripe reference", value: refundDetails.refundId },
   ];
@@ -1122,7 +1128,7 @@ export const sendSubscriptionRefundCompletedEmail = async (
         title: "Your Premium subscription has been refunded",
         greeting: `Hello ${userName},`,
         body: [
-          `Stripe has confirmed the €${formatCurrency(refundDetails.amount)} refund for your La Patte Dorée Premium subscription.`,
+          `Stripe has confirmed the ${formatEnglishCurrency(refundDetails.amount)} refund for your La Patte Dorée Premium subscription.`,
           "The refund was returned to the payment method used for the subscription. Depending on your bank, it may still take a few days to appear on your statement.",
           "Your Premium subscription has been cancelled and no further renewal will be charged.",
         ],
@@ -1132,7 +1138,7 @@ export const sendSubscriptionRefundCompletedEmail = async (
     }),
     html: bilingualEmailLayout({
       previewFr: `Votre abonnement Premium a été remboursé de ${formatCurrency(refundDetails.amount)} €.`,
-      previewEn: `Your Premium subscription has been refunded by €${formatCurrency(refundDetails.amount)}.`,
+      previewEn: `Your Premium subscription has been refunded by ${formatEnglishCurrency(refundDetails.amount)}.`,
       titleFr: "Abonnement Premium remboursé",
       titleEn: "Premium subscription refunded",
       subtitleFr: `Bonjour ${userName}, Stripe a confirmé le remboursement sur votre moyen de paiement d'origine.`,
@@ -1156,7 +1162,7 @@ export const sendSubscriptionRefundCompletedEmail = async (
       `,
       childrenEn: `
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
-          Stripe has confirmed the <strong>€${escapeHtml(formatCurrency(refundDetails.amount))}</strong> refund for your <strong>La Patte Dorée Premium</strong> subscription.
+          Stripe has confirmed the <strong>${escapeHtml(formatEnglishCurrency(refundDetails.amount))}</strong> refund for your <strong>La Patte Dorée Premium</strong> subscription.
         </p>
         ${detailRows(rowsEn, "en")}
         <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
@@ -1534,7 +1540,7 @@ export const sendWelcomeEmail = async (
           </div>
           <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; background:#ecfdf3; border:1px solid #a7f3d0;">
             <p style="margin:0; color:#166534; font-size:15px; line-height:1.7;">
-              <strong>Your loyalty is rewarded:</strong> €1 spent = 1 Paw point.
+              <strong>Your loyalty is rewarded:</strong> 1\u00a0€ spent = 1 Paw point.
             </p>
           </div>
           ${actionButton("Add my pet", `${APP_URL}/pets/new`, "#c66a2d")}
@@ -1803,7 +1809,7 @@ export const sendEmailVerificationEmail = async (
         <p style="margin:0; color:#667085; font-size:13px; line-height:1.7;">The exact total, including any applicable extras, is always shown before you submit your request.</p>
         <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; background:#ecfdf3; border:1px solid #a7f3d0;">
           <p style="margin:0; color:#166534; font-size:15px; line-height:1.7;">
-            <strong>Loyalty:</strong> €1 spent = 1 Paw point.
+            <strong>Loyalty:</strong> 1\u00a0€ spent = 1 Paw point.
           </p>
         </div>
         <p style="margin:20px 0 0; color:#667085; font-size:14px; line-height:1.7;">
@@ -2237,8 +2243,7 @@ function hoursEmailFormat(locale: HoursEmailLocale, input: HoursEmailDates) {
       : locale === "en" ? `from ${day(input.startDate)} to ${day(input.endDate)}`
         : `del ${day(input.startDate)} al ${day(input.endDate)}`;
   const clock = (time: string) => formatClockTime(time, locale);
-  const price = (value: number) => locale === "fr" ? formatBookingAmount(value, "fr")
-    : locale === "en" ? `€${formatBookingPrice(value, "en")}` : `${formatBookingPrice(value, "es")} €`;
+  const price = (value: number) => formatBookingAmount(value, locale);
   const slot = (value: HoursEmailSlot) => locale === "fr"
     ? `${clock(value.startTime)} à ${clock(value.endTime)} · ${price(value.total)}`
     : locale === "en"
@@ -2279,7 +2284,7 @@ function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmai
       greeting: `Hello ${input.clientName},`,
       lead: `${sitter} has changed the times of ${input.petName}'s day care${input.startDate === input.endDate ? " on " : " "}${days}.`,
       beforeLabel: "Before", nowLabel: "Now", before: slot(input.before), now: slot(input.after),
-      gapLabel: "Difference", gap: "€0, price unchanged", colon: ": ", quote: (text: string) => `“${text}”`,
+      gapLabel: "Difference", gap: "0\u00a0€, price unchanged", colon: ": ", quote: (text: string) => `“${text}”`,
       noteLabel: `Note from ${sitter}`,
       rule: "There is nothing to pay. If these times do not suit you, reply to this message.",
       phone, contact: `Questions? Reply to this message or call ${sitter} on ${phone}.`,

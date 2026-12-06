@@ -874,7 +874,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Détail des tarifs & remises": "Detalle de tarifas y descuentos",
   "Ferrières-en-Brie": "Ferrières-en-Brie",
   "Fidélité & Avantages Premium": "Fidelidad y Ventajas Premium",
-  "Gagnez gratuitement 1 Patte par euro dépensé dès votre première garde (jusqu’à 24 € de remise fidélité). Besoin de gardes régulières ? L’abonnement Premium offre -10 % jusqu’à 20 € par réservation, les Pattes doublées et la priorité vacances.": "Gana gratis 1 punto Patita por cada euro gastado desde tu primera estancia (hasta 24 € de descuento por fidelidad). ¿Necesitas cuidados regulares? La suscripción Premium ofrece un -10 % hasta 20 € por reserva, puntos Patita dobles y prioridad en vacaciones.",
+  "Gagnez gratuitement 1 Patte par euro dépensé dès votre première garde (jusqu’à 24 € de remise fidélité). Besoin de gardes régulières ? L’abonnement Premium offre -10 % jusqu’à 20 € par réservation, les Pattes doublées et la priorité vacances.": "Gana gratis 1 punto Patita por cada euro gastado desde tu primera estancia (hasta 24 € de descuento por fidelidad). ¿Necesitas cuidados regulares? La suscripción Premium ofrece un −10 % hasta 20 € por reserva, puntos Patita dobles y prioridad en vacaciones.",
   "Garde chat Seine-et-Marne (77)": "Guardería de gatos Seine-et-Marne (77)",
   "Garde chien Seine-et-Marne (77)": "Guardería de perros Seine-et-Marne (77)",
   "Hébergement familial (24 h)": "Alojamiento familiar (24 h)",

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { LOYALTY_REWARDS } from "@/lib/loyalty";
 import { formatBookingAmount } from "@/lib/booking-locale-format";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 
 const CONCEPT_PHOTOS = [
   {
@@ -37,6 +38,8 @@ const CONCEPT_PHOTOS = [
 ] as const;
 
 export default function ConceptPage() {
+  // Prix mensuel Premium : « 9.99 € » en anglais, « 9,99 € » ailleurs.
+  const { locale } = useLanguage();
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] selection:bg-orange-200">
@@ -200,7 +203,7 @@ export default function ConceptPage() {
                 <div className="pt-6 border-t border-white/20">
                   <div className="flex justify-between items-center">
                     <span className="text-orange-100">Prix mensuel</span>
-                    <span className="text-3xl font-extrabold">{formatBookingAmount(PREMIUM_SUBSCRIPTION.monthlyPrice, "fr")}</span>
+                    <span className="text-3xl font-extrabold">{formatBookingAmount(PREMIUM_SUBSCRIPTION.monthlyPrice, locale === "en" ? "en" : "fr")}</span>
                   </div>
                 </div>
               </div>
