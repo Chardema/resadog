@@ -118,7 +118,8 @@ export function formatGermanDateRange(startDate: string | Date, endDate: string 
 
 // Dates d'une réservation dans la langue affichée, comme le reste du
 // récapitulatif : « 12 déc. au 13 déc. », « 12 Dec to 13 Dec », « 12 dic al
-// 13 dic » ; en allemand « 12.–13. Dez. 2026 » (formatGermanDateRange). Une
+// 13 dic » (formatShortBookingDate : jour sans zéro, chaque date d'un seul
+// tenant) ; en allemand « 12.–13. Dez. 2026 » (formatGermanDateRange). Une
 // seule date si tout tombe le même jour. `dateKeys` (AAAA-MM-JJ) : début et
 // fin d'un séjour, ou les dates des visites ; seules la première et la
 // dernière comptent. "" si aucune date.
@@ -130,7 +131,7 @@ export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
   const first = dateKeyToLocalDate(sorted[0]);
   const last = dateKeyToLocalDate(sorted[sorted.length - 1]);
   if (locale === "de") return formatGermanDateRange(first, last, true);
-  const short = (date: Date) => formatLetterDate(date, BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
+  const short = (date: Date) => formatShortBookingDate(localDateToDateKey(date), BOOKING_DATE_LOCALES[locale]);
   return sorted.length === 1 ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
 }
 
@@ -141,7 +142,7 @@ export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
 export function formatBookingDateRanges(dateKeys: string[] | undefined, locale: Locale) {
   const sortedKeys = [...new Set(dateKeys || [])].sort();
   if (sortedKeys.length === 0) return "";
-  const short = (dateKey: string) => formatLetterDate(dateKeyToLocalDate(dateKey), BOOKING_DATE_LOCALES[locale], { day: "numeric", month: "short" });
+  const short = (dateKey: string) => formatShortBookingDate(dateKey, BOOKING_DATE_LOCALES[locale]);
   const formatRange = (first: string, last: string) => {
     if (locale === "de") return formatGermanDateRange(dateKeyToLocalDate(first), dateKeyToLocalDate(last), false);
     return first === last ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;

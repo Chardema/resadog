@@ -6,11 +6,12 @@ import { curatedDeCatalogue, deDictionary } from "@/lib/i18n.de";
 import { enDictionary } from "@/lib/i18n.en";
 import { esDictionary } from "@/lib/i18n.es";
 import { countUnit } from "@/lib/count-units";
-import { formatBookingDateRanges, formatBookingDateSpan, formatLongBookingDate } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatBookingDateRanges, formatBookingDateSpan, formatLongBookingDate, formatShortBookingDate, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
 import { formatServicePeriod } from "@/lib/booking-email-details";
 
 // Ajouts du relecteur d'allemand (PR #56) sur le récapitulatif du tunnel :
-// jour sans zéro, « 25 Tage à 24 Std. x 45 € », « Verbindungsfehler ».
+// jour sans zéro, « 25 Tage à 24 Std. × 45 € » (signe « × » de la PR #52),
+// « Verbindungsfehler ».
 
 const de = (value: string) => translateFrenchText(value, "de");
 const readSource = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
@@ -30,10 +31,10 @@ describe("1 : pas de zéro devant un jour d’un seul chiffre", () => {
   });
 
   it("français, anglais, espagnol : « 3 févr. », « 3 Feb », « 3 feb »", () => {
-    expect(formatBookingDateSpan(["2027-01-10", "2027-02-03"], "fr")).toBe("10 janv. au 3 févr.");
-    expect(formatBookingDateSpan(["2027-01-10", "2027-02-03"], "en")).toBe("10 Jan to 3 Feb");
-    expect(formatBookingDateSpan(["2027-01-10", "2027-02-03"], "es")).toBe("10 ene al 3 feb");
-    expect(formatBookingDateRanges(["2027-02-03", "2027-02-04", "2027-02-09"], "fr")).toBe("3 févr. au 4 févr., 9 févr.");
+    expect(formatBookingDateSpan(["2027-01-10", "2027-02-03"], "fr")).toBe("10\u00a0janv. au 3\u00a0févr.");
+    expect(formatBookingDateSpan(["2027-01-10", "2027-02-03"], "en")).toBe("10\u00a0Jan to 3\u00a0Feb");
+    expect(formatBookingDateSpan(["2027-01-10", "2027-02-03"], "es")).toBe("10\u00a0ene al 3\u00a0feb");
+    expect(formatBookingDateRanges(["2027-02-03", "2027-02-04", "2027-02-09"], "fr")).toBe("3\u00a0févr. au 4\u00a0févr., 9\u00a0févr.");
     expect(formatLongBookingDate(new Date("2027-02-03T12:00:00"), "fr")).toBe("mercredi 3 février");
   });
 
@@ -52,20 +53,23 @@ describe("1 : pas de zéro devant un jour d’un seul chiffre", () => {
   });
 
   it("dates indisponibles du tunnel : jour sans zéro", () => {
+    // formatShortBookingDate (PR #52) suit la règle : « 3 févr. », « 1er mars ».
     const page = readSource("src/app/(site)/booking/page.tsx");
-    expect(page).toMatch(/const formatShortDate = [^;]*day: "numeric",\s*month: "short"/);
+    expect(page).toContain("availabilityStatus.unavailableDates.map((date) => formatShortBookingDate(date, localeCode))");
+    expect(formatShortBookingDate("2027-02-03", "fr-FR")).toBe("3\u00a0févr.");
+    expect(formatShortBookingDate("2027-03-01", "fr-FR")).toBe("1er\u00a0mars");
   });
 });
 
-describe("2 : « 25 Tage à 24 Std. x 45 € » dans le détail du prix", () => {
+describe("2 : « 25 Tage à 24 Std. × 45 € » dans le détail du prix", () => {
   const shown = (count: number, locale: "fr" | "en" | "es" | "de") =>
-    `${count} ${translateFrenchText(countUnit("périodes de 24 h", count), locale)} x 45 €`;
+    `${count} ${translateFrenchText(countUnit("périodes de 24 h", count), locale)}${MULTIPLICATION_SIGN}${formatBookingAmount(45, locale)}`;
 
   it("singulier et pluriel, écrits à la main", () => {
     expect(curatedDeCatalogue["période de 24 h"]).toBe("Tag à 24 Std.");
     expect(curatedDeCatalogue["périodes de 24 h"]).toBe("Tage à 24 Std.");
-    expect(shown(1, "de")).toBe("1 Tag à 24 Std. x 45 €");
-    expect(shown(25, "de")).toBe("25 Tage à 24 Std. x 45 €");
+    expect(shown(1, "de")).toBe("1 Tag à 24 Std.\u00a0×\u00a045\u00a0€");
+    expect(shown(25, "de")).toBe("25 Tage à 24 Std.\u00a0×\u00a045\u00a0€");
   });
 
   it("clés françaises exactes du code", () => {
@@ -74,10 +78,10 @@ describe("2 : « 25 Tage à 24 Std. x 45 € » dans le détail du prix", () => 
   });
 
   it("les autres langues ne changent pas", () => {
-    expect(shown(1, "fr")).toBe("1 période de 24 h x 45 €");
-    expect(shown(25, "fr")).toBe("25 périodes de 24 h x 45 €");
-    expect(shown(25, "en")).toBe("25 24-hour periods x 45 €");
-    expect(shown(25, "es")).toBe("25 periodos de 24 h x 45 €");
+    expect(shown(1, "fr")).toBe("1 période de 24 h\u00a0×\u00a045\u00a0€");
+    expect(shown(25, "fr")).toBe("25 périodes de 24 h\u00a0×\u00a045\u00a0€");
+    expect(shown(25, "en")).toBe("25 24-hour periods\u00a0×\u00a045\u00a0€");
+    expect(shown(25, "es")).toBe("25 periodos de 24\u00a0h\u00a0×\u00a045\u00a0€");
     expect(enDictionary["périodes de 24 h"]).toBe("24-hour periods");
     expect(esDictionary["périodes de 24 h"]).toBe("periodos de 24 h");
   });

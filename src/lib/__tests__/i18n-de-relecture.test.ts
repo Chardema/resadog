@@ -149,12 +149,12 @@ describe("E : récapitulatif en allemand", () => {
 
   it("dates concernées dans les quatre langues, jours consécutifs regroupés", () => {
     const keys = ["2026-12-13", "2026-12-12", "2026-12-20", "2026-12-12"];
-    expect(formatBookingDateRanges(keys, "fr")).toBe("12 déc. au 13 déc., 20 déc.");
-    expect(formatBookingDateRanges(keys, "en")).toBe("12 Dec to 13 Dec, 20 Dec");
-    expect(formatBookingDateRanges(keys, "es")).toBe("12 dic al 13 dic, 20 dic");
+    expect(formatBookingDateRanges(keys, "fr")).toBe("12\u00a0déc. au 13\u00a0déc., 20\u00a0déc.");
+    expect(formatBookingDateRanges(keys, "en")).toBe("12\u00a0Dec to 13\u00a0Dec, 20\u00a0Dec");
+    expect(formatBookingDateRanges(keys, "es")).toBe("12\u00a0dic al 13\u00a0dic, 20\u00a0dic");
     expect(plain(formatBookingDateRanges(keys, "de"))).toBe("12.–13. Dez., 20. Dez.");
     expect(plain(formatBookingDateRanges(["2026-12-31", "2027-01-01"], "de"))).toBe("31. Dez. – 1. Jan.");
-    expect(formatBookingDateRanges(["2026-12-31", "2027-01-01"], "fr")).toBe("31 déc. au 1er janv.");
+    expect(formatBookingDateRanges(["2026-12-31", "2027-01-01"], "fr")).toBe("31\u00a0déc. au 1er\u00a0janv.");
     expect(formatBookingDateRanges([], "de")).toBe("");
     expect(formatBookingDateRanges(undefined, "fr")).toBe("");
   });

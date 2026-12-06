@@ -28,7 +28,7 @@ describe("récapitulatif du tunnel (ligne « 1 jour x 45 € »)", () => {
   const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
 
   it("passe l'unité par countUnit avec la quantité de la ligne", () => {
-    expect(page).toContain("{line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)} x {formatAmount(line.unitPrice || 0)}");
+    expect(page).toContain("{line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}");
     expect(page).not.toContain("{line.quantity || 1} {details.breakdown} x");
   });
 
@@ -45,7 +45,7 @@ describe("récapitulatif du tunnel (ligne « 1 jour x 45 € »)", () => {
     expectForms("périodes de 24 h", {
       fr: ["période de 24 h", "périodes de 24 h"],
       en: ["24-hour period", "24-hour periods"],
-      es: ["periodo de 24 h", "periodos de 24 h"],
+      es: ["periodo de 24\u00a0h", "periodos de 24\u00a0h"],
       de: ["Tag à 24 Std.", "Tage à 24 Std."],
     });
   });

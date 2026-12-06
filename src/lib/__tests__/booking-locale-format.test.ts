@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBookingAmount, formatBookingDateSpan, formatBookingPrice, formatEuroAmount, formatEuroPrice, formatGermanDateRange, formatLongBookingDate, formatPawCount, formatShortBookingDate, MINUS_SIGN } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatBookingDateRanges, formatBookingDateSpan, formatBookingPrice, formatEuroAmount, formatEuroPrice, formatGermanDateRange, formatLongBookingDate, formatPawCount, formatShortBookingDate, MINUS_SIGN } from "@/lib/booking-locale-format";
 
 // Montants français : espace insécable avant « € », virgule décimale et vrai
 // signe moins ; aucun prix ne change, seulement l'écriture.
@@ -257,5 +257,10 @@ describe("date courte d'un seul tenant", () => {
     expect(formatShortBookingDate("2026-12-01", "es-ES")).toBe("1\u00a0dic");
     expect(formatShortBookingDate("2026-12-01", "de-DE")).toBe("1.\u00a0Dez.");
     expect(formatShortBookingDate("2026-12-10", "fr-FR")).toBe("10\u00a0déc.");
+  });
+
+  it("plages du récapitulatif : chaque date d'un seul tenant", () => {
+    expect(formatBookingDateSpan(["2026-11-30", "2026-12-01"], "fr")).toBe("30\u00a0nov. au 1er\u00a0déc.");
+    expect(formatBookingDateRanges(["2026-12-05", "2026-12-06", "2026-12-09"], "en")).toBe("5\u00a0Dec to 6\u00a0Dec, 9\u00a0Dec");
   });
 });
