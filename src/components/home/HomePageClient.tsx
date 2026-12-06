@@ -69,26 +69,29 @@ export function HomePageClient({
             {/* Colonne gauche. min-w-0 : un mot plus large que l'écran (mot long d'une traduction)
                 ne doit pas élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
             <div className="min-w-0">
+              {/* Sous 480 px, les badges passent à la ligne dans l'écran : coins de 16 px au lieu
+                  de la pilule (difforme sur 2 lignes), point et icônes alignés sur la 1re ligne. */}
               <div className="flex flex-wrap items-center gap-3 mb-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-orange-800 shadow-sm">
-                  <span className="relative flex h-2 w-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-orange-800 shadow-sm max-[479px]:max-w-full max-[479px]:items-start max-[479px]:rounded-2xl">
+                  <span className="relative flex h-2 w-2 shrink-0 max-[479px]:mt-1">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
                   </span>
                   <MapPin className="h-4 w-4 shrink-0 text-orange-700" aria-hidden="true" />
-                  <span>Bussy-Saint-Georges · Val d’Europe · Disneyland Paris</span>
+                  {/* Espace insécable dans « Disneyland Paris » : la ligne se coupe après un « · ». */}
+                  <span className="min-w-0 text-balance">Bussy-Saint-Georges · Val d’Europe · Disneyland Paris</span>
                 </div>
 
                 <Link
                   href="#avis"
-                  className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-bold text-gray-800 shadow-sm transition-colors hover:border-amber-300 hover:bg-amber-50/60"
+                  className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-bold text-gray-800 shadow-sm transition-colors hover:border-amber-300 hover:bg-amber-50/60 max-[479px]:max-w-full max-[479px]:items-start max-[479px]:rounded-2xl"
                 >
-                  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                  <span className="inline-flex shrink-0 items-center gap-0.5" aria-hidden="true">
                     {[...Array(5)].map((_, i) => (
                       <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
                     ))}
                   </span>
-                  <span>
+                  <span className="min-w-0 text-balance">
                     <span data-no-translate>5,0/5</span> · Avis vérifiés
                   </span>
                 </Link>
@@ -227,13 +230,15 @@ export function HomePageClient({
             </div>
           </div>
 
-          {/* Barre des 4 piliers de réassurance */}
-          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {/* Barre des 4 piliers de réassurance. Sous 480 px, une carte par ligne : en 2 colonnes,
+              il ne restait que 44 px de texte à côté de l'icône à 320 px (« ACACED-Wissenszertifikat »
+              sortait de l'écran). Icône alignée sur la 1re ligne, texte à la ligne. */}
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 max-[479px]:grid-cols-1 max-[479px]:[&>*]:items-start">
             <div className="flex items-center gap-3.5 rounded-2xl border border-orange-100 bg-white p-4 shadow-sm">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-gray-900">Attestation de connaissances ACACED</p>
                 <p className="text-xs text-gray-500">Chien &amp; chat</p>
               </div>
@@ -243,7 +248,7 @@ export function HomePageClient({
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
                 <HomeIcon className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-gray-900">100 % sans box</p>
                 <p className="text-xs text-gray-500">Cadre familial calme</p>
               </div>
@@ -253,7 +258,7 @@ export function HomePageClient({
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
                 <Camera className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-gray-900">Suivi quotidien</p>
                 <p className="text-xs text-gray-500">Photos &amp; nouvelles</p>
               </div>
@@ -266,7 +271,7 @@ export function HomePageClient({
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                 <Star className="h-5 w-5 fill-amber-400 text-amber-400" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-gray-900">Note 5,0 / 5</p>
                 <p className="text-xs font-semibold text-orange-700">Voir les avis clients →</p>
               </div>

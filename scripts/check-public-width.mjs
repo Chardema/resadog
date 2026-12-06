@@ -266,14 +266,6 @@ export function overflowOf(result) {
 // `word` : mot coupé.
 export const KNOWN_ISSUES = [
   {
-    id: "badges-accueil",
-    path: "/",
-    // 4 badges sous le haut de l'accueil (2 colonnes sur mobile) : 42 px de texte à côté
-    // de l'icône à 320 px ; les libellés sortent des cartes dans les 4 langues, et de
-    // l'écran en allemand (« Bewertung 5,0 / 5 », « Siehe Kundenrezensionen → »).
-    selector: "main > section:first-of-type > .grid-cols-2",
-  },
-  {
     id: "carte-accueil-entorno",
     path: "/",
     // Carte du haut de l'accueil, espagnol 320 px : « Entorno » (7 lettres) ne tient pas
