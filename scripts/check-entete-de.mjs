@@ -1,0 +1,184 @@
+// En allemand, l'en-tête mobile garde « La Patte Dorée » entière et son bouton
+// principal (« Buchen » ou « Konto ») entier et cliquable, de 320 à 390 px.
+//
+// Prérequis : npm run build, une base avec un compte client vérifié sans 2FA
+// (données fictives), Chromium de Playwright dans ~/Library/Caches/ms-playwright.
+//
+// Usage :
+//   CHECK_CLIENT_EMAIL=client@example.test CHECK_CLIENT_PASSWORD=... node scripts/check-entete-de.mjs
+//
+// Le script lance lui-même `next start -p 3102` puis l'arrête à la fin.
+// Pour viser un serveur déjà démarré : BASE_URL=http://localhost:3102 node scripts/check-entete-de.mjs
+// Chromium précis : PLAYWRIGHT_CHROMIUM_PATH=/chemin/vers/chrome
+// Toute requête hors localhost est bloquée.
+
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { chromium } from "playwright-core";
+
+const PORT = 3102;
+const WIDTHS = [320, 360, 375, 390];
+const externalBaseUrl = process.env.BASE_URL?.replace(/\/$/, "");
+const baseUrl = externalBaseUrl || `http://localhost:${PORT}`;
+const email = process.env.CHECK_CLIENT_EMAIL;
+const password = process.env.CHECK_CLIENT_PASSWORD;
+
+// Chromium attendu par playwright-core, sinon le plus récent du cache.
+function chromiumPath() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_PATH) return process.env.PLAYWRIGHT_CHROMIUM_PATH;
+  if (fs.existsSync(chromium.executablePath())) return undefined;
+  const cache = path.join(os.homedir(), "Library/Caches/ms-playwright");
+  const candidates = fs.existsSync(cache)
+    ? fs.readdirSync(cache).filter((name) => /^chromium-\d+$/.test(name)).sort().reverse()
+    : [];
+  for (const dir of candidates) {
+    for (const binary of [
+      "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+      "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
+      "chrome-linux/chrome",
+    ]) {
+      const candidate = path.join(cache, dir, binary);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
+async function startServer() {
+  const nextBin = path.join(process.cwd(), "node_modules/next/dist/bin/next");
+  const server = spawn(process.execPath, [nextBin, "start", "-p", String(PORT)], {
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  server.stdout.on("data", (chunk) => (output += chunk));
+  server.stderr.on("data", (chunk) => (output += chunk));
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error(`next start s'est arrêté :\n${output}`);
+    try {
+      const response = await fetch(`${baseUrl}/`);
+      if (response.status < 500) return server;
+    } catch {
+      // Serveur pas encore prêt.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  server.kill("SIGTERM");
+  throw new Error(`next start ne répond pas sur ${baseUrl} :\n${output}`);
+}
+
+const failures = [];
+function check(condition, message, details = "") {
+  console.log(`${condition ? "OK  " : "FAIL"} ${message}${details ? ` (${details})` : ""}`);
+  if (!condition) failures.push(message);
+}
+
+async function sessionCookies(browser) {
+  const context = await browser.newContext();
+  const csrf = await (await context.request.get(`${baseUrl}/api/auth/csrf`)).json();
+  await context.request.post(`${baseUrl}/api/auth/callback/credentials`, {
+    form: { csrfToken: csrf.csrfToken, email, password, callbackUrl: baseUrl },
+    maxRedirects: 0,
+  });
+  const session = await (await context.request.get(`${baseUrl}/api/auth/session`)).json();
+  const cookies = session?.user ? await context.cookies() : null;
+  await context.close();
+  return cookies;
+}
+
+async function openHeader(browser, width, url, cookies) {
+  const context = await browser.newContext({ viewport: { width, height: 667 } });
+  await context.route("**/*", (route) => {
+    const host = new URL(route.request().url()).hostname;
+    return host === "localhost" || host === "127.0.0.1" ? route.continue() : route.abort();
+  });
+  // Langue allemande choisie (utile sur les pages sans préfixe), bannière cookies écartée.
+  await context.addInitScript(() => {
+    localStorage.setItem("la-patte-doree-language", "de");
+    localStorage.setItem("la-patte-doree-google-consent-v2", "rejected");
+  });
+  if (cookies) await context.addCookies(cookies);
+  const page = await context.newPage();
+  await page.goto(`${baseUrl}${url}`, { waitUntil: "load" });
+  await page.waitForFunction(() => !document.querySelector("header[data-app-nav] .animate-pulse"));
+  await page.evaluate(() => document.fonts.ready);
+  return { context, page };
+}
+
+function measureHeader(page) {
+  return page.evaluate(() => {
+    const header = document.querySelector("header[data-app-nav]");
+    const bar = header.firstElementChild;
+    const brandLink = bar.querySelector("a[href='/']");
+    const brand = brandLink.querySelector("span");
+    const button = bar.querySelector("a.bg-gray-900");
+    const menu = bar.querySelector("button[aria-expanded]");
+    const rect = (element) => {
+      const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+      return { left, right, top, bottom, width, height };
+    };
+    const b = rect(button);
+    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return {
+      brandText: brand.textContent,
+      brandScroll: brand.scrollWidth,
+      brandClient: brand.clientWidth,
+      brandLink: rect(brandLink),
+      bar: rect(bar),
+      button: b,
+      buttonText: button.textContent,
+      buttonScroll: button.scrollWidth,
+      buttonClient: button.clientWidth,
+      buttonHit: Boolean(hit && button.contains(hit)),
+      menu: rect(menu),
+      viewport: window.innerWidth,
+    };
+  });
+}
+
+const server = externalBaseUrl ? null : await startServer();
+const browser = await chromium.launch({ executablePath: chromiumPath() });
+
+try {
+  const cookies = email && password ? await sessionCookies(browser) : null;
+  check(Boolean(cookies), "connexion du compte client de test", email ? email : "CHECK_CLIENT_EMAIL/CHECK_CLIENT_PASSWORD manquants");
+
+  const cases = [
+    { state: "anonyme", url: "/de/hundebetreuung-disneyland-paris", label: "Buchen", cookies: null },
+    { state: "connecté", url: "/de/hundebetreuung-disneyland-paris", label: "Konto", cookies },
+    { state: "connecté", url: "/", label: "Konto", cookies },
+  ].filter((entry) => entry.state === "anonyme" || entry.cookies);
+
+  for (const { state, url, label, cookies: stateCookies } of cases) {
+    for (const width of WIDTHS) {
+      const { context, page } = await openHeader(browser, width, url, stateCookies);
+      const m = await measureHeader(page);
+      const prefix = `${width} px, ${state}, ${url}`;
+      check(m.brandText === "La Patte Dorée" && m.brandScroll <= m.brandClient,
+        `${prefix} : marque entière`, `${m.brandClient}/${m.brandScroll} px`);
+      check(m.buttonText === label, `${prefix} : bouton « ${label} »`, `reçu « ${m.buttonText} »`);
+      check(m.buttonScroll <= m.buttonClient, `${prefix} : texte du bouton non coupé`, `${m.buttonClient}/${m.buttonScroll} px`);
+      check(m.button.left >= m.brandLink.right && m.button.right <= m.menu.left
+        && m.button.left >= m.bar.left && m.button.right <= m.bar.right && m.bar.right <= m.viewport,
+      `${prefix} : bouton entier dans l'en-tête, sans chevauchement`,
+      `${Math.round(m.button.left)}–${Math.round(m.button.right)} px`);
+      check(m.button.height >= 44 && m.buttonHit, `${prefix} : bouton cliquable (≥ 44 px, non recouvert)`,
+        `${Math.round(m.button.height)} px`);
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+  if (server) {
+    server.kill("SIGTERM");
+    console.log(`Serveur next start (port ${PORT}) arrêté.`);
+  }
+}
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} critère(s) en échec.`);
+  process.exit(1);
+}
+console.log("\nEn-tête allemand OK.");
