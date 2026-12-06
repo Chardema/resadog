@@ -193,7 +193,7 @@ import {
   refuseHoursProposal,
   sweepHoursProposals,
 } from "@/lib/day-care-hours-gap";
-import { buildDayCareHoursGapEmail, buildDayCareHoursGapTeamEmail } from "@/lib/email";
+import { buildDayCareHoursGapEmail, buildDayCareHoursGapTeamEmail, DAY_CARE_HOURS_GAP_EMAIL_KINDS } from "@/lib/email";
 import { calculateBookingPrice } from "@/lib/pricing";
 
 (globalThis as unknown as { __PrismaKnownError: unknown }).__PrismaKnownError = Prisma.PrismaClientKnownRequestError;
@@ -785,9 +785,16 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
   const GERMAN_EXPIRED = "Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie Mégane vorher an.";
   // Ancienne note du bas du bloc allemand, retirée : doublon du sous-titre.
   const GERMAN_POINTER = "Hinweis: Die vollständige Nachricht folgt unten";
-  // Client allemand : « Hallo Camille, », ligne vide, texte allemand.
-  const germanLine = (kind: "PROPOSED" | "REMINDER" | "PAID" | "REFUSED" | "EXPIRED", value = input) =>
-    buildDayCareHoursGapEmail(kind, value, "de").text.split("\n")[2];
+  // Langue inconnue : la phrase allemande sous « Hallo Camille, », au début de la partie anglaise.
+  const germanLine = (kind: "PROPOSED" | "REMINDER" | "PAID" | "REFUSED" | "EXPIRED", value = input) => {
+    const lines = buildDayCareHoursGapEmail(kind, value).text.split("\n");
+    return lines[lines.indexOf("Hallo Camille,") + 1];
+  };
+  // Client allemand : texte du bloc allemand, avant le premier filet.
+  const germanBlock = (kind: "PROPOSED" | "REMINDER" | "PAID" | "REFUSED" | "EXPIRED", value = input) => {
+    const { text } = buildDayCareHoursGapEmail(kind, value, "de");
+    return text.slice(0, text.indexOf("\n\n──────────\n"));
+  };
 
   it("M1 sans langue connue : français, anglais, espagnol ; textes du tableau ; un seul lien, vers la réservation", () => {
     const email = buildDayCareHoursGapEmail("PROPOSED", input);
@@ -873,7 +880,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     expect(es.text).toContain("¿Se queda más tiempo del previsto? Llame antes a Mégane.");
   });
 
-  it("client allemand : bloc allemand en tête (salutation, texte, bouton, note), puis français, anglais et espagnol", () => {
+  it("client allemand : bloc allemand en tête, puis français, anglais et espagnol, sans note « Hinweis »", () => {
     const proposed = buildDayCareHoursGapEmail("PROPOSED", input, "de");
     const body = proposed.html.slice(proposed.html.indexOf("<body"));
     const de = body.indexOf('<section lang="de">');
@@ -882,31 +889,84 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     const es = body.indexOf('<section lang="es">');
     expect(de).toBeGreaterThan(-1);
     expect(de < fr && fr < en && en < es).toBe(true);
-    const block = body.slice(de, fr);
-    // « Hallo Camille, », le texte relu (nouveaux horaires, montant, limite), le bouton, la note.
-    expect(block.indexOf("Hallo Camille,")).toBeGreaterThan(-1);
-    expect(block.indexOf("Hallo Camille,")).toBeLessThan(block.indexOf("schlägt neue Betreuungszeiten"));
-    expect(block).toContain("vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr.");
-    expect(block.indexOf("schlägt neue Betreuungszeiten")).toBeLessThan(block.indexOf("Meine Buchung öffnen"));
     // Pas de note « Hinweis » : le sous-titre dit déjà quelles langues suivent.
-    expect(block).not.toContain("Hinweis");
-    expect(block).not.toContain("Die englische Version");
-    // Plus de mention vers l’anglais dans la partie anglaise.
+    expect(body.slice(de, fr)).not.toContain("Die englische Version");
     expect(body.slice(en, es)).not.toContain("Hinweis");
-    expect(proposed.text.split("\n").slice(0, 7)).toEqual([
-      "Hallo Camille,", "", GERMAN_PROPOSED, "", `Meine Buchung öffnen: ${input.accountUrl}`, "", "──────────",
-    ]);
-    expect(proposed.text).not.toContain("Hinweis");
-    expect(germanLine("PAID")).toBe(GERMAN_PAID);
     expect(links(proposed.html).every((link) => link === input.accountUrl)).toBe(true);
     expect(links(proposed.html)).toHaveLength(4);
-    // Relance : bouton aussi ; reçu, refus et délai passé : pas de bouton.
-    expect(buildDayCareHoursGapEmail("REMINDER", input, "de").html).toContain("Meine Buchung öffnen");
-    for (const kind of ["PAID", "REFUSED", "EXPIRED"] as const) {
+    for (const kind of DAY_CARE_HOURS_GAP_EMAIL_KINDS) {
       const email = buildDayCareHoursGapEmail(kind, input, "de");
-      expect(email.html, kind).not.toContain("Meine Buchung öffnen");
-      expect(email.text.split("\n").slice(0, 5), kind).toEqual(["Hallo Camille,", "", germanLine(kind), "", "──────────"]);
       expect(email.html, kind).not.toContain("Hinweis");
+      expect(email.text, kind).not.toContain("Hinweis");
+      expect(email.text.startsWith("Hallo Camille,\n\n"), kind).toBe(true);
+    }
+  });
+
+  it("client allemand, annonce : tableau Vorher / Jetzt / Differenz, mot de Mégane, bouton, encadré, comme en français", () => {
+    const { html } = buildDayCareHoursGapEmail("PROPOSED", input, "de");
+    const block = html.slice(html.indexOf('<section lang="de">'), html.indexOf('<section lang="fr">'));
+    expect(flat(germanBlock("PROPOSED"))).toBe([
+      "Hallo Camille,", "",
+      "Mégane schlägt neue Betreuungszeiten für Biscuit am Samstag, 12. Dezember, vor.", "",
+      "Vorher: 09:30–19:30 Uhr · 35 €",
+      "Jetzt: 09:30–23:30 Uhr · 45 €",
+      "Zu zahlende Differenz: 10 €", "",
+      "Nachricht von Mégane (auf Französisch): „Vous restez jusqu'à la fermeture du parc.“", "",
+      `Meine Buchung öffnen: ${input.accountUrl}`, "",
+      "Die Differenz von 10 € können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen.", "",
+      "Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung. Bitte bezahlen Sie bis Freitag, 11. Dezember, 20 Uhr.", "",
+      "Fragen? Antworten Sie auf diese Nachricht oder rufen Sie Mégane an: +33 7 64 46 12 70.",
+      "La Patte Dorée, Bussy-Saint-Georges (77). Unabhängiger Dienst, nicht mit Disneyland Paris verbunden.",
+    ].join("\n"));
+    // Même ordre que le bloc français : tableau, mot, bouton, explication, encadré.
+    const at = (value: string) => block.indexOf(value);
+    for (const value of ["Vorher", "Jetzt", "Zu zahlende Differenz", "Nachricht von Mégane", "Meine Buchung öffnen", "nur auf unserer Website", "Bis zur Zahlung", "Fragen?", "Unabhängiger Dienst"]) {
+      expect(at(value), value).toBeGreaterThan(-1);
+    }
+    expect(at("Zu zahlende Differenz")).toBeLessThan(at("Nachricht von Mégane"));
+    expect(at("Nachricht von Mégane")).toBeLessThan(at("Meine Buchung öffnen"));
+    expect(at("Meine Buchung öffnen")).toBeLessThan(at("Bis zur Zahlung"));
+    // Numéro international, en lien d’appel.
+    expect(block).toMatch(/<a href="tel:\+33764461270"[^>]*>\+33 7 64 46 12 70<\/a>/);
+    // Sans mot de Mégane : pas de ligne « Nachricht von Mégane ».
+    expect(germanBlock("PROPOSED", { ...input, note: " " })).not.toContain("Nachricht von");
+  });
+
+  it("client allemand, relance : tableau, mot de Mégane et bouton", () => {
+    const block = flat(germanBlock("REMINDER"));
+    expect(block).toContain("Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für Biscuit wartet auf Ihre Antwort. Zu zahlende Differenz: 10 €.\n\nBitte bezahlen Sie bis Freitag, 11. Dezember, 20 Uhr. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig.");
+    expect(block).toContain("Vorher: 09:30–19:30 Uhr · 35 €\nJetzt: 09:30–23:30 Uhr · 45 €\nZu zahlende Differenz: 10 €");
+    expect(block).toContain("Nachricht von Mégane (auf Französisch): „Vous restez jusqu'à la fermeture du parc.“");
+    expect(block).toContain(`Meine Buchung öffnen: ${input.accountUrl}`);
+    expect(block).toContain("rufen Sie Mégane an: +33 7 64 46 12 70.");
+    expect(block).toContain("Unabhängiger Dienst, nicht mit Disneyland Paris verbunden.");
+  });
+
+  it("client allemand, reçu : tableau avec les nouveaux horaires, sans bouton", () => {
+    const block = flat(germanBlock("PAID"));
+    expect(block).toContain("Vielen Dank, die Differenz von 10 € ist bezahlt. Die neuen Betreuungszeiten für Biscuit gelten: 09:30–23:30 Uhr.");
+    expect(block).toContain("Betreuung: Samstag, 12. Dezember\nZeiten: 09:30–23:30 Uhr\nPreis der Betreuung: 45 €\nBezahlte Differenz: 10 €");
+    expect(block).toContain("Diese Nachricht dient als Zahlungsbestätigung.");
+    expect(block).toContain("rufen Sie Mégane an: +33 7 64 46 12 70.");
+    expect(block).toContain("Unabhängiger Dienst, nicht mit Disneyland Paris verbunden.");
+    expect(block).not.toMatch(/Meine Buchung öffnen|Nachricht von/);
+  });
+
+  it("client allemand, refus et délai passé : horaires d’origine, « Bitte rufen Sie Mégane vorher an » puis le numéro", () => {
+    const leads = {
+      REFUSED: "Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig.",
+      EXPIRED: "Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig.",
+    };
+    for (const [kind, lead] of Object.entries(leads) as ["REFUSED" | "EXPIRED", string][]) {
+      expect(flat(germanBlock(kind)), kind).toBe([
+        "Hallo Camille,", "", lead, "",
+        "Ihre Zeiten: 09:30–19:30 Uhr",
+        "Preis der Betreuung: 35 €", "",
+        "Bleiben Sie länger als geplant? Bitte rufen Sie Mégane vorher an.", "",
+        "Fragen? Antworten Sie auf diese Nachricht oder rufen Sie Mégane an: +33 7 64 46 12 70.",
+        "La Patte Dorée, Bussy-Saint-Georges (77). Unabhängiger Dienst, nicht mit Disneyland Paris verbunden.",
+      ].join("\n"));
+      expect(buildDayCareHoursGapEmail(kind, input, "de").html, kind).not.toContain("Meine Buchung öffnen");
     }
   });
 
@@ -932,6 +992,7 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
 
   it("allemand : relance distincte de l’annonce, refus distinct du délai passé", () => {
     expect(germanLine("REMINDER")).toBe(GERMAN_REMINDER);
+    expect(germanLine("PAID")).toBe(GERMAN_PAID);
     expect(germanLine("REFUSED")).toBe(GERMAN_REFUSED);
     expect(germanLine("EXPIRED")).toBe(GERMAN_EXPIRED);
     expect(germanLine("REMINDER")).not.toBe(germanLine("PROPOSED"));
@@ -953,8 +1014,9 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
       PROPOSED: ["Neue Zeiten: 10 € zu zahlen für die Tagesbetreuung von Biscuit", "Differenz zu zahlen"],
       REMINDER: ["Erinnerung: 10 € zu zahlen bis Freitag, 20 Uhr, Betreuung von Biscuit", "Erinnerung: Differenz zu zahlen"],
       PAID: ["Neue Zeiten bezahlt: Betreuung von Biscuit, Samstag, 12. Dezember", "Differenz bezahlt"],
-      REFUSED: ["Änderung der Betreuungszeiten entfällt: Betreuung von Biscuit", "Änderung entfällt"],
-      EXPIRED: ["Änderung der Betreuungszeiten entfällt: Betreuung von Biscuit", "Änderung entfällt"],
+      // Objets distincts : le client voit s’il a refusé ou si le délai est passé.
+      REFUSED: ["Änderung abgelehnt: Betreuung von Biscuit", "Änderung entfällt"],
+      EXPIRED: ["Zahlungsfrist abgelaufen: Betreuung von Biscuit", "Änderung entfällt"],
     } as const;
     for (const [kind, [subject, heading]] of Object.entries(expected) as [keyof typeof expected, readonly [string, string]][]) {
       const email = buildDayCareHoursGapEmail(kind, input, "de");
@@ -965,6 +1027,9 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
       // Montant, jour et heure insécables dans l’objet.
       expect(email.subject, kind).not.toMatch(/\d €|\d\. [A-Z]|\d Uhr/);
     }
+    // Cinq objets distincts.
+    const subjects = DAY_CARE_HOURS_GAP_EMAIL_KINDS.map((kind) => buildDayCareHoursGapEmail(kind, input, "de").subject);
+    expect(new Set(subjects).size).toBe(DAY_CARE_HOURS_GAP_EMAIL_KINDS.length);
     // Plusieurs jours, limite à la demi-heure.
     const range = { ...input, endDate: "2026-12-13", deadlineAt: new Date("2026-12-11T19:30:00Z") };
     expect(flat(buildDayCareHoursGapEmail("REMINDER", range, "de").subject)).toBe("Erinnerung: 10 € zu zahlen bis Freitag, 20:30 Uhr, Betreuung von Biscuit");

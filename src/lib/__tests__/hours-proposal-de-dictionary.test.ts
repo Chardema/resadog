@@ -92,8 +92,9 @@ describe("garderie, écart à payer : textes allemands écrits à la main", () =
     };
     for (const kind of DAY_CARE_HOURS_GAP_EMAIL_KINDS) {
       expect(Object.hasOwn(HOURS_GAP_GERMAN_TEXTS, kind), kind).toBe(true);
-      // Client allemand : sous « Hallo Camille, », le texte écrit à la main.
-      const line = buildDayCareHoursGapEmail(kind, input, "de").text.split("\n")[2];
+      // Langue inconnue : sous « Hallo Camille, », au début de la partie anglaise.
+      const lines = buildDayCareHoursGapEmail(kind, input).text.split("\n");
+      const line = lines[lines.indexOf("Hallo Camille,") + 1];
       expect(line, kind).toBe(HOURS_GAP_GERMAN_TEXTS[kind]({
         sitter: "Mégane", pet: "Biscuit", days: "am Samstag, 12.\u00a0Dezember,", gap: "10\u00a0€", deadline: "Freitag, 11.\u00a0Dezember, 20\u00a0Uhr",
         before: "09:30–19:30\u00a0Uhr", after: "09:30–23:30\u00a0Uhr",
@@ -108,8 +109,9 @@ describe("garderie, écart à payer : textes allemands écrits à la main", () =
       "Vos nouveaux horaires sont en vigueur.": "Ihre neuen Zeiten sind jetzt gültig.",
       "Paiement reçu.": "Zahlung eingegangen.",
       "Modification expirée": "Zahlungsfrist abgelaufen",
-      // Tient sur une ligne à 390 px (revue Design des captures du 6/12, §4).
-      "Appeler Mégane pour changer": "Zum Ändern anrufen",
+      // Dit qui appeler et tient sur une ligne à 375 et 390 px (relecture
+      // allemande des e-mails complets du 6/12, §5).
+      "Appeler Mégane pour changer": "Mégane anrufen",
     };
     for (const [source, german] of Object.entries(expected)) {
       expect(curatedDeCatalogue[source], source).toBe(german);
