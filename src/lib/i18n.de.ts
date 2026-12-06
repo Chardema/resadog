@@ -100,8 +100,9 @@ const curatedDeCatalogue: Record<string, string> = {
   "2. Dates & Disponibilités": "2. Termine & Verfügbarkeit",
   "2. Dates": "2. Termine",
   "3. Récapitulatif": "3. Zusammenfassung",
+  // Onglet 3 (hors français) et titre de la carte de l'étape 3 : même mot.
   "3. Récap.": "3. Übersicht",
-  "Récapitulatif": "Zusammenfassung",
+  "Récapitulatif": "Übersicht",
   "Derniers détails 📝": "Letzte Details 📝",
   "Détail du prix": "Preisdetails",
   "Sous-total": "Zwischensumme",
@@ -111,10 +112,15 @@ const curatedDeCatalogue: Record<string, string> = {
   "Continuer": "Weiter",
   "Chargement...": "Wird geladen …",
   "Payer et Confirmer 💳": "Bezahlen und bestätigen 💳",
-  // Barre fixe du bas (téléphone) : libellés courts pour que le total et le
-  // bouton tiennent côte à côte dès 320 px.
-  "Total estimé": "Gesamtsumme",
-  "Payer & confirmer": "Bezahlen",
+  // Barre fixe du bas (téléphone) : le total peut encore changer, d'où
+  // « Geschätzte » (deux lignes possibles à côté du bouton, vérifié par
+  // npm run check:payment-bar de 320 à 390 px).
+  "Total estimé": "Geschätzte Gesamtsumme",
+  // Bouton de paiement final de la barre du bas : même libellé que « Payer et
+  // réserver ». À FAIRE VALIDER PAR UN JURISTE (bouton de commande, § 312j
+  // Abs. 3 BGB) : la formule allemande usuelle est « Zahlungspflichtig
+  // buchen », non appliquée en attendant son avis. Pas de « bestätigen ».
+  "Payer & confirmer": "Bezahlen und buchen",
   "Aucune nuitée incluse.": "Keine Übernachtung inbegriffen.",
   "Journées :": "Tage:",
   "Horaires quotidiens :": "Tägliche Uhrzeiten:",

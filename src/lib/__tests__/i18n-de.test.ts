@@ -81,9 +81,21 @@ describe("langue allemande (DE)", () => {
     }
   });
 
-  it("garde des libellés courts dans la barre fixe du bas (paiement)", () => {
-    expect(translateFrenchText("Total estimé", "de")).toBe("Gesamtsumme");
-    expect(translateFrenchText("Payer & confirmer", "de")).toBe("Bezahlen");
+  it("libellés relus de la barre fixe du bas (paiement)", () => {
+    expect(translateFrenchText("Total estimé", "de")).toBe("Geschätzte Gesamtsumme");
+    expect(translateFrenchText("Payer & confirmer", "de")).toBe("Bezahlen und buchen");
+    expect(translateFrenchText("Payer & confirmer", "de")).toBe(translateFrenchText("Payer et réserver", "de"));
+    expect(translateFrenchText("Payer & confirmer", "de")).not.toMatch(/bestätigen/);
+  });
+
+  it("onglet 3 et titre de la carte de l'étape 3 : « Übersicht »", () => {
+    expect(translateFrenchText("3. Récap.", "de")).toBe("3. Übersicht");
+    expect(translateFrenchText("Récapitulatif", "de")).toBe("Übersicht");
+    // L'onglet 3 se traduit depuis « 3. Récap. » hors français : EN et ES
+    // doivent rester identiques à « 3. Récapitulatif ».
+    for (const locale of ["en", "es"] as const) {
+      expect(translateFrenchText("3. Récap.", locale), locale).toBe(translateFrenchText("3. Récapitulatif", locale));
+    }
   });
 
   it("charge le même dictionnaire côté client, et rien ne change en français", async () => {

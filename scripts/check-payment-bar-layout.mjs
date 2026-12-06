@@ -2,7 +2,9 @@
 // et 390 px, en FR, EN, ES et DE :
 // - barre fixe du bas : le badge de disponibilité, le libellé du total, le
 //   montant et le bouton ne se recouvrent pas, et le bouton reste entièrement
-//   visible et cliquable ;
+//   visible et cliquable ; libellés attendus (bouton, total, onglet 3), bouton
+//   et libellé du total sur deux lignes au plus, sans texte coupé ni montant
+//   tronqué ;
 // - bouton de paiement : libellé contrasté à 4,5:1 au moins (WCAG AA), qu'il
 //   soit désactivé (conditions non cochées) ou actif ;
 // - onglets d'étapes : même largeur, texte dans l'onglet, onglets sans
@@ -38,6 +40,15 @@ const WIDTHS = [320, 360, 375, 390];
 const BAR = "div.fixed.inset-x-0.bottom-0";
 const PAY_BUTTON = `${BAR} button[class*="bg-green-"]`;
 const MIN_CONTRAST = 4.5;
+// Libellés attendus (DE relus : bouton de paiement à faire valider par un
+// juriste, voir src/lib/i18n.de.ts). L'onglet 3 est comparé sans l'espace
+// insécable qui suit le numéro.
+const EXPECTED = {
+  fr: { button: "Payer & confirmer", label: "Total estimé", step3: "3. Récapitulatif" },
+  en: { button: "Pay & confirm", label: "Estimated total", step3: "3. Summary" },
+  es: { button: "Pagar y confirmar", label: "Total estimado", step3: "3. Resumen" },
+  de: { button: "Bezahlen und buchen", label: "Geschätzte Gesamtsumme", step3: "3. Übersicht" },
+};
 
 // Séjour en pension de 3 nuits, environ trois mois plus tard.
 function draft() {
@@ -118,6 +129,14 @@ function measure(page) {
       const dx = Math.max(b.left - a.right, a.left - b.right);
       return Math.round(dy >= 0 ? dy : dx);
     };
+    // Lignes d'un texte (sommets distincts de ses rectangles).
+    const lines = (element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+    };
+    // Texte plus large que sa boîte (débordement ou montant tronqué).
+    const clipped = (element) => element.scrollWidth > element.clientWidth;
     const button = box.button;
     const inset = 6;
     const points = [
@@ -130,6 +149,12 @@ function measure(page) {
     return {
       button: parts.button.textContent.trim(),
       label: parts.label.textContent.trim(),
+      buttonWidth: Math.round(button.width),
+      buttonLines: lines(parts.button),
+      buttonClipped: clipped(parts.button),
+      labelLines: lines(parts.label),
+      labelClipped: clipped(parts.label),
+      amountClipped: clipped(parts.amount),
       badgeButton: gap(box.badge, button),
       labelButton: gap(box.label, button),
       amountButton: gap(box.amount, button),
@@ -375,6 +400,16 @@ try {
       for (const key of gaps) {
         if (result[key] < 0) failures.push(`${where} : ${key} = ${result[key]} px`);
       }
+      const expected = EXPECTED[locale];
+      if (result.button !== expected.button) failures.push(`${where} : bouton « ${result.button} » au lieu de « ${expected.button} »`);
+      if (result.label !== expected.label) failures.push(`${where} : libellé « ${result.label} » au lieu de « ${expected.label} »`);
+      const step3 = steps.tabs[2].text.replace(/\u00a0/g, " ").trim();
+      if (step3 !== expected.step3) failures.push(`${where} : onglet 3 « ${step3} » au lieu de « ${expected.step3} »`);
+      if (result.buttonLines > 2) failures.push(`${where} : bouton sur ${result.buttonLines} lignes`);
+      if (result.buttonClipped) failures.push(`${where} : libellé du bouton plus large que le bouton`);
+      if (result.labelLines > 2) failures.push(`${where} : libellé du total sur ${result.labelLines} lignes`);
+      if (result.labelClipped) failures.push(`${where} : libellé du total coupé`);
+      if (result.amountClipped) failures.push(`${where} : montant tronqué`);
       if (!result.buttonVisible) failures.push(`${where} : bouton hors de l'écran`);
       if (!result.buttonEnabled) failures.push(`${where} : bouton resté désactivé`);
       if (!result.buttonOnTop || !trialClick) failures.push(`${where} : bouton recouvert`);
@@ -417,6 +452,8 @@ console.table(
     "badge/montant": row.badgeAmount,
     cliquable: row.buttonOnTop && row.trialClick,
     bouton: row.button,
+    "bouton px": row.buttonWidth,
+    "lignes bouton/libellé": `${row.buttonLines}/${row.labelLines}`,
   }))
 );
 console.log(`Contraste du libellé du bouton (minimum ${MIN_CONTRAST}:1)`);

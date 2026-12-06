@@ -2197,7 +2197,11 @@ export default function BookingPage() {
                     lang={locale}
                     className={`min-w-0 max-w-full hyphens-auto text-xs sm:text-sm font-extrabold leading-tight ${isCurrent ? "text-white" : isCompleted ? "text-emerald-900" : "text-gray-800"}`}
                   >
-                    {t(item.title).replace(/^(\d+\.)\s+/, "$1\u00a0")}
+                    {/* Onglet 3 hors français : traduit depuis « 3. Récap. »
+                        (DE « 3. Übersicht », même mot que le titre de la carte ;
+                        EN et ES identiques à « 3. Récapitulatif »). Le français
+                        garde « 3. Récapitulatif ». */}
+                    {t(item.id === 3 && locale !== "fr" ? item.shortTitle : item.title).replace(/^(\d+\.)\s+/, "$1\u00a0")}
                   </span>
                   {isCompleted && (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -3265,6 +3269,8 @@ export default function BookingPage() {
                   disabled={isLoading || !legalAccepted || balanceMandateMissing}
                   className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-700 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100"
                 >
+                  {/* DE « Bezahlen und buchen » : libellé à faire valider par
+                      un juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
                   {isLoading ? "Chargement..." : "Payer & confirmer"}
                 </Button>
               ) : status !== "authenticated" ? (
