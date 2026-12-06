@@ -408,9 +408,61 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(html).toContain("flex max-h-[90dvh] w-full max-w-lg flex-col");
     expect(html).not.toContain("max-h-full");
     // Boutons l’un sous l’autre sur téléphone, côte à côte à partir de « sm ».
-    expect(html).toContain("flex shrink-0 flex-col gap-3 px-6 pb-6 pt-5 sm:flex-row");
+    expect(html).toContain("flex shrink-0 flex-col gap-3 px-6 pb-6 pt-4 sm:flex-row");
     expect(html).not.toMatch(/<button[^>]*class="h-11 /);
     expect(html).toMatch(/<button[^>]*class="min-h-11 /);
+  });
+
+  // Revue Design du 6/12 (375 × 553), point 1 : la case à cocher était dans la
+  // zone qui défile, invisible alors que le bouton rouge restait désactivé.
+  it("fenêtre d’annulation : case à cocher hors de la zone qui défile, dégradé en bas du texte", async () => {
+    for (const plan of [{ paymentPlan: "DEPOSIT_BALANCE" as const }, {}]) {
+      const html = await renderHistory("de", { bookings: [], bookingToCancel: historyBooking(1, plan), cancelError: "Fehler" });
+      const scrollStart = html.indexOf("min-h-0 overflow-y-auto overscroll-contain");
+      const fixedStart = html.indexOf("shrink-0 border-t border-gray-100 px-6 pt-4");
+      const checkbox = html.indexOf("type=\"checkbox\"");
+      const buttons = html.indexOf("flex shrink-0 flex-col gap-3");
+      expect(scrollStart).toBeGreaterThan(-1);
+      // Zone qui défile, puis zone fixe (case et erreur), puis boutons.
+      expect(fixedStart).toBeGreaterThan(scrollStart);
+      expect(checkbox).toBeGreaterThan(fixedStart);
+      expect(html.indexOf("Fehler")).toBeGreaterThan(fixedStart);
+      expect(buttons).toBeGreaterThan(checkbox);
+      const scrollArea = html.slice(scrollStart, fixedStart);
+      expect(scrollArea).not.toContain("checkbox");
+      expect(scrollArea).toContain("Demander un report à la place");
+      // Dégradé collé en bas de la zone qui défile, dernier élément de cette zone.
+      expect(html).toContain("<div aria-hidden=\"true\" class=\"pointer-events-none sticky bottom-0 h-6 bg-gradient-to-t from-white to-white/0\"></div></div><div class=\"shrink-0 border-t");
+    }
+    expect(translateFrenchText("Je confirme l'annulation de cette réservation.", "de")).toBe("Ich bestätige die Stornierung dieser Buchung.");
+  });
+
+  // Même revue, point 2 : libellé blanc sur rose pâle (opacité 40 %) peu
+  // lisible. Désactivé : rouge 800 sur rouge 100 (Tailwind 4), 6,85:1 mesuré
+  // dans Chromium, au-delà de 4,5:1 (WCAG AA, texte).
+  it("fenêtre d’annulation : bouton désactivé lisible, contraste AA", async () => {
+    const html = await renderHistory("de", { bookings: [], bookingToCancel: historyBooking(1) });
+    const button = html.match(/<button type="button" disabled="" class="([^"]*)"/);
+    expect(button?.[1]).toContain("disabled:bg-red-100 disabled:text-red-800");
+    expect(button?.[1]).not.toContain("opacity");
+    // Couleurs Tailwind 4 converties en sRGB par Chromium.
+    const luminance = ([r, g, b]: number[]) => {
+      const [lr, lg, lb] = [r, g, b].map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    };
+    const ratio = (front: number[], back: number[]) => {
+      const [light, dark] = [luminance(front), luminance(back)].sort((a, b) => b - a);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    const red800 = [159, 7, 18];
+    const red100 = [255, 226, 226];
+    expect(ratio(red800, red100)).toBeGreaterThanOrEqual(4.5);
+    // Avant : blanc sur rouge 600 à 40 % d’opacité sur fond blanc.
+    const before = [245, 153, 157];
+    expect(ratio([255, 255, 255], before)).toBeLessThan(4.5);
   });
 
   it("le français ne change pas", async () => {

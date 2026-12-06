@@ -316,9 +316,9 @@ export function BookingHistoryView({
         {bookingToCancel && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
             {/* Petit écran (375 × 553 à 375 × 667) : la fenêtre ne dépasse pas 90 % de la
-                hauteur visible (dvh, barres du navigateur déduites), le texte défile, les
-                boutons restent visibles, l’un sous l’autre (« Buchung behalten » passait
-                sur deux lignes). */}
+                hauteur visible (dvh, barres du navigateur déduites), le texte défile, la
+                case à cocher et les boutons restent visibles en dessous, l’un sous l’autre
+                (« Buchung behalten » passait sur deux lignes). */}
             <div className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-lg bg-white shadow-2xl">
               <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pt-6">
                 <h2 className="text-xl font-bold text-gray-900">Annuler cette réservation ?</h2>
@@ -342,23 +342,31 @@ export function BookingHistoryView({
                 >
                   Demander un report à la place
                 </a>
-                <label className="mt-5 flex items-start gap-3 text-sm text-gray-700">
+                {/* Dégradé collé en bas de la zone qui défile : il recouvre le texte tant
+                    qu’il reste une suite, puis se pose sur un espace blanc en fin de texte. */}
+                <div aria-hidden="true" className="pointer-events-none sticky bottom-0 h-6 bg-gradient-to-t from-white to-white/0" />
+              </div>
+              {/* Case hors de la zone qui défile : toujours visible au-dessus des boutons,
+                  sinon le bouton rouge reste désactivé sans raison apparente (375 × 553). */}
+              <div className="shrink-0 border-t border-gray-100 px-6 pt-4">
+                <label className="flex items-start gap-3 text-sm text-gray-700">
                   <input
                     type="checkbox"
                     checked={cancelConfirmed}
                     onChange={(event) => onCancelConfirmedChange(event.target.checked)}
-                    className="mt-1"
+                    className="mt-0.5 h-4 w-4 shrink-0"
                   />
                   Je confirme l&apos;annulation de cette réservation.
                 </label>
                 {cancelError && <p className="mt-3 text-sm font-semibold text-red-600">{cancelError}</p>}
               </div>
-              <div className="flex shrink-0 flex-col gap-3 px-6 pb-6 pt-5 sm:flex-row">
+              <div className="flex shrink-0 flex-col gap-3 px-6 pb-6 pt-4 sm:flex-row">
+                {/* Désactivé : texte rouge foncé sur rose pâle (contraste AA), pas de transparence. */}
                 <button
                   type="button"
                   onClick={onConfirmCancel}
                   disabled={!cancelConfirmed || cancelLoading}
-                  className="min-h-11 rounded-lg bg-red-600 px-4 py-2 font-bold leading-tight text-white disabled:opacity-40 sm:flex-1"
+                  className="min-h-11 rounded-lg bg-red-600 px-4 py-2 font-bold leading-tight text-white disabled:cursor-not-allowed disabled:bg-red-100 disabled:text-red-800 sm:flex-1"
                 >
                   {cancelLoading ? "Annulation..." : "Confirmer l'annulation"}
                 </button>
