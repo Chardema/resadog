@@ -30,7 +30,7 @@ vi.mock("@/lib/email", async (importOriginal) => ({
 }));
 
 import { GET as previewHours, PATCH as patchHours } from "@/app/api/admin/bookings/[bookingId]/hours/route";
-import { planDayCareHoursChange, PRICE_CHANGE_REFUSED_MESSAGE, type DayCareHoursBooking } from "@/lib/day-care-hours-change";
+import { planDayCareHoursChange, priceChangeRefusal, type DayCareHoursBooking } from "@/lib/day-care-hours-change";
 import { buildDayCareHoursChangedEmail } from "@/lib/email";
 import { calculateBookingPrice } from "@/lib/pricing";
 
@@ -79,13 +79,15 @@ describe("recalcul du prix d'une garderie confirmée", () => {
     });
   });
 
-  it("écart positif : 35 € → 45 € au-delà de 10 h, refusé avec le message clair", () => {
+  it("écart positif : 35 € → 45 € au-delà de 10 h, refusé avec l'écart et une issue", () => {
     const plan = planDayCareHoursChange(booking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }), { startTime: "09:30", endTime: "23:30" });
-    expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, allowed: false, refusal: PRICE_CHANGE_REFUSED_MESSAGE });
+    expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, allowed: false });
+    expect(plan.ok && plan.refusal).toBe("Ce changement modifie le prix (+10\u00a0€). Il n'est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.");
   });
 
   it("écart négatif : raccourcir sous 10 h est aussi refusé", () => {
-    expect(planDayCareHoursChange(booking(), { startTime: "09:00", endTime: "18:00" })).toMatchObject({ gap: -10, allowed: false });
+    expect(planDayCareHoursChange(booking(), { startTime: "09:00", endTime: "18:00" })).toMatchObject({ gap: -10, allowed: false, refusal: priceChangeRefusal(-10) });
+    expect(priceChangeRefusal(-10)).toContain("(−10\u00a0€)");
   });
 
   it("plusieurs journées : même configuration d'offres que le site (OFFERS), écart sur le total", () => {
@@ -106,6 +108,7 @@ describe("recalcul du prix d'une garderie confirmée", () => {
   it("remise liée au client (code promo) et prix qui change : écart non calculable, refus", () => {
     const plan = planDayCareHoursChange(booking({ startTime: "09:30", endTime: "19:30", totalPrice: 31.5, discountSource: "COUPON" }), { startTime: "09:30", endTime: "23:30" });
     expect(plan).toMatchObject({ ok: true, gap: null, allowed: false });
+    expect(plan.ok && plan.refusal).toContain("Choisissez des horaires au même prix, ou appelez le client.");
   });
 
   it("refuse une garderie non confirmée, un autre service ou une reprise après minuit", () => {
@@ -173,7 +176,7 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
     const response = await patchHours(patchRequest({ startTime: "09:30", endTime: "23:30" }), params);
     expect(response.status).toBe(409);
     const body = await response.json();
-    expect(body.error).toBe(PRICE_CHANGE_REFUSED_MESSAGE);
+    expect(body.error).toBe(priceChangeRefusal(10));
     expect(body.plan).toMatchObject({ gap: 10, allowed: false, before: { total: 35 }, after: { total: 45 } });
     expect(tx.booking.update).not.toHaveBeenCalled();
     expect(tx.bookingHoursChange.create).not.toHaveBeenCalled();
@@ -222,6 +225,12 @@ describe("e-mail d'information (structure G4, sans bouton de paiement)", () => {
     expect(email.text).toContain("Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.");
     expect(email.html).toContain('<section lang="es">');
     expect(email.text).toContain("non affilié à Disneyland Paris");
+  });
+
+  it("ne répète pas la phrase d'ouverture dans le bandeau", () => {
+    const lead = "Mégane a modifié les horaires de la garde de Biscuit";
+    expect(email.html.split(lead).length - 1).toBe(1);
+    expect(email.html).toContain("English and Spanish below");
   });
 
   it("n'a ni bouton de paiement ni lien de refus, et échappe le mot de l'équipe", () => {

@@ -970,7 +970,7 @@ export default function AdminBookingsPage() {
                             className="border-red-200 text-red-700 hover:bg-red-50"
                           >
                             <XCircle className="h-4 w-4" />
-                            Annuler
+                            Annuler la garde
                           </Button>
                         )}
 

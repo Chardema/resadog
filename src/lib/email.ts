@@ -2298,7 +2298,8 @@ export function buildDayCareHoursChangedEmail(input: DayCareHoursChangedEmailInp
   const html = emailLayout({
     preview: fr.subject,
     title: "Horaires modifiés",
-    subtitle: `${fr.lead} · English and Spanish below`,
+    // La phrase d'ouverture est déjà sous « Bonjour » : pas de doublon ici.
+    subtitle: "English and Spanish below",
     bilingualFooter: true,
     children: `
       <section lang="fr">${hoursEmailSectionHtml(fr, note)}</section>
