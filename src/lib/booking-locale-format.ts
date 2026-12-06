@@ -41,11 +41,12 @@ export function formatStayMoment(dateKey: string, time: string, locale: Locale, 
 
 // Heure lisible, sans coupure de ligne : « 19 h 30 » (espaces insécables) en
 // français, « 7:30 pm » en anglais, « 19:30 » en espagnol, « 19:30 Uhr » en
-// allemand. `time` est au format HH:mm.
-export function formatClockTime(time: string, locale: Locale) {
+// allemand. `time` est au format HH:mm. `alwaysMinutes` : « 22 h 00 » plutôt
+// que « 22 h » en français, pour les heures de fermeture listées près de « 22 h 30 ».
+export function formatClockTime(time: string, locale: Locale, alwaysMinutes = false) {
   const [hours, minutes] = time.split(":").map(Number);
   const mm = String(minutes).padStart(2, "0");
-  if (locale === "fr") return minutes === 0 ? `${hours} h` : `${hours} h ${mm}`;
+  if (locale === "fr") return minutes === 0 && !alwaysMinutes ? `${hours} h` : `${hours} h ${mm}`;
   if (locale === "en") {
     const suffix = hours >= 12 ? "pm" : "am";
     const h12 = hours % 12 || 12;

@@ -34,7 +34,7 @@ type Props = {
 /**
  * Heure de dépôt et heure de reprise de la garderie (maquettes G1 et G2) :
  * rien n'est coché à l'arrivée, chaque choix montre son prix, qui suit l'heure
- * de dépôt. « Jusqu'à la fermeture du parc » dépend des horaires des parcs ;
+ * de dépôt. « Jusqu’à la fermeture du parc » dépend des horaires des parcs ;
  * sans réponse de la source, ce choix reste visible, indisponible, avec sa
  * raison et son prix.
  */
@@ -57,13 +57,15 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
   }, [pickupChoice, planKind, parkPickupTime, endTime, startTime, onTimesChange, onPickupChange]);
 
   const clock = (time: string) => formatClockTime(time, locale);
+  // Heures liées à la fermeture du parc : « 22 h 00 » comme « 22 h 30 ».
+  const parkClock = (time: string) => formatClockTime(time, locale, true);
   const amount = (value: number) => formatBookingAmount(value, locale, true);
   const formatDay = (date: string, short = false) => dateKeyToLocalDate(date).toLocaleDateString(
     BOOKING_DATE_LOCALES[locale],
     short ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" }
   );
   const closingLabel = (closing: { closingTime: string; closingMinutes: number }) =>
-    closing.closingMinutes >= 24 * 60 ? `${clock(closing.closingTime)} ${t("le lendemain")}` : clock(closing.closingTime);
+    closing.closingMinutes >= 24 * 60 ? `${parkClock(closing.closingTime)} ${t("le lendemain")}` : parkClock(closing.closingTime);
 
   const priceDate = dates[0] || getTodayDateKey();
   const unit = pets.length === 1 ? t(pets[0].species === "CAT" ? "chat" : "chien") : `${pets.length} ${t("animaux")}`;
@@ -73,9 +75,9 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
   const fromPrice = getDayCareFromPrice(pets, priceDate);
 
   const closingReason = !plan
-    ? t("Choisissez d'abord une date")
+    ? t("Choisissez d’abord une date")
     : plan.kind === "LOADING"
-      ? t("Recherche de l'horaire du parc…")
+      ? t("Recherche de l’horaire du parc…")
       : plan.kind === "UNKNOWN"
         ? t(multiDay ? "Pas encore possible pour ces dates" : "Pas encore possible pour cette date")
         : plan.kind === "AFTER_MIDNIGHT"
@@ -93,22 +95,22 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
   }[] = [
     {
       choice: "PARK_DAY",
-      title: `${t("Journée au parc, jusqu'à")} ${clock(PARK_DAY_END_TIME)}`,
+      title: `${t("Journée au parc, jusqu’à")} ${clock(PARK_DAY_END_TIME)}`,
       detail: `${t("Reprise avant")} ${clock(PARK_DAY_END_TIME)}`,
       price: parkDayPrice > 0 ? amount(parkDayPrice) : "",
       disabled: parkDayPrice <= 0,
     },
     {
       choice: "PARK_CLOSING",
-      title: t("Jusqu'à la fermeture du parc"),
-      detail: parkPickupTime ? `${t("Reprise à")} ${clock(parkPickupTime)}` : closingReason || "",
+      title: t("Jusqu’à la fermeture du parc"),
+      detail: parkPickupTime ? `${t("Reprise à")} ${parkClock(parkPickupTime)}` : closingReason || "",
       price: closingPrice > 0 ? amount(closingPrice) : "",
       disabled: !parkPickupTime || closingPrice <= 0,
     },
     {
       choice: "CUSTOM",
       title: t("Autre heure"),
-      detail: t("Vous choisissez l'heure"),
+      detail: t("Vous choisissez l’heure"),
       price: pickupChoice === "CUSTOM" && customPrice > 0 ? amount(customPrice) : `${t("dès")} ${amount(fromPrice)}`,
       disabled: false,
     },
@@ -226,10 +228,10 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
 
       {pickupChoice === "PARK_CLOSING" && plan?.kind === "OK" && (
         <p className="rounded-xl bg-stone-100 px-4 py-3 text-sm leading-6 text-gray-800">
-          <strong>{t("Reprise à")} {clock(plan.pickupTime)}.</strong>{" "}
-          {t("Fermeture à")} {clock(plan.latest.closingTime)}{multiDay ? ` (${formatDay(plan.latest.date, true)})` : ""},{" "}
+          <strong>{t("Reprise à")} {parkClock(plan.pickupTime)}.</strong>{" "}
+          {t("Fermeture à")} {parkClock(plan.latest.closingTime)}{multiDay ? ` (${formatDay(plan.latest.date, true)})` : ""},{" "}
           {t("plus 45 minutes pour sortir du parc, arrondi à la demi-heure.")}{" "}
-          {t("Mégane vous attend jusqu'à 15 minutes après cette heure. Au-delà, prévenez-la par téléphone.")}
+          {t("Mégane vous attend jusqu’à 15 minutes après cette heure. Au-delà, prévenez-la par téléphone.")}
         </p>
       )}
 
@@ -238,8 +240,8 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
           <MoonStar className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
             {boardingPrice > 0
-              ? <>{t("La garderie se termine avant minuit. Pour rester plus tard, choisissez l'hébergement :")} <strong className="whitespace-nowrap">{amount(boardingPrice)}</strong>, {t("nuit incluse.")}</>
-              : t("La garderie se termine avant minuit. Pour rester plus tard, choisissez l'hébergement (un seul animal par nuit).")}
+              ? <>{t("La garderie se termine avant minuit. Pour rester plus tard, choisissez l’hébergement :")} <strong className="whitespace-nowrap">{amount(boardingPrice)}</strong>, {t("nuit incluse.")}</>
+              : t("La garderie se termine avant minuit. Pour rester plus tard, choisissez l’hébergement (un seul animal par nuit).")}
           </span>
         </p>
       )}
@@ -254,8 +256,8 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
             <p className="flex gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
               <Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                <strong>{t(multiDay ? "Le parc ferme au plus tard à" : "Le parc ferme à")} {clock(latest.closingTime)} {t(multiDay ? "sur ces journées." : "ce jour-là.")}</strong>{" "}
-                {t("Si vous restez jusqu'à la fermeture, choisissez « Jusqu'à la fermeture du parc ».")}
+                <strong>{t(multiDay ? "Le parc ferme au plus tard à" : "Le parc ferme à")} {parkClock(latest.closingTime)} {t(multiDay ? "sur ces journées." : "ce jour-là.")}</strong>{" "}
+                {t("Si vous restez jusqu’à la fermeture, choisissez « Jusqu’à la fermeture du parc ».")}
               </span>
             </p>
           )}
@@ -265,7 +267,7 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
       <div id={`${groupName}-help`} className="space-y-1 text-xs leading-5 text-gray-600">
         {/* La reprise « fermeture » a sa propre explication, plus haut. */}
         {(pickupChoice === "PARK_DAY" || pickupChoice === "CUSTOM") && (
-          <p>{t("Mégane vous attend jusqu'à 15 minutes après cette heure. Au-delà, prévenez-la par téléphone.")}</p>
+          <p>{t("Mégane vous attend jusqu’à 15 minutes après cette heure. Au-delà, prévenez-la par téléphone.")}</p>
         )}
         {!pickupChoice && (
           <p className="flex gap-1 font-semibold text-gray-800"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{t("Choisissez une heure de reprise pour continuer.")}</p>

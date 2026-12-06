@@ -122,6 +122,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     success: true,
     emailSent,
     plan,
-    message: `Horaires modifiés : ${plan.after.startTime}–${plan.after.endTime}, prix inchangé (${formatEuros(plan.before.total)}). ${emailSent ? "Le client a reçu un e-mail d'information." : "E-mail au client non envoyé (hors production ou erreur d'envoi) : prévenez-le directement."}`,
+    message: `Horaires modifiés : ${plan.after.startTime}–${plan.after.endTime}, prix inchangé (${formatEuros(plan.before.total)}). ${emailSent ? "Le client a reçu un e-mail d’information." : "E-mail au client non envoyé (hors production ou erreur d’envoi) : prévenez-le directement."}`,
   });
 }

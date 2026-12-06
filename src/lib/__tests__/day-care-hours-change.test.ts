@@ -83,7 +83,7 @@ describe("recalcul du prix d'une garderie confirmée", () => {
   it("écart positif : 35 € → 45 € au-delà de 10 h, refusé avec l'écart et une issue", () => {
     const plan = planDayCareHoursChange(booking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }), { startTime: "09:30", endTime: "23:30" });
     expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, allowed: false });
-    expect(plan.ok && plan.refusal).toBe("Ce changement modifie le prix (+10\u00a0€). Il n'est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.");
+    expect(plan.ok && plan.refusal).toBe("Ce changement modifie le prix (+10\u00a0€). Il n’est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.");
   });
 
   it("écart négatif : raccourcir sous 10 h est aussi refusé", () => {

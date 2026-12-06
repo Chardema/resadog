@@ -15,12 +15,12 @@ import type { DayCareHoursChangedEmailInput } from "@/lib/email";
 
 export const DAY_CARE_HOURS_EDITABLE_STATUSES = ["CONFIRMED"] as const;
 export const DAY_CARE_HOURS_NOTE_MAX_LENGTH = 500;
-const PRICE_CHANGE_WAY_OUT = "Il n'est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.";
+const PRICE_CHANGE_WAY_OUT = "Il n’est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.";
 
 /** Refus d'un écart non nul : « Ce changement modifie le prix (+10 €). … ». */
 export function priceChangeRefusal(gap: number | null) {
   return gap === null
-    ? `Ce changement peut modifier le prix (remise liée au client : l'écart exact n'est pas calculable automatiquement). ${PRICE_CHANGE_WAY_OUT}`
+    ? `Ce changement peut modifier le prix (remise liée au client : l’écart exact n’est pas calculable automatiquement). ${PRICE_CHANGE_WAY_OUT}`
     : `Ce changement modifie le prix (${formatSignedEuros(gap)}). ${PRICE_CHANGE_WAY_OUT}`;
 }
 
@@ -86,10 +86,10 @@ export function planDayCareHoursChange(
   input: { startTime: string; endTime: string }
 ): DayCareHoursPlan {
   if (booking.serviceType !== "DAY_CARE") {
-    return { ok: false, code: "NOT_DAY_CARE", error: "Seuls les horaires d'une garderie se modifient ici." };
+    return { ok: false, code: "NOT_DAY_CARE", error: "Seuls les horaires d’une garderie se modifient ici." };
   }
   if (!(DAY_CARE_HOURS_EDITABLE_STATUSES as readonly string[]).includes(booking.status)) {
-    return { ok: false, code: "NOT_CONFIRMED", error: "Seule une garderie confirmée peut changer d'horaires." };
+    return { ok: false, code: "NOT_CONFIRMED", error: "Seule une garderie confirmée peut changer d’horaires." };
   }
   if (
     !TIME_PATTERN.test(input.startTime)
@@ -99,7 +99,7 @@ export function planDayCareHoursChange(
     return { ok: false, code: "INVALID_HOURS", error: "La garderie se termine le même jour : la reprise doit être après le dépôt, avant minuit." };
   }
   if (booking.pets.length === 0 || !booking.startTime || !booking.endTime) {
-    return { ok: false, code: "MISSING_DATA", error: "Animaux ou horaires d'origine manquants : le prix ne peut pas être recalculé." };
+    return { ok: false, code: "MISSING_DATA", error: "Animaux ou horaires d’origine manquants : le prix ne peut pas être recalculé." };
   }
   if (input.startTime === booking.startTime && input.endTime === booking.endTime) {
     return { ok: false, code: "UNCHANGED", error: "Ces horaires sont déjà ceux de la réservation." };

@@ -42,6 +42,8 @@ type EditableBooking = {
 type PickupMode = "PARK_DAY" | "PARK_CLOSING" | "CUSTOM";
 
 const clock = (time: string) => formatClockTime(time, "fr");
+// Heures liées à la fermeture du parc : « 22 h 00 » comme « 22 h 30 ».
+const parkClock = (time: string) => formatClockTime(time, "fr", true);
 const range = (start: string, end: string) => `${clock(start)} à ${clock(end)}`;
 const formatDateTime = (value: string) => new Date(value).toLocaleString("fr-FR", {
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
@@ -172,9 +174,9 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
         <p className="flex gap-2 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-700">
           <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
           <span>
-            <strong className="text-gray-950">Fermeture du parc {dates.length > 1 ? "la plus tardive" : "ce jour-là"} : {clock(parkPlan.latest.closingTime)}{parkPlan.latest.closingMinutes >= 24 * 60 ? " le lendemain" : ""}</strong><br />
+            <strong className="text-gray-950">Fermeture du parc {dates.length > 1 ? "la plus tardive" : "ce jour-là"} : {parkClock(parkPlan.latest.closingTime)}{parkPlan.latest.closingMinutes >= 24 * 60 ? " le lendemain" : ""}</strong><br />
             Horaires indicatifs, source non officielle.{" "}
-            {parkPlan.kind === "OK" ? `Reprise « jusqu'à la fermeture » : ${clock(parkPlan.pickupTime)}.` : "La reprise passerait minuit : garderie impossible jusqu'à la fermeture."}
+            {parkPlan.kind === "OK" ? `Reprise « jusqu’à la fermeture » : ${parkClock(parkPlan.pickupTime)}.` : "La reprise passerait minuit : garderie impossible jusqu’à la fermeture."}
           </span>
         </p>
       )}
@@ -212,8 +214,8 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
           <div>
             <p className="text-sm font-semibold">Heure de reprise</p>
             <div className="mt-1 flex flex-wrap gap-2">
-              <button type="button" aria-pressed={mode === "PARK_DAY"} className={chipClass(mode === "PARK_DAY")} onClick={() => choose("PARK_DAY")}>Jusqu&apos;à {clock(PARK_DAY_END_TIME)}</button>
-              {parkPickupTime && <button type="button" aria-pressed={mode === "PARK_CLOSING"} className={chipClass(mode === "PARK_CLOSING")} onClick={() => choose("PARK_CLOSING")}>Jusqu&apos;à la fermeture du parc : {clock(parkPickupTime)}</button>}
+              <button type="button" aria-pressed={mode === "PARK_DAY"} className={chipClass(mode === "PARK_DAY")} onClick={() => choose("PARK_DAY")}>Jusqu’à {clock(PARK_DAY_END_TIME)}</button>
+              {parkPickupTime && <button type="button" aria-pressed={mode === "PARK_CLOSING"} className={chipClass(mode === "PARK_CLOSING")} onClick={() => choose("PARK_CLOSING")}>Jusqu’à la fermeture du parc : {parkClock(parkPickupTime)}</button>}
               <button type="button" aria-pressed={mode === "CUSTOM"} className={chipClass(mode === "CUSTOM")} onClick={() => choose("CUSTOM")}>Autre heure</button>
             </div>
             {mode === "CUSTOM" && (
@@ -252,7 +254,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
               </label>
               <p className="flex gap-2 rounded-md bg-orange-50 p-3 text-sm text-gray-800">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Prix inchangé : le client reçoit un e-mail d&apos;information avec les anciens et les nouveaux horaires. <strong>Rien n&apos;est envoyé avant votre validation.</strong></span>
+                <span>Prix inchangé : le client reçoit un e-mail d’information avec les anciens et les nouveaux horaires. <strong>Rien n’est envoyé avant votre validation.</strong></span>
               </p>
             </>
           )}
