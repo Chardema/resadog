@@ -43,21 +43,28 @@ export function formatBookingAmount(value: number | undefined | null, locale: Lo
   return `${formatBookingPrice(value, locale).replace("-", MINUS_SIGN)}\u00a0€`;
 }
 
-// Montant typographié en français et en allemand : « 121,50 € », « 135 € »,
-// avec séparateur des milliers, « 1 121,50 € » en français, « 1.121,50 € »
-// en allemand (virgule, espace insécable avant « € »). L'allemand et
-// formatBookingAmount donnent le même texte ; l'anglais et l'espagnol gardent
-// formatBookingAmount (« 121.50 € »).
+// Montant avec séparateur des milliers, espace insécable avant « € » et vrai
+// signe moins : « 1 121,50 € » et « 1 105 € » en français, « 1.121,50 € » en
+// allemand (comme formatBookingAmount), « 1,121.50 € » en anglais ;
+// l'espagnol garde formatBookingAmount, sans séparateur (« 1121.50 € »).
+// Français : espace insécable (U+00A0) entre les milliers ; l'espace fine
+// d'Intl (U+202F) ne fait que 2 px dans Geist et ne se voit pas à l'écran.
 // Utilisé par tout le tunnel (barre du bas, récapitulatif, total, encart
-// Premium) et l'historique.
+// Premium, code promo) et l'historique.
 export function formatEuroAmount(value: number | undefined | null, locale: Locale) {
-  if (locale !== "fr") return formatBookingAmount(value, locale);
+  return `${formatEuroPrice(value, locale)}\u00a0€`;
+}
+
+// Nombre seul de formatEuroAmount, pour une phrase écrite « … {montant} € … »
+// (« Réduction de 3,50 € appliquée ») : « 1 121,50 », « 1,121.50 »,
+// « 1.121,50 », « 1121.50 ».
+export function formatEuroPrice(value: number | undefined | null, locale: Locale) {
+  if (locale === "de" || locale === "es") return formatBookingPrice(value, locale).replace("-", MINUS_SIGN);
   const amount = value === undefined || value === null || isNaN(value) ? 0 : value;
-  const text = amount.toLocaleString(BOOKING_DATE_LOCALES.fr, {
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `${text.replace("-", MINUS_SIGN)}\u00a0€`;
+  return amount
+    .toLocaleString(BOOKING_DATE_LOCALES[locale], { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })
+    .replace("-", MINUS_SIGN)
+    .replace(/\u202f/g, "\u00a0");
 }
 
 // Nombre de Pattes (points de fidélité) : point des milliers en allemand

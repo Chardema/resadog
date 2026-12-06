@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBookingAmount, formatBookingPrice, formatEuroAmount, formatGermanDateRange, formatLongBookingDate, formatPawCount, MINUS_SIGN } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatBookingPrice, formatEuroAmount, formatEuroPrice, formatGermanDateRange, formatLongBookingDate, formatPawCount, MINUS_SIGN } from "@/lib/booking-locale-format";
 
 // Montants français : espace insécable avant « € », virgule décimale et vrai
 // signe moins ; aucun prix ne change, seulement l'écriture.
@@ -30,16 +30,18 @@ describe("montants de l’encart Premium et de l’historique", () => {
     expect(formatEuroAmount(121.5, "fr")).toBe("121,50\u00a0€");
     expect(`${MINUS_SIGN}${formatEuroAmount(13.5, "fr")}`).toBe("\u221213,50\u00a0€");
     expect(formatEuroAmount(135, "fr")).toBe("135\u00a0€");
-    expect(formatEuroAmount(1121.5, "fr")).toBe("1\u202f121,50\u00a0€");
+    expect(formatEuroAmount(1121.5, "fr")).toBe("1\u00a0121,50\u00a0€");
     expect(formatEuroAmount(-13.5, "fr")).toBe("\u221213,50\u00a0€");
   });
 
   // Total du tunnel (barre du bas, récapitulatif, total à payer) : même
-  // formateur que l'encart Premium, séparateur des milliers insécable.
+  // formateur que l'encart Premium, séparateur des milliers insécable et
+  // visible (U+00A0, pas l'espace fine U+202F qui ne fait que 2 px dans Geist).
   it("français : total du tunnel « 1 121,50 € »", () => {
-    expect(formatEuroAmount(1121.5, "fr")).toBe("1\u202f121,50\u00a0€");
-    expect(formatEuroAmount(1121.5, "fr")).not.toMatch(/[ ]/);
-    expect(formatEuroAmount(12345, "fr")).toBe("12\u202f345\u00a0€");
+    expect(formatEuroAmount(1121.5, "fr")).toBe("1\u00a0121,50\u00a0€");
+    expect(formatEuroAmount(1121.5, "fr")).not.toMatch(/[ \u202f]/);
+    expect(formatEuroAmount(12345, "fr")).toBe("12\u00a0345\u00a0€");
+    expect(formatEuroAmount(-1121.5, "fr")).toBe("\u22121\u00a0121,50\u00a0€");
   });
 
   it("allemand : « 121,50 € », « −13,50 € »", () => {
@@ -64,6 +66,32 @@ describe("montants de l’encart Premium et de l’historique", () => {
       expect(formatEuroAmount(121.5, locale)).toBe(formatBookingAmount(121.5, locale));
       expect(formatEuroAmount(121.5, locale)).toBe("121.50\u00a0€");
     }
+  });
+
+  // Règle décidée pour les milliers, montants entiers compris : FR « 1 121,50 € »
+  // et « 1 105 € », DE « 1.121,50 € », EN « 1,121.50 € », ES sans séparateur
+  // (format de #52, « 1121.50 € »). Aucun prix ne change.
+  it("milliers dans les quatre langues : 1 121,50 et 1 105", () => {
+    const expected = {
+      fr: ["1\u00a0121,50\u00a0€", "1\u00a0105\u00a0€", "16,50\u00a0€"],
+      de: ["1.121,50\u00a0€", "1.105\u00a0€", "16,50\u00a0€"],
+      en: ["1,121.50\u00a0€", "1,105\u00a0€", "16.50\u00a0€"],
+      es: ["1121.50\u00a0€", "1105\u00a0€", "16.50\u00a0€"],
+    } as const;
+    for (const [locale, [total, premium, saving]] of Object.entries(expected)) {
+      const l = locale as keyof typeof expected;
+      expect(formatEuroAmount(1121.5, l)).toBe(total);
+      expect(formatEuroAmount(1105, l)).toBe(premium);
+      expect(formatEuroAmount(16.5, l)).toBe(saving);
+      expect(formatEuroAmount(-1121.5, l)).toBe(`\u2212${total}`);
+      // Phrase « Réduction de … € appliquée » du code promo : même nombre.
+      expect(`${formatEuroPrice(1121.5, l)}\u00a0€`).toBe(total);
+    }
+  });
+
+  it("Pattes : point des milliers en allemand seulement", () => {
+    expect(formatPawCount(1121, "de")).toBe("1.121");
+    for (const locale of ["fr", "en", "es"] as const) expect(formatPawCount(1121, locale)).toBe("1121");
   });
 
   // Badge de remise du tunnel : vrai signe moins comme en français et en

@@ -73,7 +73,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatDailyDuration, formatEuroAmount, formatPawCount, formatShortBookingDate, formatStayMoment, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatDailyDuration, formatEuroAmount, formatEuroPrice, formatPawCount, formatShortBookingDate, formatStayMoment, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -1191,6 +1191,7 @@ export default function BookingPage() {
       };
       discountAmount: number;
       finalAmount: number;
+      capped?: boolean;
       message: string;
     };
     error: string;
@@ -1674,9 +1675,21 @@ export default function BookingPage() {
       return getInclusiveCalendarDayCount(config.startDate, config.endDate) || 1;
   };
 
-  // Tout le tunnel, encart Premium compris : « 1 121,50 € » en français
-  // (séparateur des milliers insécable), « 121.50 € » en anglais et en espagnol.
+  // Tout le tunnel, encart Premium compris : « 1 121,50 € » en français,
+  // « 1.121,50 € » en allemand, « 1,121.50 € » en anglais, « 1121.50 € » en
+  // espagnol.
   const formatAmount = (value: number | undefined | null) => formatEuroAmount(value, locale);
+  // Message du code promo écrit ici avec formatAmount : le message du serveur
+  // est en français sans séparateur des milliers (« 1121,50 € », même en anglais).
+  // Mêmes phrases que le serveur (src/app/api/coupons/validate/route.ts),
+  // déjà traduites.
+  const getCouponMessage = (data: NonNullable<typeof couponStatus.data>) => {
+    if (data.coupon.discountType === "CUSTOM_TOTAL") return `Tarif personnalisé appliqué : ${formatAmount(data.finalAmount)}`;
+    if (data.capped) return `Réduction plafonnée à ${formatAmount(data.discountAmount)}`;
+    return data.coupon.discountType === "PERCENTAGE"
+      ? `Réduction de ${data.coupon.discountValue}% appliquée`
+      : `Réduction de ${formatEuroPrice(data.discountAmount, locale)}\u00a0€ appliquée`;
+  };
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
@@ -2671,7 +2684,7 @@ export default function BookingPage() {
                                  {couponStatus.applied && couponStatus.data && (
                                    <p className="text-green-400 text-xs font-bold">
                                      {couponIsSelected
-                                       ? (couponStatus.data.message || formatAmount(-couponStatus.data.discountAmount))
+                                       ? getCouponMessage(couponStatus.data)
                                        : "Code valide, mais une remise plus avantageuse est conservée."}
                                    </p>
                                  )}

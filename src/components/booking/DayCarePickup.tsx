@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { buildDateRange, dateKeyToLocalDate, getTodayDateKey, isCompleteDateKey } from "@/lib/booking-dates";
-import { BOOKING_DATE_LOCALES, formatBookingAmount, formatClockTime, labelColon } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, formatClockTime, formatEuroAmount, labelColon } from "@/lib/booking-locale-format";
 import {
   DAY_CARE_DROP_OFF_TIMES,
   getBoardingNightPrice,
@@ -59,7 +59,7 @@ export function DayCarePickup({ startDate, endDate, startTime, endTime, pets, pi
   const clock = (time: string) => formatClockTime(time, locale);
   // Heures liées à la fermeture du parc : « 22 h 00 » comme « 22 h 30 ».
   const parkClock = (time: string) => formatClockTime(time, locale, true);
-  const amount = (value: number) => formatBookingAmount(value, locale);
+  const amount = (value: number) => formatEuroAmount(value, locale);
   const formatDay = (date: string, short = false) => dateKeyToLocalDate(date).toLocaleDateString(
     BOOKING_DATE_LOCALES[locale],
     short ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" }
