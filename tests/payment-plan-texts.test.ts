@@ -174,7 +174,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("/dashboard et /history : « Régler le solde » mène à la page de paiement, seulement si le solde est payable", () => {
-    for (const file of ["src/app/(site)/dashboard/page.tsx", "src/app/(site)/history/page.tsx"]) {
+    for (const file of ["src/components/dashboard/ClientDashboardView.tsx", "src/app/(site)/history/page.tsx"]) {
       const source = readSource(file);
       expect(source).toContain('balance?.state === "PAYABLE"');
       expect(source).toMatch(/href=\{`\/dashboard\/bookings\/\$\{[\w.]+\.id\}\/pay`\}/);

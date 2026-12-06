@@ -2808,5 +2808,8 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Modification à payer": "Modificación para pagar",
   "modifications à payer": "cambios para pagar",
   "Une page de paiement est déjà en cours d’ouverture. Réessayez dans quelques minutes.": "Ya se está abriendo una página de pago. Inténtalo de nuevo en unos minutos.",
-  "Voir": "Ver"
+  "Voir": "Ver",
+  "et rapporterait": "y aportaría",
+  "prestation terminée.": "servicio terminado.",
+  "prestations terminées.": "servicios terminados."
 };

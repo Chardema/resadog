@@ -1681,6 +1681,8 @@ export default function BookingPage() {
   };
 
   const formatAmount = (value: number | undefined | null, spaced = false) => formatBookingAmount(value, locale, spaced);
+  // Remise : signe moins typographique en allemand (« −9 € »), tiret ailleurs.
+  const discountSign = locale === "de" ? "\u2212" : "-";
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
@@ -2911,7 +2913,7 @@ export default function BookingPage() {
                             {selectedDiscountLabel && selectedPricing.discountAmount > 0 && (
                                 <div className={`flex justify-between font-bold ${premiumPricing ? "text-orange-700" : "text-green-600"}`}>
                                     <span>{selectedDiscountLabel}</span>
-                                    <span>-{formatAmount(selectedPricing.discountAmount)}</span>
+                                    <span>{discountSign}{formatAmount(selectedPricing.discountAmount)}</span>
                                 </div>
                             )}
 
@@ -2979,9 +2981,13 @@ export default function BookingPage() {
                                     <p className="mt-1 text-base font-extrabold text-gray-950">
                                       {formatAmount(premiumPreviewTotal)}
                                       {!customTotalKeptWithPremium && premiumPreviewSavings > 0 && (
-                                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                                          -{formatAmount(premiumPreviewSavings)}
-                                        </span>
+                                        <>
+                                          {/* Allemand : « 81 € −9 € » lu d’un bloc (lecteur d’écran, copie), pas « 81 €-9 € ». */}
+                                          {locale === "de" && " "}
+                                          <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+                                            {discountSign}{formatAmount(premiumPreviewSavings)}
+                                          </span>
+                                        </>
                                       )}
                                     </p>
                                     <p className="mt-1 text-gray-600">{premiumPreviewPaws} Pattes</p>

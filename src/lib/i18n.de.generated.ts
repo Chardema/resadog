@@ -2874,5 +2874,8 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Modification à payer": "Änderung zur Bezahlung",
   "modifications à payer": "Änderungen bei der Bezahlung",
   "Une page de paiement est déjà en cours d’ouverture. Réessayez dans quelques minutes.": "Eine Zahlungsseite wird bereits geöffnet. Versuchen Sie es in ein paar Minuten noch einmal.",
-  "Voir": "Sehen"
+  "Voir": "Sehen",
+  "et rapporterait": "und erhalten",
+  "prestation terminée.": "abgeschlossene Betreuung.",
+  "prestations terminées.": "abgeschlossene Betreuungen."
 };

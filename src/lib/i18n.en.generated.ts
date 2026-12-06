@@ -2808,5 +2808,8 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Modification à payer": "Modification to pay",
   "modifications à payer": "changes to pay",
   "Une page de paiement est déjà en cours d’ouverture. Réessayez dans quelques minutes.": "A payment page is already opening. Try again in a few minutes.",
-  "Voir": "See"
+  "Voir": "See",
+  "et rapporterait": "and would earn",
+  "prestation terminée.": "service completed.",
+  "prestations terminées.": "services completed."
 };
