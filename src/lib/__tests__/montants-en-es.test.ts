@@ -88,6 +88,14 @@ describe("espagnol", () => {
     expect(visible(translateFrenchText("1 h", "es"))).toBe("1~hora");
     expect(visible(translateFrenchText("2 h", "es"))).toBe("2~horas");
   });
+
+  it("« periodo » dans les textes du tunnel et des offres", () => {
+    expect(translateFrenchText("Toute période de 24 h commencée est due : 24 h 01 compte deux périodes. Chiot de moins d’un an : +", "es"))
+      .not.toMatch(/período/);
+    expect(translateFrenchText("-10 % dès 14 périodes", "es")).toMatch(/periodos/);
+    // Texte juridique (CGV) laissé tel quel.
+    expect(translateFrenchText("Toute période commencée est due, sauf droit légal contraire ou remboursement exceptionnel accordé par", "es")).toContain("período");
+  });
 });
 
 describe("aucune chaîne anglaise ou espagnole affichée avec « €10 » ou « 20€ »", () => {

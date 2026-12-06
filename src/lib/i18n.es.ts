@@ -843,7 +843,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vous êtes actuellement en mode simulation rapide. Basculez sur votre compagnon validé pour accéder au paiement sécurisé.": "Actualmente estás en modo de simulación rápida. Cambia a tu mascota validada para acceder al pago seguro.",
   "Vous pouvez simuler votre tarif et vérifier nos disponibilités dès maintenant. Pour confirmer le paiement à l'étape 3, votre compagnon devra avoir un profil complet et validé.": "Puedes simular tu tarifa y comprobar la disponibilidad ahora mismo. Para confirmar el pago en el paso 3, tu mascota deberá tener un perfil completo y validado.",
   "-10 % Bienvenue": "-10 % Bienvenida",
-  "-10 % dès 14 périodes": "-10 % desde 14 períodos",
+  "-10 % dès 14 périodes": "-10 % desde 14 periodos",
   "🇬🇧 Dog Boarding Disneyland Paris": "🇬🇧 Dog Boarding Disneyland Paris",
   "🐈 Chat": "🐈 Gato",
   "🐕 Chien": "🐕 Perro",
