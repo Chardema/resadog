@@ -91,7 +91,8 @@ describe("fiche client : modification proposée (H1)", () => {
     locale = "de";
     const html = await render("AWAITING");
     expect(html).toContain("Samstag, 12. Dezember");
-    expect(html).toContain("09:30 Uhr bis 23:30 Uhr · 45 €");
+    expect(html).toContain("09:30–23:30 Uhr · 45 €");
+    expect(html).toContain("„Vous restez jusqu'à la fermeture du parc.“");
     expect(html).toContain("Freitag, 11. Dezember, 20:00 Uhr");
     expect(html).toContain("Mot de Mégane (en français)");
     locale = "fr";

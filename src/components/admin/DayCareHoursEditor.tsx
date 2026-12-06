@@ -337,7 +337,8 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
               <button type="button" disabled={busy} onClick={() => setConfirming(null)} className="min-h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-bold text-gray-950">Pas maintenant</button>
             </div>
           ) : (
-            <div className="sticky bottom-0 -mx-3 -mb-3 flex items-center justify-between gap-3 rounded-b-lg border-t border-gray-200 bg-white p-3">
+            // Collé au-dessus de la barre de navigation mobile (AppNav) ; en bas sur grand écran.
+            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-3 -mb-3 flex items-center justify-between gap-3 rounded-b-lg border-t border-gray-200 bg-white p-3 md:bottom-0">
               {proposing && planOk?.gap != null && (
                 <p className="text-sm text-gray-600">Écart à payer par {clientName}<br /><span className="text-xl font-bold text-gray-950">{formatSignedEuros(planOk.gap)}</span></p>
               )}

@@ -2552,7 +2552,7 @@ function hoursGapEmailSectionHtml(text: GapEmailText, input: DayCareHoursGapEmai
     `<p style="margin:0 0 14px; ${style} line-height:1.6;">${escapeHtml(value)}</p>`;
   const row = ({ label, value, total, accent }: GapEmailRow) => `
         <tr>
-          <td style="padding:${total ? "12px" : "8px"} 14px 8px; ${total ? "border-top:1px solid #eadfce; color:#171717; font-weight:700;" : "color:#5f6b76;"} font-size:15px;">${escapeHtml(label)}</td>
+          <td style="padding:${total ? "12px" : "8px"} 14px 8px; ${total ? "border-top:1px solid #eadfce; color:#171717; font-weight:700; white-space:nowrap;" : "color:#5f6b76;"} font-size:15px;">${escapeHtml(label)}</td>
           <td style="padding:${total ? "12px" : "8px"} 14px 8px; ${total ? "border-top:1px solid #eadfce;" : ""} text-align:right; color:${accent ? GAP_EMAIL_BUTTON : "#171717"}; font-size:${accent ? "20px" : "15px"}; font-weight:700; white-space:nowrap;">${escapeHtml(value)}</td>
         </tr>`;
   return `

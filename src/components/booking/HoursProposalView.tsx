@@ -17,6 +17,7 @@ export type HoursProposalViewState = "AWAITING" | "JUST_PAID" | "PAID" | "REFUSE
 type Slot = { startTime: string; endTime: string; totalCents: number };
 
 const TO: Record<Locale, string> = { fr: "à", en: "to", es: "a", de: "bis" };
+const QUOTES: Record<Locale, [string, string]> = { fr: ["« ", " »"], en: ["“", "”"], es: ["«", "»"], de: ["„", "“"] };
 
 const BOOKING_STATUS: Record<string, { label: string; className: string }> = {
   CONFIRMED: { label: "Confirmée", className: "bg-emerald-50 text-emerald-800" },
@@ -34,7 +35,10 @@ function formatters(locale: Locale) {
   };
   const clock = (time: string) => formatClockTime(time, locale);
   const amount = (cents: number) => formatBookingAmount(cents / 100, locale, true);
-  const range = (slot: Slot) => `${clock(slot.startTime)} ${TO[locale]} ${clock(slot.endTime)}`;
+  // Allemand : « 09:30–19:30 Uhr », plus court que deux fois « Uhr ».
+  const range = (slot: Slot) => locale === "de"
+    ? `${slot.startTime}–${clock(slot.endTime)}`
+    : `${clock(slot.startTime)} ${TO[locale]} ${clock(slot.endTime)}`;
   const deadline = (iso: string) => {
     const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
       timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
@@ -135,7 +139,7 @@ export function HoursProposalView({
           {note && (
             <p className="mt-3 text-base leading-6 text-gray-800">
               <strong>{locale === "fr" ? "Mot de Mégane" : "Mot de Mégane (en français)"}</strong>
-              <Value>{colon}« {note} »</Value>
+              <Value>{colon}{QUOTES[locale][0]}{note}{QUOTES[locale][1]}</Value>
             </p>
           )}
         </section>
@@ -242,14 +246,14 @@ export function HoursProposalView({
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFbf7] px-5 pb-56 pt-28 md:pb-16 md:pt-36">
+    <div className="min-h-screen bg-[#FDFbf7] px-5 pb-32 pt-28 md:pb-16 md:pt-36">
       <div className="mx-auto w-full max-w-lg">
         <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-orange-800">
           <ChevronLeft className="h-4 w-4" />
           Mes réservations
         </Link>
         <div className="mt-2 flex items-start justify-between gap-3">
-          <h1 className="text-3xl font-extrabold leading-tight text-gray-950">Garderie de <Value>{petNames}</Value></h1>
+          <h1 className="text-2xl font-extrabold leading-tight text-gray-950">Garderie de <Value>{petNames}</Value></h1>
           {status && <Pill className={`mt-1 shrink-0 ${status.className}`}>{status.label}</Pill>}
         </div>
         <p className="mt-1 text-base text-gray-600"><Value>{dates}</Value></p>
@@ -260,9 +264,8 @@ export function HoursProposalView({
 
         {content}
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-[#FDFbf7] px-5 pb-5 pt-3 md:static md:mt-8 md:border-0 md:p-0">
-          <div className="mx-auto w-full max-w-lg">{footer}</div>
-        </div>
+        {/* Dans le flux, après la règle : la barre de navigation mobile du site reste libre. */}
+        <div className="mt-6">{footer}</div>
       </div>
     </div>
   );
