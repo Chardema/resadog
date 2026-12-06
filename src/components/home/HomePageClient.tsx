@@ -59,8 +59,9 @@ export function HomePageClient({
       <main>
         <section className="relative z-10 pt-28 md:pt-32 pb-12 md:pb-16 container mx-auto px-6">
           <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-            {/* Colonne gauche */}
-            <div>
+            {/* Colonne gauche. min-w-0 : un mot plus large que l'écran (« Familienhundebetreuung »)
+                ne doit pas élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3 mb-6">
                 <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-orange-800 shadow-sm">
                   <span className="relative flex h-2 w-2">
@@ -86,7 +87,7 @@ export function HomePageClient({
                 </Link>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight">
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight [overflow-wrap:anywhere] [&:lang(de)]:hyphens-auto">
                 Garde familiale de chiens &amp; chats près de Disneyland Paris,{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-700 to-amber-700 relative inline-block">
                   comme chez vous.
@@ -136,7 +137,7 @@ export function HomePageClient({
             </div>
 
             {/* Colonne droite */}
-            <div className="rounded-[2rem] border border-orange-200/80 bg-gradient-to-br from-orange-50 via-[#FDFBF7] to-amber-50/70 p-6 sm:p-8 shadow-2xl shadow-orange-950/10">
+            <div className="min-w-0 rounded-[2rem] border border-orange-200/80 bg-gradient-to-br from-orange-50 via-[#FDFBF7] to-amber-50/70 p-6 sm:p-8 shadow-2xl shadow-orange-950/10">
               {HERO_PHOTO_SRC && (
                 <Image
                   src={HERO_PHOTO_SRC}
@@ -150,11 +151,11 @@ export function HomePageClient({
               )}
 
               <div className="flex items-center justify-between gap-3 mb-5">
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-700 text-white shadow-md shadow-orange-700/20">
                     <Award className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <div>
+                  <div className="min-w-0 [overflow-wrap:anywhere] [&:lang(de)]:hyphens-auto">
                     <p className="text-sm font-extrabold text-gray-900">Cadre 100 % familial</p>
                     <p className="text-xs font-medium text-gray-600">Chez nous &amp; suivi personnalisé</p>
                   </div>
