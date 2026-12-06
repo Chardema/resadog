@@ -97,7 +97,7 @@ describe("garderie, écart à payer : textes allemands écrits à la main", () =
       const line = lines[lines.indexOf("Hallo Camille,") + 1];
       expect(line, kind).toBe(HOURS_GAP_GERMAN_TEXTS[kind]({
         sitter: "Mégane", pet: "Biscuit", days: "am Samstag, 12.\u00a0Dezember,", gap: "10\u00a0€", deadline: "Freitag, 11.\u00a0Dezember, 20\u00a0Uhr",
-        before: "09:30–19:30\u00a0Uhr", after: "09:30–23:30\u00a0Uhr",
+        before: "09:30–19:30\u00a0Uhr", after: "09:30–23:30\u00a0Uhr", original: "09:30–19:30\u00a0Uhr\u00a0· 35\u00a0€",
       }));
     }
   });
