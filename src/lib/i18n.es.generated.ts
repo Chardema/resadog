@@ -2777,5 +2777,8 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Refuser la modification": "Rechazar el cambio",
   "Voir la modification": "Ver el cambio",
   "Votre paiement est en cours de traitement. Revenez dans quelques minutes.": "Su pago se está procesando. Vuelva en unos minutos.",
-  "Vous avez refusé la modification : vos horaires d'origine restent valables.": "Ha rechazado el cambio: su horario original sigue siendo válido."
+  "Vous avez refusé la modification : vos horaires d'origine restent valables.": "Ha rechazado el cambio: su horario original sigue siendo válido.",
+  "Choisissez une heure de reprise": "Elige un tiempo de recuperación",
+  "Les horaires du parc ne sont pas disponibles pour le moment": "El horario del parque no está disponible en este momento.",
+  "plus 45 minutes pour sortir du parc, arrondi à la demi-heure.": "más 45 minutos para salir del parque, redondeados a media hora."
 };

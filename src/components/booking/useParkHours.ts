@@ -9,7 +9,7 @@ export const PARK_HOURS_UNAVAILABLE: ParkHoursResponse = { status: "UNAVAILABLE"
 /**
  * Fermeture des parcs pour les journées `dates` (via /api/park-hours).
  * null pendant le chargement ; panne, délai dépassé ou réponse illisible :
- * UNAVAILABLE, sans message (repli silencieux).
+ * UNAVAILABLE (le tunnel affiche alors le choix « fermeture » indisponible).
  */
 export function useParkHours(dates: string[]): ParkHoursResponse | null {
   const requestKey = dates.length > 0 && dates.length <= PARK_HOURS_MAX_DAYS ? `${dates[0]}_${dates[dates.length - 1]}` : "";

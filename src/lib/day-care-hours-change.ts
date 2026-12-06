@@ -6,7 +6,8 @@
  * - écart nul : horaires changés tout de suite (APPLY) ;
  * - écart positif : modification proposée, appliquée seulement quand le client
  *   a payé l'écart dans son espace (PROPOSE, voir day-care-hours-gap.ts) ;
- * - écart négatif ou non calculable : refus, les horaires ne changent pas.
+ * - écart négatif ou non calculable : refus, les horaires ne changent pas, et
+ *   le message propose une issue (horaires au même prix, ou appel au client).
  * Rien ne touche à l'argent ici (ni encaissement, ni remboursement, ni Stripe).
  */
 
@@ -15,10 +16,14 @@ import type { DiscountSource } from "@/lib/offers";
 
 export const DAY_CARE_HOURS_EDITABLE_STATUSES = ["CONFIRMED"] as const;
 export const DAY_CARE_HOURS_NOTE_MAX_LENGTH = 500;
-export const PRICE_CHANGE_REFUSED_MESSAGE =
-  "La modification n'est pas encore possible quand le prix change. Les horaires ne changent pas.";
-export const PRICE_DECREASE_REFUSED_MESSAGE =
-  "La modification n'est pas encore possible quand le prix baisse. Les horaires ne changent pas.";
+const PRICE_CHANGE_WAY_OUT = "Il n'est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.";
+
+/** Refus d'un écart non nul : « Ce changement modifie le prix (+10 €). … ». */
+export function priceChangeRefusal(gap: number | null) {
+  return gap === null
+    ? `Ce changement peut modifier le prix (remise liée au client : l'écart exact n'est pas calculable automatiquement). ${PRICE_CHANGE_WAY_OUT}`
+    : `Ce changement modifie le prix (${formatSignedEuros(gap)}). ${PRICE_CHANGE_WAY_OUT}`;
+}
 
 // Remises recalculées par la grille elle-même : le nouveau total est exact.
 const GRID_DISCOUNT_SOURCES: (DiscountSource | null | undefined)[] = [null, undefined, "NONE", "LONG_STAY", "WEEKDAY", "DAY_PACK"];
@@ -124,10 +129,6 @@ export function planDayCareHoursChange(
     gap,
     action,
     allowed: action !== "REFUSE",
-    ...(action !== "REFUSE" ? {} : {
-      refusal: gap === null
-        ? `${PRICE_CHANGE_REFUSED_MESSAGE} (Remise liée au client : l'écart exact n'est pas calculable automatiquement.)`
-        : PRICE_DECREASE_REFUSED_MESSAGE,
-    }),
+    ...(action !== "REFUSE" ? {} : { refusal: priceChangeRefusal(gap) }),
   };
 }

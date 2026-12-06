@@ -2843,5 +2843,8 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Refuser la modification": "Änderung ablehnen",
   "Voir la modification": "Änderung ansehen",
   "Votre paiement est en cours de traitement. Revenez dans quelques minutes.": "Ihre Zahlung wird bearbeitet. Bitte schauen Sie in einigen Minuten wieder vorbei.",
-  "Vous avez refusé la modification : vos horaires d'origine restent valables.": "Sie haben die Änderung abgelehnt: Ihre ursprünglichen Zeiten bleiben gültig."
+  "Vous avez refusé la modification : vos horaires d'origine restent valables.": "Sie haben die Änderung abgelehnt: Ihre ursprünglichen Zeiten bleiben gültig.",
+  "Choisissez une heure de reprise": "Wählen Sie eine Erholungszeit",
+  "Les horaires du parc ne sont pas disponibles pour le moment": "Die Öffnungszeiten des Parks sind derzeit nicht verfügbar",
+  "plus 45 minutes pour sortir du parc, arrondi à la demi-heure.": "plus 45 Minuten zum Verlassen des Parks, gerundet auf die halbe Stunde."
 };

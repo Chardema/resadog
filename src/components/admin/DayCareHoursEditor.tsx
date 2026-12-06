@@ -227,9 +227,9 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
         </button>
       ) : (
         <div className="space-y-3 rounded-lg border border-gray-300 bg-stone-50 p-3">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-base font-bold text-gray-950">Modifier les horaires</p>
-            <button type="button" disabled={busy} onClick={() => { setOpen(false); setError(""); }} className="text-sm font-semibold text-orange-800">Annuler</button>
+            <button type="button" disabled={busy} onClick={() => { setOpen(false); setError(""); }} className="-my-2 -mr-2 min-h-11 px-2 text-sm font-semibold text-orange-800">Fermer</button>
           </div>
           <label className="block text-sm font-semibold">
             Heure de dépôt
@@ -239,7 +239,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
             <p className="text-sm font-semibold">Heure de reprise</p>
             <div className="mt-1 flex flex-wrap gap-2">
               <button type="button" aria-pressed={mode === "PARK_DAY"} className={chipClass(mode === "PARK_DAY")} onClick={() => choose("PARK_DAY")}>Jusqu&apos;à {clock(PARK_DAY_END_TIME)}</button>
-              {parkPickupTime && <button type="button" aria-pressed={mode === "PARK_CLOSING"} className={chipClass(mode === "PARK_CLOSING")} onClick={() => choose("PARK_CLOSING")}>Fermeture + 45 min : {clock(parkPickupTime)}</button>}
+              {parkPickupTime && <button type="button" aria-pressed={mode === "PARK_CLOSING"} className={chipClass(mode === "PARK_CLOSING")} onClick={() => choose("PARK_CLOSING")}>Jusqu&apos;à la fermeture du parc : {clock(parkPickupTime)}</button>}
               <button type="button" aria-pressed={mode === "CUSTOM"} className={chipClass(mode === "CUSTOM")} onClick={() => choose("CUSTOM")}>Autre heure</button>
             </div>
             {mode === "CUSTOM" && (

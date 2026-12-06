@@ -22,13 +22,9 @@ export const PARK_DAY_END_TIME = "19:30";
 // Une garderie se termine avant minuit : dernière heure de reprise possible.
 export const DAY_CARE_LAST_END_TIME = "23:59";
 
-// Préréglages de dépose existants, gardés sous « Heure de dépôt » : chacun
-// fixe un horaire complet et coche « Autre heure » (reprise 18 h).
-export const DAY_CARE_DROP_OFF_PRESETS = [
-  { label: "Dépose tôt", startTime: "08:00", endTime: "18:00" },
-  { label: "Journée standard", startTime: "09:00", endTime: "18:00" },
-  { label: "Dépose tard", startTime: "10:00", endTime: "18:00" },
-] as const;
+// Raccourcis sous « Heure de dépôt » : ils ne fixent que le dépôt, sans
+// reprise ni prix (le prix n'apparaît que sur les choix de reprise).
+export const DAY_CARE_DROP_OFF_TIMES = ["08:00", "09:00", "10:00"] as const;
 
 /** Prix d'une journée de garderie pour ces animaux, 0 si l'horaire n'est pas valable. */
 export function getDayCareDayPrice(pets: DayCarePricingPet[], dateKey: string, startTime: string, endTime: string) {
@@ -71,3 +67,18 @@ export function getBoardingNightPrice(pets: DayCarePricingPet[], dateKey: string
   }).priceBeforeDiscounts;
 }
 
+
+/**
+ * Garderie sans heure de reprise choisie (pour toutes les journées, ou pour
+ * chaque animal quand les dates diffèrent) : le tunnel n'affiche alors ni
+ * total ni disponibilité, et « Continuer » attend ce choix.
+ */
+export function isDayCarePickupMissing(
+  serviceType: string,
+  useSameDates: boolean,
+  pickups: Record<string, DayCarePickupChoice | undefined>,
+  petIds: string[]
+) {
+  if (serviceType !== "DAY_CARE") return false;
+  return useSameDates ? !pickups.all : petIds.some((id) => !pickups[id]);
+}

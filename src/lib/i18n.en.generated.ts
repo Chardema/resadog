@@ -2777,5 +2777,8 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Refuser la modification": "Decline the change",
   "Voir la modification": "See the change",
   "Votre paiement est en cours de traitement. Revenez dans quelques minutes.": "Your payment is being processed. Please come back in a few minutes.",
-  "Vous avez refusé la modification : vos horaires d'origine restent valables.": "You declined the change: your original times remain valid."
+  "Vous avez refusé la modification : vos horaires d'origine restent valables.": "You declined the change: your original times remain valid.",
+  "Choisissez une heure de reprise": "Choose a recovery time",
+  "Les horaires du parc ne sont pas disponibles pour le moment": "Park hours are not available at this time",
+  "plus 45 minutes pour sortir du parc, arrondi à la demi-heure.": "plus 45 minutes to exit the park, rounded to the half hour."
 };

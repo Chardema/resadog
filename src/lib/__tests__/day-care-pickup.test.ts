@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { formatClockTime } from "@/lib/booking-locale-format";
 import {
-  DAY_CARE_DROP_OFF_PRESETS,
+  DAY_CARE_DROP_OFF_TIMES,
   getBoardingNightPrice,
   getDayCareDayPrice,
   getDayCareFromPrice,
   getDayCareLatePrice,
+  isDayCarePickupMissing,
   PARK_DAY_END_TIME,
 } from "@/lib/day-care-pickup";
 
@@ -45,13 +46,8 @@ describe("prix de chaque choix de reprise, selon l'heure de dépôt et l'animal"
     expect(getDayCareLatePrice(cat, day, "09:30")).toBe(35);
   });
 
-  it("garde les trois préréglages de dépose existants, chacun à 35 € pour un chien", () => {
-    expect(DAY_CARE_DROP_OFF_PRESETS.map((preset) => [preset.label, preset.startTime, preset.endTime])).toEqual([
-      ["Dépose tôt", "08:00", "18:00"],
-      ["Journée standard", "09:00", "18:00"],
-      ["Dépose tard", "10:00", "18:00"],
-    ]);
-    expect(DAY_CARE_DROP_OFF_PRESETS.map((preset) => getDayCareDayPrice(dog, day, preset.startTime, preset.endTime))).toEqual([35, 35, 35]);
+  it("garde trois raccourcis de dépôt (8 h, 9 h, 10 h), sans heure de reprise ni prix", () => {
+    expect(DAY_CARE_DROP_OFF_TIMES).toEqual(["08:00", "09:00", "10:00"]);
   });
 
   it("propose l'hébergement après minuit au prix du calcul existant", () => {
@@ -70,5 +66,22 @@ describe("heures affichées sans coupure", () => {
     ["de", "09:30", "09:30 Uhr"],
   ] as const)("%s %s → %j", (locale, time, expected) => {
     expect(formatClockTime(time, locale)).toBe(expected);
+  });
+});
+
+describe("pas de total ni de disponibilité sans heure de reprise", () => {
+  it("garderie, mêmes dates : attend le choix commun", () => {
+    expect(isDayCarePickupMissing("DAY_CARE", true, {}, ["biscuit"])).toBe(true);
+    expect(isDayCarePickupMissing("DAY_CARE", true, { all: "PARK_DAY" }, ["biscuit"])).toBe(false);
+  });
+
+  it("garderie, dates par animal : attend un choix pour chaque animal", () => {
+    expect(isDayCarePickupMissing("DAY_CARE", false, { biscuit: "CUSTOM" }, ["biscuit", "mina"])).toBe(true);
+    expect(isDayCarePickupMissing("DAY_CARE", false, { biscuit: "CUSTOM", mina: "PARK_CLOSING" }, ["biscuit", "mina"])).toBe(false);
+  });
+
+  it("ne concerne pas les autres services (garde à domicile comprise)", () => {
+    expect(isDayCarePickupMissing("HOUSE_SITTING", true, {}, ["biscuit"])).toBe(false);
+    expect(isDayCarePickupMissing("BOARDING", false, {}, ["biscuit"])).toBe(false);
   });
 });

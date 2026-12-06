@@ -4,7 +4,8 @@
  * planning, voir park-hours-source.ts) et par le tunnel de réservation.
  *
  * Source non officielle (api.themeparks.wiki). Sans réponse, aucune heure
- * n'est proposée : les autres choix d'horaire restent, rien n'est bloqué.
+ * n'est proposée : le choix « fermeture » est affiché indisponible, avec sa
+ * raison ; les autres choix d'horaire restent, rien n'est bloqué.
  */
 
 import { isCompleteDateKey } from "@/lib/booking-dates";
@@ -122,7 +123,7 @@ export function getClosingsFromSchedules(schedules: unknown[], dates: string[]):
 export type ParkPickupPlan =
   // Réponse attendue.
   | { kind: "LOADING" }
-  // Source muette : pas de suggestion, sans message (repli silencieux).
+  // Source muette : pas de suggestion ; le choix reste visible, indisponible.
   | { kind: "UNAVAILABLE" }
   // Au moins une journée hors horizon : aucun horaire inventé.
   | { kind: "UNKNOWN"; closings: ParkClosing[]; unknownDates: string[] }
