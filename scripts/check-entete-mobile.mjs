@@ -1,15 +1,19 @@
-// En allemand, l'en-tête mobile garde « La Patte Dorée » entière et son bouton
-// principal (« Buchen » ou « Konto ») entier et cliquable, de 320 à 390 px.
+// L'en-tête mobile garde « La Patte Dorée » entière et son bouton principal
+// entier et cliquable, à au moins 8 px de la marque, de 320 à 390 px, en
+// français, anglais, espagnol, néerlandais et allemand, visiteur anonyme ou
+// client connecté.
 //
 // Prérequis : npm run build, une base avec un compte client vérifié sans 2FA
 // (données fictives), Chromium de Playwright dans ~/Library/Caches/ms-playwright.
 //
 // Usage :
-//   CHECK_CLIENT_EMAIL=client@example.test CHECK_CLIENT_PASSWORD=... node scripts/check-entete-de.mjs
+//   CHECK_CLIENT_EMAIL=client@example.test CHECK_CLIENT_PASSWORD=... node scripts/check-entete-mobile.mjs
 //
-// Le script lance lui-même `next start -p 3102` puis l'arrête à la fin.
-// Pour viser un serveur déjà démarré : BASE_URL=http://localhost:3102 node scripts/check-entete-de.mjs
+// Le script lance lui-même `next start` (port PORT, 3103 par défaut) puis l'arrête à la fin.
+// Pour viser un serveur déjà démarré : BASE_URL=http://localhost:3103 node scripts/check-entete-mobile.mjs
 // Chromium précis : PLAYWRIGHT_CHROMIUM_PATH=/chemin/vers/chrome
+// Captures du haut de page : CAPTURE_DIR=/dossier CAPTURE_SUFFIX=apres
+//   → entete-<langue>-<largeur>-<anonyme|connecte>-<suffixe>.png (page de la langue)
 // Toute requête hors localhost est bloquée.
 
 import { spawn } from "node:child_process";
@@ -18,12 +22,25 @@ import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const PORT = 3102;
+const PORT = Number(process.env.PORT) || 3103;
 const WIDTHS = [320, 360, 375, 390];
+const MIN_GAP = 8;
 const externalBaseUrl = process.env.BASE_URL?.replace(/\/$/, "");
 const baseUrl = externalBaseUrl || `http://localhost:${PORT}`;
 const email = process.env.CHECK_CLIENT_EMAIL;
 const password = process.env.CHECK_CLIENT_PASSWORD;
+const captureDir = process.env.CAPTURE_DIR;
+const captureSuffix = process.env.CAPTURE_SUFFIX || "apres";
+
+// Page de chaque langue et libellés attendus du bouton de l'en-tête.
+const LANGUAGES = [
+  { locale: "fr", url: "/garde-chien-disneyland-paris", book: "Réserver", account: "Compte" },
+  { locale: "en", url: "/en/dog-boarding-disneyland-paris", book: "Book", account: "Account" },
+  { locale: "es", url: "/es/guarderia-perros-disneyland-paris", book: "Reservar", account: "Cuenta" },
+  // Le néerlandais n'existe que sur sa page : sur « / », l'en-tête reste en français.
+  { locale: "nl", url: "/nl/hondenopvang-disneyland-parijs", book: "Reserveren", account: "Account", noHome: true },
+  { locale: "de", url: "/de/hundebetreuung-disneyland-paris", book: "Buchen", account: "Konto" },
+];
 
 // Chromium attendu par playwright-core, sinon le plus récent du cache.
 function chromiumPath() {
@@ -88,18 +105,18 @@ async function sessionCookies(browser) {
   return cookies;
 }
 
-async function openHeader(browser, width, url, cookies) {
+async function openHeader(browser, width, locale, url, cookies) {
   const context = await browser.newContext({ viewport: { width, height: 667 } });
   await context.route("**/*", (route) => {
     const host = new URL(route.request().url()).hostname;
     return host === "localhost" || host === "127.0.0.1" ? route.continue() : route.abort();
   });
-  // Langue allemande choisie (utile sur les pages sans préfixe), bannière cookies écartée.
-  await context.addInitScript(() => {
-    localStorage.setItem("la-patte-doree-language", "de");
+  // Langue choisie (utile sur les pages sans préfixe), bannière cookies écartée.
+  await context.addInitScript((lang) => {
+    localStorage.setItem("la-patte-doree-language", lang);
     localStorage.setItem("la-patte-doree-google-consent-v2", "rejected");
-  });
-  if (cookies) await context.addCookies(cookies);
+  }, locale);
+  await context.addCookies([{ name: "site-locale", value: locale, url: baseUrl }, ...(cookies ?? [])]);
   const page = await context.newPage();
   await page.goto(`${baseUrl}${url}`, { waitUntil: "load" });
   await page.waitForFunction(() => !document.querySelector("header[data-app-nav] .animate-pulse"));
@@ -140,33 +157,43 @@ function measureHeader(page) {
 
 const server = externalBaseUrl ? null : await startServer();
 const browser = await chromium.launch({ executablePath: chromiumPath() });
+const rows = [];
 
 try {
   const cookies = email && password ? await sessionCookies(browser) : null;
   check(Boolean(cookies), "connexion du compte client de test", email ? email : "CHECK_CLIENT_EMAIL/CHECK_CLIENT_PASSWORD manquants");
+  if (captureDir) fs.mkdirSync(captureDir, { recursive: true });
 
-  const cases = [
-    { state: "anonyme", url: "/de/hundebetreuung-disneyland-paris", label: "Buchen", cookies: null },
-    { state: "connecté", url: "/de/hundebetreuung-disneyland-paris", label: "Konto", cookies },
-    { state: "connecté", url: "/", label: "Konto", cookies },
-  ].filter((entry) => entry.state === "anonyme" || entry.cookies);
+  for (const language of LANGUAGES) {
+    const cases = [
+      { state: "anonyme", url: language.url, label: language.book, cookies: null, capture: true },
+      { state: "connecte", url: language.url, label: language.account, cookies, capture: true },
+      { state: "connecte", url: "/", label: language.account, cookies, capture: false },
+    ].filter((entry) => (entry.state === "anonyme" || entry.cookies) && !(entry.url === "/" && language.noHome));
 
-  for (const { state, url, label, cookies: stateCookies } of cases) {
-    for (const width of WIDTHS) {
-      const { context, page } = await openHeader(browser, width, url, stateCookies);
-      const m = await measureHeader(page);
-      const prefix = `${width} px, ${state}, ${url}`;
-      check(m.brandText === "La Patte Dorée" && m.brandScroll <= m.brandClient,
-        `${prefix} : marque entière`, `${m.brandClient}/${m.brandScroll} px`);
-      check(m.buttonText === label, `${prefix} : bouton « ${label} »`, `reçu « ${m.buttonText} »`);
-      check(m.buttonScroll <= m.buttonClient, `${prefix} : texte du bouton non coupé`, `${m.buttonClient}/${m.buttonScroll} px`);
-      check(m.button.left >= m.brandLink.right && m.button.right <= m.menu.left
-        && m.button.left >= m.bar.left && m.button.right <= m.bar.right && m.bar.right <= m.viewport,
-      `${prefix} : bouton entier dans l'en-tête, sans chevauchement`,
-      `${Math.round(m.button.left)}–${Math.round(m.button.right)} px`);
-      check(m.button.height >= 44 && m.buttonHit, `${prefix} : bouton cliquable (≥ 44 px, non recouvert)`,
-        `${Math.round(m.button.height)} px`);
-      await context.close();
+    for (const { state, url, label, cookies: stateCookies, capture } of cases) {
+      for (const width of WIDTHS) {
+        const { context, page } = await openHeader(browser, width, language.locale, url, stateCookies);
+        const m = await measureHeader(page);
+        const gap = m.button.left - m.brandLink.right;
+        rows.push({ locale: language.locale, width, state, url, brand: `${m.brandClient}/${m.brandScroll}`, gap: Math.round(gap * 10) / 10, button: m.buttonText });
+        if (captureDir && capture) {
+          await page.screenshot({ path: path.join(captureDir, `entete-${language.locale}-${width}-${state}-${captureSuffix}.png`) });
+        }
+        const prefix = `${language.locale.toUpperCase()}, ${width} px, ${state}, ${url}`;
+        check(m.brandText === "La Patte Dorée" && m.brandScroll <= m.brandClient,
+          `${prefix} : marque entière`, `${m.brandClient}/${m.brandScroll} px`);
+        check(m.buttonText === label, `${prefix} : bouton « ${label} »`, `reçu « ${m.buttonText} »`);
+        check(m.buttonScroll <= m.buttonClient, `${prefix} : texte du bouton non coupé`, `${m.buttonClient}/${m.buttonScroll} px`);
+        check(m.button.left >= m.brandLink.right && m.button.right <= m.menu.left
+          && m.button.left >= m.bar.left && m.button.right <= m.bar.right && m.bar.right <= m.viewport,
+        `${prefix} : bouton entier dans l'en-tête, sans chevauchement`,
+        `${Math.round(m.button.left)}–${Math.round(m.button.right)} px`);
+        check(gap >= MIN_GAP, `${prefix} : ≥ ${MIN_GAP} px entre la marque et le bouton`, `${gap.toFixed(1)} px`);
+        check(m.button.height >= 44 && m.buttonHit, `${prefix} : bouton cliquable (≥ 44 px, non recouvert)`,
+          `${Math.round(m.button.height)} px`);
+        await context.close();
+      }
     }
   }
 } finally {
@@ -177,8 +204,11 @@ try {
   }
 }
 
+console.log("\nMarque visible/nécessaire (px) et écart marque-bouton :");
+console.table(rows);
+
 if (failures.length > 0) {
   console.error(`\n${failures.length} critère(s) en échec.`);
   process.exit(1);
 }
-console.log("\nEn-tête allemand OK.");
+console.log("\nEn-tête mobile OK.");
