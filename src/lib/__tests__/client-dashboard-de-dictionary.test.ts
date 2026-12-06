@@ -504,3 +504,20 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(apiErrors.filter((text) => text.includes("'"))).toEqual([]);
   });
 });
+
+// Relecture allemande : l’état ACCEPTING (« Validation en cours ») se dit
+// « Wird geprüft », pas « Wird bestätigt », à l’accueil comme dans l’historique.
+describe("statut « Validation en cours » : « Wird geprüft »", () => {
+  it("accueil, historique et dictionnaires", async () => {
+    expect(translateFrenchText("Validation en cours", "de")).toBe("Wird geprüft");
+    const home = await germanText({ data: dashboard({ upcomingBookings: [booking(1, { status: "ACCEPTING" })], stats: { completedBookings: 0, totalSpent: 0, nextBookingCount: 1 } }) });
+    const history = displayedGerman(await renderHistory("de", { bookings: [historyBooking(1, { status: "ACCEPTING" })] }));
+    for (const text of [home, history]) {
+      expect(text).toContain("Wird geprüft");
+      expect(text).not.toMatch(/Wird bestätigt/i);
+    }
+    for (const catalogue of [curatedDeCatalogue, generatedDeCatalogue]) {
+      expect(Object.values(catalogue).filter((text) => /wird bestätigt/i.test(text))).toEqual([]);
+    }
+  });
+});

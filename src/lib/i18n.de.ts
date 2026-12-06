@@ -385,7 +385,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Animal à confirmer": "Tier noch nicht angegeben",
   "Rien de prévu": "Nichts geplant",
   "Demande envoyée": "Anfrage gesendet",
-  "Validation en cours": "Wird bestätigt",
+  "Validation en cours": "Wird geprüft",
   "Annulation en cours": "Wird storniert",
   "Demande expirée": "Anfrage abgelaufen",
   "À venir": "Bevorstehend",
