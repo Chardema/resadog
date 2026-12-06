@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBookingAmount, formatBookingPrice, formatEuroAmount, formatGermanDateRange, formatLongBookingDate, formatPawCount, minusSign } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatBookingPrice, formatEuroAmount, formatGermanDateRange, formatLongBookingDate, formatPawCount, MINUS_SIGN } from "@/lib/booking-locale-format";
 
 // Montants français : espace insécable avant « € », virgule décimale et vrai
 // signe moins ; aucun prix ne change, seulement l'écriture.
@@ -17,7 +17,7 @@ describe("montants en français", () => {
     for (const locale of ["en", "es"] as const) {
       expect(formatBookingAmount(135, locale)).toBe("135\u00a0€");
       expect(formatBookingAmount(13.8, locale)).toBe("13.80\u00a0€");
-      expect(formatBookingAmount(-13.5, locale)).toBe("-13.50\u00a0€");
+      expect(formatBookingAmount(-13.5, locale)).toBe("\u221213.50\u00a0€");
     }
   });
 });
@@ -28,14 +28,23 @@ describe("montants en français", () => {
 describe("montants de l’encart Premium et de l’historique", () => {
   it("français : « 121,50 € », « −13,50 € », « 135 € »", () => {
     expect(formatEuroAmount(121.5, "fr")).toBe("121,50\u00a0€");
-    expect(`${minusSign("fr")}${formatEuroAmount(13.5, "fr")}`).toBe("\u221213,50\u00a0€");
+    expect(`${MINUS_SIGN}${formatEuroAmount(13.5, "fr")}`).toBe("\u221213,50\u00a0€");
     expect(formatEuroAmount(135, "fr")).toBe("135\u00a0€");
     expect(formatEuroAmount(1121.5, "fr")).toBe("1\u202f121,50\u00a0€");
+    expect(formatEuroAmount(-13.5, "fr")).toBe("\u221213,50\u00a0€");
+  });
+
+  // Total du tunnel (barre du bas, récapitulatif, total à payer) : même
+  // formateur que l'encart Premium, séparateur des milliers insécable.
+  it("français : total du tunnel « 1 121,50 € »", () => {
+    expect(formatEuroAmount(1121.5, "fr")).toBe("1\u202f121,50\u00a0€");
+    expect(formatEuroAmount(1121.5, "fr")).not.toMatch(/[ ]/);
+    expect(formatEuroAmount(12345, "fr")).toBe("12\u202f345\u00a0€");
   });
 
   it("allemand : « 121,50 € », « −13,50 € »", () => {
     expect(formatEuroAmount(121.5, "de")).toBe("121,50\u00a0€");
-    expect(`${minusSign("de")}${formatEuroAmount(13.5, "de")}`).toBe("\u221213,50\u00a0€");
+    expect(`${MINUS_SIGN}${formatEuroAmount(13.5, "de")}`).toBe("\u221213,50\u00a0€");
     expect(formatEuroAmount(81, "de")).toBe("81\u00a0€");
   });
 
@@ -54,8 +63,17 @@ describe("montants de l’encart Premium et de l’historique", () => {
     for (const locale of ["en", "es"] as const) {
       expect(formatEuroAmount(121.5, locale)).toBe(formatBookingAmount(121.5, locale));
       expect(formatEuroAmount(121.5, locale)).toBe("121.50\u00a0€");
-      expect(minusSign(locale)).toBe("-");
     }
+  });
+
+  // Badge de remise du tunnel : vrai signe moins comme en français et en
+  // allemand, jamais le trait d'union.
+  it("anglais et espagnol : badge de remise « −13.50 € »", () => {
+    for (const locale of ["en", "es"] as const) {
+      expect(`${MINUS_SIGN}${formatEuroAmount(13.5, locale)}`).toBe("\u221213.50\u00a0€");
+      expect(formatEuroAmount(-13.5, locale)).toBe("\u221213.50\u00a0€");
+    }
+    expect(MINUS_SIGN).toBe("\u2212");
   });
 
   it("valeur absente : « 0 € »", () => {

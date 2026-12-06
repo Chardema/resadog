@@ -34,13 +34,13 @@ function formatGermanNumber(value: number) {
     .replace("-", "\u2212");
 }
 
-// Montant suivi de « € » après une espace insécable, dans toutes les langues :
-// « 9,99 € » et « −13,50 € » (vrai signe moins) en français, « 13,80 € »,
-// « 1.121,50 € » et « −13,80 € » en allemand (comme formatEuroAmount),
-// « 13.80 € » en anglais et en espagnol, comme la barre du total.
+// Montant suivi de « € » après une espace insécable, dans toutes les langues,
+// vrai signe moins partout : « 9,99 € » et « −13,50 € » en français,
+// « 13,80 € », « 1.121,50 € » et « −13,80 € » en allemand (comme
+// formatEuroAmount), « 13.80 € » et « −13.50 € » en anglais et en espagnol,
+// comme la barre du total.
 export function formatBookingAmount(value: number | undefined | null, locale: Locale) {
-  const price = formatBookingPrice(value, locale);
-  return `${locale === "fr" ? price.replace("-", "\u2212") : price}\u00a0€`;
+  return `${formatBookingPrice(value, locale).replace("-", MINUS_SIGN)}\u00a0€`;
 }
 
 // Montant typographié en français et en allemand : « 121,50 € », « 135 € »,
@@ -48,7 +48,8 @@ export function formatBookingAmount(value: number | undefined | null, locale: Lo
 // en allemand (virgule, espace insécable avant « € »). L'allemand et
 // formatBookingAmount donnent le même texte ; l'anglais et l'espagnol gardent
 // formatBookingAmount (« 121.50 € »).
-// Utilisé par l'encart Premium du tunnel et l'historique.
+// Utilisé par tout le tunnel (barre du bas, récapitulatif, total, encart
+// Premium) et l'historique.
 export function formatEuroAmount(value: number | undefined | null, locale: Locale) {
   if (locale !== "fr") return formatBookingAmount(value, locale);
   const amount = value === undefined || value === null || isNaN(value) ? 0 : value;
@@ -56,7 +57,7 @@ export function formatEuroAmount(value: number | undefined | null, locale: Local
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2,
   });
-  return `${text}\u00a0€`;
+  return `${text.replace("-", MINUS_SIGN)}\u00a0€`;
 }
 
 // Nombre de Pattes (points de fidélité) : point des milliers en allemand
@@ -65,11 +66,9 @@ export function formatPawCount(value: number, locale: Locale) {
   return locale === "de" ? value.toLocaleString("de-DE") : String(value);
 }
 
-// Signe devant une remise : vrai signe moins (« −13,50 € ») en français et en
-// allemand, trait d'union ailleurs.
-export function minusSign(locale: Locale) {
-  return locale === "fr" || locale === "de" ? "\u2212" : "-";
-}
+// Signe devant une remise : vrai signe moins dans toutes les langues
+// (« −13,50 € », « −13.50 € »), jamais le trait d'union.
+export const MINUS_SIGN = "\u2212";
 
 // Plage de dates allemande, espaces insécables dans chaque date :
 // « 18.–21. Dez. », « 28. Dez. – 2. Jan. » ; avec l'année : « 18.–21. Dez.

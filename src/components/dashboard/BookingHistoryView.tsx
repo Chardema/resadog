@@ -14,7 +14,8 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 // dans la langue et protégés (data-no-translate), et les phrases à nombres
 // sont coupées en fragments traduisibles ; l’anglais et l’espagnol gardent
 // l’affichage d’origine. Les montants sont aussi typographiés en français
-// (« 81 € », « 81,50 € », « −9,00 € ») ; le total suit formatBookingAmount en
+// (« 81 € », « 81,50 € ») ; la remise prend un vrai signe moins dans toutes
+// les langues (« −9,00 € ») ; le total suit formatBookingAmount en
 // anglais et en espagnol (« 81.50 € », espace insécable).
 
 export interface HistoryBooking {
@@ -139,7 +140,6 @@ export function BookingHistoryView({
 }) {
   const { locale } = useLanguage();
   const de = locale === "de";
-  const fr = locale === "fr";
   const filteredBookings = filterHistoryBookings(bookings, filter);
 
   return (
@@ -276,7 +276,7 @@ export function BookingHistoryView({
                         ) : (
                           <div className="mt-0.5 min-w-[11rem] text-[11px] leading-4 text-gray-500">
                             <p>Prix avant remise : {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)}</p>
-                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : {fr ? "\u2212" : "-"}{formatHistoryAmount(booking.pricingSummary.discountAmount)}</p>
+                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : −{formatHistoryAmount(booking.pricingSummary.discountAmount)}</p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
                               <p>Dernière minute : +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)}</p>
                             )}
