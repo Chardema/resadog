@@ -23,6 +23,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { HoursProposalBanner, type HoursProposalBannerItem } from "@/components/booking/HoursProposalBanner";
 import { getServiceLabel } from "@/lib/services";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
 
@@ -43,6 +44,8 @@ interface Booking {
   totalPrice: number;
   // Plan acompte + solde (spec 07) : absent pour une réservation payée en une fois.
   balance?: { state: string } | null;
+  // Garderie : nouveaux horaires proposés, écart à payer (absent sinon).
+  hoursProposal?: { gapCents: number; deadlineAt: string };
 }
 
 interface DashboardData {
@@ -251,6 +254,14 @@ function DashboardContent() {
   const pendingBookings = data?.upcomingBookings.filter((booking) => booking.status === "PENDING").length || 0;
   // Solde en échec encore payable en ligne (plan acompte + solde).
   const balanceDueBooking = data?.upcomingBookings.find((booking) => booking.balance?.state === "PAYABLE") || null;
+  // Garderie : modifications d’horaires dont l’écart reste à payer (maquette H5).
+  const hoursProposals: HoursProposalBannerItem[] = (data?.upcomingBookings || []).flatMap((booking) => booking.hoursProposal ? [{
+    bookingId: booking.id,
+    petNames: getPetNames(booking),
+    startDate: booking.startDate.slice(0, 10),
+    gapCents: booking.hoursProposal.gapCents,
+    deadlineAt: booking.hoursProposal.deadlineAt,
+  }] : []);
   const firstName = session?.user?.name?.split(" ")[0] || "bonjour";
   const premiumReferenceAmount = nextBooking?.totalPrice || 81;
   const premiumQuote = calculatePremiumDiscount(premiumReferenceAmount);
@@ -316,6 +327,9 @@ function DashboardContent() {
             </Link>
           </div>
         </div>
+
+        {/* Au-dessus de tout le reste de l’accueil (maquette H5). */}
+        <HoursProposalBanner items={hoursProposals} />
 
         {showSubscriptionSuccess && (
           <motion.div

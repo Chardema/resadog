@@ -15,6 +15,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { getServiceLabel } from "@/lib/services";
+import { DayCareHoursTodo } from "@/components/admin/DayCareHoursTodo";
 
 interface Stats {
   totalBookings: number;
@@ -192,6 +193,8 @@ export function AdminDashboardClient({ stats, upcomingBookings }: AdminDashboard
           </Link>
         </div>
       </section>
+
+      <DayCareHoursTodo />
 
       {hasPendingBookings && (
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-950">
