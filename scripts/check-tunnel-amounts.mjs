@@ -3,7 +3,8 @@
 // encart Premium, phrase « Le tarif personnalisé reste à … » et message du
 // code promo. Règle : FR « 1 121,50 € » (espace insécable U+00A0, jamais
 // l'espace fine U+202F), DE « 1.121,50 € », EN « 1,121.50 € », ES
-// « 1121.50 € » ; Pattes « 1.121 » en allemand, « 1121 » ailleurs.
+// « 1121,50 € » (es-ES : virgule, pas de séparateur à 4 chiffres) ; Pattes
+// avec le même séparateur : « 1 121 », « 1.121 », « 1,121 », « 1121 ».
 //
 // Deux comptes clients fictifs de 5 chiens, créés dans une base locale
 // seulement puis supprimés, promenade de 15 sorties :
@@ -39,10 +40,10 @@ if (!databaseUrl || !LOCAL.includes(new URL(databaseUrl).hostname)) {
 
 const NBSP = " ";
 const EXPECTED = {
-  fr: { total: `1${NBSP}121,50${NBSP}€`, premium: `1${NBSP}105${NBSP}€`, saving: `16,50${NBSP}€`, paws: "1121", premiumPaws: "2210", wrong: /1121,50|1105 €| / },
-  en: { total: `1,121.50${NBSP}€`, premium: `1,105${NBSP}€`, saving: `16.50${NBSP}€`, paws: "1121", premiumPaws: "2210", wrong: /1121[.,]50|1105 €|1,121,50/ },
-  es: { total: `1121.50${NBSP}€`, premium: `1105${NBSP}€`, saving: `16.50${NBSP}€`, paws: "1121", premiumPaws: "2210", wrong: /1[ .,  ]121[.,]50|1121,50/ },
-  de: { total: `1.121,50${NBSP}€`, premium: `1.105${NBSP}€`, saving: `16,50${NBSP}€`, paws: "1.121", premiumPaws: "2.210", wrong: /1121[.,]50|1105 €| / },
+  fr: { total: `1${NBSP}121,50${NBSP}€`, premium: `1${NBSP}105${NBSP}€`, saving: `16,50${NBSP}€`, paws: `1${NBSP}121`, premiumPaws: `2${NBSP}210`, keptPaws: `2${NBSP}243`, wrong: /1121,50|1105 €| |\b(1121|2210|2243) Pattes/ },
+  en: { total: `1,121.50${NBSP}€`, premium: `1,105${NBSP}€`, saving: `16.50${NBSP}€`, paws: "1,121", premiumPaws: "2,210", keptPaws: "2,243", wrong: /1121[.,]50|1105 €|1,121,50|\b(1121|2210|2243)\b/ },
+  es: { total: `1121,50${NBSP}€`, premium: `1105${NBSP}€`, saving: `16,50${NBSP}€`, paws: "1121", premiumPaws: "2210", keptPaws: "2243", wrong: /1[ .,  ]121[.,]50|1121\.50|16\.50|1[ .,  ](121|210|243)\b/ },
+  de: { total: `1.121,50${NBSP}€`, premium: `1.105${NBSP}€`, saving: `16,50${NBSP}€`, paws: "1.121", premiumPaws: "2.210", keptPaws: "2.243", wrong: /1121[.,]50|1105 €| / },
 };
 const BAR = "div.fixed.inset-x-0.bottom-0";
 const WALKS = 15;
@@ -211,10 +212,9 @@ try {
       const { page, context, step2Text } = await openStep3(browser, withCustomTotal, locale, 60);
       const { text, bar } = await readTunnel(page);
       check(bar === expected.total, `${locale} : tarif personnalisé, barre du bas « ${expected.total} »`, JSON.stringify(bar));
-      // « Avec Premium : 2243 Pattes. Le tarif personnalisé reste à … » (traduite).
-      const keptPaws = locale === "de" ? "2.243" : "2243";
-      const kept = text.split("\n").find((line) => line.includes(keptPaws) && line.includes(expected.total));
-      check(Boolean(kept), `${locale} : phrase du tarif personnalisé conservé avec « ${expected.total} »`, kept ?? "");
+      // « Avec Premium : 2 243 Pattes. Le tarif personnalisé reste à … » (traduite).
+      const kept = text.split("\n").find((line) => line.includes(expected.keptPaws) && line.includes(expected.total));
+      check(Boolean(kept), `${locale} : phrase du tarif personnalisé conservé avec « ${expected.keptPaws} » et « ${expected.total} »`, kept ?? "");
       // « Tarif personnalisé appliqué : … » (traduit).
       const coupon = step2Text.split("\n").find((line) => line.endsWith(expected.total) && line.includes(":"));
       check(Boolean(coupon), `${locale} : message du code promo avec « ${expected.total} »`, coupon ?? "");

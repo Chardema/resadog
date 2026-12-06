@@ -15,8 +15,8 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 // sont coupées en fragments traduisibles ; l’anglais et l’espagnol gardent
 // l’affichage d’origine. Les montants sont aussi typographiés en français
 // (« 81 € », « 81,50 € ») ; la remise prend un vrai signe moins dans toutes
-// les langues (« −9,00 € ») ; le total suit formatBookingAmount en
-// anglais et en espagnol (« 81.50 € », espace insécable).
+// les langues (« −9,00 € ») ; le total suit formatEuroAmount : « 81.50 € »
+// en anglais, « 81,50 € » en espagnol (espace insécable).
 
 export interface HistoryBooking {
   id: string;

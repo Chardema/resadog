@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { applyEnglishSpanishTypography, applyFrenchTypography } from "@/lib/i18n-core";
 import { translateFrenchText } from "@/lib/i18n";
-import { formatBookingAmount } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatEuroAmount, formatPawCount } from "@/lib/booking-locale-format";
 import { EXTENDED_DAY_CARE_LABEL, EXTENDED_DAY_CARE_NOTICE, EXTRA_DURATION, HOUSE_SITTING_DURATION_TIERS } from "@/lib/pricing";
 
 // Espaces insécables écrites « ~ » dans les attentes pour les voir.
@@ -131,8 +131,11 @@ describe("récapitulatif du tunnel en anglais et en espagnol", () => {
   it("écrit les montants comme la barre du total (« 90 € ») et garde la traduction des phrases avec montant", () => {
     for (const locale of locales) {
       expect(formatBookingAmount(90, locale)).toBe("90\u00a0€");
-      expect(translateFrenchText(`Avec Premium : ${formatBookingAmount(13.8, locale)} économisés et 26 Pattes.`, locale)).toMatch(/^(With|Con) Premium: 13\.80\u00a0€ /);
     }
+    // Point décimal en anglais, virgule en espagnol (revue Design de c63fdad).
+    expect(translateFrenchText(`Avec Premium : ${formatBookingAmount(13.8, "en")} économisés et 26 Pattes.`, "en")).toMatch(/^With Premium: 13\.80\u00a0€ /);
+    expect(translateFrenchText(`Avec Premium : ${formatBookingAmount(13.8, "es")} économisés et 26 Pattes.`, "es")).toMatch(/^Con Premium: 13,80\u00a0€ /);
+    expect(translateFrenchText(`Avec Premium : ${formatEuroAmount(1121.5, "es")} économisés et ${formatPawCount(2210, "es")} Pattes.`, "es")).toMatch(/^Con Premium: 1121,50\u00a0€ .* 2210 /);
     const booking = readSource("src/app/(site)/booking/page.tsx");
     expect(booking).not.toMatch(/formatAmount\([^)]*, true\)/);
   });

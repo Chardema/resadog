@@ -2,8 +2,9 @@ import { dateKeyToLocalDate } from "@/lib/booking-dates";
 import type { Locale } from "@/lib/i18n-core";
 
 // Formats d'affichage du tunnel de réservation selon la langue : point
-// décimal en anglais et en espagnol (13.80 €, dates en majuscules CSS),
-// virgule en français (13,80 €) et en allemand (13,80 €, 1.121,50 €, « um »).
+// décimal en anglais (13.80 €, dates en majuscules CSS), virgule en français
+// (13,80 €), en espagnol (13,80 €, 1121,50 €) et en allemand (13,80 €,
+// 1.121,50 €, « um »).
 
 export const BOOKING_DATE_LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const satisfies Record<Locale, string>;
 
@@ -21,32 +22,35 @@ export function formatShortBookingDate(dateKey: string, localeCode: (typeof BOOK
 
 export function formatBookingPrice(value: number | undefined | null, locale: Locale) {
   if (value === undefined || value === null || isNaN(value)) return "0";
-  if (locale === "de") return formatGermanNumber(value);
+  if (locale === "de" || locale === "es") return formatIntlNumber(value, locale);
   const text = value % 1 === 0 ? value.toFixed(0) : value.toFixed(2);
   return locale === "fr" ? text.replace(".", ",") : text;
 }
 
-// Nombre allemand : « 45 », « 13,80 », « 1.121,50 » (point des milliers),
-// « −13,80 » (vrai signe moins).
-function formatGermanNumber(value: number) {
+// Nombre allemand ou espagnol, comme Intl, vrai signe moins (« −13,80 ») :
+// « 45 », « 13,80 ». Allemand : point des milliers (« 1.121,50 »). Espagnol
+// (es-ES) : aucun séparateur à 4 chiffres (« 1121,50 »), point à partir de 5
+// (« 12.345,50 »).
+function formatIntlNumber(value: number, locale: "de" | "es") {
   return value
-    .toLocaleString("de-DE", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })
+    .toLocaleString(BOOKING_DATE_LOCALES[locale], { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })
     .replace("-", "\u2212");
 }
 
 // Montant suivi de « € » après une espace insécable, dans toutes les langues,
 // vrai signe moins partout : « 9,99 € » et « −13,50 € » en français,
-// « 13,80 € », « 1.121,50 € » et « −13,80 € » en allemand (comme
-// formatEuroAmount), « 13.80 € » et « −13.50 € » en anglais et en espagnol,
-// comme la barre du total.
+// « 13,80 € », « 1.121,50 € » et « −13,80 € » en allemand, « 13,80 € »,
+// « 1121,50 € » et « −13,50 € » en espagnol (comme formatEuroAmount),
+// « 13.80 € » et « −13.50 € » en anglais, comme la barre du total.
 export function formatBookingAmount(value: number | undefined | null, locale: Locale) {
   return `${formatBookingPrice(value, locale).replace("-", MINUS_SIGN)}\u00a0€`;
 }
 
 // Montant avec séparateur des milliers, espace insécable avant « € » et vrai
 // signe moins : « 1 121,50 € » et « 1 105 € » en français, « 1.121,50 € » en
-// allemand (comme formatBookingAmount), « 1,121.50 € » en anglais ;
-// l'espagnol garde formatBookingAmount, sans séparateur (« 1121.50 € »).
+// allemand, « 1,121.50 € » en anglais ; l'espagnol suit es-ES comme
+// formatBookingAmount : « 121,50 € », « 1121,50 € » (pas de séparateur à
+// 4 chiffres), « 12.345,50 € ».
 // Français : espace insécable (U+00A0) entre les milliers ; l'espace fine
 // d'Intl (U+202F) ne fait que 2 px dans Geist et ne se voit pas à l'écran.
 // Utilisé par tout le tunnel (barre du bas, récapitulatif, total, encart
@@ -57,7 +61,7 @@ export function formatEuroAmount(value: number | undefined | null, locale: Local
 
 // Nombre seul de formatEuroAmount, pour une phrase écrite « … {montant} € … »
 // (« Réduction de 3,50 € appliquée ») : « 1 121,50 », « 1,121.50 »,
-// « 1.121,50 », « 1121.50 ».
+// « 1.121,50 », « 1121,50 ».
 export function formatEuroPrice(value: number | undefined | null, locale: Locale) {
   if (locale === "de" || locale === "es") return formatBookingPrice(value, locale).replace("-", MINUS_SIGN);
   const amount = value === undefined || value === null || isNaN(value) ? 0 : value;
@@ -67,10 +71,12 @@ export function formatEuroPrice(value: number | undefined | null, locale: Locale
     .replace(/\u202f/g, "\u00a0");
 }
 
-// Nombre de Pattes (points de fidélité) : point des milliers en allemand
-// (« 1.134 Treuepunkte »), chiffres sans séparateur ailleurs (« 1134 Pattes »).
+// Nombre de Pattes (points de fidélité), même séparateur des milliers que
+// les montants : « 1 121 Pattes » (espace insécable U+00A0, comme
+// formatEuroAmount), « 1,121 » en anglais, « 1121 » en espagnol (es-ES : pas
+// de séparateur à 4 chiffres, « 12.345 » à partir de 5), « 1.121 » en allemand.
 export function formatPawCount(value: number, locale: Locale) {
-  return locale === "de" ? value.toLocaleString("de-DE") : String(value);
+  return value.toLocaleString(BOOKING_DATE_LOCALES[locale]).replace(/\u202f/g, "\u00a0");
 }
 
 // Signe devant une remise : vrai signe moins dans toutes les langues
