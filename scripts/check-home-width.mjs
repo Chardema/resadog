@@ -2,6 +2,7 @@
 // du bloc principal restent dans l'écran à 320, 360, 375 et 390 px, en FR, EN,
 // ES et DE (accueil /, langue choisie comme par le sélecteur) et en NL (page
 // /nl/hondenopvang-disneyland-parijs, l'accueil n'existant pas en néerlandais).
+// Un mot du titre coupé en fin de ligne garde au moins 4 lettres de chaque côté.
 //
 // Usage :
 //   npm run build
@@ -125,6 +126,59 @@ export async function measureHero(browser, { locale, path: pagePath }, width, { 
       };
     };
     const h1 = document.querySelector("main h1");
+    // Lignes du titre, lettre par lettre : un mot coupé en fin de ligne
+    // (« Familien- / hundebetreuung ») donne ses deux morceaux. Les traits
+    // d'union conditionnels (U+00AD) ne comptent pas comme des lettres.
+    const titleLayout = (() => {
+      if (!h1) return { lines: [], cuts: [] };
+      const chars = [];
+      const walker = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (let index = 0; index < node.data.length; index += 1) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          // Dernier rectangle : à une coupe, Chrome rattache aussi le trait
+          // d'union affiché en fin de ligne à la lettre qui ouvre la suivante.
+          const rect = [...range.getClientRects()].filter((item) => item.width > 0).at(-1);
+          chars.push({ ch: node.data[index], top: rect ? rect.top : null });
+        }
+      }
+      const lineHeight = parseFloat(getComputedStyle(h1).fontSize) / 2;
+      const lines = [];
+      let lastTop = null;
+      for (const { ch, top } of chars) {
+        if (top !== null && (lastTop === null || top - lastTop > lineHeight)) {
+          lines.push("");
+          lastTop = top;
+        }
+        if (lines.length && ch !== "\u00ad") lines[lines.length - 1] += ch;
+      }
+      const cuts = [];
+      let word = [];
+      const flush = () => {
+        for (let index = 1; index < word.length; index += 1) {
+          if (word[index].line !== word[index - 1].line) {
+            const text = word.map((item) => item.ch).join("");
+            cuts.push({ word: text, before: index, after: word.length - index, at: `${text.slice(0, index)}- / ${text.slice(index)}` });
+          }
+        }
+        word = [];
+      };
+      let line = -1;
+      lastTop = null;
+      for (const { ch, top } of chars) {
+        if (top !== null && (lastTop === null || top - lastTop > lineHeight)) {
+          line += 1;
+          lastTop = top;
+        }
+        if (ch === "\u00ad") continue;
+        if (/\p{L}/u.test(ch)) word.push({ ch, line });
+        else flush();
+      }
+      flush();
+      return { lines: lines.map((text) => text.trim()).filter(Boolean), cuts };
+    })();
     const column = h1?.parentElement;
     const paragraphs = column ? [...column.querySelectorAll(":scope > p")] : [];
     const texts = paragraphs.map(textRight).filter(Boolean);
@@ -135,6 +189,8 @@ export async function measureHero(browser, { locale, path: pagePath }, width, { 
       lang: document.documentElement.lang,
       h1Lang: h1 ? h1.closest("[lang]")?.getAttribute("lang") ?? null : null,
       title: h1?.textContent?.trim() ?? "",
+      titleLines: titleLayout.lines,
+      titleCuts: titleLayout.cuts,
       viewport: window.innerWidth,
       h1Text: textRight(h1),
       h1Box: h1 ? boxRight([h1]) : null,
@@ -159,6 +215,14 @@ export async function measureHero(browser, { locale, path: pagePath }, width, { 
 // Marge du conteneur (px-6) : le bloc reste dans la zone de contenu, pas
 // seulement dans l'écran (à 390 px, 382 > 366 sortait déjà de la marge).
 const PAGE_MARGIN = 24;
+
+// Coupe d'un mot du titre en fin de ligne : au moins 4 lettres de chaque côté
+// (« Familienhunde- / betreuung », jamais « Familienhundebetreu- / ung »).
+export const MIN_LETTERS_AROUND_CUT = 4;
+
+export function shortCutsOf(result) {
+  return result.titleCuts.filter((cut) => cut.before < MIN_LETTERS_AROUND_CUT || cut.after < MIN_LETTERS_AROUND_CUT);
+}
 
 export function overflowOf(result) {
   const edges = [result.h1Text, result.h1Box, result.text, result.buttons, result.column].filter(Boolean);
@@ -192,6 +256,11 @@ async function main() {
             `texte ${fmt(result.text)}  boutons ${fmt(result.buttons)}  colonne ${fmt(result.column)}  haut de page ${fmt(result.hero)}  scrollWidth ${result.scrollWidth}`,
         );
         if (overflow) failures.push(`${target.locale} ${width} px : dépasse de ${overflow} px`);
+        const cuts = result.titleCuts.map((cut) => cut.at).join(", ");
+        console.log(`     titre : ${result.titleLines.join(" / ")}${cuts ? `  (coupe : ${cuts})` : ""}`);
+        for (const cut of shortCutsOf(result)) {
+          failures.push(`${target.locale} ${width} px : titre coupé « ${cut.at} », moins de ${MIN_LETTERS_AROUND_CUT} lettres d'un côté`);
+        }
       }
     }
   } finally {
@@ -199,10 +268,10 @@ async function main() {
     server?.kill("SIGTERM");
   }
   if (failures.length) {
-    console.log(`\n${failures.length} dépassement(s) :\n  ${failures.join("\n  ")}`);
+    console.log(`\n${failures.length} défaut(s) :\n  ${failures.join("\n  ")}`);
     process.exit(1);
   }
-  console.log(`\nAucun dépassement (${PAGES.length} langues × ${WIDTHS.length} largeurs).`);
+  console.log(`\nAucun dépassement, aucune coupe de mot à moins de ${MIN_LETTERS_AROUND_CUT} lettres (${PAGES.length} langues × ${WIDTHS.length} largeurs).`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

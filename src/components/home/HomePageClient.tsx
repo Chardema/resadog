@@ -27,9 +27,21 @@ import {
 } from "lucide-react";
 import { getServiceDisplayPrice, PUPPY_SURCHARGE_NOTICE } from "@/lib/pricing";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 
 // Définir le chemin vers "/images/hero-famille.webp" dès que la photo est disponible
 const HERO_PHOTO_SRC = "/images/hero-famille.webp";
+
+const HERO_TITLE = "Garde familiale de chiens & chats près de Disneyland Paris,";
+
+// Titre traduit ici (et non par le traducteur du DOM) pour placer des traits
+// d'union conditionnels (U+00AD, invisibles si le mot tient sur la ligne) :
+// « Familienhundebetreuung » ne se coupe qu'en « Familien- / hundebetreuung »
+// ou « Familienhunde- / betreuung », jamais « …betreu- / ung » comme avec la
+// césure automatique. overflow-wrap: anywhere reste le dernier recours.
+function withTitleBreaks(title: string) {
+  return title.replace("Familienhundebetreuung", "Familien\u00adhunde\u00adbetreuung");
+}
 
 interface HomePageClientProps {
   initialReviews: SerializedReview[];
@@ -50,6 +62,7 @@ export function HomePageClient({
   dayPackOffer = false,
 }: HomePageClientProps) {
   const { data: session } = useSession();
+  const { t } = useLanguage();
   const boardingPrice = getServiceDisplayPrice("BOARDING");
   const dayCarePrice = getServiceDisplayPrice("DAY_CARE");
 
@@ -87,8 +100,8 @@ export function HomePageClient({
                 </Link>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight [overflow-wrap:anywhere] [&:lang(de)]:hyphens-auto">
-                Garde familiale de chiens &amp; chats près de Disneyland Paris,{" "}
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight hyphens-manual [overflow-wrap:anywhere]">
+                <span data-no-translate>{withTitleBreaks(t(HERO_TITLE))}</span>{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-700 to-amber-700 relative inline-block">
                   comme chez vous.
                   <svg className="absolute w-full h-3 -bottom-1 left-0 text-orange-200 -z-10" viewBox="0 0 100 10" preserveAspectRatio="none">
