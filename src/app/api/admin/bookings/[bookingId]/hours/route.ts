@@ -156,7 +156,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       proposed: true,
       emailSent,
       plan,
-      message: `Modification proposée : le client doit payer l'écart de ${formatEuros(proposal.gapCents / 100)} dans son espace client avant le ${formatDeadline(proposal.deadlineAt)}. Les horaires d'origine restent valables d'ici là. ${emailSent ? "Le client a reçu un e-mail avec un lien vers son espace client." : "E-mail au client non envoyé (hors production ou erreur d'envoi) : prévenez-le directement."}`,
+      message: `Modification proposée : le client doit payer l’écart de ${formatEuros(proposal.gapCents / 100)} dans son espace client avant le ${formatDeadline(proposal.deadlineAt)}. Les horaires d’origine restent valables d’ici là. ${emailSent ? "Le client a reçu un e-mail avec un lien vers son espace client." : "E-mail au client non envoyé (hors production ou erreur d’envoi) : prévenez-le directement."}`,
     });
   }
 

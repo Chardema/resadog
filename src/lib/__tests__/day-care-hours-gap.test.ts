@@ -740,7 +740,8 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     accountUrl: "https://site.test/dashboard/bookings/booking-1/hours#email=camille%40exemple.fr",
     note: "Vous restez jusqu'à la fermeture du parc.",
   };
-  const links = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  // Liens hors lien d'appel (numéro de Mégane).
+  const links = (html: string) => [...html.matchAll(/href="(?!tel:)([^"]+)"/g)].map((match) => match[1]);
   const flat = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
 
   it("M1 sans langue connue : français, anglais, espagnol ; textes du tableau ; un seul lien, vers la réservation", () => {
@@ -764,6 +765,15 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     // Pas de ligne allemande sans client allemand : seulement le renvoi vers l'anglais.
     expect(email.html).not.toContain('<section lang="de">');
     expect(email.text).toContain("Hinweis: Die englische Version");
+  });
+
+  it("numéro formaté avec lien d'appel dans les trois langues, comme l'e-mail d'information", () => {
+    const email = buildDayCareHoursGapEmail("PROPOSED", input);
+    expect(email.text).toContain("appelez Mégane au 07 64 46 12 70.");
+    expect(email.text).toContain("call Mégane on +33 7 64 46 12 70.");
+    expect(email.text).toContain("llame a Mégane al +33 7 64 46 12 70.");
+    expect(email.text).not.toContain("+33764461270");
+    expect(email.html.match(/<a href="tel:\+33764461270"[^>]*>(07 64 46 12 70|\+33 7 64 46 12 70)<\/a>/g)).toHaveLength(3);
   });
 
   it("le mot de Mégane reste en français, signalé « (en français) » dans les blocs anglais et espagnol", () => {

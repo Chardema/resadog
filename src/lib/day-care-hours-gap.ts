@@ -153,6 +153,16 @@ function clientEmailInput(proposal: HoursProposal): DayCareHoursGapEmailInput {
 const sendClientEmail = (kind: DayCareHoursGapEmailKind, proposal: HoursProposal, idempotencyKey: string) =>
   sendDayCareHoursGapEmail(kind, proposal.booking.client.email, clientEmailInput(proposal), proposal.clientLocale, idempotencyKey);
 
+/**
+ * Renvoi, par l'équipe, de la confirmation d'un écart payé dont le premier
+ * envoi n'est pas parti (même contenu que l'e-mail « PAID »).
+ */
+export async function resendHoursGapPaidEmail(proposalId: string, idempotencyKey: string) {
+  const proposal = await prisma.bookingHoursProposal.findUnique({ where: { id: proposalId }, include: hoursProposalInclude });
+  if (!proposal || proposal.status !== "PAID") return null;
+  return sendClientEmail("PAID", proposal, idempotencyKey);
+}
+
 const euros = (cents: number) => `${(cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
 const range = (start: string, end: string) => `${formatClockTime(start, "fr")} à ${formatClockTime(end, "fr")}`;
 

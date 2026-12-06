@@ -2238,12 +2238,18 @@ function hoursEmailFormat(locale: HoursEmailLocale, input: HoursEmailDates) {
   const on = input.startDate === input.endDate
     ? locale === "fr" ? "le " : locale === "en" ? " on " : " el "
     : locale === "fr" ? "" : " ";
-  return { day, days, clock, price, slot, on };
+  const phone = locale === "fr" ? LEGAL_INFORMATION.phone : PHONE_INTERNATIONAL;
+  return { day, days, clock, price, slot, on, phone };
 }
 
+// Phrase de contact, le numéro en lien d'appel.
+const hoursEmailContactHtml = (text: { contact: string; phone: string }) => escapeHtml(text.contact).replace(
+  escapeHtml(text.phone),
+  `<a href="tel:${LEGAL_INFORMATION.phoneE164}" style="color:#9a3412; font-weight:700; white-space:nowrap;">${escapeHtml(text.phone)}</a>`
+);
+
 function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmailInput) {
-  const { days, slot } = hoursEmailFormat(locale, input);
-  const phone = locale === "fr" ? LEGAL_INFORMATION.phone : PHONE_INTERNATIONAL;
+  const { days, slot, phone } = hoursEmailFormat(locale, input);
   const sitter = SITTER_FIRST_NAME;
   if (locale === "fr") {
     return {
@@ -2300,10 +2306,7 @@ function hoursEmailSectionHtml(text: ReturnType<typeof hoursEmailText>, note?: s
     </table>
     ${note ? `<p style="margin:0 0 16px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(`${text.noteLabel}${text.colon}${text.quote(note)}`)}</p>` : ""}
     <p style="margin:0 0 12px; font-size:15px; line-height:1.6;">${escapeHtml(text.rule)}</p>
-    <p style="margin:0 0 12px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(text.contact).replace(
-      escapeHtml(text.phone),
-      `<a href="tel:${LEGAL_INFORMATION.phoneE164}" style="color:#9a3412; font-weight:700; white-space:nowrap;">${escapeHtml(text.phone)}</a>`
-    )}</p>
+    <p style="margin:0 0 12px; color:#5f6b76; font-size:15px; line-height:1.6;">${hoursEmailContactHtml(text)}</p>
     <p style="margin:16px 0 0; padding-top:12px; border-top:1px solid #eadfce; color:#5f6b76; font-size:13px; line-height:1.5;">${escapeHtml(text.mention)}</p>
   `;
 }
@@ -2402,6 +2405,7 @@ type GapEmailText = {
   // Règle encadrée (horaires d'origine valables jusqu'à la limite).
   rule: string | null;
   plain: string[];
+  phone: string;
   contact: string;
   mention: string;
 };
@@ -2412,7 +2416,7 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
   // « sábado 12 de diciembre », sans la virgule d'Intl.
   const day = (dateKey: string) => locale === "es" ? format.day(dateKey).replace(",", "") : format.day(dateKey);
   const days = locale === "es" ? format.days.replaceAll(",", "") : format.days;
-  const on = format.on;
+  const { on, phone } = format;
   const limit = parisDeadlineParts(input.deadlineAt);
   const gap = price(input.gap);
   const sitter = SITTER_FIRST_NAME;
@@ -2428,7 +2432,7 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
     const base = {
       greeting: `Bonjour ${input.clientName},`, colon: " : ",
       note: note ? `Mot de ${sitter} : « ${note} »` : null,
-      contact: `Une question ? Répondez à ce message ou appelez ${sitter} au ${LEGAL_INFORMATION.phone}.`,
+      phone, contact: `Une question ? Répondez à ce message ou appelez ${sitter} au ${phone}.`,
       mention: `La Patte Dorée, ${PUBLIC_CITY}. Service indépendant, non affilié à Disneyland Paris.`,
       rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
     };
@@ -2467,7 +2471,7 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
     const base = {
       greeting: `Hello ${input.clientName},`, colon: ": ",
       note: note ? `Note from ${sitter} (in French): “${note}”` : null,
-      contact: `Questions? Reply to this message or call ${sitter} on ${LEGAL_INFORMATION.phoneE164}.`,
+      phone, contact: `Questions? Reply to this message or call ${sitter} on ${phone}.`,
       mention: `La Patte Dorée, ${PUBLIC_CITY}. Independent service, not affiliated with Disneyland Paris.`,
       rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
     };
@@ -2505,7 +2509,7 @@ function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailK
   const base = {
     greeting: `Hola ${input.clientName}:`, colon: ": ",
     note: note ? `Mensaje de ${sitter} (en francés): «${note}»` : null,
-    contact: `¿Alguna pregunta? Responda a este mensaje o llame a ${sitter} al ${LEGAL_INFORMATION.phoneE164}.`,
+    phone, contact: `¿Alguna pregunta? Responda a este mensaje o llame a ${sitter} al ${phone}.`,
     mention: `La Patte Dorée, ${PUBLIC_CITY}. Servicio independiente, no afiliado a Disneyland Paris.`,
     rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
   };
@@ -2572,7 +2576,7 @@ function hoursGapEmailSectionHtml(text: GapEmailText, input: DayCareHoursGapEmai
     ${text.afterButton ? paragraph(text.afterButton, "font-size:15px;") : ""}
     ${text.rule ? `<p style="margin:0 0 14px; padding:12px 14px; border-radius:10px; background:#fbf1e2; color:#3b2a1a; font-size:15px; line-height:1.6;">${escapeHtml(text.rule)}</p>` : ""}
     ${text.plain.map((line) => paragraph(line, "font-size:15px;")).join("")}
-    ${paragraph(text.contact, "color:#5f6b76; font-size:15px;")}
+    <p style="margin:0 0 14px; color:#5f6b76; font-size:15px; line-height:1.6;">${hoursEmailContactHtml(text)}</p>
     <p style="margin:16px 0 0; padding-top:12px; border-top:1px solid #eadfce; color:#5f6b76; font-size:13px; line-height:1.5;">${escapeHtml(text.mention)}</p>
   `;
 }

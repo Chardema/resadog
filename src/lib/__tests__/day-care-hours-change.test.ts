@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoisted(() => {
+const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail, mockSendGapEmail } = vi.hoisted(() => {
   const tx = {
     $queryRaw: vi.fn(),
     booking: { findUnique: vi.fn(), update: vi.fn() },
@@ -12,7 +12,7 @@ const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoi
     $transaction: vi.fn(),
     booking: { findUnique: vi.fn() },
     bookingHoursChange: { update: vi.fn() },
-    bookingHoursProposal: { findFirst: vi.fn(), findMany: vi.fn() },
+    bookingHoursProposal: { findFirst: vi.fn(), findMany: vi.fn(), findUnique: vi.fn() },
   };
   return {
     mockAuth: vi.fn(),
@@ -20,6 +20,7 @@ const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoi
     tx,
     prismaMock,
     mockSendHoursEmail: vi.fn(),
+    mockSendGapEmail: vi.fn(),
   };
 });
 
@@ -31,6 +32,7 @@ vi.mock("@/lib/stripe/config", () => ({ stripe: {} }));
 vi.mock("@/lib/email", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/email")>()),
   sendDayCareHoursChangedEmail: mockSendHoursEmail,
+  sendDayCareHoursGapEmail: mockSendGapEmail,
 }));
 
 import { GET as previewHours, PATCH as patchHours } from "@/app/api/admin/bookings/[bookingId]/hours/route";
@@ -269,6 +271,31 @@ describe("renvoi de l'e-mail d'horaires /api/admin/bookings/[id]/hours/resend-em
     expect(response.status).toBe(502);
     expect((await response.json()).error).toContain("prévenez le client directement");
     expect(prismaMock.bookingHoursChange.update).not.toHaveBeenCalled();
+  });
+
+  it("changement payé (écart) : renvoie la confirmation du paiement, jamais « 0 €, prix inchangé »", async () => {
+    prismaMock.booking.findUnique.mockResolvedValue(changedBooking({ previousTotal: 35, newTotal: 45, proposal: { id: "proposal-1" } } as Partial<typeof unsentChange>));
+    prismaMock.bookingHoursProposal.findUnique.mockResolvedValue({
+      id: "proposal-1",
+      status: "PAID",
+      clientLocale: "fr",
+      previousStartTime: "08:00",
+      previousEndTime: "20:00",
+      newStartTime: "08:00",
+      newEndTime: "23:00",
+      previousTotalCents: 3500,
+      newTotalCents: 4500,
+      gapCents: 1000,
+      deadlineAt: new Date("2026-12-11T23:00:00Z"),
+      clientNote: null,
+      booking: dbBooking({ startTime: "08:00", endTime: "23:00" }),
+    });
+    mockSendGapEmail.mockResolvedValue({ id: "email-3" });
+    const response = await resendHoursEmail(resendRequest(), params);
+    expect(response.status).toBe(200);
+    expect(mockSendHoursEmail).not.toHaveBeenCalled();
+    expect(mockSendGapEmail).toHaveBeenCalledWith("PAID", "camille@example.com", expect.objectContaining({ gap: 10 }), "fr", `day-care-hours-change-1-resend-${requestId}`);
+    expect(prismaMock.bookingHoursChange.update).toHaveBeenCalledWith({ where: { id: "change-1" }, data: { clientNotifiedAt: expect.any(Date) } });
   });
 
   it("refuse si l'e-mail est déjà parti, si un autre changement a suivi, ou sans identifiant de clic", async () => {
