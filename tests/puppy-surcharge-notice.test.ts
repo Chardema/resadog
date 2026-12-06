@@ -21,7 +21,7 @@ describe("PUPPY_SURCHARGE_NOTICE", () => {
     expect(en).toContain(`+€${YOUNG_ANIMAL_SURCHARGE}`);
     expect(en).toMatch(/puppy/i);
     expect(en).not.toMatch(/kitten/i);
-    expect(es).toContain(`+${YOUNG_ANIMAL_SURCHARGE} €`);
+    expect(es).toContain(`+${YOUNG_ANIMAL_SURCHARGE}\u00a0€`);
     expect(es).toMatch(/cachorro/i);
     expect(es).not.toMatch(/gatito/i);
   });
@@ -56,7 +56,7 @@ describe("SIMULATOR_PET_CARDS", () => {
       `Under 1 year (+€${YOUNG_ANIMAL_SURCHARGE} for day care and boarding)`
     );
     expect(translateFrenchText(subtitle, "es")).toBe(
-      `Menos de 1 año (+${YOUNG_ANIMAL_SURCHARGE} € en guardería y alojamiento)`
+      `Menos de 1 año (+${YOUNG_ANIMAL_SURCHARGE}\u00a0€ en guardería y alojamiento)`
     );
   });
 });

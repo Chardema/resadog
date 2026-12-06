@@ -720,7 +720,7 @@ assert(
   "L'offre de bienvenue doit être traduite en anglais"
 );
 assert(
-  translateFrenchText("-10 % sur votre première réservation", "es") === "10 % de descuento en su primera reserva",
+  translateFrenchText("-10 % sur votre première réservation", "es") === "10\u00a0% de descuento en su primera reserva",
   "L'offre de bienvenue doit être traduite en espagnol"
 );
 assert(

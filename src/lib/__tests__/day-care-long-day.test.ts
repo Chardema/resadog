@@ -75,7 +75,7 @@ describe("garderie de plus de 10 h le même jour", () => {
   it("annonce 45 € pour un chien et 35 € pour un chat au-delà de 10 h, en FR, EN et ES", () => {
     expect(EXTENDED_DAY_CARE_NOTICE).toBe("Au-delà de 10 h le même jour, la journée passe au tarif 24 h : 45 € pour un chien, 35 € pour un chat.");
     expect(translateFrenchText(EXTENDED_DAY_CARE_NOTICE, "en")).toBe("Beyond 10 hours on the same day, the day is billed at the 24-hour rate: €45 for a dog, €35 for a cat.");
-    expect(translateFrenchText(EXTENDED_DAY_CARE_NOTICE, "es")).toBe("Más allá de 10 h el mismo día, la jornada pasa a la tarifa de 24 h: 45 € para un perro, 35 € para un gato.");
+    expect(translateFrenchText(EXTENDED_DAY_CARE_NOTICE, "es")).toBe("Más allá de 10\u00a0h el mismo día, la jornada pasa a la tarifa de 24\u00a0h: 45\u00a0€ para un perro, 35\u00a0€ para un gato.");
   });
 
   it("garde la majoration de dernière minute inchangée (+10 €)", () => {

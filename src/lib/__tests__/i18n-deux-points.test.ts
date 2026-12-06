@@ -65,7 +65,7 @@ describe("deux-points en anglais et en espagnol", () => {
     }
     expect(translateFrenchText("Votre sélection :", "en")).toBe("Your selection:");
     expect(translateFrenchText("Adresse : ", "es")).toBe("Dirección: ");
-    expect(translateFrenchText(" : 🐕 35 €", "en")).toBe(": 🐕 35 €");
+    expect(translateFrenchText(" : 🐕 35 €", "en")).toBe(": 🐕 35\u00a0€");
     expect(translateFrenchText("Dates concernées : ", "es")).not.toMatch(spaceBeforeColon);
     expect(translateFrenchText("Votre sélection :", "fr")).toBe("Votre sélection :");
   });
