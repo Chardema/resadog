@@ -28,7 +28,8 @@
     "check:quote-email": "tsx scripts/check-cat-visit-quote-email.ts",
     "check:attendance": "tsx scripts/check-booking-attendance.ts && tsx scripts/check-booking-notices.ts",
     "check:direct-bookings": "tsx scripts/check-direct-booking.ts && tsx scripts/check-direct-booking-api.ts",
-    "check:two-factor": "tsx scripts/check-two-factor.ts"
+    "check:two-factor": "tsx scripts/check-two-factor.ts",
+    "check:entete-mobile": "node scripts/check-entete-mobile.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
