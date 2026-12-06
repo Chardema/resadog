@@ -169,6 +169,8 @@ function measureHeader(page) {
     const b = rect(button);
     const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
     return {
+      brandFont: getComputedStyle(brand).fontFamily.split(",")[0].trim().replace(/"/g, ""),
+      brandFontLoaded: [...document.fonts].some((face) => face.family.replace(/"/g, "") === "Geist" && face.status === "loaded"),
       brandText: brand.textContent,
       brandScroll: brand.scrollWidth,
       brandClient: brand.clientWidth,
@@ -215,6 +217,9 @@ try {
           await page.screenshot({ path: path.join(captureDir, `entete-${language.locale}-${width}-${state}-${captureSuffix}.png`) });
         }
         const prefix = `${language.locale.toUpperCase()}, ${width} px, ${state}, ${url}`;
+        // Mesures valables seulement avec la police du site, pas une police de secours.
+        check(m.brandFont === "Geist" && m.brandFontLoaded, `${prefix} : police Geist chargée pour la marque`,
+          m.brandFontLoaded ? m.brandFont : `police Geist non chargée, ${m.brandFont}`);
         check(m.brandText === "La Patte Dorée" && m.brandScroll <= m.brandClient,
           `${prefix} : marque entière`, `${m.brandClient}/${m.brandScroll} px`);
         check(m.buttonText === label, `${prefix} : bouton « ${label} »`, `reçu « ${m.buttonText} »`);
