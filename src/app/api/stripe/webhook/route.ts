@@ -38,6 +38,12 @@ import {
 import { getDepositPlanTeamRefundState, syncBalanceRefund } from "@/lib/deposit-cancellation";
 import { flagFirstBookingConflicts } from "@/lib/first-booking-offer";
 import { isOfferConfigured } from "@/lib/offers";
+import {
+  handleHoursGapCheckoutCompleted,
+  handleHoursGapCheckoutExpired,
+  handleHoursGapRefundChanged,
+  isHoursGapMetadata,
+} from "@/lib/day-care-hours-gap";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
@@ -81,6 +87,8 @@ export async function POST(request: NextRequest) {
 
       // Expiration d'une autorisation non capturée (spec 07, lot 4).
       case "payment_intent.canceled":
+        // Écart de garderie : capture immédiate, aucune autorisation à expirer.
+        if (isHoursGapMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
         assertExpiryNotified(await expireBookingAuthorization(event.data.object as Stripe.PaymentIntent));
         break;
 
@@ -313,6 +321,10 @@ function getBookingIds(metadata: Stripe.Metadata | null | undefined): string[] {
 }
 
 async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent) {
+  // Écart de garderie : appliqué par checkout.session.completed seulement.
+  // Jamais de confirmation, de fidélité, de facture ni de Payment ici.
+  if (isHoursGapMetadata(paymentIntent.metadata)) return;
+
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
     await prisma.additionalCharge.updateMany({
@@ -422,6 +434,10 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
+  // Écart de garderie : le client est encore sur la page Checkout et peut
+  // réessayer ; la réservation et son paiement ne bougent pas.
+  if (isHoursGapMetadata(paymentIntent.metadata)) return;
+
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
     await prisma.additionalCharge.updateMany({
@@ -458,6 +474,12 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
 }
 
 async function handleRefundChanged(refund: Stripe.Refund) {
+  // Remboursement d'un écart de garderie payé hors délai.
+  if (isHoursGapMetadata(refund.metadata)) {
+    await handleHoursGapRefundChanged(refund);
+    return;
+  }
+
   if (refund.metadata?.type === "subscription_refund") {
     if (refund.status !== "succeeded") return;
 
@@ -736,6 +758,12 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
   // reste. Elle ne doit jamais toucher le paiement de l'acompte.
   if (isBalancePaymentIntentMetadata(session.metadata)) return;
 
+  // Écart de garderie : seule source de vérité du paiement de l'écart.
+  if (isHoursGapMetadata(session.metadata)) {
+    await handleHoursGapCheckoutCompleted(session);
+    return;
+  }
+
   // Gestion RÉSERVATION (existant)
   const bookingIds = getBookingIds(session.metadata);
 
@@ -894,6 +922,11 @@ async function storeCheckoutDepositPlan(
 }
 
 async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
+  if (isHoursGapMetadata(session.metadata)) {
+    await handleHoursGapCheckoutExpired(session);
+    return;
+  }
+
   if (isBalancePaymentIntentMetadata(session.metadata)) {
     await releaseExpiredBalanceCheckout(session);
     return;

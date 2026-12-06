@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DepositPlanBooking } from "@/components/admin/DepositPlanDetails";
@@ -35,7 +35,9 @@ const setPlan = (enabled: boolean) => {
 async function renderPage(enabled: boolean, load: () => Promise<{ default: () => ReactElement }>) {
   setPlan(enabled);
   const page = await load();
-  return renderToStaticMarkup(createElement(page.default));
+  // Comme dans SiteShell : la clause de l'écart (CGV) lit la langue du visiteur.
+  const { LanguageProvider } = await import("@/components/providers/LanguageProvider");
+  return renderToStaticMarkup(createElement(LanguageProvider, { initialLocale: "fr" } as ComponentProps<typeof LanguageProvider>, createElement(page.default)));
 }
 
 const readSource = (relativePath: string) => fs.readFileSync(path.join(process.cwd(), relativePath), "utf8");
@@ -163,7 +165,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("/history : barème 48 h conservé pour le paiement en une fois, barème acompte sinon", () => {
-    const source = readSource("src/app/(site)/history/page.tsx");
+    const source = readSource("src/components/dashboard/BookingHistoryView.tsx");
     const branch = source.indexOf('bookingToCancel.paymentPlan === "DEPOSIT_BALANCE" ? (');
     const depositText = source.indexOf("Réservation payée en deux fois :");
     const fullText = source.indexOf("Au moins 48 h avant la prestation, le paiement est restitué intégralement.");
@@ -174,7 +176,7 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("/dashboard et /history : « Régler le solde » mène à la page de paiement, seulement si le solde est payable", () => {
-    for (const file of ["src/app/(site)/dashboard/page.tsx", "src/app/(site)/history/page.tsx"]) {
+    for (const file of ["src/components/dashboard/ClientDashboardView.tsx", "src/components/dashboard/BookingHistoryView.tsx"]) {
       const source = readSource(file);
       expect(source).toContain('balance?.state === "PAYABLE"');
       expect(source).toMatch(/href=\{`\/dashboard\/bookings\/\$\{[\w.]+\.id\}\/pay`\}/);

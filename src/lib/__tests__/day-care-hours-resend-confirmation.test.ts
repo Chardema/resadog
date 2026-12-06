@@ -23,6 +23,8 @@ const { store, mockAuth, mockSend, prismaMock } = vi.hoisted(() => {
       create: vi.fn(async ({ data }: { data: object }) => ({ id: "change-1", ...data })),
       update: vi.fn(),
     },
+    // Aucune modification avec écart en attente.
+    bookingHoursProposal: { findFirst: vi.fn(async () => null) },
     emailLog: { create: vi.fn() },
   };
   const prismaMock = {

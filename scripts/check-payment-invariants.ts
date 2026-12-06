@@ -1,4 +1,5 @@
 import { getNetPaymentAmount } from "../src/lib/payment-amounts";
+import { getHoursGapDeadline, getHoursGapProposalBlocker, isHoursGapReminderDue } from "../src/lib/day-care-hours-gap-rules";
 import {
   BALANCE_DAYS_BEFORE,
   BALANCE_FINAL_DEADLINE_DAYS_BEFORE,
@@ -176,5 +177,18 @@ assertEqual(teamOutcome.retainedTotal, 0, "Annulation équipe : remboursement in
 const schedule = getBalanceSchedule(farStart);
 assert(schedule.dueAt < schedule.finalDeadlineAt, "Le solde est dû avant la limite J-2");
 assert(schedule.finalDeadlineAt < startsAt, "La limite J-2 précède le début");
+
+// --- Garderie : écart de prix payé dans l'espace client ---
+// Limite : veille de la garde, 20 h à Paris (heure d'hiver puis d'été).
+assertEqual(getHoursGapDeadline("2026-12-12").getTime(), Date.parse("2026-12-11T19:00:00Z"), "Limite d’hiver : veille 20 h (UTC+1)");
+assertEqual(getHoursGapDeadline("2026-03-30").getTime(), Date.parse("2026-03-29T18:00:00Z"), "Limite au passage à l’heure d’été : veille 20 h (UTC+2)");
+const gapNotified = new Date("2026-12-08T10:00:00Z");
+const gapProposal = { status: "AWAITING_PAYMENT", clientNotifiedAt: gapNotified, reminderSentAt: null, deadlineAt: getHoursGapDeadline("2026-12-12") };
+const gapStartsAt = new Date("2026-12-12T08:00:00Z");
+assert(!isHoursGapReminderDue(gapProposal, gapStartsAt, new Date("2026-12-09T09:59:00Z")), "Pas de relance avant 24 h");
+assert(isHoursGapReminderDue(gapProposal, gapStartsAt, new Date("2026-12-09T10:00:00Z")), "Relance à 24 h, garde dans plus de 36 h");
+assert(!isHoursGapReminderDue(gapProposal, gapStartsAt, new Date("2026-12-10T20:00:00Z")), "Pas de relance à 36 h ou moins de la garde");
+assert(!isHoursGapReminderDue({ ...gapProposal, reminderSentAt: new Date("2026-12-09T10:00:00Z") }, gapStartsAt, new Date("2026-12-09T12:00:00Z")), "Une seule relance");
+assert(getHoursGapProposalBlocker({ paymentPlan: "DEPOSIT_BALANCE", startDate: new Date("2026-12-12T00:00:00Z"), payment: { status: "SUCCEEDED" } }, gapNotified) !== null, "Écart refusé en plan acompte");
 
 console.log("Payment invariant checks passed");

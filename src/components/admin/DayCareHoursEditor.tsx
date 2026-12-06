@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock3, Mail, TriangleAlert } from "lucide-react";
+import { HoursProposalPill } from "@/components/admin/HoursProposalPill";
 import { useParkHours } from "@/components/booking/useParkHours";
 import { buildDateRange } from "@/lib/booking-dates";
 import { formatClockTime } from "@/lib/booking-locale-format";
@@ -11,6 +12,7 @@ import {
   formatSignedEuros,
   type DayCareHoursPlan,
 } from "@/lib/day-care-hours-change";
+import { formatParisDateTime, getHoursGapDeadline } from "@/lib/day-care-hours-gap-rules";
 import { PARK_DAY_END_TIME } from "@/lib/day-care-pickup";
 import { planParkPickup } from "@/lib/park-hours";
 
@@ -27,6 +29,21 @@ type HoursChange = {
   createdAt: string;
 };
 
+type HoursProposal = {
+  id: string;
+  status: string;
+  newStartTime: string;
+  newEndTime: string;
+  gapCents: number;
+  deadlineAt: string;
+  reminderSentAt?: string | null;
+  clientNotifiedAt?: string | null;
+  closedByName?: string | null;
+  closeReason?: string | null;
+  lateRefundStatus?: string | null;
+  createdAt: string;
+};
+
 type EditableBooking = {
   id: string;
   status: string;
@@ -37,6 +54,9 @@ type EditableBooking = {
   endTime?: string | null;
   totalPrice: number;
   hoursChanges?: HoursChange[];
+  hoursProposals?: HoursProposal[];
+  client?: { name?: string | null } | null;
+  pets?: { name: string }[];
 };
 
 type PickupMode = "PARK_DAY" | "PARK_CLOSING" | "CUSTOM";
@@ -45,14 +65,25 @@ const clock = (time: string) => formatClockTime(time, "fr");
 // Heures liées à la fermeture du parc : « 22 h 00 » comme « 22 h 30 ».
 const parkClock = (time: string) => formatClockTime(time, "fr", true);
 const range = (start: string, end: string) => `${clock(start)} à ${clock(end)}`;
-const formatDateTime = (value: string) => new Date(value).toLocaleString("fr-FR", {
-  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
+// « 6 déc., 11 h 15 » : même format d’heure que le reste de l’écran.
+const formatDateTime = (value: string) => formatParisDateTime(value);
+const formatDay = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("fr-FR", {
+  weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
 });
+// « ven. 11, 20 h » (heure de Paris)
+const formatDeadline = (date: Date) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris", weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  return `${parts.weekday} ${parts.day}, ${clock(`${parts.hour}:${parts.minute}`)}`;
+};
 
 /**
- * Horaires d'une garderie confirmée (maquette G3). Le serveur recalcule le
- * prix ; seul un écart nul est accepté (horaires changés, trace, e-mail
- * d'information). Un écart non nul est affiché puis refusé.
+ * Horaires d'une garderie confirmée (maquettes G3 et H2-B). Le serveur
+ * recalcule le prix. Écart nul : horaires changés, trace, e-mail
+ * d'information. Écart positif : modification proposée, appliquée quand le
+ * client a payé l'écart dans son espace. Écart négatif : refusé (PR suivante).
+ * Un seul geste d'argent par écran (proposer ou annuler), avec confirmation.
  */
 export function DayCareHoursEditor({ booking, onUpdated }: {
   booking: EditableBooking;
@@ -63,9 +94,11 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const [endTime, setEndTime] = useState(booking.endTime || "18:00");
   const [mode, setMode] = useState<PickupMode>("CUSTOM");
   const [note, setNote] = useState("");
-  const [preview, setPreview] = useState<{ key: string; plan: DayCareHoursPlan | null; error?: string } | null>(null);
+  const [preview, setPreview] = useState<{ key: string; plan: DayCareHoursPlan | null; blocker?: string | null; error?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // « CANCEL », ou « PROPOSE:<horaires> » : la confirmation tombe si les horaires changent.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [resend, setResend] = useState<{ busy: boolean; error?: string; done?: { changeId: string; message: string } }>({ busy: false });
 
   const dates = buildDateRange(booking.startDate.slice(0, 10), booking.endDate.slice(0, 10));
@@ -82,7 +115,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
         .then(async (response) => {
           const data = await response.json().catch(() => null);
           if (cancelled) return;
-          setPreview({ key: previewKey, plan: data?.plan ?? null, error: response.ok ? undefined : data?.error || "Aperçu impossible." });
+          setPreview({ key: previewKey, plan: data?.plan ?? null, blocker: data?.blocker ?? null, error: response.ok ? undefined : data?.error || "Aperçu impossible." });
         })
         .catch(() => { if (!cancelled) setPreview({ key: previewKey, plan: null, error: "Aperçu impossible." }); });
     }, 250);
@@ -95,7 +128,16 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const plan = changed ? current?.plan ?? null : null;
   const planOk = plan?.ok ? plan : null;
   const planError = changed ? (plan && !plan.ok ? plan.error : current?.error) : "";
+  const blocker = changed ? current?.blocker ?? null : null;
+  const canSubmit = Boolean(planOk?.allowed) && !blocker;
   const history = booking.hoursChanges || [];
+  const proposals = booking.hoursProposals || [];
+  const pending = proposals.find((proposal) => proposal.status === "AWAITING_PAYMENT") || null;
+  const clientName = booking.client?.name?.trim() || "le client";
+  const petNames = (booking.pets || []).map((pet) => pet.name).join(", ");
+  const dayLabel = dates.length > 1 ? `du ${formatDay(dates[0])} au ${formatDay(dates[dates.length - 1])}` : formatDay(dates[0]);
+  const proposing = planOk?.action === "PROPOSE" && planOk.gap !== null;
+  const confirmingPropose = confirming === `PROPOSE:${previewKey}`;
   // Dernier changement dont l'e-mail n'est pas parti (horaires toujours en place).
   const unsent = history[0] && !history[0].clientNotifiedAt
     && history[0].newStartTime === booking.startTime && history[0].newEndTime === booking.endTime ? history[0] : null;
@@ -106,8 +148,31 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
     if (next === "PARK_CLOSING" && parkPickupTime) setEndTime(parkPickupTime);
   };
 
+  async function cancelPending() {
+    if (busy || !pending) return;
+    setConfirming(null);
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/bookings/${booking.id}/hours/proposal`, { method: "DELETE" });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Annulation impossible.");
+      await onUpdated(result?.message || "Modification annulée.");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Annulation impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit() {
-    if (busy || !planOk?.allowed) return;
+    if (busy || !canSubmit) return;
+    // Écart à payer : confirmation avant que la demande parte au client.
+    if (proposing && !confirmingPropose) {
+      setConfirming(`PROPOSE:${previewKey}`);
+      return;
+    }
+    setConfirming(null);
     setBusy(true);
     setError("");
     try {
@@ -196,16 +261,51 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
         )}
       </div>
 
-      {!open ? (
-        <button type="button" onClick={() => { setOpen(true); setStartTime(booking.startTime || "09:00"); setEndTime(booking.endTime || "18:00"); setMode("CUSTOM"); setError(""); }} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-orange-800 px-3 py-2 text-sm font-bold text-white hover:bg-orange-900">
+      {proposals.length > 0 && (
+        <div className="rounded-lg border border-gray-200 p-3 text-sm">
+          <p className="font-bold text-gray-950">Modifications avec écart</p>
+          <ul className="mt-2 space-y-2 text-gray-700">
+            {proposals.map((proposal) => (
+              <li key={proposal.id} className="flex items-start justify-between gap-3">
+                <span>
+                  {formatDateTime(proposal.createdAt)} : {range(proposal.newStartTime, proposal.newEndTime)}, écart {formatSignedEuros(proposal.gapCents / 100)}
+                  {proposal.status === "AWAITING_PAYMENT" && ` · limite ${formatDateTime(proposal.deadlineAt)}${proposal.clientNotifiedAt ? "" : " · e-mail non envoyé"}${proposal.reminderSentAt ? " · relance envoyée" : ""}`}
+                  {proposal.closeReason && ` · ${proposal.closeReason}`}
+                  {proposal.lateRefundStatus && ` · paiement tardif, remboursement ${proposal.lateRefundStatus}`}
+                </span>
+                <HoursProposalPill kind={proposal.status} />
+              </li>
+            ))}
+          </ul>
+          {pending && confirming !== "CANCEL" && (
+            <button type="button" disabled={busy} onClick={() => setConfirming("CANCEL")} className="mt-3 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-bold text-gray-950 disabled:opacity-50">
+              Annuler la modification en attente
+            </button>
+          )}
+          {pending && confirming === "CANCEL" && (
+            <div role="alertdialog" aria-label="Annuler la modification ?" className="mt-3 space-y-2 rounded-xl border border-gray-200 bg-white p-4">
+              <p className="text-lg font-bold text-gray-950">Annuler la modification ?</p>
+              <p className="text-gray-700">{clientName} n’aura rien à payer et ne pourra plus payer l’écart de {formatEuros(pending.gapCents / 100)}. Les horaires d’origine restent valables.</p>
+              <button type="button" disabled={busy} onClick={() => void cancelPending()} className="min-h-12 w-full rounded-lg bg-orange-800 px-3 py-2 font-bold text-white disabled:opacity-50">Oui, annuler la modification</button>
+              <button type="button" disabled={busy} onClick={() => setConfirming(null)} className="min-h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-bold text-gray-950">Pas maintenant</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {pending ? null : !open ? (
+        <button type="button" onClick={() => { setOpen(true); setConfirming(null); setStartTime(booking.startTime || "09:00"); setEndTime(booking.endTime || "18:00"); setMode("CUSTOM"); setError(""); }} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-orange-800 px-3 py-2 text-sm font-bold text-white hover:bg-orange-900">
           <Clock3 className="h-4 w-4" />
           Modifier les horaires
         </button>
       ) : (
         <div className="space-y-3 rounded-lg border border-gray-300 bg-stone-50 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-base font-bold text-gray-950">Modifier les horaires</p>
-            <button type="button" disabled={busy} onClick={() => { setOpen(false); setError(""); }} className="-my-2 -mr-2 min-h-11 px-2 text-sm font-semibold text-orange-800">Fermer</button>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xl font-bold text-gray-950">Modifier les horaires</p>
+              <button type="button" disabled={busy} onClick={() => { setOpen(false); setError(""); setConfirming(null); }} className="-my-2 -mr-2 min-h-11 px-2 text-sm font-semibold text-orange-800">Fermer</button>
+            </div>
+            <p className="text-sm text-gray-600">{petNames ? `${petNames} · ` : ""}{dayLabel}</p>
           </div>
           <label className="block text-sm font-semibold">
             Heure de dépôt
@@ -227,16 +327,14 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
           </div>
 
           {planOk && (
-            <table className="w-full rounded-lg bg-white text-sm">
-              <thead>
-                <tr className="text-left text-gray-500"><th className="p-2 font-normal" /><th className="p-2 font-semibold">Avant</th><th className="p-2 font-bold text-gray-950">Maintenant</th></tr>
-              </thead>
-              <tbody>
-                <tr><td className="p-2 text-gray-500">Horaires</td><td className="p-2">{range(planOk.before.startTime, planOk.before.endTime)}</td><td className="p-2 font-bold">{range(planOk.after.startTime, planOk.after.endTime)}</td></tr>
-                <tr><td className="p-2 text-gray-500">Prix</td><td className="p-2">{formatEuros(planOk.before.total)}</td><td className="p-2 font-bold">{planOk.after.total === null ? "non calculable" : formatEuros(planOk.after.total)}</td></tr>
-                <tr className="border-t"><td className="p-2 font-bold" colSpan={2}>Écart</td><td className={`p-2 text-lg font-bold ${planOk.gap === 0 ? "text-emerald-700" : "text-orange-800"}`}>{planOk.gap === null ? "?" : formatSignedEuros(planOk.gap)}</td></tr>
-              </tbody>
-            </table>
+            <dl className="rounded-xl border border-gray-200 bg-white p-4 text-sm">
+              <div className="flex justify-between gap-3 py-1"><dt className="text-gray-600">Avant</dt><dd className="text-right font-semibold text-gray-950">{range(planOk.before.startTime, planOk.before.endTime)} · {formatEuros(planOk.before.total)}</dd></div>
+              <div className="flex justify-between gap-3 py-1"><dt className="text-gray-600">Maintenant</dt><dd className="text-right font-semibold text-gray-950">{range(planOk.after.startTime, planOk.after.endTime)} · {planOk.after.total === null ? "non calculable" : formatEuros(planOk.after.total)}</dd></div>
+              <div className="mt-2 flex items-center justify-between gap-3 border-t border-gray-200 pt-3">
+                <dt className="font-bold text-gray-950">{proposing ? `Écart à payer par ${clientName}` : "Écart"}</dt>
+                <dd className={`text-xl font-bold ${planOk.gap === 0 ? "text-emerald-700" : "text-orange-800"}`}>{planOk.gap === null ? "?" : formatSignedEuros(planOk.gap)}</dd>
+              </div>
+            </dl>
           )}
 
           {planOk && !planOk.allowed && (
@@ -246,25 +344,52 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
             </p>
           )}
 
-          {planOk?.allowed && (
+          {blocker && (
+            <p role="alert" className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{blocker}</span>
+            </p>
+          )}
+
+          {canSubmit && (
             <>
               <label className="block text-sm font-semibold">
                 Message pour le client (facultatif)
                 <textarea value={note} maxLength={DAY_CARE_HOURS_NOTE_MAX_LENGTH} onChange={(event) => setNote(event.target.value)} rows={2} placeholder="Ex. : reprise après la fermeture du parc" className="mt-1 block w-full rounded-md border bg-white p-2 font-normal" disabled={busy} />
               </label>
-              <p className="flex gap-2 rounded-md bg-orange-50 p-3 text-sm text-gray-800">
-                <Mail className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Prix inchangé : le client reçoit un e-mail d’information avec les anciens et les nouveaux horaires. <strong>Rien n’est envoyé avant votre validation.</strong></span>
+              <p className="flex gap-2 rounded-xl bg-orange-50 p-3 text-sm leading-6 text-gray-800">
+                <Mail className="mt-1 h-4 w-4 shrink-0" />
+                {proposing ? (
+                  <span>{clientName} reçoit un e-mail. Le paiement de l’écart se fait <strong>sur le site</strong>, depuis son espace client, avant le <strong>{formatDeadline(getHoursGapDeadline(booking.startDate))}</strong>. Jusque-là, ses horaires d’origine restent valables.</span>
+                ) : (
+                  <span>Prix inchangé : {clientName} reçoit un e-mail d’information avec les anciens et les nouveaux horaires.</span>
+                )}
               </p>
+              <p className="text-sm text-gray-600">Rien n’est envoyé avant votre validation.</p>
             </>
           )}
 
           {planError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-2 text-sm font-semibold text-red-800">{planError}</p>}
           {!changed && <p className="text-sm text-gray-600">Choisissez de nouveaux horaires pour voir le prix.</p>}
 
-          <button type="button" onClick={() => void submit()} disabled={busy || !planOk?.allowed} className="min-h-11 w-full rounded-md bg-orange-800 px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600">
-            {busy ? "Enregistrement…" : "Valider et prévenir"}
-          </button>
+          {confirmingPropose && proposing && planOk?.gap != null ? (
+            <div role="alertdialog" aria-label={`Demander ${formatEuros(planOk.gap)} à ${clientName} ?`} className="space-y-2 rounded-xl border border-gray-200 bg-white p-4 text-sm">
+              <p className="text-lg font-bold text-gray-950">Demander {formatEuros(planOk.gap)} à {clientName} ?</p>
+              <p className="text-gray-700">{clientName} reçoit l’e-mail tout de suite. Les horaires changent seulement quand l’écart est payé.</p>
+              <button type="button" disabled={busy} onClick={() => void submit()} className="min-h-12 w-full rounded-lg bg-orange-800 px-3 py-2 font-bold text-white disabled:opacity-50">{busy ? "Envoi…" : `Oui, prévenir ${clientName}`}</button>
+              <button type="button" disabled={busy} onClick={() => setConfirming(null)} className="min-h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-bold text-gray-950">Pas maintenant</button>
+            </div>
+          ) : (
+            // Collé au-dessus de la barre de navigation mobile (AppNav) ; en bas sur grand écran.
+            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-3 -mb-3 flex items-center justify-between gap-3 rounded-b-lg border-t border-gray-200 bg-white p-3 md:bottom-0">
+              {proposing && planOk?.gap != null && (
+                <p className="text-sm text-gray-600">Écart à payer par {clientName}<br /><span className="text-xl font-bold text-gray-950">{formatSignedEuros(planOk.gap)}</span></p>
+              )}
+              <button type="button" onClick={() => void submit()} disabled={busy || !canSubmit} className={`min-h-12 rounded-lg bg-orange-800 px-4 py-2 text-base font-bold text-white disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600 ${proposing ? "" : "w-full"}`}>
+                {busy ? "Enregistrement…" : "Valider et prévenir"}
+              </button>
+            </div>
+          )}
           {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-2 text-sm font-semibold text-red-800">{error}</p>}
         </div>
       )}

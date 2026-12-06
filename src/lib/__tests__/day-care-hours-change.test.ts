@@ -1,16 +1,18 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoisted(() => {
+const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail, mockSendGapEmail } = vi.hoisted(() => {
   const tx = {
     $queryRaw: vi.fn(),
     booking: { findUnique: vi.fn(), update: vi.fn() },
     bookingHoursChange: { create: vi.fn() },
+    bookingHoursProposal: { findFirst: vi.fn(), create: vi.fn() },
   };
   const prismaMock = {
     $transaction: vi.fn(),
     booking: { findUnique: vi.fn() },
     bookingHoursChange: { update: vi.fn() },
+    bookingHoursProposal: { findFirst: vi.fn(), findMany: vi.fn(), findUnique: vi.fn() },
   };
   return {
     mockAuth: vi.fn(),
@@ -18,15 +20,19 @@ const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail } = vi.hoi
     tx,
     prismaMock,
     mockSendHoursEmail: vi.fn(),
+    mockSendGapEmail: vi.fn(),
   };
 });
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: prismaMock }));
+// Stripe vide : la route des horaires ne doit jamais l'appeler.
+vi.mock("@/lib/stripe/config", () => ({ stripe: {} }));
 // E-mail simulé : jamais de Resend dans les tests.
 vi.mock("@/lib/email", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/email")>()),
   sendDayCareHoursChangedEmail: mockSendHoursEmail,
+  sendDayCareHoursGapEmail: mockSendGapEmail,
 }));
 
 import { GET as previewHours, PATCH as patchHours } from "@/app/api/admin/bookings/[bookingId]/hours/route";
@@ -76,19 +82,21 @@ describe("recalcul du prix d'une garderie confirmée", () => {
       before: { startTime: "08:00", endTime: "20:00", total: 45 },
       after: { startTime: "08:00", endTime: "23:00", total: 45 },
       gap: 0,
+      action: "APPLY",
       allowed: true,
     });
   });
 
-  it("écart positif : 35 € → 45 € au-delà de 10 h, refusé avec l'écart et une issue", () => {
+  it("écart positif : 35 € → 45 € au-delà de 10 h, proposé au client (écart à payer)", () => {
     const plan = planDayCareHoursChange(booking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }), { startTime: "09:30", endTime: "23:30" });
-    expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, allowed: false });
-    expect(plan.ok && plan.refusal).toBe("Ce changement modifie le prix (+10\u00a0€). Il n’est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.");
+    expect(plan).toMatchObject({ ok: true, after: { total: 45 }, gap: 10, action: "PROPOSE", allowed: true });
+    expect(plan).not.toHaveProperty("refusal");
   });
 
-  it("écart négatif : raccourcir sous 10 h est aussi refusé", () => {
-    expect(planDayCareHoursChange(booking(), { startTime: "09:00", endTime: "18:00" })).toMatchObject({ gap: -10, allowed: false, refusal: priceChangeRefusal(-10) });
-    expect(priceChangeRefusal(-10)).toContain("(−10\u00a0€)");
+  it("écart négatif : raccourcir sous 10 h est refusé avec l'écart et une issue", () => {
+    expect(planDayCareHoursChange(booking(), { startTime: "09:00", endTime: "18:00" }))
+      .toMatchObject({ gap: -10, action: "REFUSE", allowed: false, refusal: priceChangeRefusal(-10) });
+    expect(priceChangeRefusal(-10)).toBe("Ce changement modifie le prix (−10\u00a0€). Il n’est pas encore possible ici. Choisissez des horaires au même prix, ou appelez le client.");
   });
 
   it("plusieurs journées : même configuration d'offres que le site (OFFERS), écart sur le total", () => {
@@ -125,6 +133,9 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
     mockAuth.mockResolvedValue({ user: { id: "megane", name: "Mégane", role: "SITTER" } });
     mockTransaction.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
     tx.bookingHoursChange.create.mockImplementation(async ({ data }: { data: object }) => ({ id: "change-1", ...data }));
+    tx.bookingHoursProposal.findFirst.mockResolvedValue(null);
+    prismaMock.bookingHoursProposal.findFirst.mockResolvedValue(null);
+    prismaMock.bookingHoursProposal.findMany.mockResolvedValue([]);
     mockSendHoursEmail.mockResolvedValue({ id: "email-1" });
   });
 
@@ -172,13 +183,13 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
     expect(prismaMock.bookingHoursChange.update).not.toHaveBeenCalled();
   });
 
-  it("écart non nul : refus, aucun changement, aucune trace, aucun e-mail", async () => {
-    tx.booking.findUnique.mockResolvedValue(dbBooking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }));
-    const response = await patchHours(patchRequest({ startTime: "09:30", endTime: "23:30" }), params);
+  it("écart négatif : refus, aucun changement, aucune trace, aucun e-mail", async () => {
+    tx.booking.findUnique.mockResolvedValue(dbBooking());
+    const response = await patchHours(patchRequest({ startTime: "09:00", endTime: "18:00" }), params);
     expect(response.status).toBe(409);
     const body = await response.json();
-    expect(body.error).toBe(priceChangeRefusal(10));
-    expect(body.plan).toMatchObject({ gap: 10, allowed: false, before: { total: 35 }, after: { total: 45 } });
+    expect(body.error).toBe(priceChangeRefusal(-10));
+    expect(body.plan).toMatchObject({ gap: -10, allowed: false, before: { total: 45 }, after: { total: 35 } });
     expect(tx.booking.update).not.toHaveBeenCalled();
     expect(tx.bookingHoursChange.create).not.toHaveBeenCalled();
     expect(mockSendHoursEmail).not.toHaveBeenCalled();
@@ -187,7 +198,7 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
   it("aperçu : Avant / Maintenant / écart, sans rien écrire", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(dbBooking({ startTime: "09:30", endTime: "19:30", totalPrice: 35 }));
     const response = await previewHours(new NextRequest("http://localhost/api/admin/bookings/booking-1/hours?startTime=09:30&endTime=23:30"), params);
-    expect((await response.json()).plan).toMatchObject({ before: { total: 35 }, after: { total: 45 }, gap: 10, allowed: false });
+    expect((await response.json()).plan).toMatchObject({ before: { total: 35 }, after: { total: 45 }, gap: 10, action: "PROPOSE" });
     expect(mockTransaction).not.toHaveBeenCalled();
   });
 
@@ -260,6 +271,31 @@ describe("renvoi de l'e-mail d'horaires /api/admin/bookings/[id]/hours/resend-em
     expect(response.status).toBe(502);
     expect((await response.json()).error).toContain("prévenez le client directement");
     expect(prismaMock.bookingHoursChange.update).not.toHaveBeenCalled();
+  });
+
+  it("changement payé (écart) : renvoie la confirmation du paiement, jamais « 0 €, prix inchangé »", async () => {
+    prismaMock.booking.findUnique.mockResolvedValue(changedBooking({ previousTotal: 35, newTotal: 45, proposal: { id: "proposal-1" } } as Partial<typeof unsentChange>));
+    prismaMock.bookingHoursProposal.findUnique.mockResolvedValue({
+      id: "proposal-1",
+      status: "PAID",
+      clientLocale: "fr",
+      previousStartTime: "08:00",
+      previousEndTime: "20:00",
+      newStartTime: "08:00",
+      newEndTime: "23:00",
+      previousTotalCents: 3500,
+      newTotalCents: 4500,
+      gapCents: 1000,
+      deadlineAt: new Date("2026-12-11T23:00:00Z"),
+      clientNote: null,
+      booking: dbBooking({ startTime: "08:00", endTime: "23:00" }),
+    });
+    mockSendGapEmail.mockResolvedValue({ id: "email-3" });
+    const response = await resendHoursEmail(resendRequest(), params);
+    expect(response.status).toBe(200);
+    expect(mockSendHoursEmail).not.toHaveBeenCalled();
+    expect(mockSendGapEmail).toHaveBeenCalledWith("PAID", "camille@example.com", expect.objectContaining({ gap: 10 }), "fr", `day-care-hours-change-1-resend-${requestId}`);
+    expect(prismaMock.bookingHoursChange.update).toHaveBeenCalledWith({ where: { id: "change-1" }, data: { clientNotifiedAt: expect.any(Date) } });
   });
 
   it("refuse si l'e-mail est déjà parti, si un autre changement a suivi, ou sans identifiant de clic", async () => {

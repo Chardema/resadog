@@ -31,6 +31,8 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'christo59@pm.me';
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || LEGAL_INFORMATION.contactEmail;
 const DEV_EMAIL = process.env.DEV_EMAIL || 'christo59@pm.me';
 const APP_URL = process.env.NEXTAUTH_URL || 'https://resadog.vercel.app';
+// Lien absolu vers une page du site (espace client), pour les e-mails.
+export const getAppUrl = (path: string) => `${APP_URL}${path}`;
 const EMAIL_FROM = process.env.RESEND_FROM || 'La Patte Dorée <onboarding@resend.dev>';
 const BUG_EMAIL_FROM = process.env.RESEND_BUG_FROM || EMAIL_FROM;
 const BOOKING_ADDRESS = LEGAL_INFORMATION.address.replace(", France", "");
@@ -244,6 +246,7 @@ function emailLayout({
   children,
   accent = "#c66a2d",
   bilingualFooter = false,
+  footerContact = true,
 }: {
   preview: string;
   title: string;
@@ -251,6 +254,8 @@ function emailLayout({
   children: string;
   accent?: string;
   bilingualFooter?: boolean;
+  // Faux quand le corps dit déjà « Une question ? » : une seule fois par e-mail.
+  footerContact?: boolean;
 }) {
   return `
     <!doctype html>
@@ -266,21 +271,23 @@ function emailLayout({
             <div style="padding:26px 28px; background:#fffaf2; border-bottom:1px solid #eadfce;">
               <p style="margin:0 0 8px; color:${accent}; font-size:13px; font-weight:700;">La Patte Dorée</p>
               <h1 style="margin:0; color:#171717; font-size:24px; line-height:1.3;">${escapeHtml(title)}</h1>
-              <p style="margin:10px 0 0; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(subtitle)}</p>
+              ${subtitle ? `<p style="margin:10px 0 0; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(subtitle)}</p>` : ""}
             </div>
             <div style="padding:26px 28px;">
               ${children}
             </div>
             <div style="padding:18px 28px; background:#171717; color:#f7f2ea;">
-              <p style="margin:0; font-size:14px; line-height:1.6;">
-                Une question ? Répondez directement à cet email ou écrivez à ${escapeHtml(SUPPORT_EMAIL)}.
-              </p>
-              ${bilingualFooter ? `
+              ${footerContact ? `
+                <p style="margin:0; font-size:14px; line-height:1.6;">
+                  Une question ? Répondez directement à cet e-mail ou écrivez à ${escapeHtml(SUPPORT_EMAIL)}.
+                </p>
+              ` : ""}
+              ${footerContact && bilingualFooter ? `
                 <p lang="en" style="margin:6px 0 0; font-size:14px; line-height:1.6;">
                   Any questions? Reply to this email or write to ${escapeHtml(SUPPORT_EMAIL)}.
                 </p>
               ` : ""}
-              <p style="margin:10px 0 0; color:#b7bec7; font-size:12px; line-height:1.5;">
+              <p style="margin:${footerContact ? "10px" : "0"} 0 0; color:#b7bec7; font-size:12px; line-height:1.5;">
                 La Patte Dorée · activité de ${escapeHtml(LEGAL_INFORMATION.commercialName)}, EI · SIREN ${escapeHtml(LEGAL_INFORMATION.siren)}
               </p>
             </div>
@@ -2216,7 +2223,11 @@ const PUBLIC_CITY = "Bussy-Saint-Georges (77)";
 // « +33 7 64 46 12 70 » : groupé comme le numéro français, pour l'étranger.
 const PHONE_INTERNATIONAL = LEGAL_INFORMATION.phoneE164.replace(/^\+33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "+33 $1 $2 $3 $4 $5");
 
-function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmailInput) {
+type HoursEmailDates = { startDate: string; endDate: string };
+type HoursEmailSlot = { startTime: string; endTime: string; total: number };
+
+// Formats partagés par les e-mails d'horaires (jours, heures, prix, créneau).
+function hoursEmailFormat(locale: HoursEmailLocale, input: HoursEmailDates) {
   const day = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(HOURS_EMAIL_DATE_LOCALES[locale], {
     weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
   });
@@ -2228,12 +2239,26 @@ function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmai
   const clock = (time: string) => formatClockTime(time, locale);
   const price = (value: number) => locale === "fr" ? formatBookingAmount(value, "fr")
     : locale === "en" ? `€${formatBookingPrice(value, "en")}` : `${formatBookingPrice(value, "es")} €`;
-  const slot = (value: { startTime: string; endTime: string; total: number }) => locale === "fr"
+  const slot = (value: HoursEmailSlot) => locale === "fr"
     ? `${clock(value.startTime)} à ${clock(value.endTime)} · ${price(value.total)}`
     : locale === "en"
       ? `${clock(value.startTime)} to ${clock(value.endTime)} · ${price(value.total)}`
       : `de ${clock(value.startTime)} a ${clock(value.endTime)} · ${price(value.total)}`;
+  const on = input.startDate === input.endDate
+    ? locale === "fr" ? "le " : locale === "en" ? " on " : " el "
+    : locale === "fr" ? "" : " ";
   const phone = locale === "fr" ? LEGAL_INFORMATION.phone : PHONE_INTERNATIONAL;
+  return { day, days, clock, price, slot, on, phone };
+}
+
+// Phrase de contact, le numéro en lien d'appel.
+const hoursEmailContactHtml = (text: { contact: string; phone: string }) => escapeHtml(text.contact).replace(
+  escapeHtml(text.phone),
+  `<a href="tel:${LEGAL_INFORMATION.phoneE164}" style="color:#9a3412; font-weight:700; white-space:nowrap;">${escapeHtml(text.phone)}</a>`
+);
+
+function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmailInput) {
+  const { days, slot, phone } = hoursEmailFormat(locale, input);
   const sitter = SITTER_FIRST_NAME;
   if (locale === "fr") {
     return {
@@ -2290,10 +2315,7 @@ function hoursEmailSectionHtml(text: ReturnType<typeof hoursEmailText>, note?: s
     </table>
     ${note ? `<p style="margin:0 0 16px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(`${text.noteLabel}${text.colon}${text.quote(note)}`)}</p>` : ""}
     <p style="margin:0 0 12px; font-size:15px; line-height:1.6;">${escapeHtml(text.rule)}</p>
-    <p style="margin:0 0 12px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(text.contact).replace(
-      escapeHtml(text.phone),
-      `<a href="tel:${LEGAL_INFORMATION.phoneE164}" style="color:#9a3412; font-weight:700; white-space:nowrap;">${escapeHtml(text.phone)}</a>`
-    )}</p>
+    <p style="margin:0 0 12px; color:#5f6b76; font-size:15px; line-height:1.6;">${hoursEmailContactHtml(text)}</p>
     <p style="margin:16px 0 0; padding-top:12px; border-top:1px solid #eadfce; color:#5f6b76; font-size:13px; line-height:1.5;">${escapeHtml(text.mention)}</p>
   `;
 }
@@ -2342,3 +2364,625 @@ export async function sendDayCareHoursChangedEmail(to: string, input: DayCareHou
     text: email.text,
   }, idempotencyKey);
 }
+
+// --- Garderie : écart de prix à payer dans l'espace client ---
+// Maquette H3 (M1 à M4, « garderie-ecart-prix-ux.md »). Un bouton ouvre la
+// fiche de l'espace client (connexion requise), jamais un lien de paiement.
+// Langue du client si connue (fr, en, es) ; sinon français, anglais et
+// espagnol dans le même message, précédés pour un client allemand d'un bloc
+// allemand complet (même structure), avec l'objet et le titre en allemand.
+// Le mot de Mégane reste en français.
+
+export const DAY_CARE_HOURS_GAP_EMAIL_KINDS = ["PROPOSED", "REMINDER", "PAID", "REFUSED", "EXPIRED"] as const;
+export type DayCareHoursGapEmailKind = (typeof DAY_CARE_HOURS_GAP_EMAIL_KINDS)[number];
+
+export type DayCareHoursGapEmailInput = HoursEmailDates & {
+  clientName: string;
+  petName: string;
+  before: HoursEmailSlot;
+  after: HoursEmailSlot;
+  // Écart en euros (> 0).
+  gap: number;
+  // Limite de paiement (veille de la garde, 20 h, heure de Paris).
+  deadlineAt: Date;
+  // Fiche de la modification dans l'espace client (connexion requise).
+  accountUrl: string;
+  note?: string | null;
+};
+
+const NBSP = "\u00a0";
+
+const parisDeadlineParts = (date: Date) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  return { dateKey: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+};
+
+const weekdayOf = (dateKey: string, locale: string) =>
+  new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(locale, { weekday: "long", timeZone: "UTC" });
+
+type GapEmailRow = { label: string; value: string; total?: boolean; accent?: boolean };
+
+type GapEmailText = {
+  subject: string;
+  title: string;
+  greeting: string;
+  // « : » en français, « : » sans espace avant en anglais et en espagnol.
+  colon: string;
+  lead: string[];
+  rows: GapEmailRow[];
+  note: string | null;
+  button: string | null;
+  afterButton: string | null;
+  // Règle encadrée (horaires d'origine valables jusqu'à la limite).
+  rule: string | null;
+  plain: string[];
+  phone: string;
+  contact: string;
+  mention: string;
+};
+
+function hoursGapEmailText(locale: HoursEmailLocale, kind: DayCareHoursGapEmailKind, input: DayCareHoursGapEmailInput): GapEmailText {
+  const format = hoursEmailFormat(locale, input);
+  const { clock, price } = format;
+  const { on, phone } = format;
+  // Horaire d’un bloc (espaces insécables) : « 9 h 30 à 19 h 30 » ne se coupe
+  // jamais ; le prix peut passer à la ligne après « · ». Même chose pour une
+  // date (« vendredi 11 décembre ») et pour « Écart à payer : 10 € » (revue
+  // Design de 1d5ab8e, détails).
+  const keep = (value: string) => value.replace(/ /g, NBSP);
+  // « sábado 12 de diciembre », sans la virgule d'Intl.
+  const day = (dateKey: string) => keep(locale === "es" ? format.day(dateKey).replace(",", "") : format.day(dateKey));
+  const days = input.startDate === input.endDate ? day(input.startDate)
+    : locale === "fr" ? `du ${day(input.startDate)} au ${day(input.endDate)}`
+      : locale === "en" ? `from ${day(input.startDate)} to ${day(input.endDate)}`
+        : `del ${day(input.startDate)} al ${day(input.endDate)}`;
+  const limit = parisDeadlineParts(input.deadlineAt);
+  const gap = price(input.gap);
+  const sitter = SITTER_FIRST_NAME;
+  const pet = input.petName;
+  const note = input.note?.trim() || null;
+  const range = (value: HoursEmailSlot) => keep(locale === "fr"
+    ? `${clock(value.startTime)} à ${clock(value.endTime)}`
+    : locale === "en" ? `${clock(value.startTime)} to ${clock(value.endTime)}` : `de ${clock(value.startTime)} a ${clock(value.endTime)}`);
+  const slot = (value: HoursEmailSlot) => `${range(value)}${NBSP}· ${keep(price(value.total))}`;
+
+  if (locale === "fr") {
+    const deadline = `${day(limit.dateKey)}, ${clock(limit.time)}`;
+    const base = {
+      greeting: `Bonjour ${input.clientName},`, colon: " : ",
+      note: note ? `Mot de ${sitter} : « ${note} »` : null,
+      phone, contact: `Une question ? Répondez à ce message ou appelez ${sitter} au ${phone}.`,
+      mention: `La Patte Dorée, ${PUBLIC_CITY}. Service indépendant, non affilié à Disneyland Paris.`,
+      rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
+    };
+    const cancelled = {
+      ...base, title: "Modification annulée", note: null,
+      rows: [{ label: "Vos horaires", value: range(input.before) }, { label: "Prix de la garde", value: price(input.before.total) }],
+      plain: [`Vous restez plus longtemps que prévu ? Appelez ${sitter} avant.`],
+    };
+    // Titre du refus comme son objet : « refusée » ; « annulée » pour le délai
+    // passé (revue Design de 1d5ab8e, §2).
+    if (kind === "REFUSED") {
+      return { ...cancelled, title: "Modification refusée", subject: `Modification refusée : garde de ${pet}`,
+        lead: [`Vous avez refusé la modification des horaires de la garde de ${pet}. Rien n’est débité.`] };
+    }
+    if (kind === "EXPIRED") {
+      return { ...cancelled, subject: `Délai de paiement dépassé : garde de ${pet}`,
+        lead: ["Le délai pour payer est passé. La modification est annulée. Rien n’est débité."] };
+    }
+    if (kind === "PAID") {
+      return { ...base, subject: `Horaires modifiés et payés : garde de ${pet}, ${days}`, title: "Horaires modifiés et payés", note: null,
+        lead: [`Merci, l’écart de ${gap} est payé. Les nouveaux horaires de la garde de ${pet} sont en vigueur.`],
+        rows: [{ label: "Garde", value: days }, { label: "Horaires", value: range(input.after) }, { label: "Prix de la garde", value: price(input.after.total) }, { label: "Écart payé", value: gap, total: true }],
+        plain: ["Ce message sert de reçu pour l’écart."] };
+    }
+    if (kind === "REMINDER") {
+      return { ...base, subject: `Rappel : ${gap} à payer avant ${weekdayOf(limit.dateKey, "fr-FR")} ${clock(limit.time)}, garde de ${pet}`, title: `Rappel : ${keep("écart à payer")}`, note: null,
+        lead: [
+          `La modification des horaires de la garde de ${pet} attend votre réponse. ${keep(`Écart à payer : ${gap}`)}.`,
+          `Vous avez jusqu’au ${deadline}. Passé ce délai, la modification est annulée et vos horaires d’origine restent valables : ${slot(input.before)}.`,
+        ],
+        button: "Ouvrir ma réservation" };
+    }
+    return { ...base, subject: `Horaires modifiés : ${gap} à payer pour la garde de ${pet}`, title: keep("Écart à payer"),
+      lead: [`${sitter} propose de modifier les horaires de la garde de ${pet}, ${on}${days}.`],
+      rows: [{ label: "Avant", value: slot(input.before) }, { label: "Maintenant", value: slot(input.after) }, { label: keep("Écart à payer"), value: gap, total: true, accent: true }],
+      button: "Ouvrir ma réservation",
+      afterButton: `Vous pourrez y payer l’écart de ${gap} ou refuser la modification. Il faudra vous connecter.`,
+      rule: `Tant que l’écart n’est pas payé, vos horaires d’origine restent valables. Vous avez jusqu’au ${deadline}.`,
+      plain: ["Le paiement se fait uniquement sur le site, dans votre espace client."] };
+  }
+
+  if (locale === "en") {
+    const deadline = `${day(limit.dateKey)}, ${clock(limit.time)}`;
+    const base = {
+      greeting: `Hello ${input.clientName},`, colon: ": ",
+      note: note ? `Note from ${sitter} (in French): “${note}”` : null,
+      phone, contact: `Questions? Reply to this message or call ${sitter} on ${phone}.`,
+      mention: `La Patte Dorée, ${PUBLIC_CITY}. Independent service, not affiliated with Disneyland Paris.`,
+      rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
+    };
+    const cancelled = {
+      ...base, title: "Change cancelled", note: null,
+      rows: [{ label: "Your times", value: range(input.before) }, { label: "Price of the day care", value: price(input.before.total) }],
+      plain: [`Staying longer than planned? Please call ${sitter} beforehand.`],
+    };
+    if (kind === "REFUSED") {
+      return { ...cancelled, title: "Change declined", subject: `Change declined: ${pet}’s day care`,
+        lead: [`You declined the change to ${pet}’s day care times. Nothing is charged.`] };
+    }
+    if (kind === "EXPIRED") {
+      return { ...cancelled, subject: `Payment deadline passed: ${pet}’s day care`,
+        lead: ["The deadline to pay has passed. The change is cancelled. Nothing is charged."] };
+    }
+    if (kind === "PAID") {
+      return { ...base, subject: `New times confirmed and paid: ${pet}’s day care, ${days}`, title: "New times confirmed and paid", note: null,
+        lead: [`Thank you, the ${gap} difference is paid. The new times for ${pet}’s day care now apply.`],
+        rows: [{ label: "Day care", value: days }, { label: "Times", value: range(input.after) }, { label: "Price of the day care", value: price(input.after.total) }, { label: "Difference paid", value: gap, total: true }],
+        plain: ["This message is your receipt for the difference."] };
+    }
+    if (kind === "REMINDER") {
+      return { ...base, subject: `Reminder: ${gap} to pay before ${weekdayOf(limit.dateKey, "en-GB")} ${clock(limit.time)}, ${pet}’s day care`, title: `Reminder: ${keep("difference to pay")}`, note: null,
+        lead: [
+          `The change to ${pet}’s day care times is waiting for your answer. ${keep(`Difference to pay: ${gap}`)}.`,
+          `You have until ${deadline}. After that, the change is cancelled and your original times stay valid: ${slot(input.before)}.`,
+        ],
+        button: "Open my booking" };
+    }
+    return { ...base, subject: `New times: ${gap} to pay for ${pet}’s day care`, title: keep("Difference to pay"),
+      lead: [`${sitter} suggests new times for ${pet}’s day care${on}${days}.`],
+      rows: [{ label: "Before", value: slot(input.before) }, { label: "Now", value: slot(input.after) }, { label: keep("Difference to pay"), value: gap, total: true, accent: true }],
+      button: "Open my booking",
+      afterButton: `You can pay the ${gap} difference there, or decline the change. You will need to log in.`,
+      rule: `Until the difference is paid, your original times stay valid. You have until ${deadline}.`,
+      plain: ["Payment is only made on the website, in your account."] };
+  }
+
+  const deadline = `${day(limit.dateKey)} a las ${clock(limit.time)}`;
+  const base = {
+    greeting: `Hola ${input.clientName}:`, colon: ": ",
+    note: note ? `Mensaje de ${sitter} (en francés): «${note}»` : null,
+    phone, contact: `¿Alguna pregunta? Responda a este mensaje o llame a ${sitter} al ${phone}.`,
+    mention: `La Patte Dorée, ${PUBLIC_CITY}. Servicio independiente, no afiliado a Disneyland Paris.`,
+    rows: [] as GapEmailRow[], button: null, afterButton: null, rule: null, plain: [] as string[],
+  };
+  const cancelled = {
+    ...base, title: "Cambio cancelado", note: null,
+    rows: [{ label: "Su horario", value: range(input.before) }, { label: "Precio de la guardería", value: price(input.before.total) }],
+    plain: [`¿Se queda más tiempo del previsto? Llame antes a ${sitter}.`],
+  };
+  if (kind === "REFUSED") {
+    return { ...cancelled, title: "Cambio rechazado", subject: `Cambio rechazado: guardería de ${pet}`,
+      lead: [`Ha rechazado el cambio de horario de la guardería de ${pet}. No se cobra nada.`] };
+  }
+  if (kind === "EXPIRED") {
+    return { ...cancelled, subject: `Plazo de pago vencido: guardería de ${pet}`,
+      lead: ["Ha pasado el plazo para pagar. El cambio se cancela. No se cobra nada."] };
+  }
+  if (kind === "PAID") {
+    return { ...base, subject: `Horario modificado y pagado: guardería de ${pet}, ${days}`, title: "Horario modificado y pagado", note: null,
+      lead: [`Gracias, la diferencia de ${gap} está pagada. El nuevo horario de la guardería de ${pet} ya está en vigor.`],
+      rows: [{ label: "Guardería", value: days }, { label: "Horario", value: range(input.after) }, { label: "Precio de la guardería", value: price(input.after.total) }, { label: "Diferencia pagada", value: gap, total: true }],
+      plain: ["Este mensaje sirve de recibo de la diferencia."] };
+  }
+  if (kind === "REMINDER") {
+    return { ...base, subject: `Recordatorio: ${gap} por pagar antes del ${weekdayOf(limit.dateKey, "es-ES")} a las ${clock(limit.time)}, guardería de ${pet}`, title: `Recordatorio: ${keep("diferencia por pagar")}`, note: null,
+      lead: [
+        `El cambio de horario de la guardería de ${pet} espera su respuesta. ${keep(`Diferencia por pagar: ${gap}`)}.`,
+        `Tiene hasta el ${deadline}. Pasado ese plazo, el cambio se cancela y se mantiene su horario original: ${slot(input.before)}.`,
+      ],
+      button: "Abrir mi reserva" };
+  }
+  return { ...base, subject: `Nuevo horario: ${gap} por pagar, guardería de ${pet}`, title: keep("Diferencia por pagar"),
+    lead: [`${sitter} propone cambiar el horario de la guardería de ${pet}${on}${days}.`],
+    rows: [{ label: "Antes", value: slot(input.before) }, { label: "Ahora", value: slot(input.after) }, { label: keep("Diferencia por pagar"), value: gap, total: true, accent: true }],
+    button: "Abrir mi reserva",
+    afterButton: `Allí podrá pagar la diferencia de ${gap} o rechazar el cambio. Tendrá que iniciar sesión.`,
+    rule: `Mientras no se pague la diferencia, se mantiene su horario original. Tiene hasta el ${deadline}.`,
+    plain: ["El pago se hace solo en el sitio web, en su área de cliente."] };
+}
+
+// Textes allemands écrits à la main (relectures allemandes du 6/12), un par
+// e-mail : annonce et relance, refus et délai passé sont distincts. Dates
+// « Freitag, 11. Dezember, 20 Uhr » avec espaces insécables après le jour et
+// avant « Uhr ». Client allemand : bloc complet construit comme le français
+// (annonce avec tableau, mot de Mégane et encadré ; relance courte), voir
+// hoursGapGermanText. Langue inconnue : seule la phrase ci-dessous, au début
+// de la partie anglaise.
+// « original » : horaires et prix d’origine d’un bloc, « 09:30–19:30 Uhr · 35 € ».
+type HoursGapGermanValues = { sitter: string; pet: string; days: string; gap: string; deadline: string; before: string; after: string; original: string };
+
+// « Zu zahlende Differenz: 10 € » d’un bloc (revue Design de 1d5ab8e, détails).
+const GERMAN_GAP_LABEL = `Zu${NBSP}zahlende${NBSP}Differenz`;
+
+export const HOURS_GAP_GERMAN_TEXTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanValues) => string> = {
+  PROPOSED: ({ sitter, pet, days, gap, deadline, before, after }) =>
+    `${sitter} schlägt für ${pet} ${days} neue Betreuungszeiten${NBSP}vor: ${after} statt ${before}. Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.`,
+  REMINDER: ({ pet, gap, deadline, original }) =>
+    `Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für ${pet} wartet auf Ihre Antwort. ${GERMAN_GAP_LABEL}:${NBSP}${gap}. Bitte bezahlen Sie bis ${deadline}. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig: ${original}.`,
+  PAID: ({ pet, gap, after }) =>
+    `Vielen Dank, die Differenz von ${gap} ist bezahlt. Die neuen Betreuungszeiten für ${pet} gelten: ${after}. Diese Nachricht dient als Zahlungsbestätigung.`,
+  REFUSED: ({ sitter }) =>
+    `Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
+  EXPIRED: ({ sitter }) =>
+    `Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
+};
+
+// Objets et titres allemands (relecture des captures du 6/12, §1). Refus et
+// délai passé ont chacun leur objet (revue Design des e-mails, §5) et leur
+// titre (revue Design de d481dee, §1) : le client voit lequel des deux cas
+// s’applique.
+type HoursGapGermanSubjectValues = { pet: string; gap: string; dates: string; weekday: string; time: string };
+
+export const HOURS_GAP_GERMAN_SUBJECTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanSubjectValues) => string> = {
+  PROPOSED: ({ pet, gap }) => `Neue Zeiten: ${gap} zu zahlen für die Tagesbetreuung von ${pet}`,
+  REMINDER: ({ pet, gap, weekday, time }) => `Erinnerung: ${gap} zu zahlen bis ${weekday}, ${time}, Betreuung von ${pet}`,
+  PAID: ({ pet, dates }) => `Neue Zeiten bezahlt: Betreuung von ${pet}, ${dates}`,
+  REFUSED: ({ pet }) => `Änderung abgelehnt: Betreuung von ${pet}`,
+  EXPIRED: ({ pet }) => `Zahlungsfrist abgelaufen: Betreuung von ${pet}`,
+};
+
+export const HOURS_GAP_GERMAN_TITLES: Record<DayCareHoursGapEmailKind, string> = {
+  PROPOSED: "Differenz zu zahlen",
+  REMINDER: "Erinnerung: Differenz zu zahlen",
+  PAID: "Differenz bezahlt",
+  REFUSED: "Änderung abgelehnt",
+  EXPIRED: "Änderung entfällt",
+};
+
+// Sous le titre allemand : le reste du message suit en trois langues. Pas de
+// note « Hinweis » en plus dans le bloc allemand, elle ferait doublon
+// (relecture CGV et e-mails du 6/12, « Ce qui reste », §1).
+const HOURS_GAP_GERMAN_SUBTITLE = "Weiter unten auf Französisch, Englisch und Spanisch";
+
+// « Samstag, 12. Dezember », insécable après « 12. » : le jour reste avec le mois.
+const germanDay = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`)
+  .toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+  .replace(/(\d+\.) /g, `$1${NBSP}`);
+
+function hoursGapGermanText(kind: DayCareHoursGapEmailKind, input: DayCareHoursGapEmailInput): GapEmailText & { line: string } {
+  const limit = parisDeadlineParts(input.deadlineAt);
+  const [hours, minutes] = limit.time.split(":").map(Number);
+  // « 20 Uhr » comme dans la phrase relue ; « 20:30 Uhr » sinon.
+  const time = minutes === 0 ? `${hours}${NBSP}Uhr` : `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}${NBSP}Uhr`;
+  const single = input.startDate === input.endDate;
+  const dates = single ? germanDay(input.startDate) : `${germanDay(input.startDate)} bis ${germanDay(input.endDate)}`;
+  // Virgule de fermeture après la date dans la phrase : « für Biscuit am Samstag,
+  // 12. Dezember, neue Betreuungszeiten vor » ; insécable avant « vor », qui ne
+  // reste pas seul en début de ligne (revue Design de d481dee, §2).
+  const days = single
+    ? `am ${germanDay(input.startDate)},`
+    : `von ${germanDay(input.startDate)}, bis ${germanDay(input.endDate)},`;
+  const price = (value: number) => `${formatBookingPrice(value, "de")}${NBSP}€`;
+  const gap = price(input.gap);
+  // « 09:30–23:30 Uhr », comme sur la fiche ; « 09:30–19:30 Uhr · 35 € » d’un bloc.
+  const range = (slot: HoursEmailSlot) => `${slot.startTime}–${slot.endTime}${NBSP}Uhr`;
+  const slot = (value: HoursEmailSlot) => `${range(value)}${NBSP}· ${price(value.total)}`;
+  const deadline = `${germanDay(limit.dateKey)}, ${time}`;
+  const sitter = SITTER_FIRST_NAME;
+  const pet = input.petName;
+  const note = input.note?.trim() || null;
+  const phone = PHONE_INTERNATIONAL;
+  const base = {
+    subject: HOURS_GAP_GERMAN_SUBJECTS[kind]({ pet, gap, dates, weekday: weekdayOf(limit.dateKey, "de-DE"), time }),
+    title: HOURS_GAP_GERMAN_TITLES[kind],
+    greeting: `Hallo ${input.clientName},`, colon: ": ",
+    line: HOURS_GAP_GERMAN_TEXTS[kind]({ sitter, pet, days, gap, deadline, before: range(input.before), after: range(input.after), original: slot(input.before) }),
+    rows: [] as GapEmailRow[], note: null as string | null, button: null as string | null, afterButton: null, rule: null, plain: [] as string[],
+    phone, contact: `Fragen? Antworten Sie auf diese Nachricht oder rufen Sie ${sitter} an: ${phone}.`,
+    mention: `La Patte Dorée, ${PUBLIC_CITY}. Unabhängiger Dienst, nicht mit Disneyland Paris verbunden.`,
+  };
+  const button = "Meine Buchung öffnen";
+  const cancelled = {
+    rows: [{ label: "Ihre Zeiten", value: range(input.before) }, { label: "Preis der Betreuung", value: price(input.before.total) }],
+    plain: [`Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`],
+  };
+  if (kind === "REFUSED") {
+    return { ...base, ...cancelled, lead: ["Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig."] };
+  }
+  if (kind === "EXPIRED") {
+    return { ...base, ...cancelled, lead: ["Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig."] };
+  }
+  if (kind === "PAID") {
+    return { ...base,
+      lead: [`Vielen Dank, die Differenz von ${gap} ist bezahlt. Die neuen Betreuungszeiten für ${pet} gelten: ${range(input.after)}.`],
+      rows: [{ label: "Betreuung", value: dates }, { label: "Zeiten", value: range(input.after) }, { label: "Preis der Betreuung", value: price(input.after.total) }, { label: "Bezahlte Differenz", value: gap, total: true }],
+      plain: ["Diese Nachricht dient als Zahlungsbestätigung."] };
+  }
+  // Relance courte, comme en français, anglais et espagnol : texte, bouton,
+  // sans tableau ni mot de Mégane (maquette H3, M2) ; elle finit par les
+  // horaires et le prix d’origine (revue Design de 1d5ab8e, §1).
+  if (kind === "REMINDER") {
+    return { ...base, button,
+      lead: [
+        `Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für ${pet} wartet auf Ihre Antwort. ${GERMAN_GAP_LABEL}:${NBSP}${gap}.`,
+        `Bitte bezahlen Sie bis ${deadline}. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig: ${slot(input.before)}.`,
+      ] };
+  }
+  // Annonce : tableau Vorher / Jetzt / Zu zahlende Differenz (libellés de la
+  // fiche H1), mot de Mégane, bouton.
+  return { ...base, button,
+    rows: [{ label: "Vorher", value: slot(input.before) }, { label: "Jetzt", value: slot(input.after) }, { label: GERMAN_GAP_LABEL, value: gap, total: true, accent: true }],
+    note: note ? `Nachricht von ${sitter} (auf Französisch): „${note}“` : null,
+    lead: [`${sitter} schlägt für ${pet} ${days} neue Betreuungszeiten${NBSP}vor.`],
+    afterButton: `Die Differenz von ${gap} können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen.`,
+    rule: `Bitte bezahlen Sie bis ${deadline}. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.` };
+}
+
+const GAP_EMAIL_BUTTON = "#9a3412";
+
+function hoursGapEmailSectionHtml(text: GapEmailText, input: DayCareHoursGapEmailInput) {
+  const paragraph = (value: string, style = "font-size:16px;") =>
+    `<p style="margin:0 0 14px; ${style} line-height:1.6;">${escapeHtml(value)}</p>`;
+  // Une table par ligne : un libellé long (« Diferencia por pagar ») ne serre
+  // pas les horaires des autres lignes. La valeur passe à la ligne au besoin
+  // (le prix sous l’horaire), l’horaire reste d’un bloc : rien n’est coupé à
+  // 375 px de large.
+  const row = ({ label, value, total, accent }: GapEmailRow, index: number) => {
+    const padding = `padding:${total ? "12px" : "8px"} 0 ${total ? "4px" : "0"};`;
+    const align = `vertical-align:${accent ? "middle" : "top"};`;
+    return `
+      <table role="presentation" width="100%" style="width:100%; border-collapse:collapse;${total && index > 0 ? " margin-top:8px; border-top:1px solid #eadfce;" : ""}">
+        <tr>
+          <td style="${padding} padding-right:12px; color:${total ? "#171717" : "#5f6b76"}; font-size:15px; line-height:1.4;${total ? " font-weight:700;" : ""} ${align}">${escapeHtml(label)}</td>
+          <td style="${padding} text-align:right; color:${accent ? GAP_EMAIL_BUTTON : "#171717"}; font-size:${accent ? "20px" : "15px"}; line-height:1.4; font-weight:700; ${align}">${escapeHtml(value)}</td>
+        </tr>
+      </table>`;
+  };
+  return `
+    ${paragraph(text.greeting)}
+    ${text.lead.map((line) => paragraph(line)).join("")}
+    ${text.rows.length > 0 ? `
+    <div style="margin:0 0 16px; padding:2px 14px 10px; border:1px solid #eadfce; border-radius:10px; background:#fffdf9;">
+      ${text.rows.map(row).join("")}
+    </div>` : ""}
+    ${text.note ? paragraph(text.note, "color:#5f6b76; font-size:15px;") : ""}
+    ${text.button ? `${actionButton(text.button, input.accountUrl, GAP_EMAIL_BUTTON)}<div style="height:14px;"></div>` : ""}
+    ${text.afterButton ? paragraph(text.afterButton, "font-size:15px;") : ""}
+    ${text.rule ? `<p style="margin:0 0 14px; padding:12px 14px; border-radius:10px; background:#fbf1e2; color:#3b2a1a; font-size:15px; line-height:1.6;">${escapeHtml(text.rule)}</p>` : ""}
+    ${text.plain.map((line) => paragraph(line, "font-size:15px;")).join("")}
+    <p style="margin:0 0 14px; color:#5f6b76; font-size:15px; line-height:1.6;">${hoursEmailContactHtml(text)}</p>
+    <p style="margin:16px 0 0; padding-top:12px; border-top:1px solid #eadfce; color:#5f6b76; font-size:13px; line-height:1.5;">${escapeHtml(text.mention)}</p>
+  `;
+}
+
+const hoursGapEmailTextSection = (text: GapEmailText, input: DayCareHoursGapEmailInput) => [
+  text.greeting, "", ...text.lead.flatMap((line) => [line, ""]),
+  ...text.rows.map(({ label, value }) => `${label}${text.colon}${value}`),
+  ...(text.note ? ["", text.note] : []),
+  ...(text.button ? ["", `${text.button}${text.colon}${input.accountUrl}`] : []),
+  ...(text.afterButton ? ["", text.afterButton] : []),
+  ...(text.rule ? ["", text.rule] : []),
+  ...text.plain.flatMap((line) => ["", line]),
+  "", text.contact, text.mention,
+].join("\n");
+
+export function buildDayCareHoursGapEmail(
+  kind: DayCareHoursGapEmailKind,
+  input: DayCareHoursGapEmailInput,
+  locale?: string | null,
+) {
+  const known = locale === "fr" || locale === "en" || locale === "es" ? locale : null;
+  if (known) {
+    const text = hoursGapEmailText(known, kind, input);
+    const html = emailLayout({
+      preview: text.lead[0],
+      title: text.title,
+      subtitle: "",
+      bilingualFooter: known !== "fr",
+      footerContact: false,
+      children: `<section lang="${known}">${hoursGapEmailSectionHtml(text, input)}</section>`,
+    });
+    return { subject: text.subject, html, text: hoursGapEmailTextSection(text, input) };
+  }
+  const fr = hoursGapEmailText("fr", kind, input);
+  const en = hoursGapEmailText("en", kind, input);
+  const es = hoursGapEmailText("es", kind, input);
+  // Client allemand : objet, titre et bloc allemand complet en tête, rendu
+  // comme les trois autres langues ; le sous-titre annonce le français,
+  // l’anglais et l’espagnol. Sinon, la mention vers l’anglais et la phrase
+  // allemande au début de la partie anglaise ; le sous-titre annonce
+  // l’anglais et l’espagnol.
+  const de = hoursGapGermanText(kind, input);
+  const germanFirst = locale === "de";
+  const germanParagraph = (value: string) => `<p lang="de" style="margin:0 0 14px; font-size:15px; line-height:1.6;">${escapeHtml(value)}</p>`;
+  const germanHtml = `${germanPointerHtml}${germanParagraph(de.greeting)}${germanParagraph(de.line)}`;
+  const separator = `<div style="margin:32px 0; border-top:2px solid #eadfce;"></div>`;
+  const html = emailLayout({
+    preview: germanFirst ? de.lead[0] : fr.lead[0],
+    title: germanFirst ? de.title : fr.title,
+    subtitle: germanFirst ? HOURS_GAP_GERMAN_SUBTITLE : "English and Spanish below",
+    bilingualFooter: true,
+    footerContact: false,
+    children: `
+      ${germanFirst ? `<section lang="de">${hoursGapEmailSectionHtml(de, input)}</section>${separator}` : ""}
+      <section lang="fr">${hoursGapEmailSectionHtml(fr, input)}</section>
+      ${separator}
+      <section lang="en">${germanFirst ? "" : germanHtml}${hoursGapEmailSectionHtml(en, input)}</section>
+      ${separator}
+      <section lang="es">${hoursGapEmailSectionHtml(es, input)}</section>
+    `,
+  });
+  const text = [
+    ...(germanFirst ? [hoursGapEmailTextSection(de, input), "", "──────────", ""] : []),
+    hoursGapEmailTextSection(fr, input), "", "────────── ENGLISH ──────────", "", ...(germanFirst ? [] : [GERMAN_POINTER, de.greeting, de.line, ""]), hoursGapEmailTextSection(en, input),
+    "", "────────── ESPAÑOL ──────────", "", hoursGapEmailTextSection(es, input),
+  ].join("\n");
+  return { subject: germanFirst ? de.subject : `${fr.subject} / ${en.subject}`, html, text };
+}
+
+export async function sendDayCareHoursGapEmail(
+  kind: DayCareHoursGapEmailKind,
+  to: string,
+  input: DayCareHoursGapEmailInput,
+  locale: string | null | undefined,
+  idempotencyKey: string,
+) {
+  const email = buildDayCareHoursGapEmail(kind, input, locale);
+  return sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to,
+    replyTo: SUPPORT_EMAIL,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+  }, idempotencyKey);
+}
+
+// E-mails à l’équipe (maquette H6, T1 à T4) : courts, en français, sans
+// téléphone ni adresse du client ; le détail est dans la réservation, après
+// connexion. Même adresse que les autres alertes (ADMIN_EMAIL). Paiement hors
+// délai et remboursement échoué gardent la même forme.
+export type DayCareHoursGapTeamKind = "PAID" | "REFUSED" | "EXPIRED" | "CALL" | "LATE_PAYMENT" | "REFUND_FAILED";
+
+export type DayCareHoursGapTeamDetails = HoursEmailDates & {
+  bookingId: string;
+  clientName: string;
+  petName: string;
+  before: HoursEmailSlot;
+  after: HoursEmailSlot;
+  // Écart en euros (> 0).
+  gap: number;
+  deadlineAt: Date;
+  // Écart payé : le reçu est-il parti au client ?
+  receiptSent?: boolean;
+  // Paiement hors délai, remboursement échoué : cause technique.
+  note?: string | null;
+};
+
+type TeamEmailText = {
+  subject: string;
+  lead: string[];
+  rows: { label: string; value: string }[];
+  after: string | null;
+  alert?: boolean;
+};
+
+function hoursGapTeamEmailText(kind: DayCareHoursGapTeamKind, details: DayCareHoursGapTeamDetails): TeamEmailText {
+  const { days, clock, price } = hoursEmailFormat("fr", details);
+  const keep = (value: string) => value.replace(/ /g, NBSP);
+  const range = (slot: HoursEmailSlot) => keep(`${clock(slot.startTime)} à ${clock(slot.endTime)}`);
+  const limit = parisDeadlineParts(details.deadlineAt);
+  const limitDay = new Date(`${limit.dateKey}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const client = details.clientName;
+  const pet = details.petName;
+  const gap = keep(price(details.gap));
+  const garde = { label: "Garde", value: days };
+  if (kind === "PAID") {
+    return {
+      subject: `Écart payé : ${client}, garde de ${pet}, ${days}`,
+      lead: [`${client} a payé l’écart de ${gap}.`, `Les nouveaux horaires sont en vigueur.${details.receiptSent ? " Un reçu est parti au client." : " Le reçu n’est pas parti au client : renvoyez-le depuis la réservation."}`],
+      rows: [garde, { label: "Horaires", value: range(details.after) }, { label: "Prix de la garde", value: keep(price(details.after.total)) }, { label: "Écart payé", value: gap }],
+      after: null,
+    };
+  }
+  if (kind === "REFUSED") {
+    return {
+      subject: `Modification refusée : ${client}, garde de ${pet}, ${days}`,
+      lead: [`${client} a refusé la modification des horaires.`, "Rien n’est débité. Les horaires d’origine restent valables."],
+      rows: [garde, { label: "Horaires", value: range(details.before) }, { label: "Prix de la garde", value: keep(price(details.before.total)) }],
+      after: `Si ${client} reste plus longtemps que prévu, il faut l’appeler.`,
+    };
+  }
+  if (kind === "EXPIRED") {
+    return {
+      subject: `Délai passé : l’écart de ${client} n’est pas payé, garde de ${pet}`,
+      lead: [`Le délai pour payer est passé, ${limitDay} à ${clock(limit.time)}.`, "La modification est annulée. Rien n’est débité. Les horaires d’origine restent valables."],
+      rows: [garde, { label: "Horaires", value: range(details.before) }, { label: "Écart non payé", value: gap }],
+      after: null,
+    };
+  }
+  if (kind === "CALL") {
+    return {
+      subject: `À traiter : moins de 24 h avant la garde de ${pet}, écart non payé`,
+      lead: [`${client} n’a pas payé l’écart de ${gap}, et la garde a lieu dans moins de 24 h.`, `Il n’y a pas de relance automatique si près de la garde : appelez ${client}.`],
+      rows: [garde, { label: "Limite", value: `${limitDay}, ${clock(limit.time)}` }, { label: "Écart", value: gap }],
+      after: null,
+    };
+  }
+  const detail = details.note ? [{ label: "Détail", value: details.note }] : [];
+  if (kind === "LATE_PAYMENT") {
+    return {
+      subject: `À traiter : paiement hors délai remboursé, garde de ${pet}`,
+      lead: [`Un paiement de l’écart de ${client} est arrivé alors que la modification n’était plus en attente.`, `Les horaires n’ont pas changé ; le paiement est remboursé en entier sur sa carte. Prévenez ${client}.`],
+      rows: [garde, { label: "Horaires", value: range(details.before) }, { label: "Remboursé", value: gap }, ...detail],
+      after: null,
+      alert: true,
+    };
+  }
+  return {
+    subject: `À traiter : remboursement de l’écart à faire à la main, garde de ${pet}`,
+    lead: [`Le remboursement automatique d’un paiement de l’écart de ${client} a échoué.`, `Remboursez-le à la main dans Stripe et prévenez ${client}.`],
+    rows: [garde, { label: "À rembourser", value: gap }, ...detail],
+    after: null,
+    alert: true,
+  };
+}
+
+const TEAM_EMAIL_FOOTNOTE = "Message interne, envoyé à l’équipe seulement. Le détail est dans la réservation, après connexion.";
+
+export function buildDayCareHoursGapTeamEmail(kind: DayCareHoursGapTeamKind, details: DayCareHoursGapTeamDetails) {
+  const text = hoursGapTeamEmailText(kind, details);
+  const url = `${APP_URL}/admin/bookings?bookingId=${encodeURIComponent(details.bookingId)}`;
+  const button = "Ouvrir la réservation";
+  const paragraph = (value: string) => `<p style="margin:0 0 12px; color:#171717; font-size:16px; line-height:1.6;">${escapeHtml(value)}</p>`;
+  const rows = text.rows.map(({ label, value }) => `
+          <tr>
+            <td style="padding:5px 12px 5px 0; color:#5f6b76; font-size:15px; line-height:1.4; vertical-align:top;">${escapeHtml(label)}</td>
+            <td style="padding:5px 0; text-align:right; color:#171717; font-size:15px; line-height:1.4; font-weight:700; vertical-align:top;">${escapeHtml(value)}</td>
+          </tr>`).join("");
+  const html = `
+    <!doctype html>
+    <html lang="fr">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${escapeHtml(text.subject)}</title>
+      </head>
+      <body style="margin:0; padding:0; background:#f7f2ea; font-family:Arial, Helvetica, sans-serif; color:#1f2933;">
+        <div style="max-width:560px; margin:0 auto; padding:24px 12px;">
+          <div style="background:#ffffff; border:1px solid #eadfce; border-radius:14px; padding:20px 22px;">
+            <table role="presentation" width="100%" style="width:100%; border-collapse:collapse; margin:0 0 16px;">
+              <tr>
+                <td style="color:#171717; font-size:17px; font-weight:700;">La Patte Dorée</td>
+                <td style="text-align:right;"><span style="display:inline-block; padding:3px 10px; border-radius:999px; background:${text.alert ? "#fde7d9" : "#f4ede2"}; color:#3b2a1a; font-size:13px; font-weight:700;">Équipe</span></td>
+              </tr>
+            </table>
+            ${text.lead.map(paragraph).join("")}
+            <table role="presentation" width="100%" style="width:100%; border-collapse:separate; margin:4px 0 14px; padding:8px 14px; border:1px solid #eadfce; border-radius:10px; background:#fffdf9;">${rows}
+            </table>
+            ${text.after ? `<p style="margin:0 0 12px; color:#171717; font-size:15px; line-height:1.5;">${escapeHtml(text.after)}</p>` : ""}
+            <p style="margin:0 0 16px;">
+              <a href="${escapeHtml(url)}" style="display:block; background:${GAP_EMAIL_BUTTON}; color:#ffffff; text-decoration:none; border-radius:10px; padding:13px 16px; font-weight:700; font-size:16px; text-align:center;">${button}</a>
+            </p>
+            <p style="margin:0; padding-top:12px; border-top:1px solid #eadfce; color:#5f6b76; font-size:13px; line-height:1.5;">${TEAM_EMAIL_FOOTNOTE}</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+  const plain = [
+    ...text.lead.flatMap((line) => [line, ""]),
+    ...text.rows.map(({ label, value }) => `${label} : ${value}`),
+    ...(text.after ? ["", text.after] : []),
+    "", `${button} : ${url}`, "", TEAM_EMAIL_FOOTNOTE,
+  ].join("\n");
+  return { subject: text.subject, html, text: plain };
+}
+
+export const sendDayCareHoursGapTeamEmail = async (
+  kind: DayCareHoursGapTeamKind,
+  details: DayCareHoursGapTeamDetails,
+  idempotencyKey: string,
+) => {
+  const email = buildDayCareHoursGapTeamEmail(kind, details);
+  return sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to: ADMIN_EMAIL,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+  }, idempotencyKey);
+};

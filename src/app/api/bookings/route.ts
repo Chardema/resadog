@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { z } from "zod";
 import { distributedRateLimit } from "@/lib/rate-limit";
 import { buildSpecialRequests, extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
@@ -678,6 +679,10 @@ export async function GET() {
       );
     }
 
+    // Ouverture de l'espace client : expiration et relance des modifications
+    // d'horaires en attente constatées ici (aucune tâche planifiée).
+    await sweepHoursProposals({ clientId: session.user.id });
+
     // Récupérer toutes les réservations de l'utilisateur
     const bookings = await prisma.booking.findMany({
       where: {
@@ -704,6 +709,12 @@ export async function GET() {
         },
         payment: {
           select: { capturedAmount: true, paidAt: true },
+        },
+        // Garderie : modification d'horaires en attente du paiement de l'écart.
+        hoursProposals: {
+          where: { status: "AWAITING_PAYMENT" },
+          select: { gapCents: true, deadlineAt: true },
+          take: 1,
         },
       },
       orderBy: {
@@ -753,6 +764,9 @@ export async function GET() {
         // Combine old and new pets logic
         pets: b.pets.length > 0 ? b.pets : (b.pet ? [b.pet] : []),
         createdAt: b.createdAt.toISOString(),
+        ...(b.hoursProposals[0] ? {
+          hoursProposal: { gapCents: b.hoursProposals[0].gapCents, deadlineAt: b.hoursProposals[0].deadlineAt.toISOString() },
+        } : {}),
       })),
     });
   } catch (error) {

@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
   buildFinanceReport, cents, DEFAULT_FINANCE_SETTINGS, financeSettingsSchema,
-  toBalanceFinanceSource, type FinanceSource, type StripeFinanceSnapshot,
+  toBalanceFinanceSource, toHoursGapFinanceSources, type FinanceSource, type StripeFinanceSnapshot,
 } from "@/lib/finance";
 
 export async function getFinanceSettings() {
@@ -39,11 +39,16 @@ export async function loadFinanceReport(force = false) {
     pets: { select: { name: true } }, pet: { select: { name: true } },
   } as const;
   // Tout l'historique alimente les totaux ; le filtrage mensuel se fait ensuite.
-  const [payments, charges, installments, settings] = await Promise.all([
+  const [payments, charges, installments, hoursGaps, settings] = await Promise.all([
     prisma.payment.findMany({ include: { booking: { select: bookingSelect } } }),
     prisma.additionalCharge.findMany({ include: { booking: { select: bookingSelect } } }),
     // Plan acompte : le solde a son propre PaymentIntent (aucune ligne en plan FULL).
     prisma.bookingInstallment.findMany({ where: { kind: "BALANCE" }, include: { booking: { select: bookingSelect } } }),
+    // Garderie : écarts d'horaires payés (ou payés hors délai puis remboursés).
+    prisma.bookingHoursProposal.findMany({
+      where: { OR: [{ stripePaymentIntentId: { not: null } }, { latePaymentIntentId: { not: null } }] },
+      include: { booking: { select: bookingSelect } },
+    }),
     getFinanceSettings(),
   ]);
   const sources: FinanceSource[] = [
@@ -74,6 +79,12 @@ export async function loadFinanceReport(force = false) {
       pets: installment.booking.pets.length ? installment.booking.pets.map((pet) => pet.name) : installment.booking.pet ? [installment.booking.pet.name] : [],
       serviceType: installment.booking.serviceType, bookingStatus: installment.booking.status,
       startsAt: installment.booking.startDate.toISOString(), endsAt: installment.booking.endDate.toISOString(),
+    })),
+    ...hoursGaps.flatMap((proposal) => toHoursGapFinanceSources(proposal, {
+      clientName: proposal.booking.client.name || proposal.booking.client.email,
+      pets: proposal.booking.pets.length ? proposal.booking.pets.map((pet) => pet.name) : proposal.booking.pet ? [proposal.booking.pet.name] : [],
+      serviceType: proposal.booking.serviceType, bookingStatus: proposal.booking.status,
+      startsAt: proposal.booking.startDate.toISOString(), endsAt: proposal.booking.endDate.toISOString(),
     })),
   ];
   const groups = new Map<string, FinanceSource[]>();

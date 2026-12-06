@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -19,6 +19,9 @@ function SignInContent() {
     rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
       ? rawCallbackUrl
       : "/dashboard";
+  // Lien d'un e-mail de modification d'horaires (maquette H1-F) : adresse
+  // préremplie, puis arrivée sur la fiche de la garde (callbackUrl).
+  const forHoursChange = searchParams.get("motif") === "modification";
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
@@ -43,6 +46,15 @@ function SignInContent() {
         : searchParams.get("verification") === "error"
           ? "La vérification est momentanément indisponible."
           : "";
+
+  // Adresse du lien de l'e-mail, dans le fragment « #email=… » (jamais envoyé
+  // au serveur) : lue ici, puis effacée de la barre d'adresse.
+  useEffect(() => {
+    const prefill = new URLSearchParams(window.location.hash.slice(1)).get("email");
+    if (prefill === null) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    if (prefill.length <= 254) setFormData((current) => (current.email ? current : { ...current, email: prefill }));
+  }, []);
 
   const completeSignIn = async () => {
     const result = await signIn("credentials", {
@@ -98,12 +110,14 @@ function SignInContent() {
             🐾
           </Link>
           <h1 className="text-3xl font-extrabold text-gray-950">
-            {needsTwoFactor ? "Vérification de sécurité" : "Bon retour !"}
+            {needsTwoFactor ? "Vérification de sécurité" : forHoursChange ? "Connectez-vous pour voir la modification" : "Bon retour !"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
             {needsTwoFactor
               ? "Saisissez le code de votre application d'authentification."
-              : "Connectez-vous pour gérer vos gardes."}
+              : forHoursChange
+                ? "Pour votre sécurité, l’écart se paie depuis votre espace client."
+                : "Connectez-vous pour gérer vos gardes."}
           </p>
         </div>
 
@@ -121,7 +135,7 @@ function SignInContent() {
           {!needsTwoFactor ? (
             <>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{forHoursChange ? "E-mail" : "Email"}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -187,6 +201,10 @@ function SignInContent() {
             {isLoading ? "Vérification..." : needsTwoFactor ? "Valider le code" : "Se connecter"}
           </Button>
         </form>
+
+        {forHoursChange && !needsTwoFactor && (
+          <p className="mt-3 text-center text-sm text-gray-600">Vous arrivez ensuite sur la fiche de la garde.</p>
+        )}
 
         {!needsTwoFactor && <SocialAuthButtons callbackUrl={callbackUrl} />}
 

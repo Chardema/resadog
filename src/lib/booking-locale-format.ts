@@ -33,6 +33,60 @@ export function formatBookingAmount(value: number | undefined | null, locale: Lo
   return `${locale === "fr" ? price.replace("-", "\u2212") : price}\u00a0€`;
 }
 
+// Montant typographié en français et en allemand : « 121,50 € », « 135 € »,
+// « 1 121,50 € » (virgule, séparateur des milliers, espace insécable).
+// L'anglais et l'espagnol gardent formatBookingAmount (« 121.50 € »).
+// Utilisé par l'encart Premium du tunnel et l'historique.
+export function formatEuroAmount(value: number | undefined | null, locale: Locale) {
+  if (locale !== "fr" && locale !== "de") return formatBookingAmount(value, locale);
+  const amount = value === undefined || value === null || isNaN(value) ? 0 : value;
+  const text = amount.toLocaleString(BOOKING_DATE_LOCALES[locale], {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `${text}\u00a0€`;
+}
+
+// Signe devant une remise : vrai signe moins (« −13,50 € ») en français et en
+// allemand, trait d'union ailleurs.
+export function minusSign(locale: Locale) {
+  return locale === "fr" || locale === "de" ? "\u2212" : "-";
+}
+
+// Plage de dates allemande, espaces insécables dans chaque date :
+// « 18.–21. Dez. », « 28. Dez. – 2. Jan. » ; avec l'année : « 18.–21. Dez.
+// 2026 », « 28. Dez. 2026 – 2. Jan. 2027 ». Une seule date si les deux
+// tombent le même jour.
+export function formatGermanDateRange(startDate: string | Date, endDate: string | Date, withYear: boolean) {
+  const format = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric" });
+  const parts = (date: string | Date) => {
+    const all = format.formatToParts(new Date(date));
+    const part = (type: Intl.DateTimeFormatPartTypes) => all.find((item) => item.type === type)?.value ?? "";
+    return { day: part("day"), month: part("month"), year: part("year") };
+  };
+  const start = parts(startDate);
+  const end = parts(endDate);
+  const year = (date: typeof start) => (withYear ? `\u00a0${date.year}` : "");
+  const full = (date: typeof start) => `${date.day}.\u00a0${date.month}${year(date)}`;
+  if (start.year !== end.year) return withYear ? `${full(start)} – ${full(end)}` : `${start.day}.\u00a0${start.month} – ${end.day}.\u00a0${end.month}`;
+  if (start.month !== end.month) return `${start.day}.\u00a0${start.month} – ${full(end)}`;
+  // Gluon (U+2060) après le tiret : « 23.– » ne reste jamais seul en fin de ligne.
+  if (start.day !== end.day) return `${start.day}.–\u2060${full(end)}`;
+  return full(end);
+}
+
+// Date longue dans la langue affichée : « samedi 12 décembre », « Saturday 12
+// December », « sábado, 12 de diciembre », « Samstag, 12. Dezember » (espace
+// insécable après « 12. »). Le français garde « 05 » (affichage d'origine).
+export function formatLongBookingDate(date: string | Date, locale: Locale) {
+  const text = new Date(date).toLocaleDateString(BOOKING_DATE_LOCALES[locale], {
+    weekday: "long",
+    day: locale === "fr" ? "2-digit" : "numeric",
+    month: "long",
+  });
+  return locale === "de" ? text.replace(/(\d)\. /, "$1. ") : text;
+}
+
 // Deux-points après un libellé traduit : espace insécable avant en français
 // (« Fermeture du parc le lundi 7 décembre : 22 h 00 »), aucune espace en
 // anglais, en espagnol et en allemand (« Park closing on Monday 7 December: 10 pm »).
@@ -59,13 +113,13 @@ export function formatStayMoment(dateKey: string, time: string, locale: Locale, 
 export function formatClockTime(time: string, locale: Locale, alwaysMinutes = false) {
   const [hours, minutes] = time.split(":").map(Number);
   const mm = String(minutes).padStart(2, "0");
-  if (locale === "fr") return minutes === 0 && !alwaysMinutes ? `${hours} h` : `${hours} h ${mm}`;
+  if (locale === "fr") return minutes === 0 && !alwaysMinutes ? `${hours}\u00a0h` : `${hours}\u00a0h\u00a0${mm}`;
   if (locale === "en") {
     const suffix = hours >= 12 ? "pm" : "am";
     const h12 = hours % 12 || 12;
-    return minutes === 0 ? `${h12} ${suffix}` : `${h12}:${mm} ${suffix}`;
+    return minutes === 0 ? `${h12}\u00a0${suffix}` : `${h12}:${mm}\u00a0${suffix}`;
   }
-  if (locale === "de") return `${String(hours).padStart(2, "0")}:${mm} Uhr`;
+  if (locale === "de") return `${String(hours).padStart(2, "0")}:${mm}\u00a0Uhr`;
   return `${hours}:${mm}`;
 }
 
