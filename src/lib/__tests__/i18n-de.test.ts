@@ -227,6 +227,21 @@ describe("langue allemande (DE)", () => {
     expect(labelColon("fr")).toBe(" :");
   });
 
+  it("demande une Verschiebung avec « anfragen », jamais « beantragen »", () => {
+    // Décision de relecture (PR #51) : « Verschiebung anfragen » partout, comme le bouton.
+    const beantragen = /beantrag/i;
+    const postponement = /Verschiebung/;
+    const legal = [GERMAN_REPLY_NOTE, GERMAN_FULL_CANCELLATION_SUMMARY, GERMAN_DEPOSIT_CANCELLATION_SUMMARY, GERMAN_ATTENDANCE_SUMMARY, GERMAN_PREMIUM_POSTPONEMENT];
+    const disney = JSON.stringify([germanDisneyPage, DISNEY_COMPARISON.de]);
+    const texts = [...Object.values(deDictionary), ...legal, disney];
+    expect(texts.filter((text) => postponement.test(text) && beantragen.test(text))).toEqual([]);
+    expect(GERMAN_PREMIUM_POSTPONEMENT).toContain("eine Verschiebung anfragen");
+    expect(translateFrenchText("Demander un report", "de")).toBe("Verschiebung anfragen");
+    expect(translateFrenchText("Demandez un report au moins 24 h avant, sans frais et sous réserve de disponibilité.", "de")).toMatch(
+      /^Fragen Sie .* eine Verschiebung an,/
+    );
+  });
+
   it("écrit les montants allemands avec virgule et espace avant €", () => {
     expect(formatBookingAmount(13.8, "de")).toBe("13,80\u00a0€");
     expect(formatBookingAmount(45, "de", true)).toBe("45\u00a0€");

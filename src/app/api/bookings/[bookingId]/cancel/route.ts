@@ -95,7 +95,7 @@ export async function POST(
     });
     if (claimed.count !== 1) {
       return NextResponse.json(
-        { error: "La réservation vient d'être modifiée. Rechargez la page." },
+        { error: "La réservation vient d’être modifiée. Rechargez la page." },
         { status: 409 }
       );
     }
@@ -290,6 +290,6 @@ export async function POST(
         { status: 409 }
       );
     }
-    return NextResponse.json({ error: "Impossible d'annuler la réservation" }, { status: 500 });
+    return NextResponse.json({ error: "Impossible d’annuler la réservation" }, { status: 500 });
   }
 }

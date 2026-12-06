@@ -937,6 +937,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Sorties quotidiennes en pleine nature incluses dans l’accueil": "Daily outdoor nature walks included with every stay",
   "Une vraie vie de famille, récompensée à chaque séjour": "A true family home life, rewarded with every stay",
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Zero cages or kennels: your dogs and cats enjoy the family living room and real daily walks in Bussy-Saint-Georges (77).",
+  // Ligne sous la pastille « Validation en cours » de l’historique (écrite à la main).
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
