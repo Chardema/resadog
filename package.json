@@ -19,6 +19,7 @@
     "check:payments": "tsx scripts/check-payment-invariants.ts",
     "check:finance": "tsx scripts/check-finance.ts",
     "check:translations": "node scripts/generate-translations.mjs --check",
+    "check:payment-bar": "node scripts/check-payment-bar-layout.mjs",
     "check:types": "tsc --noEmit",
     "preflight": "npm run check:env && npm run check:two-factor && npm run check:pricing && npm run check:quote-email && npm run check:pets && npm run check:payments && npm run check:attendance && npm run check:finance && npm run check:direct-bookings && npm run check:translations && npm run check:types && npm run lint && npm run build",
     "postinstall": "prisma generate",
@@ -27,7 +28,8 @@
     "check:quote-email": "tsx scripts/check-cat-visit-quote-email.ts",
     "check:attendance": "tsx scripts/check-booking-attendance.ts && tsx scripts/check-booking-notices.ts",
     "check:direct-bookings": "tsx scripts/check-direct-booking.ts && tsx scripts/check-direct-booking-api.ts",
-    "check:two-factor": "tsx scripts/check-two-factor.ts"
+    "check:two-factor": "tsx scripts/check-two-factor.ts",
+    "check:entete-mobile": "node scripts/check-entete-mobile.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

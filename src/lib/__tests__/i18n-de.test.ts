@@ -28,7 +28,7 @@ import {
   GERMAN_REPLY_NOTE,
 } from "@/lib/booking-legal-de";
 import { buildGoogleReviewEmail, buildPaymentPlanEmail } from "@/lib/email";
-import { deDictionary, untranslatedDeSources } from "@/lib/i18n.de";
+import { curatedDeCatalogue, deDictionary, untranslatedDeSources } from "@/lib/i18n.de";
 import { bookingDateCaseClass, formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
 import { germanDisneyPage } from "@/lib/disney-pages/de";
 import { DISNEY_COMPARISON } from "@/lib/disney-pages/comparison";
@@ -74,10 +74,43 @@ describe("langue allemande (DE)", () => {
       "Nouvelle Réservation ✨",
       "Simulation & disponibilités en accès libre",
       "Détail du prix",
-      "Payer et Confirmer 💳",
+      "Payer & confirmer 💳",
     ];
     for (const source of bookingStrings) {
       expect(translateFrenchText(source, "de"), source).not.toBe(source);
+    }
+  });
+
+  it("libellés relus de la barre fixe du bas (paiement)", () => {
+    expect(translateFrenchText("Total estimé", "de")).toBe("Geschätzte Gesamtsumme");
+    // Bouton de commande (à faire valider par un juriste) : même libellé dans
+    // la barre et dans le formulaire de l'étape 3.
+    expect(translateFrenchText("Payer & confirmer", "de")).toBe("Zahlungspflichtig buchen");
+    expect(translateFrenchText("Payer & confirmer 💳", "de")).toBe("Zahlungspflichtig buchen 💳");
+    expect(translateFrenchText("Payer & confirmer", "de")).not.toMatch(/bestätigen/);
+    // Badge de disponibilité, écrit à la main (pas de traduction générée).
+    expect(curatedDeCatalogue["Disponible"]).toBe("Verfügbar");
+    expect(curatedDeCatalogue["Indisponible"]).toBe("Nicht verfügbar");
+    expect(translateFrenchText("Disponible", "de")).toBe("Verfügbar");
+    expect(translateFrenchText("Indisponible", "de")).toBe("Nicht verfügbar");
+  });
+
+  it("note de l'étape 3 avant paiement", () => {
+    expect(
+      translateFrenchText(
+        "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.",
+        "de"
+      )
+    ).toBe("Senden Sie uns die Übersicht vor der Zahlung. Die Buchung gilt erst, wenn Sie die Zahlung abschließen.");
+  });
+
+  it("onglet 3 et titre de la carte de l'étape 3 : « Übersicht »", () => {
+    expect(translateFrenchText("3. Récap.", "de")).toBe("3. Übersicht");
+    expect(translateFrenchText("Récapitulatif", "de")).toBe("Übersicht");
+    // L'onglet 3 se traduit depuis « 3. Récap. » hors français : EN et ES
+    // doivent rester identiques à « 3. Récapitulatif ».
+    for (const locale of ["en", "es"] as const) {
+      expect(translateFrenchText("3. Récap.", locale), locale).toBe(translateFrenchText("3. Récapitulatif", locale));
     }
   });
 
@@ -89,6 +122,18 @@ describe("langue allemande (DE)", () => {
     expect(translateFrenchText("Hébergement familial", "fr")).toBe("Hébergement familial");
   });
 
+  it("titre du paiement en deux fois : espace insécable entre « + » et le solde", () => {
+    // Même chaîne de formatage dans les quatre langues (SUMMARY_TITLE).
+    expect(getPaymentPlanSummary({ depositAmount: 41, balanceAmount: 94, balanceDueDate: "2027-02-27" }, "de").title).toBe(
+      "Zahlung in zwei Raten: 41,00\u00a0€ +\u00a094,00\u00a0€"
+    );
+    for (const locale of ["fr", "en", "es", "de"] as const) {
+      const title = getPaymentPlanSummary(terms, locale).title;
+      expect(title, locale).toMatch(/ \+\u00a0\S/);
+      expect(title, locale).not.toMatch(/\+ /);
+    }
+  });
+
   it("rédige acompte, solde et autorisation de prélèvement en allemand", () => {
     expect(toPaymentPlanLocale("de")).toBe("de");
     const mandate = getBalanceMandateLabel(terms, "de");
@@ -98,7 +143,7 @@ describe("langue allemande (DE)", () => {
     expect(mandate).toContain("kostenlos stornieren");
 
     const summary = getPaymentPlanSummary(terms, "de");
-    expect(summary.title).toMatch(/^Zahlung in zwei Raten: 90,00\s€ \+ 210,00\s€$/);
+    expect(summary.title).toMatch(/^Zahlung in zwei Raten: 90,00\s€ \+\u00a0210,00\s€$/);
     expect(summary.lines.join(" ")).toMatch(/Anzahlung von 90,00\s€ \(30 %\)/);
     expect(summary.lines.join(" ")).toMatch(/Kostenlose Stornierung bis spätestens 7 Tage vor Beginn/);
 
