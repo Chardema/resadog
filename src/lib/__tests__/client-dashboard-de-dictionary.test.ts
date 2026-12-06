@@ -229,6 +229,18 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
     expect(curated.filter((text) => /(^|[^\w−])-\d+\s?%|−\d+ ?%\s?bis zu/.test(text))).toEqual([]);
   });
 
+  // Étape 3 de la réservation (revue Design du 6/12, point 1) : le bouton de
+  // l’étape est « Weiter & buchen → », aucun « Bezahlen ». L’encadré ne cite
+  // donc aucun bouton, dans aucune langue.
+  it("étape 3 : l’encadré « Fragen zum Preis? » ne cite aucun bouton", () => {
+    const french = "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.";
+    expect(translateFrenchText(french, "de")).toBe("Senden Sie uns die Übersicht vor der Zahlung. Die Buchung gilt erst, wenn Sie die Zahlung abschließen.");
+    for (const locale of ["de", "en", "es"] as const) {
+      expect(translateFrenchText(french, locale)).not.toMatch(/[„“”"«»]|Bezahlen|abgeschickt|Pay\b|Pagar\b/);
+    }
+    expect(translateFrenchText("Continuer & réserver →", "de")).toBe("Weiter & buchen →");
+  });
+
   it("défauts connus : « Problem melden » et « Tierprofil »", () => {
     expect(translateFrenchText("Signaler un problème", "de")).toBe("Problem melden");
     expect(translateFrenchText("Profil compagnon en attente — mode simulation actif", "de")).toBe("Tierprofil ausstehend – Simulationsmodus aktiv");
@@ -381,6 +393,21 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(dialog).toContain("Stattdessen Verschiebung anfragen");
     expect(dialog).toContain("Wird storniert …");
     expect(dialog).toContain("Buchung behalten");
+  });
+
+  // Revue Design du 6/12, point 2 : libellés courts, hauteur libre et texte
+  // qui défile, boutons toujours visibles (375 × 667).
+  it("fenêtre d’annulation : libellés courts, texte défilant, boutons à hauteur libre", async () => {
+    const html = await renderHistory("de", { bookings: [], bookingToCancel: historyBooking(1, { paymentPlan: "DEPOSIT_BALANCE" }) });
+    const buttons = [...html.matchAll(/<button[^>]*>((?:[^<]|<!-- -->)*)<\/button>/g)].map((match) => translateFrenchText(decode(match[1]), "de"));
+    expect(buttons.slice(-2)).toEqual(["Stornieren", "Buchung behalten"]);
+    expect(Object.values(curatedDeCatalogue)).not.toContain("Stornierung bestätigen");
+    expect(html).toContain("min-h-0 overflow-y-auto");
+    expect(html).toContain("flex max-h-full w-full max-w-lg flex-col");
+    // Boutons l’un sous l’autre sur téléphone, côte à côte à partir de « sm ».
+    expect(html).toContain("flex shrink-0 flex-col gap-3 px-6 pb-6 pt-5 sm:flex-row");
+    expect(html).not.toMatch(/<button[^>]*class="h-11 /);
+    expect(html).toMatch(/<button[^>]*class="min-h-11 /);
   });
 
   it("le français ne change pas", async () => {

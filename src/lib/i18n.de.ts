@@ -461,7 +461,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   // seul reste « Abbrechen » (formulaires).
   "Annuler la réservation": "Stornieren",
   "Demander un report à la place": "Stattdessen Verschiebung anfragen",
-  "Confirmer l'annulation": "Stornierung bestätigen",
+  // Fenêtre d’annulation : libellés courts, les deux boutons tiennent sur une
+  // ligne à 375 px (« Stornierung bestätigen » passait sur deux).
+  "Confirmer l'annulation": "Stornieren",
   "Annulation...": "Wird storniert …",
   "Garder": "Buchung behalten",
   "Annulation impossible": "Stornierung nicht möglich",
@@ -477,7 +479,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Fidélité & Premium": "Treue & Premium",
   "Passer Premium": "Zu Premium wechseln",
   "Un doute sur ce tarif ?": "Fragen zum Preis?",
-  "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.": "Senden Sie uns die Übersicht vor der Zahlung. Die Buchung ist erst abgeschickt, wenn Sie auf „Bezahlen“ klicken.",
+  "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.": "Senden Sie uns die Übersicht vor der Zahlung. Die Buchung gilt erst, wenn Sie die Zahlung abschließen.",
   "Question tarif": "Frage zum Preis",
   "Instructions spéciales": "Besondere Hinweise",
   "Créez votre compte gratuit en 1 minute pour enregistrer votre compagnon et confirmer ces dates": "Erstellen Sie in 1 Minute Ihr kostenloses Konto, um Ihr Tier anzulegen und diese Termine zu bestätigen",
