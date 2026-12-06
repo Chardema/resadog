@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DepositPlanBooking } from "@/components/admin/DepositPlanDetails";
@@ -35,7 +35,9 @@ const setPlan = (enabled: boolean) => {
 async function renderPage(enabled: boolean, load: () => Promise<{ default: () => ReactElement }>) {
   setPlan(enabled);
   const page = await load();
-  return renderToStaticMarkup(createElement(page.default));
+  // Comme dans SiteShell : la clause de l'écart (CGV) lit la langue du visiteur.
+  const { LanguageProvider } = await import("@/components/providers/LanguageProvider");
+  return renderToStaticMarkup(createElement(LanguageProvider, { initialLocale: "fr" } as ComponentProps<typeof LanguageProvider>, createElement(page.default)));
 }
 
 const readSource = (relativePath: string) => fs.readFileSync(path.join(process.cwd(), relativePath), "utf8");

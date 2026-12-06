@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import {
   findClientHoursProposal,
-  HOURS_PROPOSAL_SYSTEM_NAME,
+  hoursProposalClosure,
   hoursProposalPath,
   sweepHoursProposals,
 } from "@/lib/day-care-hours-gap";
@@ -49,10 +49,9 @@ export default async function HoursProposalPage({
   const receipt = proposal.hoursChangeId
     ? await prisma.bookingHoursChange.findUnique({ where: { id: proposal.hoursChangeId }, select: { clientNotifiedAt: true } })
     : null;
-  // Horaires d'origine toujours ceux de la réservation (pas annulée ni changée).
-  const originalValid = booking.status === "CONFIRMED"
-    && booking.startTime === proposal.previousStartTime
-    && booking.endTime === proposal.previousEndTime;
+  // Retirée par Mégane ou fermée par le site ; horaires d'origine toujours
+  // ceux de la réservation (pas annulée ni changée).
+  const { cancelledBySitter, originalValid } = hoursProposalClosure(proposal, booking);
 
   return (
     <HoursProposalView
@@ -66,7 +65,7 @@ export default async function HoursProposalPage({
       gapCents={proposal.gapCents}
       deadlineAt={proposal.deadlineAt.toISOString()}
       note={proposal.clientNote}
-      cancelledBySitter={proposal.status === "CANCELLED" && proposal.closedByName !== HOURS_PROPOSAL_SYSTEM_NAME}
+      cancelledBySitter={cancelledBySitter}
       originalValid={originalValid}
       receiptEmail={receipt?.clientNotifiedAt ? booking.client.email : null}
       errorCode={error ?? null}

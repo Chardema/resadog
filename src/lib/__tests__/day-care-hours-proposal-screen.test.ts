@@ -58,7 +58,7 @@ describe("fiche client : modification proposée (H1)", () => {
     expect(html).toContain("Modification payée.");
     expect(html).toContain("Un reçu est parti à <span data-no-translate=\"true\">camille@exemple.fr</span>");
     expect(html).toContain("Historique");
-    expect(html).toContain("Horaires d’origine<span data-no-translate=\"true\"> : 9 h 30 à 19 h 30 · 35 €");
+    expect(html).toContain("Horaires d’origine<span data-no-translate=\"true\"> : </span><span data-no-translate=\"true\" class=\"whitespace-nowrap\">9 h 30 à 19 h 30 · 35 €</span>");
     expect(html).not.toContain("/checkout");
   });
 
@@ -95,6 +95,53 @@ describe("fiche client : modification proposée (H1)", () => {
     expect(html).toContain("„Vous restez jusqu'à la fermeture du parc.“");
     expect(html).toContain("Freitag, 11. Dezember, 20:00 Uhr");
     expect(html).toContain("Mot de Mégane (en français)");
+    locale = "fr";
+  });
+
+  it("modification retirée par Mégane : garde « Bestätigt », « Mégane hat die Änderung zurückgezogen », horaires d’origine", async () => {
+    const { translateFrenchText } = await import("@/lib/i18n");
+    const { hoursProposalClosure, HOURS_PROPOSAL_SYSTEM_NAME } = await import("@/lib/day-care-hours-gap-rules");
+    const proposal = { status: "CANCELLED", closedByName: "Mégane", previousStartTime: "09:30", previousEndTime: "19:30" };
+    const booking = { status: "CONFIRMED", startTime: "09:30", endTime: "19:30" };
+    // Retirée par l’équipe : la garde reste confirmée, ses horaires aussi.
+    const closure = hoursProposalClosure(proposal, booking);
+    expect(closure).toEqual({ cancelledBySitter: true, originalValid: true });
+    locale = "de";
+    const html = await render("CANCELLED", { ...closure, bookingStatus: booking.status });
+    expect(html).toContain(">Confirmée</span>");
+    expect(html).not.toContain(">Annulée</span>");
+    expect(html).toContain("Mégane a annulé la modification");
+    expect(html).not.toContain("La modification est annulée");
+    expect(html).toContain("Vos horaires d’origine restent valables<span data-no-translate=\"true\">: </span><span data-no-translate=\"true\" class=\"whitespace-nowrap font-semibold text-gray-950\">09:30–19:30 Uhr · 35 €</span>");
+    expect(translateFrenchText("Confirmée", "de")).toBe("Bestätigt");
+    expect(translateFrenchText("Mégane a annulé la modification", "de")).toBe("Mégane hat die Änderung zurückgezogen");
+    expect(translateFrenchText("Vos horaires d’origine restent valables", "de")).toBe("Ihre ursprünglichen Zeiten bleiben gültig");
+    // Garde annulée : le site ferme la modification, ce n’est pas Mégane qui la retire.
+    const system = hoursProposalClosure({ ...proposal, closedByName: HOURS_PROPOSAL_SYSTEM_NAME }, { ...booking, status: "CANCELLED" });
+    expect(system).toEqual({ cancelledBySitter: false, originalValid: false });
+    // Horaires changés par un autre chemin : plus d’horaires d’origine à rappeler.
+    expect(hoursProposalClosure(proposal, { ...booking, endTime: "21:00" }).originalValid).toBe(false);
+    locale = "fr";
+  });
+
+  it("historique et horaires d’origine : le prix reste avec l’horaire (« Uhr · 35 € » insécable)", async () => {
+    for (const value of ["de", "fr"] as const) {
+      locale = value;
+      const { HoursProposalView } = await import("@/components/booking/HoursProposalView");
+      const props = {
+        bookingStatus: "CONFIRMED", petNames: "Biscuit", startDate: "2026-12-12", endDate: "2026-12-12",
+        before: { startTime: "09:30", endTime: "19:30", totalCents: 3500 }, after: { startTime: "09:30", endTime: "23:30", totalCents: 4500 },
+        gapCents: 1000, deadlineAt: "2026-12-11T19:00:00.000Z", note: null, cancelledBySitter: true, originalValid: true,
+        receiptEmail: null, errorCode: null, actionBase: "/x", phoneE164: "+33764461270",
+      };
+      const expected = value === "de" ? "19:30\u00a0Uhr\u00a0·\u00a035\u00a0€" : "19\u00a0h\u00a030\u00a0·\u00a035\u00a0€";
+      for (const state of ["PAID", "EXPIRED", "CANCELLED"] as const) {
+        const raw = renderToStaticMarkup(createElement(HoursProposalView, { ...props, state }));
+        expect(raw, `${value} ${state}`).toContain(expected);
+        // « 09:30– / 19:30 Uhr » non plus : horaire et prix sur une ligne.
+        expect(raw, `${value} ${state}`).toMatch(new RegExp(`class="whitespace-nowrap[^"]*">[^<]*${expected}`));
+      }
+    }
     locale = "fr";
   });
 
@@ -172,6 +219,15 @@ describe("accueil client : bandeau de la modification à payer (H5)", () => {
     expect(await banner([])).toBe("");
   });
 
+  it("en allemand, une modification : « am Sa., 12. Dez. » passe à la ligne d’un bloc", async () => {
+    const { HoursProposalBanner } = await import("@/components/booking/HoursProposalBanner");
+    locale = "de";
+    const raw = renderToStaticMarkup(createElement(HoursProposalBanner, { items: [biscuit] })).replace(/<!-- -->/g, "");
+    expect(raw).toContain("· garderie du <span data-no-translate=\"true\">Sa.,\u00a012.\u00a0Dez.</span>");
+    locale = "fr";
+    expect(text(await banner([biscuit]))).toContain("garderie du sam. 12 déc.");
+  });
+
   it("en allemand : dates et heures de la langue (« 20:00 Uhr »)", async () => {
     locale = "de";
     const html = await banner([biscuit]);
@@ -186,8 +242,8 @@ describe("accueil client : bandeau de la modification à payer (H5)", () => {
     locale = "de";
     const raw = renderToStaticMarkup(createElement(HoursProposalBanner, { items: [biscuit, roma] })).replace(/<!-- -->/g, "");
     expect(text(raw.replace(/[\u00a0\u202f]/g, " "))).toContain("Biscuit · Sa., 12. Dez.10 € zahlbar bis Fr., 11. Dez., 20:00 Uhr");
-    expect(raw).toContain("Sa., 12.\u00a0Dez.");
-    expect(raw).toContain("Fr., 11.\u00a0Dez., 20:00\u00a0Uhr");
+    expect(raw).toContain("Sa.,\u00a012.\u00a0Dez.");
+    expect(raw).toContain("Fr.,\u00a011.\u00a0Dez., 20:00\u00a0Uhr");
     expect(raw).not.toMatch(/\d\. [A-ZÄÖÜ]|\d Uhr/);
     // Plus de clé courte « avant → bis » dans le dictionnaire écrit à la main.
     expect(translateFrenchText("avant", "de")).not.toBe("bis");
