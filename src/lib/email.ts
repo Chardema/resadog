@@ -2210,6 +2210,8 @@ type HoursEmailLocale = "fr" | "en" | "es";
 const HOURS_EMAIL_DATE_LOCALES: Record<HoursEmailLocale, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES" };
 const SITTER_FIRST_NAME = LEGAL_INFORMATION.ownerName.split(" ")[0];
 const PUBLIC_CITY = "Bussy-Saint-Georges (77)";
+// « +33 7 64 46 12 70 » : groupé comme le numéro français, pour l'étranger.
+const PHONE_INTERNATIONAL = LEGAL_INFORMATION.phoneE164.replace(/^\+33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "+33 $1 $2 $3 $4 $5");
 
 function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmailInput) {
   const day = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`).toLocaleDateString(HOURS_EMAIL_DATE_LOCALES[locale], {
@@ -2227,7 +2229,7 @@ function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmai
     : locale === "en"
       ? `${clock(value.startTime)} to ${clock(value.endTime)} · ${price(value.total)}`
       : `de ${clock(value.startTime)} a ${clock(value.endTime)} · ${price(value.total)}`;
-  const phone = LEGAL_INFORMATION.phone;
+  const phone = locale === "fr" ? LEGAL_INFORMATION.phone : PHONE_INTERNATIONAL;
   const sitter = SITTER_FIRST_NAME;
   if (locale === "fr") {
     return {
@@ -2235,10 +2237,10 @@ function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmai
       greeting: `Bonjour ${input.clientName},`,
       lead: `${sitter} a modifié les horaires de la garde de ${input.petName}, ${input.startDate === input.endDate ? "le " : ""}${days}.`,
       beforeLabel: "Avant", nowLabel: "Maintenant", before: slot(input.before), now: slot(input.after),
-      gapLabel: "Écart", gap: "0 € (le prix ne change pas)", colon: " : ", quote: (text: string) => `« ${text} »`,
+      gapLabel: "Écart", gap: "0\u00a0€, prix inchangé", colon: " : ", quote: (text: string) => `« ${text} »`,
       noteLabel: `Mot de ${sitter}`,
-      rule: "Vous n'avez rien à payer. Si ces horaires ne vous conviennent pas, répondez à ce message.",
-      contact: `Une question ? Répondez à ce message ou appelez ${sitter} au ${phone}.`,
+      rule: "Vous n’avez rien à payer. Si ces horaires ne vous conviennent pas, répondez à ce message.",
+      phone, contact: `Une question ? Répondez à ce message ou appelez ${sitter} au ${phone}.`,
       mention: `La Patte Dorée, ${PUBLIC_CITY}. Service indépendant, non affilié à Disneyland Paris.`,
     };
   }
@@ -2248,10 +2250,10 @@ function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmai
       greeting: `Hello ${input.clientName},`,
       lead: `${sitter} has changed the times of ${input.petName}'s day care${input.startDate === input.endDate ? " on " : " "}${days}.`,
       beforeLabel: "Before", nowLabel: "Now", before: slot(input.before), now: slot(input.after),
-      gapLabel: "Difference", gap: "€0 (the price does not change)", colon: ": ", quote: (text: string) => `“${text}”`,
+      gapLabel: "Difference", gap: "€0, price unchanged", colon: ": ", quote: (text: string) => `“${text}”`,
       noteLabel: `Note from ${sitter}`,
       rule: "There is nothing to pay. If these times do not suit you, reply to this message.",
-      contact: `Questions? Reply to this message or call ${sitter} on ${LEGAL_INFORMATION.phoneE164}.`,
+      phone, contact: `Questions? Reply to this message or call ${sitter} on ${phone}.`,
       mention: `La Patte Dorée, ${PUBLIC_CITY}. Independent service, not affiliated with Disneyland Paris.`,
     };
   }
@@ -2260,10 +2262,10 @@ function hoursEmailText(locale: HoursEmailLocale, input: DayCareHoursChangedEmai
     greeting: `Hola ${input.clientName}:`,
     lead: `${sitter} ha cambiado el horario de la guardería de ${input.petName}${input.startDate === input.endDate ? " el " : " "}${days}.`,
     beforeLabel: "Antes", nowLabel: "Ahora", before: slot(input.before), now: slot(input.after),
-    gapLabel: "Diferencia", gap: "0 € (el precio no cambia)", colon: ": ", quote: (text: string) => `«${text}»`,
+    gapLabel: "Diferencia", gap: "0\u00a0€, precio sin cambios", colon: ": ", quote: (text: string) => `«${text}»`,
     noteLabel: `Mensaje de ${sitter}`,
     rule: "No tiene nada que pagar. Si este horario no le conviene, responda a este mensaje.",
-    contact: `¿Alguna pregunta? Responda a este mensaje o llame a ${sitter} al ${LEGAL_INFORMATION.phoneE164}.`,
+    phone, contact: `¿Alguna pregunta? Responda a este mensaje o llame a ${sitter} al ${phone}.`,
     mention: `La Patte Dorée, ${PUBLIC_CITY}. Servicio independiente, no afiliado a Disneyland Paris.`,
   };
 }
@@ -2284,7 +2286,10 @@ function hoursEmailSectionHtml(text: ReturnType<typeof hoursEmailText>, note?: s
     </table>
     ${note ? `<p style="margin:0 0 16px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(`${text.noteLabel}${text.colon}${text.quote(note)}`)}</p>` : ""}
     <p style="margin:0 0 12px; font-size:15px; line-height:1.6;">${escapeHtml(text.rule)}</p>
-    <p style="margin:0 0 12px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(text.contact)}</p>
+    <p style="margin:0 0 12px; color:#5f6b76; font-size:15px; line-height:1.6;">${escapeHtml(text.contact).replace(
+      escapeHtml(text.phone),
+      `<a href="tel:${LEGAL_INFORMATION.phoneE164}" style="color:#9a3412; font-weight:700; white-space:nowrap;">${escapeHtml(text.phone)}</a>`
+    )}</p>
     <p style="margin:16px 0 0; padding-top:12px; border-top:1px solid #eadfce; color:#5f6b76; font-size:13px; line-height:1.5;">${escapeHtml(text.mention)}</p>
   `;
 }

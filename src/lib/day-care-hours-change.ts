@@ -11,6 +11,7 @@
 
 import { calculateBookingPrice, isValidDayCareSchedule, type Species } from "@/lib/pricing";
 import type { DiscountSource } from "@/lib/offers";
+import type { DayCareHoursChangedEmailInput } from "@/lib/email";
 
 export const DAY_CARE_HOURS_EDITABLE_STATUSES = ["CONFIRMED"] as const;
 export const DAY_CARE_HOURS_NOTE_MAX_LENGTH = 500;
@@ -123,5 +124,31 @@ export function planDayCareHoursChange(
     gap,
     allowed,
     ...(allowed ? {} : { refusal: priceChangeRefusal(gap) }),
+  };
+}
+
+export type DayCareHoursChangeTrace = {
+  previousStartTime: string;
+  previousEndTime: string;
+  newStartTime: string;
+  newEndTime: string;
+  previousTotal: number;
+  newTotal: number;
+  clientNote?: string | null;
+};
+
+/** Contenu de l'e-mail d'horaires, repris de la trace (premier envoi et renvoi). */
+export function hoursChangeEmailInput(
+  booking: { startDate: Date; endDate: Date; client: { name: string | null }; pets: { name: string }[] },
+  change: DayCareHoursChangeTrace
+): DayCareHoursChangedEmailInput {
+  return {
+    clientName: booking.client.name || "",
+    petName: booking.pets.map((pet) => pet.name).join(", "),
+    startDate: toDateKey(booking.startDate),
+    endDate: toDateKey(booking.endDate),
+    before: { startTime: change.previousStartTime, endTime: change.previousEndTime, total: change.previousTotal },
+    after: { startTime: change.newStartTime, endTime: change.newEndTime, total: change.newTotal },
+    note: change.clientNote || null,
   };
 }

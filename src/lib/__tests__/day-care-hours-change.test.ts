@@ -30,6 +30,7 @@ vi.mock("@/lib/email", async (importOriginal) => ({
 }));
 
 import { GET as previewHours, PATCH as patchHours } from "@/app/api/admin/bookings/[bookingId]/hours/route";
+import { POST as resendHoursEmail } from "@/app/api/admin/bookings/[bookingId]/hours/resend-email/route";
 import { planDayCareHoursChange, priceChangeRefusal, type DayCareHoursBooking } from "@/lib/day-care-hours-change";
 import { buildDayCareHoursChangedEmail } from "@/lib/email";
 import { calculateBookingPrice } from "@/lib/pricing";
@@ -123,7 +124,7 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
     vi.clearAllMocks();
     mockAuth.mockResolvedValue({ user: { id: "megane", name: "Mégane", role: "SITTER" } });
     mockTransaction.mockImplementation(async (callback: (client: typeof tx) => unknown) => callback(tx));
-    tx.bookingHoursChange.create.mockResolvedValue({ id: "change-1" });
+    tx.bookingHoursChange.create.mockImplementation(async ({ data }: { data: object }) => ({ id: "change-1", ...data }));
     mockSendHoursEmail.mockResolvedValue({ id: "email-1" });
   });
 
@@ -204,6 +205,80 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
   });
 });
 
+describe("renvoi de l'e-mail d'horaires /api/admin/bookings/[id]/hours/resend-email", () => {
+  // Roma : 8 h – 20 h passé à 8 h – 23 h, e-mail non parti.
+  const unsentChange = {
+    id: "change-1",
+    previousStartTime: "08:00",
+    previousEndTime: "20:00",
+    newStartTime: "08:00",
+    newEndTime: "23:00",
+    previousTotal: 45,
+    newTotal: 45,
+    clientNote: "Reprise après le spectacle.",
+    clientNotifiedAt: null as Date | null,
+  };
+  const changedBooking = (change: Partial<typeof unsentChange> = {}) => ({
+    ...dbBooking({ startTime: "08:00", endTime: "23:00" }),
+    hoursChanges: [{ ...unsentChange, ...change }],
+  });
+  const requestId = "0b5d7a52-4a0e-4c35-9d36-2f1c5a7e8b11";
+  const resendRequest = (body: unknown = { changeId: "change-1", requestId }) => new NextRequest("http://localhost/api/admin/bookings/booking-1/hours/resend-email", {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue({ user: { id: "megane", name: "Mégane", role: "SITTER" } });
+    mockSendHoursEmail.mockResolvedValue({ id: "email-2" });
+  });
+
+  it("renvoie l'e-mail d'horaires (pas la confirmation), une fois par clic, puis marque le client prévenu", async () => {
+    prismaMock.booking.findUnique.mockResolvedValue(changedBooking());
+    const response = await resendHoursEmail(resendRequest(), params);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, message: "E-mail d’horaires renvoyé au client." });
+    expect(mockSendHoursEmail).toHaveBeenCalledTimes(1);
+    expect(mockSendHoursEmail).toHaveBeenCalledWith("camille@example.com", {
+      clientName: "Camille",
+      petName: "Roma",
+      startDate: "2026-12-12",
+      endDate: "2026-12-12",
+      before: { startTime: "08:00", endTime: "20:00", total: 45 },
+      after: { startTime: "08:00", endTime: "23:00", total: 45 },
+      note: "Reprise après le spectacle.",
+    }, `day-care-hours-change-1-resend-${requestId}`);
+    expect(prismaMock.bookingHoursChange.update).toHaveBeenCalledWith({ where: { id: "change-1" }, data: { clientNotifiedAt: expect.any(Date) } });
+  });
+
+  it("e-mail toujours pas parti : erreur claire, client non marqué prévenu", async () => {
+    prismaMock.booking.findUnique.mockResolvedValue(changedBooking());
+    mockSendHoursEmail.mockResolvedValue(null);
+    const response = await resendHoursEmail(resendRequest(), params);
+    expect(response.status).toBe(502);
+    expect((await response.json()).error).toContain("prévenez le client directement");
+    expect(prismaMock.bookingHoursChange.update).not.toHaveBeenCalled();
+  });
+
+  it("refuse si l'e-mail est déjà parti, si un autre changement a suivi, ou sans identifiant de clic", async () => {
+    prismaMock.booking.findUnique.mockResolvedValue(changedBooking({ clientNotifiedAt: new Date() }));
+    expect((await resendHoursEmail(resendRequest(), params)).status).toBe(409);
+    prismaMock.booking.findUnique.mockResolvedValue(changedBooking({ id: "change-2" }));
+    expect((await resendHoursEmail(resendRequest(), params)).status).toBe(409);
+    prismaMock.booking.findUnique.mockResolvedValue(changedBooking());
+    expect((await resendHoursEmail(resendRequest({ changeId: "change-1" }), params)).status).toBe(400);
+    expect(mockSendHoursEmail).not.toHaveBeenCalled();
+  });
+
+  it("refuse un client", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "client", role: "CLIENT" } });
+    expect((await resendHoursEmail(resendRequest(), params)).status).toBe(403);
+    expect(mockSendHoursEmail).not.toHaveBeenCalled();
+  });
+});
+
 describe("e-mail d'information (structure G4, sans bouton de paiement)", () => {
   const email = buildDayCareHoursChangedEmail({
     clientName: "Camille",
@@ -220,7 +295,9 @@ describe("e-mail d'information (structure G4, sans bouton de paiement)", () => {
     expect(email.text).toContain("Avant : 8 h à 20 h · 45 €");
     expect(email.text).toContain("Maintenant : 8 h à 23 h · 45 €");
     expect(email.text).toContain("Before: 8\u00a0am to 8\u00a0pm · €45");
-    expect(email.text).toContain("Écart : 0 € (le prix ne change pas)");
+    expect(email.text).toContain("Écart : 0\u00a0€, prix inchangé");
+    expect(email.text).toContain("Difference: €0, price unchanged");
+    expect(email.text).toContain("Diferencia: 0\u00a0€, precio sin cambios");
     expect(email.text).toContain("Ahora: de 8:00 a 23:00 · 45 €");
     expect(email.text).toContain("Hinweis: Die englische Version dieser Nachricht finden Sie weiter unten.");
     expect(email.html).toContain('<section lang="es">');
@@ -233,8 +310,16 @@ describe("e-mail d'information (structure G4, sans bouton de paiement)", () => {
     expect(email.html).toContain("English and Spanish below");
   });
 
+  it("numéro formaté avec lien d'appel dans les trois langues", () => {
+    expect(email.text).toContain("appelez Mégane au 07 64 46 12 70.");
+    expect(email.text).toContain("call Mégane on +33 7 64 46 12 70.");
+    expect(email.text).toContain("llame a Mégane al +33 7 64 46 12 70.");
+    expect(email.text).not.toContain("+33764461270");
+    expect(email.html.match(/<a href="tel:\+33764461270"[^>]*>(07 64 46 12 70|\+33 7 64 46 12 70)<\/a>/g)).toHaveLength(3);
+  });
+
   it("n'a ni bouton de paiement ni lien de refus, et échappe le mot de l'équipe", () => {
-    expect(email.html).not.toMatch(/Payer|Pay the|Pagar|href=/);
+    expect(email.html).not.toMatch(/Payer|Pay the|Pagar|href="(?!tel:)/);
     expect(email.html).toContain("&lt;du parc&gt;");
   });
 });

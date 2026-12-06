@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock3, Mail, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Clock3, Mail, TriangleAlert } from "lucide-react";
 import { useParkHours } from "@/components/booking/useParkHours";
 import { buildDateRange } from "@/lib/booking-dates";
 import { formatClockTime } from "@/lib/booking-locale-format";
@@ -64,6 +64,7 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const [preview, setPreview] = useState<{ key: string; plan: DayCareHoursPlan | null; error?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [resend, setResend] = useState<{ busy: boolean; error?: string; done?: { changeId: string; message: string } }>({ busy: false });
 
   const dates = buildDateRange(booking.startDate.slice(0, 10), booking.endDate.slice(0, 10));
   const parkPlan = planParkPickup(dates, useParkHours(booking.status === "CONFIRMED" ? dates : []));
@@ -93,6 +94,9 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
   const planOk = plan?.ok ? plan : null;
   const planError = changed ? (plan && !plan.ok ? plan.error : current?.error) : "";
   const history = booking.hoursChanges || [];
+  // Dernier changement dont l'e-mail n'est pas parti (horaires toujours en place).
+  const unsent = history[0] && !history[0].clientNotifiedAt
+    && history[0].newStartTime === booking.startTime && history[0].newEndTime === booking.endTime ? history[0] : null;
 
   const choose = (next: PickupMode) => {
     setMode(next);
@@ -122,10 +126,48 @@ export function DayCareHoursEditor({ booking, onUpdated }: {
     }
   }
 
+  async function resendHoursEmail(changeId: string) {
+    if (resend.busy) return;
+    setResend({ busy: true });
+    try {
+      const response = await fetch(`/api/admin/bookings/${booking.id}/hours/resend-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ changeId, requestId: crypto.randomUUID() }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Renvoi impossible.");
+      const message = result?.message || "E-mail d’horaires renvoyé au client.";
+      setResend({ busy: false, done: { changeId, message } });
+      await onUpdated(message);
+    } catch (requestError) {
+      setResend({ busy: false, error: requestError instanceof Error ? requestError.message : "Renvoi impossible." });
+    }
+  }
+
   const chipClass = (selected: boolean) => `min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${selected ? "border-orange-700 bg-orange-50 text-orange-900" : "border-gray-300 bg-white text-gray-800"}`;
 
   return (
     <div className="space-y-3" data-no-translate>
+      {unsent && unsent.id !== resend.done?.changeId && (
+        <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <p className="flex gap-2 font-semibold">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Le client n’a pas reçu l’e-mail des nouveaux horaires ({range(unsent.newStartTime, unsent.newEndTime)}). Renvoyez-le, ou prévenez-le directement.</span>
+          </p>
+          <button type="button" onClick={() => void resendHoursEmail(unsent.id)} disabled={resend.busy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-2 text-sm font-bold text-amber-950 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60">
+            <Mail className="h-4 w-4" />
+            {resend.busy ? "Envoi…" : "Renvoyer l’e-mail d’horaires"}
+          </button>
+          {resend.error && <p className="rounded-md border border-red-200 bg-white p-2 font-semibold text-red-800">{resend.error}</p>}
+        </div>
+      )}
+      {resend.done && history[0]?.id === resend.done.changeId && (
+        <p role="status" className="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{resend.done.message}</span>
+        </p>
+      )}
       {(parkPlan.kind === "OK" || parkPlan.kind === "AFTER_MIDNIGHT") && (
         <p className="flex gap-2 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-700">
           <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-orange-700" />
