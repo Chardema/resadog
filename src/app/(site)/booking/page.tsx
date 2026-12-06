@@ -3193,11 +3193,13 @@ export default function BookingPage() {
       {/* Sticky Mobile Bottom Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-orange-200/80 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_25px_rgba(31,41,51,0.08)] backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+          {/* Libellé, badge et montant sur trois lignes : le badge ne partage
+              plus la ligne du libellé et ne peut plus glisser sous le bouton. */}
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-gray-500">
-                Total estimé
-              </span>
+            <span className="block text-[11px] font-bold uppercase leading-tight tracking-wide text-gray-500">
+              Total estimé
+            </span>
+            <div className="mt-0.5 flex">
               {dayCarePickupMissing ? null : availabilityStatus.checking ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
                   Vérification…
@@ -3254,14 +3256,14 @@ export default function BookingPage() {
                   type="button"
                   onClick={() => void handleSubmit()}
                   disabled={isLoading || !legalAccepted || balanceMandateMissing}
-                  className="h-11 rounded-xl bg-green-600 px-4 text-sm font-bold text-white hover:bg-green-700"
+                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-600 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-700"
                 >
                   {isLoading ? "Chargement..." : "Payer & confirmer"}
                 </Button>
               ) : status !== "authenticated" ? (
                 <AuthLink
                   href="/auth/signup?callbackUrl=/booking"
-                  className="inline-flex h-11 items-center justify-center rounded-xl bg-gray-950 px-4 text-sm font-bold text-white hover:bg-orange-800"
+                  className="inline-flex min-h-11 min-w-[7.5rem] max-w-[11rem] items-center justify-center rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
                 >
                   Continuer &amp; réserver →
                 </AuthLink>
@@ -3274,14 +3276,14 @@ export default function BookingPage() {
                       setFormData((prev) => ({ ...prev, petIds: [eligiblePets[0].id] }));
                     }
                   }}
-                  className="h-11 rounded-xl bg-gray-950 px-4 text-sm font-bold text-white hover:bg-orange-800"
+                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
                 >
                   Continuer &amp; réserver →
                 </Button>
               ) : (
                 <Link
                   href={pets.length > 0 ? `/pets/${pets[0].id}/edit` : "/pets/new?returnTo=/booking"}
-                  className="inline-flex h-11 items-center justify-center rounded-xl bg-gray-950 px-4 text-sm font-bold text-white hover:bg-orange-800"
+                  className="inline-flex min-h-11 min-w-[7.5rem] max-w-[11rem] items-center justify-center rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
                 >
                   Continuer &amp; réserver →
                 </Link>

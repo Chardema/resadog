@@ -111,6 +111,10 @@ const curatedDeCatalogue: Record<string, string> = {
   "Continuer": "Weiter",
   "Chargement...": "Wird geladen …",
   "Payer et Confirmer 💳": "Bezahlen und bestätigen 💳",
+  // Barre fixe du bas (téléphone) : libellés courts pour que le total et le
+  // bouton tiennent côte à côte dès 320 px.
+  "Total estimé": "Gesamtsumme",
+  "Payer & confirmer": "Bezahlen",
   "Aucune nuitée incluse.": "Keine Übernachtung inbegriffen.",
   "Journées :": "Tage:",
   "Horaires quotidiens :": "Tägliche Uhrzeiten:",

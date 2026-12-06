@@ -81,6 +81,11 @@ describe("langue allemande (DE)", () => {
     }
   });
 
+  it("garde des libellés courts dans la barre fixe du bas (paiement)", () => {
+    expect(translateFrenchText("Total estimé", "de")).toBe("Gesamtsumme");
+    expect(translateFrenchText("Payer & confirmer", "de")).toBe("Bezahlen");
+  });
+
   it("charge le même dictionnaire côté client, et rien ne change en français", async () => {
     const de = await loadTranslator("de");
     for (const sample of ["Hébergement familial", "Réserver une garde | La Patte Dorée", "Annulation"]) {
