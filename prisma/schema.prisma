@@ -261,12 +261,36 @@ model Booking {
   noShow              BookingNoShow?
   notices             BookingNotice[]
   installments        BookingInstallment[]
+  hoursChanges        BookingHoursChange[]
 
   @@index([clientId])
   @@index([petId])
   @@index([startDate, endDate])
   @@index([status])
   @@index([paymentPlan, balanceDueAt])
+}
+
+// Trace d'une modification d'horaires par l'équipe (garderie confirmée).
+// Auteur figé (identifiant et nom) : la trace reste lisible même si le compte
+// change. Seuls les changements à prix identique sont enregistrés ici.
+model BookingHoursChange {
+  id                String    @id @default(cuid())
+  bookingId         String
+  booking           Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  changedById       String
+  changedByName     String
+  previousStartTime String
+  previousEndTime   String
+  newStartTime      String
+  newEndTime        String
+  previousTotal     Float
+  newTotal          Float
+  clientNote        String?   @db.Text
+  // Rempli quand l'e-mail d'information est parti (jamais hors production).
+  clientNotifiedAt  DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([bookingId, createdAt])
 }
 
 enum BookingStatus {

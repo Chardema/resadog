@@ -73,8 +73,10 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatDailyDuration, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
+import { DayCarePickup } from "@/components/booking/DayCarePickup";
+import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
 import { syncPetConfigs } from "@/lib/booking-pet-configs";
 import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import {
@@ -227,6 +229,13 @@ const serviceDefaultTimes: Record<string, { startTime: string; endTime: string }
   DOG_WALKING: { startTime: defaultVisitTime, endTime: defaultVisitTime },
 };
 
+const toDayCarePricingPet = (pet: { id: string; species?: string | null; age?: number | null; birthDate?: Date | string | null }): DayCarePricingPet => ({
+  id: pet.id,
+  species: pet.species === "CAT" ? "CAT" : "DOG",
+  age: pet.age,
+  birthDate: pet.birthDate,
+});
+
 const createEmptyVisitSlot = (): VisitSlot => ({
   date: "",
   startTime: defaultVisitTime,
@@ -329,7 +338,15 @@ const ResidentCatsNotice = ({ compact = false }: { compact?: boolean }) => {
   );
 };
 
-const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; onChange: (c: DateConfig) => void; serviceType: string }) => {
+const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCarePickup, onDayCarePickupChange }: {
+  config: DateConfig;
+  onChange: (c: DateConfig) => void;
+  serviceType: string;
+  // Garderie : animaux pour le prix de chaque choix, et heure de reprise choisie.
+  pricingPets?: DayCarePricingPet[];
+  dayCarePickup?: DayCarePickupChoice;
+  onDayCarePickupChange?: (choice: DayCarePickupChoice | undefined) => void;
+}) => {
   const { t, locale } = useLanguage();
   const today = getTodayDateKey();
   const tomorrow = addCalendarDays(today, 1);
@@ -655,11 +672,6 @@ const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; o
     const timeRangeValid = isPositiveSameDayTimeRange(config.startTime, config.endTime);
     const datesValid = dayCount > 0;
     const extendedDayCare = isExtendedDayCareDuration(durationMinutes);
-    const schedulePresets = [
-      { label: "Dépose tôt", helper: "08:00–18:00", startTime: "08:00", endTime: "18:00" },
-      { label: "Journée standard", helper: "09:00–18:00", startTime: "09:00", endTime: "18:00" },
-      { label: "Dépose tard", helper: "10:00–18:00", startTime: "10:00", endTime: "18:00" },
-    ];
     const setDayCareStartDate = (date: string) => onChange({
       ...config,
       startDate: date,
@@ -671,9 +683,13 @@ const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; o
       onChange({ ...config, startDate, endDate: addCalendarDays(startDate, days - 1) });
     };
 
+    // Sans heure de reprise choisie, la fin 18 h par défaut n'est pas un choix du client.
+    const pickupChosen = Boolean(dayCarePickup);
+
     return (
       <div data-no-translate className="space-y-5">
-        <section className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+        {/* Petit écran : pas de cadre ni de marge propre, le contenu garde la largeur de l'écran. */}
+        <section className="sm:rounded-2xl sm:border sm:border-orange-100 sm:bg-white sm:p-5 sm:shadow-sm">
           <div className="mb-5 flex gap-3 border-b border-gray-100 pb-4">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700"><CalendarDays className="size-5" /></div>
             <div><h3 className="font-bold text-gray-950">{t("Planifier les journées de garde")}</h3><p className="mt-1 text-sm text-gray-500">{t("Choisissez une ou plusieurs journées. Les mêmes horaires seront appliqués chaque jour, sans nuitée.")}</p></div>
@@ -700,30 +716,28 @@ const DateSelector = ({ config, onChange, serviceType }: { config: DateConfig; o
                 <Input id="day-care-end-date" type="date" className="bg-white" value={config.endDate} onChange={(event) => onChange({ ...config, endDate: event.target.value })} min={config.startDate || today} />
               </div>
             </div>
-            <div>
-              <Label className="mb-2 block">{t("Horaires pratiques")}</Label>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {schedulePresets.map((preset) => {
-                  const selected = config.startTime === preset.startTime && config.endTime === preset.endTime;
-                  return <button key={preset.label} type="button" aria-pressed={selected} className={shortcutClass(selected)} onClick={() => onChange({ ...config, startTime: preset.startTime, endTime: preset.endTime })}><span className="block">{t(preset.label)}</span><span className="block text-xs font-normal text-gray-500">{preset.helper}</span></button>;
-                })}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label htmlFor="day-care-start-time">{t("Début chaque jour")}</Label><Input id="day-care-start-time" type="time" className="bg-white" value={config.startTime} onChange={(event) => onChange({ ...config, startTime: event.target.value })} /></div>
-              <div><Label htmlFor="day-care-end-time">{t("Fin chaque jour")}</Label><Input id="day-care-end-time" type="time" className="bg-white" value={config.endTime} onChange={(event) => onChange({ ...config, endTime: event.target.value })} /></div>
-            </div>
+            <DayCarePickup
+              startDate={config.startDate}
+              endDate={config.endDate}
+              startTime={config.startTime}
+              endTime={config.endTime}
+              pets={pricingPets}
+              pickupChoice={dayCarePickup}
+              onTimesChange={(startTime, endTime) => onChange({ ...config, startTime, endTime })}
+              onPickupChange={(choice) => onDayCarePickupChange?.(choice)}
+            />
           </div>
         </section>
         {datesValid && timeRangeValid ? (
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+          // Vert (succès) seulement une fois la reprise choisie ; avant, simple rappel neutre.
+          <div className={`rounded-2xl border px-4 py-3 text-sm ${pickupChosen ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-gray-200 bg-white text-gray-800"}`}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-center gap-2"><CheckCircle2 className="size-4" /><strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
-              <span className="font-semibold">{formatElapsedDuration(durationMinutes)} {t("par jour")}</span>
+              <span className="flex items-center gap-2">{pickupChosen ? <CheckCircle2 className="size-4" /> : <CalendarDays className="size-4 text-gray-500" aria-hidden="true" />}<strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
+              {pickupChosen && <span className="font-semibold">{formatDailyDuration(durationMinutes, locale)} {t("par jour")}</span>}
             </div>
-            {extendedDayCare && <p className="mt-2 flex gap-2 text-amber-900"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{t(EXTENDED_DAY_CARE_NOTICE)}</span></p>}
+            {pickupChosen && extendedDayCare && <p className="mt-2 flex gap-2 text-amber-900"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{t(EXTENDED_DAY_CARE_NOTICE)}</span></p>}
           </div>
-        ) : (config.startDate || config.endDate) && !timeRangeValid ? (
+        ) : (config.startDate || config.endDate) && !timeRangeValid && pickupChosen ? (
           <div className="flex gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{t("L’heure de fin doit être postérieure à l’heure de début.")}</span></div>
         ) : null}
         <div className="rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 text-sm text-orange-900">
@@ -983,6 +997,10 @@ export default function BookingPage() {
 
   // Configurations individuelles par animal (si useSameDates = false)
   const [petConfigs, setPetConfigs] = useState<Record<string, DateConfig>>({});
+  // Garderie : heure de reprise choisie (clé « all » ou id de l'animal). Rien
+  // n'est coché à l'arrivée : « Continuer » attend un choix.
+  const [dayCarePickup, setDayCarePickup] = useState<Record<string, DayCarePickupChoice | undefined>>({});
+  useEffect(() => { setDayCarePickup({}); }, [formData.serviceType]);
 
   // Hydrate booking draft from sessionStorage and ?service= query param on mount
   useEffect(() => {
@@ -2099,11 +2117,16 @@ export default function BookingPage() {
   const selectedServiceMaxPets = serviceTypes.find((s) => s.value === formData.serviceType)?.maxPets ?? Infinity;
   const selectedServiceOverPetLimit = activePetIds.length > selectedServiceMaxPets;
   const step1CanContinue = activePetIds.length > 0 && !selectedServiceOverPetLimit;
+  // Garderie sans heure de reprise choisie : ni total, ni disponibilité, ni suite.
+  const dayCarePickupMissing = isDayCarePickupMissing(formData.serviceType, useSameDates, dayCarePickup, activePetIds);
   const step2CanContinue =
     !selectedServiceOverPetLimit &&
     availabilityStatus.available &&
     calculateTotalPrice() > 0 &&
-    (!isHourlyService(formData.serviceType) || formData.serviceAddress.trim().length >= 8);
+    (!isHourlyService(formData.serviceType) || formData.serviceAddress.trim().length >= 8) &&
+    !dayCarePickupMissing;
+  // Petit écran, garderie : le contenu de l'étape 2 reprend la largeur de l'écran.
+  const compactDayCareStep = step === 2 && formData.serviceType === "DAY_CARE";
   const canConfirmAndPay =
     status === "authenticated" && !isSimulationMode && formData.petIds.length > 0;
   const currentServicePreview = getServicePreviewForSelection(formData.serviceType);
@@ -2188,7 +2211,9 @@ export default function BookingPage() {
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-[2.5rem] shadow-xl shadow-gray-200/50 border border-gray-100 p-8 md:p-12 relative"
+            className={`relative md:p-12 ${compactDayCareStep
+              ? "py-2 sm:rounded-[2.5rem] sm:border sm:border-gray-100 sm:bg-white sm:p-8 sm:shadow-xl sm:shadow-gray-200/50"
+              : "bg-white rounded-[2.5rem] shadow-xl shadow-gray-200/50 border border-gray-100 p-8"}`}
         >
           <form onSubmit={handleSubmit} className="space-y-8" onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}>
             <AnimatePresence mode="wait" custom={direction}>
@@ -2510,7 +2535,7 @@ export default function BookingPage() {
                     <h2 className="text-2xl font-bold text-gray-900">3. Quand ? 📅</h2>
                  </div>
 
-                 <div className="bg-gray-50 p-6 rounded-3xl space-y-6">
+                 <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
                      {useSameDates ? (
                          <DateSelector
                             config={{ startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }}
@@ -2519,6 +2544,9 @@ export default function BookingPage() {
                                 setVisitSlots(c.visitSlots);
                             }}
                             serviceType={formData.serviceType}
+                            pricingPets={activePets.filter((pet) => activePetIds.includes(pet.id)).map(toDayCarePricingPet)}
+                            dayCarePickup={dayCarePickup.all}
+                            onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, all: choice }))}
                          />
                      ) : (
                          <div className="space-y-6">
@@ -2533,6 +2561,9 @@ export default function BookingPage() {
                                             config={config}
                                             onChange={(c) => setPetConfigs(p => ({...p, [id]: c}))}
                                             serviceType={formData.serviceType}
+                                            pricingPets={[toDayCarePricingPet(pet)]}
+                                            dayCarePickup={dayCarePickup[id]}
+                                            onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, [id]: choice }))}
                                          />
                                      </div>
                                  );
@@ -2558,7 +2589,7 @@ export default function BookingPage() {
                        </div>
                      )}
 
-                     {(availabilityStatus.checking || availabilityStatus.message) && (
+                     {!dayCarePickupMissing && (availabilityStatus.checking || availabilityStatus.message) && (
                        <div role="status" aria-live="polite" className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${availabilityStatus.checking
                          ? "border-blue-200 bg-blue-50 text-blue-900"
                          : availabilityStatus.available
@@ -2580,7 +2611,7 @@ export default function BookingPage() {
                  </div>
 
                  {/* Total Price Bar */}
-                 {calculateTotalPrice() > 0 && (
+                 {calculateTotalPrice() > 0 && !dayCarePickupMissing && (
                      <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-5 sm:p-6 rounded-3xl grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
                          <div>
                              <p className="text-gray-400 text-sm">Total estimé</p>
@@ -2646,7 +2677,8 @@ export default function BookingPage() {
 
                  <div className="flex gap-4">
                   <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl">Retour</Button>
-                  <Button type="button" onClick={goNext} disabled={!step2CanContinue} className="flex-1 h-14 rounded-xl bg-gray-900 hover:bg-orange-800">Voir le récapitulatif →</Button>
+                  {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas. */}
+                  <Button type="button" onClick={goNext} disabled={!step2CanContinue} className={`flex-1 h-14 rounded-xl bg-gray-900 hover:bg-orange-800 ${dayCarePickupMissing ? "h-auto min-h-14 whitespace-normal leading-tight max-md:hidden" : ""}`}>{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
                 </div>
               </motion.div>
             )}
@@ -2691,7 +2723,7 @@ export default function BookingPage() {
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
                               <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatElapsedDuration(durationMinutes)}</p>
+                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatDailyDuration(durationMinutes, locale)}</p>
                               {isExtendedDayCareDuration(durationMinutes) && <p className="mt-1 text-xs font-semibold text-amber-800">{t(EXTENDED_DAY_CARE_NOTICE)}</p>}
                               <p className="mt-1 text-xs text-gray-500">{t("Aucune nuitée incluse.")}</p>
                             </div>
@@ -3166,7 +3198,7 @@ export default function BookingPage() {
               <span className="text-[11px] font-bold uppercase tracking-wide text-gray-500">
                 Total estimé
               </span>
-              {availabilityStatus.checking ? (
+              {dayCarePickupMissing ? null : availabilityStatus.checking ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
                   Vérification…
                 </span>
@@ -3187,7 +3219,7 @@ export default function BookingPage() {
               )}
             </div>
             <p data-no-translate className="text-lg font-extrabold text-gray-950 truncate">
-              {finalDisplayedTotal > 0
+              {finalDisplayedTotal > 0 && !dayCarePickupMissing
                 ? formatAmount(finalDisplayedTotal, true)
                 : currentServicePreview
                   ? `${t("Dès")} ${formatAmount(currentServicePreview.amount, true)}`
@@ -3211,9 +3243,9 @@ export default function BookingPage() {
                 type="button"
                 onClick={goNext}
                 disabled={!step2CanContinue}
-                className="h-11 rounded-xl bg-gray-900 px-4 text-sm font-bold text-white hover:bg-orange-800"
+                className={`rounded-xl bg-gray-900 px-4 text-sm font-bold text-white hover:bg-orange-800 ${dayCarePickupMissing ? "h-auto min-h-11 max-w-[10.5rem] whitespace-normal py-2 leading-tight" : "h-11"}`}
               >
-                Voir le récapitulatif →
+                {dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}
               </Button>
             )}
             {step === 3 && (
