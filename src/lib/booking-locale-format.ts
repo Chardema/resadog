@@ -59,6 +59,12 @@ export function formatEuroAmount(value: number | undefined | null, locale: Local
   return `${text}\u00a0€`;
 }
 
+// Nombre de Pattes (points de fidélité) : point des milliers en allemand
+// (« 1.134 Treuepunkte »), chiffres sans séparateur ailleurs (« 1134 Pattes »).
+export function formatPawCount(value: number, locale: Locale) {
+  return locale === "de" ? value.toLocaleString("de-DE") : String(value);
+}
+
 // Signe devant une remise : vrai signe moins (« −13,50 € ») en français et en
 // allemand, trait d'union ailleurs.
 export function minusSign(locale: Locale) {

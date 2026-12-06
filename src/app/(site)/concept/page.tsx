@@ -7,7 +7,7 @@ import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { LOYALTY_REWARDS } from "@/lib/loyalty";
-import { formatBookingAmount } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatPawCount } from "@/lib/booking-locale-format";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
 const CONCEPT_PHOTOS = [
@@ -180,7 +180,7 @@ export default function ConceptPage() {
                     <p className="font-bold text-white">Récompenses</p>
                     {LOYALTY_REWARDS.map((reward) => (
                       <div key={reward.threshold} className="flex justify-between gap-4 text-sm">
-                        <span>{reward.threshold} Pattes</span>
+                        <span>{formatPawCount(reward.threshold, locale)} Pattes</span>
                         <span>{reward.label}</span>
                       </div>
                     ))}

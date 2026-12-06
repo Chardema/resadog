@@ -612,7 +612,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Remise de 10 %, Pattes doublées et priorité vacances sont actifs.": "10 % Rabatt, doppelte Treuepunkte und Vorrang in der Urlaubszeit sind aktiv.",
   "Le programme fidélité gratuit permet de gagner 1 Patte par euro dépensé.": "Mit dem kostenlosen Treueprogramm sammeln Sie 1 Treuepunkt pro ausgegebenem Euro.",
   "Les Pattes fidélité restent visibles même en cas de résiliation Premium.": "Ihre Treuepunkte bleiben auch nach einer Kündigung von Premium sichtbar.",
-  "300, 700 et 1500 Pattes ouvrent des réductions et avantages fidélité.": "Ab 300, 700 und 1500 Treuepunkten gibt es Rabatte und Treuevorteile.",
+  "300, 700 et 1500 Pattes ouvrent des réductions et avantages fidélité.": "Ab 300, 700 und 1.500 Treuepunkten gibt es Rabatte und Treuevorteile.",
   "Les seuils de récompense sont affichés dans l'espace client et peuvent évoluer.": "Die Prämienstufen werden im Kundenbereich angezeigt und können sich ändern.",
   "Tarifs en vigueur": "Aktuelle Preise",
   "Tarifs lisibles": "Übersichtliche Preise",

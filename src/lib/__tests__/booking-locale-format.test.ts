@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBookingAmount, formatBookingPrice, formatEuroAmount, formatGermanDateRange, formatLongBookingDate, minusSign } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatBookingPrice, formatEuroAmount, formatGermanDateRange, formatLongBookingDate, formatPawCount, minusSign } from "@/lib/booking-locale-format";
 
 // Montants français : espace insécable avant « € », virgule décimale et vrai
 // signe moins ; aucun prix ne change, seulement l'écriture.
@@ -93,5 +93,22 @@ describe("date longue de la carte « Prochaine réservation »", () => {
     expect(formatLongBookingDate(date, "en")).toBe("Saturday 12 December");
     expect(formatLongBookingDate(date, "es")).toBe("sábado, 12 de diciembre");
     expect(formatLongBookingDate(new Date("2026-12-05T12:00:00"), "fr")).toBe("samedi 05 décembre");
+  });
+});
+
+// Nombre de Pattes : point des milliers en allemand seulement.
+describe("nombre de Pattes", () => {
+  it("écrit « 1.134 », « 300 » et « 0 » en allemand", () => {
+    expect(formatPawCount(1134, "de")).toBe("1.134");
+    expect(formatPawCount(300, "de")).toBe("300");
+    expect(formatPawCount(0, "de")).toBe("0");
+  });
+
+  it("laisse le français, l'anglais et l'espagnol inchangés (« 1134 »)", () => {
+    for (const locale of ["fr", "en", "es"] as const) {
+      expect(formatPawCount(1134, locale)).toBe("1134");
+      expect(formatPawCount(300, locale)).toBe("300");
+      expect(formatPawCount(0, locale)).toBe("0");
+    }
   });
 });

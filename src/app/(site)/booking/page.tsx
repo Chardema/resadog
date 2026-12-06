@@ -73,7 +73,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatDailyDuration, formatEuroAmount, formatShortBookingDate, formatStayMoment, labelColon, minusSign, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatDailyDuration, formatEuroAmount, formatPawCount, formatShortBookingDate, formatStayMoment, labelColon, minusSign, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -2943,7 +2943,7 @@ export default function BookingPage() {
                                           {isPremium ? "Premium actif" : "Fidélité & Premium"}
                                         </p>
                                         <p className="mt-1 text-lg font-extrabold text-gray-950">
-                                          {estimatedPaws} Pattes sur cette réservation
+                                          {formatPawCount(estimatedPaws, locale)} Pattes sur cette réservation
                                         </p>
                                         <p className="mt-1 text-xs leading-5 text-gray-600">
                                             {isPremium
@@ -2951,10 +2951,10 @@ export default function BookingPage() {
                                                 ? `Votre remise Premium est de ${formatPremiumAmount(premiumPricing.discountAmount)} et vos Pattes sont doublées.`
                                                 : "La remise la plus avantageuse est conservée et vos Pattes restent doublées."
                                               : customTotalKeptWithPremium
-                                                ? `Avec Premium : ${premiumPreviewPaws} Pattes. Le tarif personnalisé reste à ${formatPremiumAmount(standardPricing.finalAmount + lastMinuteTotal)}.`
+                                                ? `Avec Premium : ${formatPawCount(premiumPreviewPaws, locale)} Pattes. Le tarif personnalisé reste à ${formatPremiumAmount(standardPricing.finalAmount + lastMinuteTotal)}.`
                                                 : premiumPreviewSavings > 0
-                                                  ? `Avec Premium : ${formatPremiumAmount(premiumPreviewSavings)} économisés et ${premiumPreviewPaws} Pattes.`
-                                                  : `Avec Premium : la meilleure remise reste inchangée et vous gagnez ${premiumPreviewPaws} Pattes.`}
+                                                  ? `Avec Premium : ${formatPremiumAmount(premiumPreviewSavings)} économisés et ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`
+                                                  : `Avec Premium : la meilleure remise reste inchangée et vous gagnez ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`}
                                         </p>
                                     </div>
 
@@ -2969,7 +2969,7 @@ export default function BookingPage() {
                                   <div className="p-4">
                                     <p className="font-bold text-gray-500">Sans Premium</p>
                                     <p className="mt-1 text-base font-extrabold text-gray-950">{formatPremiumAmount(standardPricing.finalAmount + lastMinuteTotal)}</p>
-                                    <p className="mt-1 text-gray-600">{standardPaws} Pattes</p>
+                                    <p className="mt-1 text-gray-600">{formatPawCount(standardPaws, locale)} Pattes</p>
                                   </div>
                                   <div className="border-t border-amber-200/70 p-4 sm:border-l sm:border-t-0">
                                     <p className="font-bold text-orange-700">Avec Premium</p>
@@ -2985,7 +2985,7 @@ export default function BookingPage() {
                                         </>
                                       )}
                                     </p>
-                                    <p className="mt-1 text-gray-600">{premiumPreviewPaws} Pattes</p>
+                                    <p className="mt-1 text-gray-600">{formatPawCount(premiumPreviewPaws, locale)} Pattes</p>
                                   </div>
                                 </div>
                             </div>
