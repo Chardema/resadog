@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Keep } from "@/components/dashboard/ClientDashboardView";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { formatEuroAmount, formatGermanDateRange } from "@/lib/booking-locale-format";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 
 // Historique des réservations (/history), sans chargement de données : la page
@@ -12,7 +13,8 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 // LanguageProvider. En allemand seulement, dates et montants sont mis en forme
 // dans la langue et protégés (data-no-translate), et les phrases à nombres
 // sont coupées en fragments traduisibles ; l’anglais et l’espagnol gardent
-// l’affichage d’origine.
+// l’affichage d’origine. Les montants sont aussi typographiés en français
+// (« 81 € », « 81,50 € », « −9,00 € »).
 
 export interface HistoryBooking {
   id: string;
@@ -47,25 +49,15 @@ export interface HistoryBooking {
   } | null;
 }
 
-const formatHistoryAmount = (amount: number) =>
-  amount.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Deux décimales, espace insécable : « 81,00 € » (allemand : de-DE).
+const formatHistoryAmount = (amount: number, de = false) =>
+  `${amount.toLocaleString(de ? "de-DE" : "fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
+const formatGermanAmount = (amount: number) => formatHistoryAmount(amount, true);
 
-// Allemand : « 81 € », « 81,50 € », « 2. Nov. 2026 », « 18. Dez. – 21. Dez. 2026 ».
-const formatGermanPrice = (amount: number) =>
-  `${amount.toLocaleString("de-DE", { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })} €`;
-const formatGermanAmount = (amount: number) =>
-  `${amount.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-// Espaces insécables : « 5. Dez. » n’est jamais coupé en fin de ligne.
+// Allemand : « 2. Nov. 2026 », espaces insécables (« 5. Dez. » n’est jamais
+// coupé en fin de ligne) ; plages « 18.–21. Dez. 2026 » (formatGermanDateRange).
 const formatGermanDate = (date: string, options?: Intl.DateTimeFormatOptions) =>
   new Date(date).toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric", ...options }).replace(/ /g, "\u00a0");
-
-function formatGermanRange(startDate: string, endDate: string) {
-  const start = formatGermanDate(startDate);
-  const end = formatGermanDate(endDate);
-  if (start === end) return start;
-  const sameYear = new Date(startDate).getFullYear() === new Date(endDate).getFullYear();
-  return `${sameYear ? formatGermanDate(startDate, { year: undefined }) : start} – ${end}`;
-}
 
 export const SERVICE_LABELS: Record<string, string> = {
   BOARDING: "Pension",
@@ -146,6 +138,7 @@ export function BookingHistoryView({
 }) {
   const { locale } = useLanguage();
   const de = locale === "de";
+  const fr = locale === "fr";
   const filteredBookings = filterHistoryBookings(bookings, filter);
 
   return (
@@ -221,10 +214,10 @@ export function BookingHistoryView({
                       <div>
                         <p className="font-bold text-gray-900">{booking.pets.length > 0 ? <Keep>{petNames}</Keep> : petNames}</p>
                         {de ? (
-                          // « Übernachtung bei der Tiersitterin — 12. Dez. – 15. Dez. 2026 »
+                          // « Übernachtung bei der Tiersitterin — 12.–15. Dez. 2026 »
                           <p className="text-sm text-gray-500">
                             {SERVICE_LABELS[booking.serviceType] || booking.serviceType}{" — "}
-                            <Keep>{formatGermanRange(booking.startDate, booking.endDate)}</Keep>
+                            <Keep>{formatGermanDateRange(booking.startDate, booking.endDate, true)}</Keep>
                           </p>
                         ) : (
                           <p className="text-sm text-gray-500">
@@ -253,7 +246,7 @@ export function BookingHistoryView({
                           </p>
                         ) : (
                           <p className="mt-1 text-xs text-gray-600">
-                            Solde de {booking.balance.amountDue.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € prélevé automatiquement le {new Date(booking.balance.dueAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
+                            Solde de {formatHistoryAmount(booking.balance.amountDue)} prélevé automatiquement le {new Date(booking.balance.dueAt).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}
                           </p>
                         ))}
                         {booking.balance?.state === "PAYABLE" && (
@@ -267,11 +260,12 @@ export function BookingHistoryView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    {/* Sur mobile, les actions passent à la ligne plutôt que d’écraser le détail de la remise. */}
+                    <div className="flex flex-wrap items-center gap-4">
                       <div className="text-right">
-                        <p className="font-bold text-gray-900">{de ? <Keep>{formatGermanPrice(booking.totalPrice)}</Keep> : <>{booking.totalPrice}€</>}</p>
+                        <p className="font-bold text-gray-900">{de ? <Keep>{formatEuroAmount(booking.totalPrice, "de")}</Keep> : fr ? formatEuroAmount(booking.totalPrice, "fr") : <>{booking.totalPrice}€</>}</p>
                         {booking.pricingSummary?.discountLabel && booking.pricingSummary.discountAmount > 0 && (de ? (
-                          <div className="mt-0.5 text-[11px] leading-4 text-gray-500">
+                          <div className="mt-0.5 min-w-[11rem] text-[11px] leading-4 text-gray-500">
                             <p>Prix avant remise : <Keep>{formatGermanAmount(booking.pricingSummary.priceBeforeDiscounts)}</Keep></p>
                             <p className="text-emerald-700"><DiscountLabel label={booking.pricingSummary.discountLabel} /><Keep>: −{formatGermanAmount(booking.pricingSummary.discountAmount)}</Keep></p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
@@ -279,11 +273,11 @@ export function BookingHistoryView({
                             )}
                           </div>
                         ) : (
-                          <div className="mt-0.5 text-[11px] leading-4 text-gray-500">
-                            <p>Prix avant remise : {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)} €</p>
-                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : -{formatHistoryAmount(booking.pricingSummary.discountAmount)} €</p>
+                          <div className="mt-0.5 min-w-[11rem] text-[11px] leading-4 text-gray-500">
+                            <p>Prix avant remise : {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)}</p>
+                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : {fr ? "\u2212" : "-"}{formatHistoryAmount(booking.pricingSummary.discountAmount)}</p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
-                              <p>Dernière minute : +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)} €</p>
+                              <p>Dernière minute : +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)}</p>
                             )}
                           </div>
                         ))}

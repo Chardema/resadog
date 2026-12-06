@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { curatedDeCatalogue } from "@/lib/i18n.de";
+import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 import { translateFrenchText } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n-core";
 import type { DashboardBooking, DashboardData } from "@/components/dashboard/ClientDashboardView";
@@ -126,17 +127,22 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
     });
     const text = await germanText({ data: next, userName: "Camille Martin" });
     expect(text).toContain("Biscuit · Samstag, 12. Dezember");
-    expect(text).toContain("18. Dez. – 21. Dez.");
+    // Plage sur un seul mois : « 18.–21. Dez. », pourcentage « 12 % ».
+    expect(text).toContain("18.–\u206021.\u00a0Dez.");
+    expect(text).not.toContain("18. Dez. – 21. Dez.");
+    expect(text).toContain("12\u00a0%");
     expect(text).toContain("Ausstehend");
     expect(text).not.toContain("Warteschleife");
-    expect(text).toContain("Mit Premium sparen Sie bei Ihrer nächsten Buchung 3,50\u00a0€ und erhalten 63 Pfotenpunkte.");
-    expect(text).toContain("265 Pfotenpunkte bis zur Prämie: 5\u00a0€ Rabatt.");
+    expect(text).toContain("Mit Premium sparen Sie bei Ihrer nächsten Buchung 3,50\u00a0€ und erhalten 63 Treuepunkte.");
+    expect(text).toContain("265 Treuepunkte bis zur Prämie: 5\u00a0€ Rabatt.");
+    expect(text).toContain("35 Treuepunkte");
+    expect(text).toContain("Ihre Buchungen, Ihre Treuepunkte und nützliche Aktionen an einem Ort.");
     expect(text).toContain("0 abgeschlossene Betreuungen.");
     expect(text).toContain("Stufe Bronze");
 
     const one = await germanText({ data: dashboard({ stats: { completedBookings: 1, totalSpent: 0, nextBookingCount: 0 } }) });
     expect(one).toContain("1 abgeschlossene Betreuung.");
-    expect(one).toContain("Beispiel bei 81,00\u00a0€: 8,10\u00a0€ gespart und 145 Pfotenpunkte.");
+    expect(one).toContain("Beispiel bei 81,00\u00a0€: 8,10\u00a0€ gespart und 145 Treuepunkte.");
     const two = await germanText({ data: dashboard({ stats: { completedBookings: 2, totalSpent: 0, nextBookingCount: 0 } }) });
     expect(two).toContain("2 abgeschlossene Betreuungen.");
   });
@@ -150,6 +156,19 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
     expect(html).toContain("265 Pattes avant 5 euros de réduction.");
     expect(html).toContain("0 prestation terminée.");
     expect(html).toContain("Niveau Bronze");
+  });
+
+  // Décision : « Pattes » se dit « Treuepunkte » en allemand, partout
+  // (« Pfotenpunkte » était un mot inventé).
+  it("« Treuepunkte » partout, plus de « Pfotenpunkte »", () => {
+    for (const catalogue of [curatedDeCatalogue, generatedDeCatalogue]) {
+      expect(Object.values(catalogue).filter((text) => /Pfote/i.test(text))).toEqual([]);
+    }
+    expect(translateFrenchText("Pattes", "de")).toBe("Treuepunkte");
+    expect(translateFrenchText("Mes Pattes", "de")).toBe("Meine Treuepunkte");
+    expect(translateFrenchText("1 euro = 1 Patte", "de")).toBe("1 Euro = 1 Treuepunkt");
+    expect(translateFrenchText("Le programme fidélité gratuit permet de gagner 1 Patte par euro dépensé.", "de")).toBe("Mit dem kostenlosen Treueprogramm sammeln Sie 1 Treuepunkt pro ausgegebenem Euro.");
+    expect(translateFrenchText("Que deviennent mes Pattes si j’arrête Premium ?", "de")).toBe("Was passiert mit meinen Treuepunkten, wenn ich Premium beende?");
   });
 
   it("défauts connus : « Problem melden » et « Tierprofil »", () => {
@@ -207,6 +226,7 @@ function historyBookings() {
     })),
     historyBooking(120, { status: "COMPLETED", startDate: "2026-11-02T12:00:00.000Z", endDate: "2026-11-02T12:00:00.000Z" }),
     historyBooking(121, { status: "CONFIRMED", serviceType: "DAY_CARE", startDate: "2026-12-28T12:00:00.000Z", endDate: "2027-01-02T12:00:00.000Z" }),
+    historyBooking(122, { status: "CONFIRMED", serviceType: "DOG_WALKING", startDate: "2026-11-30T12:00:00.000Z", endDate: "2026-12-02T12:00:00.000Z" }),
   ];
 }
 
@@ -274,8 +294,10 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(all).toContain("Alle");
     expect(all).toContain("Abgeschlossen");
     expect(all).toContain("Storniert");
-    expect(all).toContain("Übernachtung bei der Tiersitterin — 12. Dez. – 15. Dez. 2026");
-    expect(all).toContain("Hausbesuch — 12. Dez. – 15. Dez. 2026");
+    // Plages : un seul mois « 12.–15. Dez. 2026 », sinon deux dates.
+    expect(all).toContain("Übernachtung bei der Tiersitterin — 12.–\u206015. Dez. 2026");
+    expect(all).toContain("Hausbesuch — 12.–\u206015. Dez. 2026");
+    expect(all).toContain("— 30. Nov. – 2. Dez. 2026");
     expect(all).toContain("81 €");
     expect(all).toContain("81,50 €");
     expect(all).toContain("Verschiebung anfragen");
@@ -288,10 +310,11 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(all).toContain("Gutscheincode NOEL10: −9,00 €");
     expect(all).toContain("Last-Minute-Zuschlag: +0,50 €");
     expect(all).toContain("Wochentagsangebot −15 %");
+    expect(all).toContain("Angebot für die erste Buchung −10 %: −9,00 €");
     expect(all).toContain("Tier");
     expect(all).toContain("Tagesbetreuung — 28. Dez. 2026 – 2. Jan. 2027");
     expect(all).toContain("Übernachtung bei der Tiersitterin — 2. Nov. 2026");
-    for (const wrong of ["Vollendet", "Abgesagt", "Beantragen Sie", "Dashboard", "Pension", "Toutes", "Bei ", "81€", "Halten", "Abbrechen", "Gleichgewicht"]) {
+    for (const wrong of ["Vollendet", "Abgesagt", "Beantragen Sie", "Dashboard", "Pension", "Toutes", "Bei ", "81€", "Halten", "Abbrechen", "Gleichgewicht", "/2026", "1. Buchungsangebot", "-9,00", "Pfoten"]) {
       expect(all).not.toContain(wrong);
     }
 
@@ -304,18 +327,21 @@ describe("historique des réservations : textes allemands écrits à la main", (
 
   it("le français ne change pas", async () => {
     const html = (await renderHistory("fr", { bookings: historyBookings(), now: HISTORY_NOW }))
-      .replace(/<!-- -->/g, "").replace(/[  ]/g, " ");
+      .replace(/<!-- -->/g, "").replace(/[\u00a0\u202f]/g, " ");
     expect(html).not.toContain("data-no-translate");
     expect(html).toContain("← Retour au dashboard");
     expect(html).toContain(">Toutes<");
     expect(html).toContain(">Terminées<");
     expect(html).toContain("Pension —  12/12/2026 au 15/12/2026");
-    expect(html).toContain(">81€<");
-    expect(html).toContain("81.5€");
+    // Montants typographiés : « 81 € », « 81,50 € », « −9,00 € ».
+    expect(html).toContain(">81 €<");
+    expect(html).toContain(">81,50 €<");
+    expect(html).not.toMatch(/\d€/);
     expect(html).toContain("1 passage · prochain : 12/12/2026 à 10:00 (30 min)");
     expect(html).toContain("2 passages · prochain : 12/12/2026 à 10:00 (60 min)");
     expect(html).toContain("Solde de 81,00 € prélevé automatiquement le 12/12/2026");
-    expect(html).toContain("Remise long séjour -10 % : -9,00 €");
+    expect(html).toContain("Remise long séjour -10 % : −9,00 €");
+    expect(html).toContain("Prix avant remise : 90,00 €");
     expect(html).toContain("Dernière minute : +0,50 €");
     expect(html).toContain(">Annuler<");
     expect(html).not.toContain("Annuler la réservation");

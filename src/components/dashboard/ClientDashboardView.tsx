@@ -23,6 +23,7 @@ import { HoursProposalBanner, type HoursProposalBannerItem } from "@/components/
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { getServiceLabel } from "@/lib/services";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
+import { formatGermanDateRange } from "@/lib/booking-locale-format";
 import type { Locale } from "@/lib/i18n-core";
 
 // Accueil de l’espace client (/dashboard), sans chargement de données : la
@@ -423,7 +424,8 @@ export function ClientDashboardView({
               <div className="mt-5">
                 <div className="mb-2 flex justify-between text-xs font-bold text-gray-600">
                   <span>{data?.loyalty.nextReward ? "Prochaine récompense" : "Toutes les récompenses atteintes"}</span>
-                  <span>{data?.loyalty.nextRewardProgress || 100}%</span>
+                  {/* Allemand : espace insécable avant « % » (« 12 % »). */}
+                  <span>{data?.loyalty.nextRewardProgress || 100}{de ? "\u00a0%" : "%"}</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-orange-100">
                   <div
@@ -579,6 +581,10 @@ function BookingRow({ booking }: { booking: DashboardBooking }) {
   const imageUrl = pets[0]?.imageUrl;
   const start = formatDate(booking.startDate, locale);
   const end = formatDate(booking.endDate, locale);
+  // Allemand : « 18.–21. Dez. », « 28. Dez. – 2. Jan. ».
+  const dates = locale === "de"
+    ? formatGermanDateRange(booking.startDate, booking.endDate, false)
+    : `${start}${start !== end ? ` - ${end}` : ""}`;
 
   return (
     <div className="flex items-center gap-4 rounded-lg border border-gray-100 bg-gray-50 p-4">
@@ -594,8 +600,7 @@ function BookingRow({ booking }: { booking: DashboardBooking }) {
           <div className="min-w-0">
             <p className="truncate font-bold text-gray-950"><PetNames booking={booking} /></p>
             <p className="text-sm text-gray-600">
-              {getServiceLabel(booking.serviceType)} · <Keep>{start}
-              {start !== end ? `${locale === "de" ? " – " : " - "}${end}` : ""}</Keep>
+              {getServiceLabel(booking.serviceType)} · <Keep>{dates}</Keep>
             </p>
           </div>
           {booking.balance?.state === "PAYABLE" ? (
