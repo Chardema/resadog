@@ -48,6 +48,8 @@ const NON_PARTIAL_SOURCES = new Set([
   "or",
   "ni",
   "car",
+  // « Patte » (singulier de « Pattes », allemand seulement) : jamais dans « La Patte Dorée ».
+  "Patte",
   "enter",
   "exit",
   "ghost",

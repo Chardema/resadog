@@ -28,20 +28,14 @@ import {
 import { getServiceDisplayPrice, PUPPY_SURCHARGE_NOTICE } from "@/lib/pricing";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { withTitleBreaks } from "@/lib/hero-title-breaks";
 
 // Définir le chemin vers "/images/hero-famille.webp" dès que la photo est disponible
 const HERO_PHOTO_SRC = "/images/hero-famille.webp";
 
-const HERO_TITLE = "Garde familiale de chiens & chats près de Disneyland Paris,";
-
 // Titre traduit ici (et non par le traducteur du DOM) pour placer des traits
-// d'union conditionnels (U+00AD, invisibles si le mot tient sur la ligne) :
-// « Familienhundebetreuung » ne se coupe qu'en « Familien- / hundebetreuung »
-// ou « Familienhunde- / betreuung », jamais « …betreu- / ung » comme avec la
-// césure automatique. overflow-wrap: anywhere reste le dernier recours.
-function withTitleBreaks(title: string) {
-  return title.replace("Familienhundebetreuung", "Familien\u00adhunde\u00adbetreuung");
-}
+// d'union conditionnels dans les mots longs (withTitleBreaks).
+const HERO_TITLE = "Garde familiale de chiens & chats près de Disneyland Paris,";
 
 interface HomePageClientProps {
   initialReviews: SerializedReview[];
@@ -72,7 +66,7 @@ export function HomePageClient({
       <main>
         <section className="relative z-10 pt-28 md:pt-32 pb-12 md:pb-16 container mx-auto px-6">
           <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-            {/* Colonne gauche. min-w-0 : un mot plus large que l'écran (« Familienhundebetreuung »)
+            {/* Colonne gauche. min-w-0 : un mot plus large que l'écran (mot long d'une traduction)
                 ne doit pas élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3 mb-6">

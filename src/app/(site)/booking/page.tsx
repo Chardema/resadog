@@ -74,7 +74,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatStayMoment, labelColon, minusSign } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingAmount, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatStayMoment, formatTimeRange, labelColon, minusSign, pawsLabel } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -112,7 +112,6 @@ import {
   getNextWeekendRange,
   getTodayDateKey,
   isPositiveSameDayTimeRange,
-  localDateToDateKey,
 } from "@/lib/booking-dates";
 
 // Rappel du barème dans la case CGV : celui du paiement en deux fois quand la
@@ -269,8 +268,6 @@ const formatPeriodDate = (dateKey: string, localeCode: LocaleCode) =>
     month: "2-digit",
   });
 
-// « 13 déc. au 15 déc. » : le mot du milieu suit la langue de l'interface.
-const dateRangeWords: Record<LocaleCode, string> = { "fr-FR": "au", "en-GB": "to", "es-ES": "al", "de-DE": "bis" };
 // « 13/01/2027 à 09:00 ».
 const timeWords: Record<LocaleCode, string> = { "fr-FR": "à", "en-GB": "at", "es-ES": "a las", "de-DE": "um" };
 
@@ -286,36 +283,6 @@ const formatElapsedDuration = (durationMinutes: number) => {
   const minutes = durationMinutes % 60;
   if (hours === 0) return `${minutes} min`;
   return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
-};
-
-const formatDateKeyRanges = (dateKeys: string[] | undefined, localeCode: LocaleCode) => {
-  const sortedKeys = [...new Set(dateKeys || [])].sort();
-  if (sortedKeys.length === 0) return "";
-  const formatRange = (first: string, last: string) =>
-    first === last
-      ? formatShortDate(first, localeCode)
-      : `${formatShortDate(first, localeCode)} ${dateRangeWords[localeCode]} ${formatShortDate(last, localeCode)}`;
-
-  const ranges: string[] = [];
-  let start = sortedKeys[0];
-  let previous = sortedKeys[0];
-
-  sortedKeys.slice(1).forEach((key) => {
-    const expectedNext = new Date(dateKeyToLocalDate(previous));
-    expectedNext.setDate(expectedNext.getDate() + 1);
-
-    if (key === localDateToDateKey(expectedNext)) {
-      previous = key;
-      return;
-    }
-
-    ranges.push(formatRange(start, previous));
-    start = key;
-    previous = key;
-  });
-
-  ranges.push(formatRange(start, previous));
-  return ranges.join(", ");
 };
 
 const ResidentCatsNotice = ({ compact = false }: { compact?: boolean }) => {
@@ -2735,7 +2702,7 @@ export default function BookingPage() {
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
                               <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">Horaires quotidiens : </span>{formData.startTime}–{formData.endTime} · {formatElapsedDuration(durationMinutes)} · <span data-no-translate>{t(durationTier.label)}</span></p>
+                              <p className="mt-1"><span className="font-bold text-gray-900">Horaires quotidiens : </span>{formatTimeRange(formData.startTime, formData.endTime, locale)} · {formatDailyDuration(durationMinutes, locale)} · <span data-no-translate>{t(durationTier.label)}</span></p>
                               <p className="mt-1 text-xs text-gray-500">Aucune nuitée incluse.</p>
                             </div>
                           );
@@ -2747,7 +2714,7 @@ export default function BookingPage() {
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
                               <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatDailyDuration(durationMinutes, locale)}</p>
+                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formatTimeRange(formData.startTime, formData.endTime, locale)} · {formatDailyDuration(durationMinutes, locale)}</p>
                               {isExtendedDayCareDuration(durationMinutes) && <p className="mt-1 text-xs font-semibold text-amber-800">{t(EXTENDED_DAY_CARE_NOTICE)}</p>}
                               <p className="mt-1 text-xs text-gray-500">{t("Aucune nuitée incluse.")}</p>
                             </div>
@@ -2785,7 +2752,7 @@ export default function BookingPage() {
                                   ? details.total / selectedSlots.length
                                   : 0;
                                 const mergedHourlyDateSummary = uniformVisitDuration
-                                  ? formatDateKeyRanges(selectedSlots.map((slot) => slot.date), localeCode)
+                                  ? formatBookingDateRanges(selectedSlots.map((slot) => slot.date), locale)
                                   : "";
 
                                 return (
@@ -2821,7 +2788,7 @@ export default function BookingPage() {
                                               <span className="shrink-0 font-semibold text-gray-900">{formatAmount(details.total)}</span>
                                             </div>
                                           ) : rateLines.map((line, idx) => {
-                                            const dateSummary = formatDateKeyRanges(line.dateKeys, localeCode);
+                                            const dateSummary = formatBookingDateRanges(line.dateKeys, locale);
                                             return (
                                               <div key={`${line.label}-${idx}`} className="flex items-start justify-between gap-4 text-xs text-gray-700">
                                                 <div className="min-w-0">
@@ -2970,7 +2937,7 @@ export default function BookingPage() {
                                           {isPremium ? "Premium actif" : "Fidélité & Premium"}
                                         </p>
                                         <p className="mt-1 text-lg font-extrabold text-gray-950">
-                                          {estimatedPaws} Pattes sur cette réservation
+                                          {estimatedPaws} {pawsLabel(estimatedPaws, locale, "Pattes sur cette réservation")}
                                         </p>
                                         <p className="mt-1 text-xs leading-5 text-gray-600">
                                             {isPremium
@@ -2996,7 +2963,7 @@ export default function BookingPage() {
                                   <div className="p-4">
                                     <p className="font-bold text-gray-500">Sans Premium</p>
                                     <p className="mt-1 text-base font-extrabold text-gray-950">{formatPremiumAmount(standardPricing.finalAmount + lastMinuteTotal)}</p>
-                                    <p className="mt-1 text-gray-600">{standardPaws} Pattes</p>
+                                    <p className="mt-1 text-gray-600">{standardPaws} {pawsLabel(standardPaws, locale)}</p>
                                   </div>
                                   <div className="border-t border-amber-200/70 p-4 sm:border-l sm:border-t-0">
                                     <p className="font-bold text-orange-700">Avec Premium</p>
@@ -3012,7 +2979,7 @@ export default function BookingPage() {
                                         </>
                                       )}
                                     </p>
-                                    <p className="mt-1 text-gray-600">{premiumPreviewPaws} Pattes</p>
+                                    <p className="mt-1 text-gray-600">{premiumPreviewPaws} {pawsLabel(premiumPreviewPaws, locale)}</p>
                                   </div>
                                 </div>
                             </div>

@@ -74,7 +74,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "autre": "weiterer",
   "autres": "weitere",
   "Plein tarif": "Voller Preis",
-  "Dates concernées :": "Betreffende Termine:",
+  // Relecture (PR #56) : « Termine: 12.–13. Dez. » dans le détail du prix.
+  "Dates concernées :": "Termine:",
   "Visite chien": "Hausbesuch für Hunde",
   "Visite chat": "Hausbesuch für Katzen",
   "Visite 30 min": "Hausbesuch 30 Min.",
@@ -417,6 +418,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Fidélité": "Treueprogramm",
   // « Pattes » : « Treuepunkte » partout (décision ; « Pfotenpunkte » était inventé).
   "Pattes": "Treuepunkte",
+  // Singulier pour 1 (pawsLabel) : « 1 Treuepunkt », « 1 Treuepunkt bis zur Prämie: … ».
+  "Patte": "Treuepunkt",
+  "Patte avant": "Treuepunkt bis zur Prämie:",
+  "Patte sur cette réservation": "Treuepunkt für diese Buchung",
   "Niveau Bronze": "Stufe Bronze",
   "Niveau Argent": "Stufe Silber",
   "Niveau Or": "Stufe Gold",
@@ -680,6 +685,14 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Faut-il créer un profil animal ?": "Muss ich ein Tierprofil anlegen?",
   "Puis-je donner des consignes précises pour mon chat ?": "Kann ich genaue Anweisungen für meine Katze geben?",
   "Hébergement familial 100 % sans box ni cage, garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.": "Familiäre Übernachtung 100 % ohne Box oder Käfig, Tagesbetreuung, Hausbesuche und Spaziergänge in Seine-et-Marne (77). Reisen Sie beruhigt ab, mit Fotos und Nachrichten jeden Tag.",
+  // Relecture d'allemand (PR #56) : titre et texte du haut de l'accueil, tels
+  // que le code les découpe. Le texte s'affiche « Familiäre Übernachtung ohne
+  // Zwinger – 100 % ohne Box oder Käfig, Tagesbetreuung, … ».
+  "Garde familiale de chiens & chats près de Disneyland Paris,": "Familiäre Betreuung für Hunde & Katzen in der Nähe von Disneyland Paris,",
+  "Garde familiale chien · À 10 min de Disneyland Paris": "Familiäre Hundebetreuung · 10 Min. von Disneyland Paris",
+  "Garde familiale de chiens & chats à Bussy-Saint-Georges, sans box ni chenil": "Familiäre Betreuung für Hunde & Katzen in Bussy-Saint-Georges, ohne Box oder Zwinger",
+  "100 % sans box ni cage": "– 100 % ohne Box oder Käfig",
+  ", garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.": ", Tagesbetreuung, Hausbesuche und Gassirunden in Seine-et-Marne (77). Gehen Sie beruhigt: Sie erhalten täglich Fotos und Nachrichten.",
   "Hébergement familial pour les absences, week-ends et vacances.": "Familiäre Übernachtung bei Abwesenheit, am Wochenende und im Urlaub.",
   "Hébergement familial sans box, visites à domicile et promenades, tout près de Disneyland Paris. Partez l'esprit tranquille, on s'occupe du reste.": "Familiäre Übernachtung ohne Box, Hausbesuche und Spaziergänge, ganz nah bei Disneyland Paris. Reisen Sie beruhigt ab, wir kümmern uns um den Rest.",
   "Hébergement familial, garderie, promenades et visites : choisissez la formule qui respecte le mieux le rythme de votre chien.": "Familiäre Übernachtung, Tagesbetreuung, Spaziergänge und Besuche: Wählen Sie das Angebot, das am besten zum Rhythmus Ihres Hundes passt.",

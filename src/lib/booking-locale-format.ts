@@ -1,4 +1,4 @@
-import { dateKeyToLocalDate } from "@/lib/booking-dates";
+import { dateKeyToLocalDate, localDateToDateKey } from "@/lib/booking-dates";
 import type { Locale } from "@/lib/i18n-core";
 
 // Formats d'affichage du tunnel de réservation selon la langue. Le français,
@@ -78,6 +78,52 @@ export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
   if (locale === "de") return formatGermanDateRange(first, last, true);
   const short = (date: Date) => date.toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "2-digit", month: "short" });
   return sorted.length === 1 ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
+}
+
+// Dates concernées par une ligne du détail du prix, jours consécutifs
+// regroupés : « 12 déc. au 13 déc., 20 déc. », « 12 Dec to 13 Dec », « 12 dic
+// al 13 dic » ; en allemand « 12.–13. Dez., 20. Dez. » (formatGermanDateRange,
+// sans l'année, déjà donnée plus haut dans le récapitulatif).
+export function formatBookingDateRanges(dateKeys: string[] | undefined, locale: Locale) {
+  const sortedKeys = [...new Set(dateKeys || [])].sort();
+  if (sortedKeys.length === 0) return "";
+  const short = (dateKey: string) => dateKeyToLocalDate(dateKey).toLocaleDateString(BOOKING_DATE_LOCALES[locale], { day: "2-digit", month: "short" });
+  const formatRange = (first: string, last: string) => {
+    if (locale === "de") return formatGermanDateRange(dateKeyToLocalDate(first), dateKeyToLocalDate(last), false);
+    return first === last ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
+  };
+
+  const ranges: string[] = [];
+  let start = sortedKeys[0];
+  let previous = sortedKeys[0];
+  for (const key of sortedKeys.slice(1)) {
+    const expectedNext = dateKeyToLocalDate(previous);
+    expectedNext.setDate(expectedNext.getDate() + 1);
+    if (key !== localDateToDateKey(expectedNext)) {
+      ranges.push(formatRange(start, previous));
+      start = key;
+    }
+    previous = key;
+  }
+  ranges.push(formatRange(start, previous));
+  return ranges.join(", ");
+}
+
+// Horaires d'une journée : « 08:00–13:00 », « 08:00–13:00 Uhr » en allemand
+// (espace insécable comme formatClockTime, gluon U+2060 après le tiret : la
+// plage ne se coupe pas en « 08:00– / 13:00 Uhr »). `startTime`, `endTime` : HH:mm.
+export function formatTimeRange(startTime: string, endTime: string, locale: Locale) {
+  return locale === "de" ? `${startTime}–\u2060${endTime}\u00a0Uhr` : `${startTime}–${endTime}`;
+}
+
+// Libellé français affiché après un nombre de Pattes de fidélité (« Pattes »,
+// « Pattes avant », « Pattes sur cette réservation »), que le traducteur du
+// DOM passe ensuite dans la langue du visiteur. L'allemand accorde au
+// singulier pour 1 : clés « Patte… » de i18n.de.ts (« 1 Treuepunkt », « 0 /
+// 2 Treuepunkte »). Le français, l'anglais et l'espagnol gardent « Pattes ».
+// Le nombre lui-même est affiché à part (séparateur de milliers : PR #52).
+export function pawsLabel(count: number, locale: Locale, label = "Pattes") {
+  return locale === "de" && count === 1 ? label.replace(/^Pattes\b/, "Patte") : label;
 }
 
 // Date longue dans la langue affichée : « samedi 12 décembre », « Saturday 12
