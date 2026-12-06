@@ -780,10 +780,11 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
   // insécables après le jour et avant « Uhr ».
   const GERMAN_PROPOSED = "Mégane schlägt neue Betreuungszeiten für Biscuit am Samstag, 12.\u00a0Dezember, vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr. Die Differenz von 10\u00a0€ können Sie nur auf unserer Website in Ihrem Kundenbereich bezahlen; dort können Sie die Änderung auch ablehnen. Bitte bezahlen Sie bis Freitag, 11.\u00a0Dezember, 20\u00a0Uhr. Bis zur Zahlung gelten Ihre ursprünglichen Zeiten; nach Ablauf der Frist entfällt die Änderung.";
   const GERMAN_REMINDER = "Erinnerung: Die vorgeschlagene Änderung der Betreuungszeiten für Biscuit wartet auf Ihre Antwort. Zu zahlende Differenz: 10\u00a0€. Bitte bezahlen Sie bis Freitag, 11.\u00a0Dezember, 20\u00a0Uhr. Danach entfällt die Änderung, und Ihre ursprünglichen Zeiten bleiben gültig.";
-  const GERMAN_PAID = "Vielen Dank, die Differenz von 10\u00a0€ ist bezahlt. Die neuen Betreuungszeiten für Biscuit gelten. Diese Nachricht dient als Zahlungsbestätigung.";
+  const GERMAN_PAID = "Vielen Dank, die Differenz von 10\u00a0€ ist bezahlt. Die neuen Betreuungszeiten für Biscuit gelten: 09:30–23:30\u00a0Uhr. Diese Nachricht dient als Zahlungsbestätigung.";
   const GERMAN_REFUSED = "Sie haben die Änderung der Betreuungszeiten abgelehnt. Es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie Mégane vorher an.";
   const GERMAN_EXPIRED = "Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie Mégane vorher an.";
-  const GERMAN_POINTER = "Hinweis: Die vollständige Nachricht folgt unten auf Französisch, Englisch und Spanisch.";
+  // Ancienne note du bas du bloc allemand, retirée : doublon du sous-titre.
+  const GERMAN_POINTER = "Hinweis: Die vollständige Nachricht folgt unten";
   // Client allemand : « Hallo Camille, », ligne vide, texte allemand.
   const germanLine = (kind: "PROPOSED" | "REMINDER" | "PAID" | "REFUSED" | "EXPIRED", value = input) =>
     buildDayCareHoursGapEmail(kind, value, "de").text.split("\n")[2];
@@ -887,14 +888,15 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     expect(block.indexOf("Hallo Camille,")).toBeLessThan(block.indexOf("schlägt neue Betreuungszeiten"));
     expect(block).toContain("vor: 09:30–23:30\u00a0Uhr statt 09:30–19:30\u00a0Uhr.");
     expect(block.indexOf("schlägt neue Betreuungszeiten")).toBeLessThan(block.indexOf("Meine Buchung öffnen"));
-    expect(block.indexOf("Meine Buchung öffnen")).toBeLessThan(block.indexOf(GERMAN_POINTER));
+    // Pas de note « Hinweis » : le sous-titre dit déjà quelles langues suivent.
+    expect(block).not.toContain("Hinweis");
     expect(block).not.toContain("Die englische Version");
     // Plus de mention vers l’anglais dans la partie anglaise.
     expect(body.slice(en, es)).not.toContain("Hinweis");
     expect(proposed.text.split("\n").slice(0, 7)).toEqual([
-      "Hallo Camille,", "", GERMAN_PROPOSED, "", `Meine Buchung öffnen: ${input.accountUrl}`, "", GERMAN_POINTER,
+      "Hallo Camille,", "", GERMAN_PROPOSED, "", `Meine Buchung öffnen: ${input.accountUrl}`, "", "──────────",
     ]);
-    expect(proposed.text.indexOf(GERMAN_POINTER)).toBeLessThan(proposed.text.indexOf("Bonjour Camille,"));
+    expect(proposed.text).not.toContain("Hinweis");
     expect(germanLine("PAID")).toBe(GERMAN_PAID);
     expect(links(proposed.html).every((link) => link === input.accountUrl)).toBe(true);
     expect(links(proposed.html)).toHaveLength(4);
@@ -903,7 +905,8 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     for (const kind of ["PAID", "REFUSED", "EXPIRED"] as const) {
       const email = buildDayCareHoursGapEmail(kind, input, "de");
       expect(email.html, kind).not.toContain("Meine Buchung öffnen");
-      expect(email.text.split("\n").slice(0, 5), kind).toEqual(["Hallo Camille,", "", germanLine(kind), "", GERMAN_POINTER]);
+      expect(email.text.split("\n").slice(0, 5), kind).toEqual(["Hallo Camille,", "", germanLine(kind), "", "──────────"]);
+      expect(email.html, kind).not.toContain("Hinweis");
     }
   });
 
@@ -966,6 +969,28 @@ describe("e-mails M1 à M4 (maquette H3)", () => {
     const range = { ...input, endDate: "2026-12-13", deadlineAt: new Date("2026-12-11T19:30:00Z") };
     expect(flat(buildDayCareHoursGapEmail("REMINDER", range, "de").subject)).toBe("Erinnerung: 10 € zu zahlen bis Freitag, 20:30 Uhr, Betreuung von Biscuit");
     expect(flat(buildDayCareHoursGapEmail("PAID", range, "de").subject)).toBe("Neue Zeiten bezahlt: Betreuung von Biscuit, Samstag, 12. Dezember bis Sonntag, 13. Dezember");
+  });
+
+  it("sous-titre juste selon la langue : il dit quelles langues suivent", () => {
+    const subtitle = (html: string) => html.match(/<\/h1>\s*<p[^>]*>([^<]*)<\/p>/)?.[1];
+    for (const kind of ["PROPOSED", "REMINDER", "PAID", "REFUSED", "EXPIRED"] as const) {
+      // Client allemand : le français, l’anglais et l’espagnol suivent le bloc allemand.
+      expect(subtitle(buildDayCareHoursGapEmail(kind, input, "de").html), kind).toBe("Weiter unten auf Französisch, Englisch und Spanisch");
+      // Langue inconnue : le français en tête, puis l’anglais et l’espagnol.
+      expect(subtitle(buildDayCareHoursGapEmail(kind, input).html), kind).toBe("English and Spanish below");
+      // Une seule langue : rien ne suit, pas de sous-titre.
+      for (const locale of ["fr", "en", "es"] as const) {
+        expect(subtitle(buildDayCareHoursGapEmail(kind, input, locale).html), `${kind} ${locale}`).toBeUndefined();
+      }
+    }
+  });
+
+  it("reçu allemand : les nouveaux horaires dans la ligne allemande (relecture CGV et e-mails, §3)", () => {
+    expect(germanLine("PAID")).toContain("Die neuen Betreuungszeiten für Biscuit gelten: 09:30–23:30\u00a0Uhr.");
+    const later = { ...input, after: { ...input.after, endTime: "22:00" } };
+    expect(germanLine("PAID", later)).toContain("gelten: 09:30–22:00\u00a0Uhr.");
+    // Annonce : nouveaux et anciens horaires.
+    expect(germanLine("PROPOSED", later)).toContain("vor: 09:30–22:00\u00a0Uhr statt 09:30–19:30\u00a0Uhr.");
   });
 
   it("objets et titres français, anglais et espagnol inchangés par l’allemand", () => {
