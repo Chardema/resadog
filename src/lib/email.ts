@@ -2366,7 +2366,8 @@ export async function sendDayCareHoursChangedEmail(to: string, input: DayCareHou
 // fiche de l'espace client (connexion requise), jamais un lien de paiement.
 // Langue du client si connue (fr, en, es) ; sinon français, anglais et
 // espagnol dans le même message, précédés d'une ligne en allemand pour un
-// client allemand. Le mot de Mégane reste en français.
+// client allemand, qui reçoit aussi l'objet et le titre en allemand. Le mot de
+// Mégane reste en français.
 
 export const DAY_CARE_HOURS_GAP_EMAIL_KINDS = ["PROPOSED", "REMINDER", "PAID", "REFUSED", "EXPIRED"] as const;
 export type DayCareHoursGapEmailKind = (typeof DAY_CARE_HOURS_GAP_EMAIL_KINDS)[number];
@@ -2573,27 +2574,62 @@ export const HOURS_GAP_GERMAN_TEXTS: Record<DayCareHoursGapEmailKind, (values: H
     `Die Frist zur Zahlung ist abgelaufen. Die Änderung entfällt, es wurde nichts abgebucht. Ihre ursprünglichen Zeiten bleiben gültig. Bleiben Sie länger als geplant? Bitte rufen Sie ${sitter} vorher an.`,
 };
 
+// Objets allemands (rapport de relecture allemande v2 du 6/12, §2) : refus et
+// délai passé partagent l’objet, comme en français. Titres d’en-tête : termes
+// relus de la fiche (« Zu zahlende Differenz », « Die Änderung entfällt ») et
+// de l’objet M3 ; celui de la relance est à faire relire.
+type HoursGapGermanSubjectValues = { pet: string; gap: string; dates: string; weekday: string; time: string };
+
+export const HOURS_GAP_GERMAN_SUBJECTS: Record<DayCareHoursGapEmailKind, (values: HoursGapGermanSubjectValues) => string> = {
+  PROPOSED: ({ pet, gap }) => `Neue Zeiten: ${gap} zu zahlen für die Tagesbetreuung von ${pet}`,
+  REMINDER: ({ pet, gap, weekday, time }) => `Erinnerung: ${gap} zu zahlen bis ${weekday}, ${time}, Betreuung von ${pet}`,
+  PAID: ({ pet, dates }) => `Neue Zeiten bezahlt: Betreuung von ${pet}, ${dates}`,
+  REFUSED: ({ pet }) => `Änderung der Betreuungszeiten entfällt: Betreuung von ${pet}`,
+  EXPIRED: ({ pet }) => `Änderung der Betreuungszeiten entfällt: Betreuung von ${pet}`,
+};
+
+export const HOURS_GAP_GERMAN_TITLES: Record<DayCareHoursGapEmailKind, string> = {
+  PROPOSED: "Zu zahlende Differenz",
+  REMINDER: "Erinnerung: zu zahlende Differenz",
+  PAID: "Neue Zeiten bezahlt",
+  REFUSED: "Änderung entfällt",
+  EXPIRED: "Änderung entfällt",
+};
+
+// Sous le titre allemand : le reste du message suit en trois langues (à faire relire).
+const HOURS_GAP_GERMAN_SUBTITLE = "Französische, englische und spanische Version weiter unten";
+
 // « Samstag, 12. Dezember », insécable après « 12. » : le jour reste avec le mois.
 const germanDay = (dateKey: string) => new Date(`${dateKey}T12:00:00Z`)
   .toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
   .replace(/(\d+\.) /g, `$1${NBSP}`);
 
-function hoursGapGermanLine(kind: DayCareHoursGapEmailKind, input: DayCareHoursGapEmailInput) {
+function hoursGapGerman(kind: DayCareHoursGapEmailKind, input: DayCareHoursGapEmailInput) {
   const limit = parisDeadlineParts(input.deadlineAt);
   const [hours, minutes] = limit.time.split(":").map(Number);
   // « 20 Uhr » comme dans la phrase relue ; « 20:30 Uhr » sinon.
   const time = minutes === 0 ? `${hours}${NBSP}Uhr` : `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}${NBSP}Uhr`;
+  const single = input.startDate === input.endDate;
   // Virgule de fermeture après la date dans la phrase : « am Samstag, 12. Dezember, vor ».
-  const days = input.startDate === input.endDate
+  const days = single
     ? `am ${germanDay(input.startDate)},`
     : `von ${germanDay(input.startDate)}, bis ${germanDay(input.endDate)},`;
-  return HOURS_GAP_GERMAN_TEXTS[kind]({
+  const gap = `${formatBookingPrice(input.gap, "de")}${NBSP}€`;
+  const subject = HOURS_GAP_GERMAN_SUBJECTS[kind]({
+    pet: input.petName,
+    gap,
+    dates: single ? germanDay(input.startDate) : `${germanDay(input.startDate)} bis ${germanDay(input.endDate)}`,
+    weekday: weekdayOf(limit.dateKey, "de-DE"),
+    time,
+  });
+  const line = HOURS_GAP_GERMAN_TEXTS[kind]({
     sitter: SITTER_FIRST_NAME,
     pet: input.petName,
     days,
-    gap: `${formatBookingPrice(input.gap, "de")}${NBSP}€`,
+    gap,
     deadline: `${germanDay(limit.dateKey)}, ${time}`,
   });
+  return { subject, title: HOURS_GAP_GERMAN_TITLES[kind], line };
 }
 
 const GAP_EMAIL_BUTTON = "#9a3412";
@@ -2666,15 +2702,16 @@ export function buildDayCareHoursGapEmail(
   const en = hoursGapEmailText("en", kind, input);
   const es = hoursGapEmailText("es", kind, input);
   // Mention vers l’anglais, la ligne allemande juste dessous : en tête pour un
-  // client allemand, sinon au début de la partie anglaise.
-  const german = hoursGapGermanLine(kind, input);
+  // client allemand (objet et titre en allemand), sinon au début de la partie
+  // anglaise.
+  const { subject: germanSubject, title: germanTitle, line: german } = hoursGapGerman(kind, input);
   const germanHtml = `${germanPointerHtml}<p lang="de" style="margin:0 0 14px; font-size:15px; line-height:1.6;">${escapeHtml(german)}</p>`;
   const germanFirst = locale === "de";
   const separator = `<div style="margin:32px 0; border-top:2px solid #eadfce;"></div>`;
   const html = emailLayout({
-    preview: fr.lead[0],
-    title: fr.title,
-    subtitle: "English and Spanish below",
+    preview: germanFirst ? german : fr.lead[0],
+    title: germanFirst ? germanTitle : fr.title,
+    subtitle: germanFirst ? HOURS_GAP_GERMAN_SUBTITLE : "English and Spanish below",
     bilingualFooter: true,
     footerContact: false,
     children: `
@@ -2691,7 +2728,7 @@ export function buildDayCareHoursGapEmail(
     hoursGapEmailTextSection(fr, input), "", "────────── ENGLISH ──────────", "", ...(germanFirst ? [] : [GERMAN_POINTER, german, ""]), hoursGapEmailTextSection(en, input),
     "", "────────── ESPAÑOL ──────────", "", hoursGapEmailTextSection(es, input),
   ].join("\n");
-  return { subject: `${fr.subject} / ${en.subject}`, html, text };
+  return { subject: germanFirst ? germanSubject : `${fr.subject} / ${en.subject}`, html, text };
 }
 
 export async function sendDayCareHoursGapEmail(
