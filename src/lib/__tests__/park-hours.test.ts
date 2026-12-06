@@ -86,6 +86,14 @@ describe("reprise « jusqu'à la fermeture » : fermeture + 45 min, demi-heure s
     expect(computePickupMinutes(23 * 60)).toBe(23 * 60 + 60);
   });
 
+  it("seuil de minuit : fermeture à 22 h 45 → reprise 23 h 30 ; dès 23 h 00 → indisponible", () => {
+    expect(buildParkClosing("2026-12-19", 22 * 60 + 45)).toMatchObject({ pickupTime: "23:30", pickupAfterMidnight: false });
+    expect(buildParkClosing("2026-12-19", 22 * 60 + 50)).toMatchObject({ pickupAfterMidnight: true });
+    expect(buildParkClosing("2026-12-19", 23 * 60)).toMatchObject({ pickupTime: "00:00", pickupAfterMidnight: true });
+    const response: ParkHoursResponse = { status: "OK", closings: [buildParkClosing("2026-12-19", 23 * 60)] };
+    expect(planParkPickup(["2026-12-19"], response)).toMatchObject({ kind: "AFTER_MIDNIGHT", latest: { closingTime: "23:00" } });
+  });
+
   it("lit une fermeture à 1 h du matin comme 25 h le jour du parc (heure de Paris)", () => {
     expect(getClosingMinutes("2026-12-31", "2027-01-01T01:00:00+01:00")).toBe(25 * 60);
     // Heure d'été : 23:00 à Paris = 21:00 UTC.

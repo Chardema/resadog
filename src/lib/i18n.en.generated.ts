@@ -2756,5 +2756,8 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Vous choisissez l'heure": "You choose the time",
   "Le parc ferme au plus tard à": "The park closes no later than",
   "sur ces journées.": "on these days.",
-  "Powered by ThemeParks.wiki": "Powered by ThemeParks.wiki"
+  "Powered by ThemeParks.wiki": "Powered by ThemeParks.wiki",
+  "Choisissez une heure de reprise": "Choose a recovery time",
+  "Les horaires du parc ne sont pas disponibles pour le moment": "Park hours are not available at this time",
+  "plus 45 minutes pour sortir du parc, arrondi à la demi-heure.": "plus 45 minutes to exit the park, rounded to the half hour."
 };

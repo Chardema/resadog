@@ -2822,5 +2822,8 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Vous choisissez l'heure": "Sie wählen den Zeitpunkt",
   "Le parc ferme au plus tard à": "Der Park schließt spätestens um",
   "sur ces journées.": "an diesen Tagen.",
-  "Powered by ThemeParks.wiki": "Unterstützt von ThemeParks.wiki"
+  "Powered by ThemeParks.wiki": "Unterstützt von ThemeParks.wiki",
+  "Choisissez une heure de reprise": "Wählen Sie eine Erholungszeit",
+  "Les horaires du parc ne sont pas disponibles pour le moment": "Die Öffnungszeiten des Parks sind derzeit nicht verfügbar",
+  "plus 45 minutes pour sortir du parc, arrondi à la demi-heure.": "plus 45 Minuten zum Verlassen des Parks, gerundet auf die halbe Stunde."
 };

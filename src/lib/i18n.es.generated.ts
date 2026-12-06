@@ -2756,5 +2756,8 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Vous choisissez l'heure": "tu eliges el tiempo",
   "Le parc ferme au plus tard à": "El parque cierra a más tardar",
   "sur ces journées.": "en estos días.",
-  "Powered by ThemeParks.wiki": "Desarrollado por ThemeParks.wiki"
+  "Powered by ThemeParks.wiki": "Desarrollado por ThemeParks.wiki",
+  "Choisissez une heure de reprise": "Elige un tiempo de recuperación",
+  "Les horaires du parc ne sont pas disponibles pour le moment": "El horario del parque no está disponible en este momento.",
+  "plus 45 minutes pour sortir du parc, arrondi à la demi-heure.": "más 45 minutos para salir del parque, redondeados a media hora."
 };
