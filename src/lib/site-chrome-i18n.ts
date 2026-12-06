@@ -77,6 +77,18 @@ const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
   "est une activité de": { en: "is a business of", es: "es una actividad de", de: "ist ein Angebot von", nl: "is een activiteit van" },
 };
 
+// Bouton principal de l'en-tête (à côté du menu) : sur mobile, la marque doit
+// rester entière à côté de lui. Libellés plus courts qu'ailleurs ; le menu et
+// le pied de page gardent ceux du catalogue (« Mein Konto »).
+const HEADER_BUTTON_CATALOGUE: Record<string, Partial<Record<RouteLocale, string>>> = {
+  "Mon espace": { de: "Konto" },
+};
+
+/** Libellé du bouton principal de l'en-tête ; sinon celui du catalogue commun. */
+export function translateHeaderButton(text: string, locale: RouteLocale): string {
+  return HEADER_BUTTON_CATALOGUE[text]?.[locale] ?? translateSiteChrome(text, locale);
+}
+
 /** Texte français inchangé en `fr` ou s'il n'a pas d'entrée ; DE/NL retombent sur l'anglais. */
 export function translateSiteChrome(text: string, locale: RouteLocale): string {
   if (locale === "fr") return text;
