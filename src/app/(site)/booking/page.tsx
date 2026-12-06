@@ -3185,9 +3185,14 @@ export default function BookingPage() {
                           );
                         })()}
 
-                        <div className="flex gap-4">
-                          <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl">Retour</Button>
-                          <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="flex-1 h-14 rounded-xl bg-green-700 hover:bg-green-800 text-white shadow-lg disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none">
+                        {/* Téléphone : boutons l'un sous l'autre (paiement en haut), sur
+                            toute la largeur du cadre ; le libellé peut passer à la ligne.
+                            Côte à côte, ils sortaient du cadre de 320 à 390 px. */}
+                        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
+                          <Button type="button" variant="outline" onClick={goBack} className="h-14 rounded-xl sm:flex-1">Retour</Button>
+                          <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="h-auto min-h-14 whitespace-normal rounded-xl bg-green-700 py-2 text-center leading-tight text-white shadow-lg hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none sm:flex-1">
+                              {/* DE « Zahlungspflichtig buchen 💳 » : à faire valider par un
+                                  juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
                               {isLoading ? "Chargement..." : "Payer et Confirmer 💳"}
                           </Button>
                         </div>
@@ -3204,13 +3209,21 @@ export default function BookingPage() {
       {/* Sticky Mobile Bottom Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-orange-200/80 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_25px_rgba(31,41,51,0.08)] backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-          {/* Libellé, badge et montant sur trois lignes : le badge ne partage
-              plus la ligne du libellé et ne peut plus glisser sous le bouton. */}
+          {/* Libellé, puis montant et badge sur une même ligne : le badge passe
+              sous le montant s'il manque de place (flex-wrap), sans jamais
+              glisser sous le bouton. */}
           <div className="min-w-0">
             <span className="block text-[11px] font-bold uppercase leading-tight tracking-wide text-gray-500">
               Total estimé
             </span>
-            <div className="mt-0.5 flex">
+            <div className="flex flex-wrap items-center gap-x-2">
+              <p data-no-translate className="min-w-0 truncate text-lg font-extrabold text-gray-950">
+                {finalDisplayedTotal > 0 && !dayCarePickupMissing
+                  ? formatAmount(finalDisplayedTotal, true)
+                  : currentServicePreview
+                    ? `${t("Dès")} ${formatAmount(currentServicePreview.amount, true)}`
+                    : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE, true)}`}
+              </p>
               {dayCarePickupMissing ? null : availabilityStatus.checking ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
                   Vérification…
@@ -3231,13 +3244,6 @@ export default function BookingPage() {
                 </span>
               )}
             </div>
-            <p data-no-translate className="text-lg font-extrabold text-gray-950 truncate">
-              {finalDisplayedTotal > 0 && !dayCarePickupMissing
-                ? formatAmount(finalDisplayedTotal, true)
-                : currentServicePreview
-                  ? `${t("Dès")} ${formatAmount(currentServicePreview.amount, true)}`
-                  : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE, true)}`}
-            </p>
           </div>
 
           <div className="shrink-0">
@@ -3269,8 +3275,8 @@ export default function BookingPage() {
                   disabled={isLoading || !legalAccepted || balanceMandateMissing}
                   className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-700 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100"
                 >
-                  {/* DE « Bezahlen und buchen » : libellé à faire valider par
-                      un juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
+                  {/* DE « Zahlungspflichtig buchen » : libellé à faire valider
+                      par un juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
                   {isLoading ? "Chargement..." : "Payer & confirmer"}
                 </Button>
               ) : status !== "authenticated" ? (

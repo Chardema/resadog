@@ -111,16 +111,16 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Annuler": "Abbrechen",
   "Continuer": "Weiter",
   "Chargement...": "Wird geladen …",
-  "Payer et Confirmer 💳": "Bezahlen und bestätigen 💳",
   // Barre fixe du bas (téléphone) : le total peut encore changer, d'où
   // « Geschätzte » (deux lignes possibles à côté du bouton, vérifié par
   // npm run check:payment-bar de 320 à 390 px).
   "Total estimé": "Geschätzte Gesamtsumme",
-  // Bouton de paiement final de la barre du bas : même libellé que « Payer et
-  // réserver ». À FAIRE VALIDER PAR UN JURISTE (bouton de commande, § 312j
-  // Abs. 3 BGB) : la formule allemande usuelle est « Zahlungspflichtig
-  // buchen », non appliquée en attendant son avis. Pas de « bestätigen ».
-  "Payer & confirmer": "Bezahlen und buchen",
+  // Bouton de commande, barre du bas et formulaire de l'étape 3 : même
+  // libellé (bouton de commande, § 312j Abs. 3 BGB). À faire valider par un
+  // juriste. Tient sur deux lignes au plus de 320 à 390 px, sans mot coupé
+  // (npm run check:payment-bar).
+  "Payer & confirmer": "Zahlungspflichtig buchen",
+  "Payer et Confirmer 💳": "Zahlungspflichtig buchen 💳",
   "Aucune nuitée incluse.": "Keine Übernachtung inbegriffen.",
   "Journées :": "Tage:",
   "Horaires quotidiens :": "Tägliche Uhrzeiten:",
@@ -379,7 +379,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Fidélité & Premium": "Treue & Premium",
   "Passer Premium": "Zu Premium wechseln",
   "Un doute sur ce tarif ?": "Fragen zum Preis?",
-  "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.": "Senden Sie uns die Übersicht vor der Zahlung. Die Buchung ist erst abgeschickt, wenn Sie auf „Bezahlen“ klicken.",
+  "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.": "Senden Sie uns die Übersicht vor der Zahlung. Die Buchung gilt erst, wenn Sie die Zahlung abschließen.",
   "Question tarif": "Frage zum Preis",
   "Instructions spéciales": "Besondere Hinweise",
   "Créez votre compte gratuit en 1 minute pour enregistrer votre compagnon et confirmer ces dates": "Erstellen Sie in 1 Minute Ihr kostenloses Konto, um Ihr Tier anzulegen und diese Termine zu bestätigen",

@@ -694,7 +694,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Entrez le premier code généré pour confirmer.": "Geben Sie zur Bestätigung den ersten generierten Code ein.",
   "Envoyer": "Schicken",
   "Envoyer le rapport": "Bericht senden",
-  "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.": "Senden Sie die Zusammenfassung vor der Zahlung an das Team. Die Reservierung wird erst bestätigt, wenn Sie auf „Zahlung“ klicken.",
+  "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.": "Senden Sie uns die Übersicht vor der Zahlung. Die Buchung gilt erst, wenn Sie die Zahlung abschließen.",
   "Envoyez une demande avec votre adresse ou secteur. La faisabilité est confirmée selon la distance, les dates et les disponibilités.": "Senden Sie eine Anfrage mit Ihrer Adresse oder Branche. Die Machbarkeit wird je nach Entfernung, Terminen und Verfügbarkeit bestätigt.",
   "Envoyez votre demande en ligne avec votre adresse : la faisabilité est confirmée avant toute validation, selon la distance, les dates et les disponibilités.": "Senden Sie Ihre Anfrage online mit Ihrer Adresse: Die Machbarkeit wird vor der Validierung bestätigt, abhängig von Entfernung, Daten und Verfügbarkeit.",
   "Envoyez-vous des nouvelles pendant la garde ?": "Versenden Sie Nachrichten während des Anrufs?",

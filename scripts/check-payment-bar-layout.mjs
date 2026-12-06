@@ -3,12 +3,17 @@
 // - barre fixe du bas : le badge de disponibilité, le libellé du total, le
 //   montant et le bouton ne se recouvrent pas, et le bouton reste entièrement
 //   visible et cliquable ; libellés attendus (bouton, total, onglet 3), bouton
-//   et libellé du total sur deux lignes au plus, sans texte coupé ni montant
+//   et libellé du total sur deux lignes au plus, sans texte ni mot coupé ni montant
 //   tronqué ;
 // - bouton de paiement : libellé contrasté à 4,5:1 au moins (WCAG AA), qu'il
 //   soit désactivé (conditions non cochées) ou actif ;
 // - onglets d'étapes : même largeur, texte dans l'onglet, onglets sans
 //   recouvrement, numéro sur la ligne du premier mot, coche entièrement visible ;
+// - bouton de paiement du formulaire (bas de l'étape 3) et bouton « Retour » :
+//   dans le cadre blanc, libellé attendu sur deux lignes au plus, sans mot
+//   coupé ni texte tronqué ; note « Un doute sur ce tarif ? » dans le cadre ;
+// - boutons de paiement (barre et formulaire) annoncés désactivés (attribut
+//   disabled) tant que les conditions ne sont pas cochées ;
 // - bas de page défilé jusqu'au bout : aucun texte ni lien sous la barre, avec
 //   le compte client et sans compte (pied de page affiché).
 //
@@ -39,15 +44,18 @@ const LOCALES = ["fr", "en", "es", "de"];
 const WIDTHS = [320, 360, 375, 390];
 const BAR = "div.fixed.inset-x-0.bottom-0";
 const PAY_BUTTON = `${BAR} button[class*="bg-green-"]`;
+const FORM_BUTTON = 'form button[type="submit"][class*="bg-green-"]';
 const MIN_CONTRAST = 4.5;
-// Libellés attendus (DE relus : bouton de paiement à faire valider par un
-// juriste, voir src/lib/i18n.de.ts). L'onglet 3 est comparé sans l'espace
-// insécable qui suit le numéro.
+// Libellés attendus (DE relus : bouton de commande, même libellé dans la barre
+// et dans le formulaire, à faire valider par un juriste, voir
+// src/lib/i18n.de.ts). L'onglet 3 est comparé sans l'espace insécable qui suit
+// le numéro.
+const DE_PAY = "Zahlungspflichtig buchen";
 const EXPECTED = {
-  fr: { button: "Payer & confirmer", label: "Total estimé", step3: "3. Récapitulatif" },
-  en: { button: "Pay & confirm", label: "Estimated total", step3: "3. Summary" },
-  es: { button: "Pagar y confirmar", label: "Total estimado", step3: "3. Resumen" },
-  de: { button: "Bezahlen und buchen", label: "Geschätzte Gesamtsumme", step3: "3. Übersicht" },
+  fr: { button: "Payer & confirmer", formButton: "Payer et Confirmer 💳", label: "Total estimé", step3: "3. Récapitulatif" },
+  en: { button: "Pay & confirm", formButton: "Pay and Confirm 💳", label: "Estimated total", step3: "3. Summary" },
+  es: { button: "Pagar y confirmar", formButton: "Paga y confirma 💳", label: "Total estimado", step3: "3. Resumen" },
+  de: { button: DE_PAY, formButton: `${DE_PAY} 💳`, label: "Geschätzte Gesamtsumme", step3: "3. Übersicht" },
 };
 
 // Séjour en pension de 3 nuits, environ trois mois plus tard.
@@ -137,6 +145,40 @@ function measure(page) {
     };
     // Texte plus large que sa boîte (débordement ou montant tronqué).
     const clipped = (element) => element.scrollWidth > element.clientWidth;
+    // Marge horizontale (px) entre la ligne de texte la plus large et la zone
+    // de contenu du bouton (négatif = texte plus large que le bouton).
+    const textMargin = (element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const content = rect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = new Map();
+      for (const r of range.getClientRects()) {
+        if (r.width === 0) continue;
+        const top = Math.round(r.top);
+        const [left, right] = lines.get(top) ?? [r.left, r.right];
+        lines.set(top, [Math.min(left, r.left), Math.max(right, r.right)]);
+      }
+      const widest = Math.max(0, ...[...lines.values()].map(([left, right]) => right - left));
+      return Math.round((content - widest) * 10) / 10;
+    };
+    // Mot réparti sur deux lignes (coupure à l'intérieur d'un mot).
+    const splitWords = (element) => {
+      const split = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        for (const match of node.nodeValue.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+          if (tops.size > 1) split.push(match[0]);
+        }
+      }
+      return split;
+    };
     const button = box.button;
     const inset = 6;
     const points = [
@@ -152,6 +194,8 @@ function measure(page) {
       buttonWidth: Math.round(button.width),
       buttonLines: lines(parts.button),
       buttonClipped: clipped(parts.button),
+      buttonSplitWords: splitWords(parts.button),
+      buttonMargin: textMargin(parts.button),
       labelLines: lines(parts.label),
       labelClipped: clipped(parts.label),
       amountClipped: clipped(parts.amount),
@@ -163,8 +207,115 @@ function measure(page) {
       buttonVisible: button.left >= 0 && button.right <= window.innerWidth && button.bottom <= window.innerHeight,
       buttonOnTop: points.every(([x, y]) => parts.button.contains(document.elementFromPoint(x, y))),
       buttonEnabled: !parts.button.disabled,
+      barHeight: Math.round(root.getBoundingClientRect().height),
     };
   }, [BAR, PAY_BUTTON]);
+}
+
+// Bas de l'étape 3 : bouton de paiement du formulaire, bouton « Retour » et
+// note « Un doute sur ce tarif ? », comparés au cadre blanc du formulaire (sa
+// zone de contenu, sans la marge intérieure) et à l'écran.
+async function measureForm(page) {
+  await page.evaluate((formButton) => document.querySelector(formButton).scrollIntoView({ block: "center" }), FORM_BUTTON);
+  await page.waitForTimeout(300);
+  return page.evaluate((formButton) => {
+    const button = document.querySelector(formButton);
+    const back = button.parentElement.querySelector('button[type="button"]');
+    const note = [...document.querySelectorAll("form p.text-amber-800")][0];
+    const frame = button.closest("form").parentElement;
+    const style = getComputedStyle(frame);
+    const frameRect = frame.getBoundingClientRect();
+    const inner = {
+      left: frameRect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      right: frameRect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+    };
+    const lines = (element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+    };
+    const splitWords = (element) => {
+      const split = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        for (const match of node.nodeValue.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+          if (tops.size > 1) split.push(match[0]);
+        }
+      }
+      return split;
+    };
+    // Marge horizontale (px) entre la ligne de texte la plus large et la zone
+    // de contenu du bouton (négatif = texte plus large que le bouton).
+    const textMargin = (element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const content = rect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = new Map();
+      for (const r of range.getClientRects()) {
+        if (r.width === 0) continue;
+        const top = Math.round(r.top);
+        const [left, right] = lines.get(top) ?? [r.left, r.right];
+        lines.set(top, [Math.min(left, r.left), Math.max(right, r.right)]);
+      }
+      const widest = Math.max(0, ...[...lines.values()].map(([left, right]) => right - left));
+      return Math.round((content - widest) * 10) / 10;
+    };
+    // Débordement hors du cadre (px, positif = dépasse) : boîte et texte.
+    const overflow = (element) => {
+      const rect = element.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const text = [...range.getClientRects()].filter((r) => r.width > 0);
+      const left = Math.min(rect.left, ...text.map((r) => r.left));
+      const right = Math.max(rect.right, ...text.map((r) => r.right));
+      return Math.round(Math.max(inner.left - left, right - inner.right, 0 - left, right - window.innerWidth) * 10) / 10;
+    };
+    const rect = button.getBoundingClientRect();
+    const inset = 6;
+    const points = [
+      [rect.left + rect.width / 2, rect.top + rect.height / 2],
+      [rect.left + inset, rect.top + inset],
+      [rect.right - inset, rect.top + inset],
+      [rect.left + inset, rect.bottom - inset],
+      [rect.right - inset, rect.bottom - inset],
+    ];
+    return {
+      text: button.textContent.trim(),
+      buttonWidth: Math.round(rect.width),
+      buttonHeight: Math.round(rect.height),
+      margin: textMargin(button),
+      frameWidth: Math.round(inner.right - inner.left),
+      overflow: overflow(button),
+      backOverflow: overflow(back),
+      lines: lines(button),
+      clipped: button.scrollWidth > button.clientWidth,
+      splitWords: splitWords(button),
+      onTop: points.every(([x, y]) => button.contains(document.elementFromPoint(x, y))),
+      disabled: button.disabled,
+      note: note ? note.textContent.trim() : null,
+      noteOverflow: note ? overflow(note) : null,
+    };
+  }, FORM_BUTTON);
+}
+
+// Bouton de paiement de la barre et du formulaire annoncés désactivés :
+// attribut disabled (ou aria-disabled="true").
+function announcedDisabled(page) {
+  return page.evaluate(
+    (selectors) =>
+      selectors.map((selector) => {
+        const element = document.querySelector(selector);
+        return Boolean(element && (element.disabled || element.getAttribute("aria-disabled") === "true"));
+      }),
+    [PAY_BUTTON, FORM_BUTTON]
+  );
 }
 
 // Contraste du libellé du bouton de paiement sur son fond, opacité du bouton
@@ -349,6 +500,7 @@ const visitorContext = await browser.newContext();
 await visitorContext.route("**/*", guard);
 
 const rows = [];
+const formRows = [];
 const stepRows = [];
 const bottomRows = [];
 const failures = [];
@@ -358,6 +510,7 @@ try {
     for (const width of WIDTHS) {
       const page = await openPaymentStep(context, locale, width);
       const where = `${locale} ${width} px`;
+      const expected = EXPECTED[locale];
 
       const steps = await measureSteps(page);
       stepRows.push({ locale, width, ...steps });
@@ -377,6 +530,9 @@ try {
       }
 
       const disabledContrast = await measureContrast(page);
+      const [barDisabled, formDisabled] = await announcedDisabled(page);
+      if (!barDisabled) failures.push(`${where} : bouton de la barre non annoncé désactivé`);
+      if (!formDisabled) failures.push(`${where} : bouton du formulaire non annoncé désactivé`);
 
       // Coche les conditions (et le mandat de solde s'il est demandé) pour
       // tester le bouton actif, sans cliquer dessus.
@@ -392,6 +548,18 @@ try {
       } catch {
         trialClick = false;
       }
+      const form = await measureForm(page);
+      formRows.push({ locale, width, ...form });
+      if (form.text !== expected.formButton) failures.push(`${where} : bouton du formulaire « ${form.text} » au lieu de « ${expected.formButton} »`);
+      if (form.overflow > 0) failures.push(`${where} : bouton du formulaire hors du cadre (${form.overflow} px)`);
+      if (form.backOverflow > 0) failures.push(`${where} : bouton « Retour » hors du cadre (${form.backOverflow} px)`);
+      if (form.lines > 2) failures.push(`${where} : bouton du formulaire sur ${form.lines} lignes`);
+      if (form.clipped) failures.push(`${where} : libellé du bouton du formulaire plus large que le bouton`);
+      if (form.splitWords.length) failures.push(`${where} : mot coupé dans le bouton du formulaire (${form.splitWords.join(", ")})`);
+      if (!form.onTop) failures.push(`${where} : bouton du formulaire recouvert`);
+      if (form.disabled) failures.push(`${where} : bouton du formulaire resté désactivé`);
+      if (!form.note) failures.push(`${where} : note « Un doute sur ce tarif ? » absente`);
+      else if (form.noteOverflow > 0) failures.push(`${where} : note hors du cadre (${form.noteOverflow} px)`);
       const bottom = await measureBottom(page);
       await page.close();
       rows.push({ locale, width, ...result, trialClick, disabledContrast, enabledContrast });
@@ -400,13 +568,13 @@ try {
       for (const key of gaps) {
         if (result[key] < 0) failures.push(`${where} : ${key} = ${result[key]} px`);
       }
-      const expected = EXPECTED[locale];
       if (result.button !== expected.button) failures.push(`${where} : bouton « ${result.button} » au lieu de « ${expected.button} »`);
       if (result.label !== expected.label) failures.push(`${where} : libellé « ${result.label} » au lieu de « ${expected.label} »`);
       const step3 = steps.tabs[2].text.replace(/\u00a0/g, " ").trim();
       if (step3 !== expected.step3) failures.push(`${where} : onglet 3 « ${step3} » au lieu de « ${expected.step3} »`);
       if (result.buttonLines > 2) failures.push(`${where} : bouton sur ${result.buttonLines} lignes`);
       if (result.buttonClipped) failures.push(`${where} : libellé du bouton plus large que le bouton`);
+      if (result.buttonSplitWords.length) failures.push(`${where} : mot coupé dans le bouton (${result.buttonSplitWords.join(", ")})`);
       if (result.labelLines > 2) failures.push(`${where} : libellé du total sur ${result.labelLines} lignes`);
       if (result.labelClipped) failures.push(`${where} : libellé du total coupé`);
       if (result.amountClipped) failures.push(`${where} : montant tronqué`);
@@ -453,7 +621,25 @@ console.table(
     cliquable: row.buttonOnTop && row.trialClick,
     bouton: row.button,
     "bouton px": row.buttonWidth,
+    "marge texte": row.buttonMargin,
     "lignes bouton/libellé": `${row.buttonLines}/${row.labelLines}`,
+    "hauteur barre": row.barHeight,
+  }))
+);
+console.log("Bouton du formulaire, bas de l'étape 3 (débordement hors du cadre en px, positif = dépasse)");
+console.table(
+  formRows.map((row) => ({
+    langue: row.locale,
+    largeur: row.width,
+    bouton: row.text,
+    "bouton px": `${row.buttonWidth}×${row.buttonHeight}`,
+    "marge texte": row.margin,
+    "cadre px": row.frameWidth,
+    lignes: row.lines,
+    "hors cadre": row.overflow,
+    "Retour hors cadre": row.backOverflow,
+    "note hors cadre": row.noteOverflow,
+    cliquable: row.onTop,
   }))
 );
 console.log(`Contraste du libellé du bouton (minimum ${MIN_CONTRAST}:1)`);

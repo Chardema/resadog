@@ -83,9 +83,20 @@ describe("langue allemande (DE)", () => {
 
   it("libellés relus de la barre fixe du bas (paiement)", () => {
     expect(translateFrenchText("Total estimé", "de")).toBe("Geschätzte Gesamtsumme");
-    expect(translateFrenchText("Payer & confirmer", "de")).toBe("Bezahlen und buchen");
-    expect(translateFrenchText("Payer & confirmer", "de")).toBe(translateFrenchText("Payer et réserver", "de"));
+    // Bouton de commande (à faire valider par un juriste) : même libellé dans
+    // la barre et dans le formulaire de l'étape 3.
+    expect(translateFrenchText("Payer & confirmer", "de")).toBe("Zahlungspflichtig buchen");
+    expect(translateFrenchText("Payer et Confirmer 💳", "de")).toBe("Zahlungspflichtig buchen 💳");
     expect(translateFrenchText("Payer & confirmer", "de")).not.toMatch(/bestätigen/);
+  });
+
+  it("note de l'étape 3 avant paiement", () => {
+    expect(
+      translateFrenchText(
+        "Envoyez le récapitulatif à l'équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.",
+        "de"
+      )
+    ).toBe("Senden Sie uns die Übersicht vor der Zahlung. Die Buchung gilt erst, wenn Sie die Zahlung abschließen.");
   });
 
   it("onglet 3 et titre de la carte de l'étape 3 : « Übersicht »", () => {
