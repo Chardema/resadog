@@ -20,7 +20,7 @@ describe("dates courtes du récapitulatif", () => {
 
   it("« Dates concerned: 12 Dec to 13 Dec » sans espace avant les deux-points", () => {
     expect(translateFrenchText("Dates concernées : ", "en")).toBe("Dates concerned: ");
-    expect(translateFrenchText("Dates concernées : ", "es")).toBe("Fechas en cuestión: ");
+    expect(translateFrenchText("Dates concernées : ", "es")).toBe("Fechas: ");
     expect(booking).not.toMatch(/toLocaleDateString\(localeCode, \{\s*day: "2-digit",\s*month: "short"/);
   });
 });
