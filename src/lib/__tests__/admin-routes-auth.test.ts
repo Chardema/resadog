@@ -262,7 +262,7 @@ describe("Admin API routes & security guards", () => {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "La Patte Dorée — Garde familiale de chiens et chats près de Disneyland Paris",
+        alt: "La Patte Dorée : garde familiale de chiens et chats près de Disneyland Paris",
       },
     ]);
     expect(meta.twitter).toMatchObject({
