@@ -714,6 +714,10 @@ const curatedEnCatalogue: Record<string, string> = {
   "Appartement familial 100 % sans box ni cage · 1 animal par nuit": "100% cage-free family apartment · 1 pet per night",
   "Garderie de jour : 35 € (jusqu'à 10 h)": "Day care: 35 € (up to 10 hours)",
   "Hébergement familial : 45 € les 24 h": "Family boarding: 45 € per 24 hours",
+  // Tunnel, étape 1 : bandeau du mode simulation et cartes des animaux bloqués (booking/page.tsx).
+  "Profil compagnon en attente : mode simulation actif": "Pet profile pending: simulation mode active",
+  "% complété, réservation bloquée": "% complete, booking blocked",
+  "Réservation bloquée : validation de l’âge en attente": "Booking blocked: age verification pending",
   // Fin des textes sans tiret long.
   "À 10 min de Disneyland Paris (A4 sortie 12 / RER A Bussy-St-Georges)": "10 min from Disneyland Paris (A4 exit 12 / RER A Bussy-St-Georges)",
   "Promenades incluses & photos envoyées pendant votre journée au parc": "Walks included & photo updates sent during your day at the park",
@@ -818,7 +822,6 @@ const curatedEnCatalogue: Record<string, string> = {
   "Simuler un tarif rapide": "Quick price simulator",
   "Payer & confirmer": "Pay & confirm",
   "Prêt à planifier le séjour de votre compagnon ?": "Ready to plan your pet's stay?",
-  "Profil compagnon en attente — mode simulation actif": "Pet profile pending — simulation mode active",
   "promenade de 30 min": "30-min walk",
   "visite de 30 min": "30-min visit",
   "Retour à ma simulation": "Back to my quote",

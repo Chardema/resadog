@@ -468,9 +468,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Appartement familial 100 % sans box ni cage · 1 animal par nuit": "Familienwohnung 100 % ohne Box oder Käfig · 1 Tier pro Nacht",
   "Garderie de jour : 35 € (jusqu'à 10 h)": "Tagesbetreuung: 35 € (bis 10\u00a0Std.)",
   "Hébergement familial : 45 € les 24 h": "Familiäre Übernachtung: 45 € pro 24\u00a0Std.",
+  // Tunnel, étape 1 : bandeau du mode simulation et cartes des animaux bloqués (booking/page.tsx).
+  "Profil compagnon en attente : mode simulation actif": "Tierprofil ausstehend: Simulationsmodus aktiv",
+  "% complété, réservation bloquée": "% abgeschlossen, Buchung gesperrt",
+  "Réservation bloquée : validation de l’âge en attente": "Buchung gesperrt: Altersüberprüfung steht aus",
   // Fin des textes sans tiret long.
   // Tunnel, étape 1 : « compagnon » = Tier (§0), « Companion-Profil » banni.
-  "Profil compagnon en attente — mode simulation actif": "Tierprofil ausstehend – Simulationsmodus aktiv",
   // Historique des réservations (/history, src/components/dashboard/BookingHistoryView.tsx).
   "← Retour au dashboard": "← Zurück zum Kundenbereich",
   "Toutes": "Alle",
@@ -892,7 +895,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "-10 % sur votre 1re réservation, sous conditions. Connectez-vous pour savoir si vous y avez droit.": "−10\u00a0% auf Ihre erste Buchung, vorbehaltlich bestimmter Bedingungen. Melden Sie sich an, um herauszufinden, ob Sie berechtigt sind.",
   ", l’offre 1re réservation": ", das Angebot für die erste Buchung",
   ", le forfait garderie 5 jours": ", das 5-Tage-Paket Tagesbetreuung",
-  "% complété — réservation bloquée": "% abgeschlossen – Buchung gesperrt",
   "🇪🇸 Guardería perros": "🇪🇸 Guardería perros",
   "🇬🇧 Dog Boarding Disneyland Paris": "🇬🇧 Dog Boarding Disneyland Paris",
   "❌ Réservation": "❌ Buchung",
@@ -1158,7 +1160,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Réservation": "Buchung",
   "Réservation annulée par le client": "Buchung vom Kunden storniert",
   "Réservation avec acompte :": "Buchung mit Anzahlung:",
-  "Réservation bloquée — validation de l’âge en attente": "Buchung gesperrt – Altersüberprüfung steht aus",
   "Réservation créée avec succès! En attente de confirmation du gardien.": "Buchung erfolgreich erstellt! Sie wartet auf die Bestätigung der Tiersitterin.",
   "Réservation en ligne avec confirmation": "Online-Buchung mit Bestätigung",
   "Réservation en ligne avec validation": "Online-Buchung mit Validierung",
