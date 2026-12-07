@@ -240,14 +240,15 @@ export function formatClockTime(time: string, locale: Locale, alwaysMinutes = fa
   return `${hours}:${mm}`;
 }
 
-// Durée d'une journée de garderie : « 14 h » ou « 14 h 30 », « 14 Std. » ou
-// « 14 Std. 30 Min. » en allemand (comme « 10 Std. » dans les textes relus).
+// Durée d'une journée de garderie ou d'un séjour : « 14 h » ou « 14 h 30 »,
+// « 14 Std. » ou « 14 Std. 30 Min. » en allemand (comme « 10 Std. » dans les
+// textes relus, espace insécable entre le nombre et l'unité).
 export function formatDailyDuration(durationMinutes: number, locale: Locale) {
   const hours = Math.floor(durationMinutes / 60);
   const minutes = durationMinutes % 60;
   if (locale === "de") {
-    if (hours === 0) return `${minutes} Min.`;
-    return minutes === 0 ? `${hours} Std.` : `${hours} Std. ${minutes} Min.`;
+    if (hours === 0) return `${minutes}\u00a0Min.`;
+    return minutes === 0 ? `${hours}\u00a0Std.` : `${hours}\u00a0Std. ${minutes}\u00a0Min.`;
   }
   if (hours === 0) return `${minutes} min`;
   return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;

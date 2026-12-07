@@ -137,7 +137,7 @@ describe("E : récapitulatif en allemand", () => {
 
   it("« 08:00–13:00 Uhr · 5 Std. »", () => {
     expect(plain(`${formatTimeRange("08:00", "13:00", "de")} · ${formatDailyDuration(300, "de")}`)).toBe("08:00–13:00 Uhr · 5 Std.");
-    expect(formatDailyDuration(330, "de")).toBe("5 Std. 30 Min.");
+    expect(formatDailyDuration(330, "de")).toBe("5\u00a0Std. 30\u00a0Min.");
     for (const locale of ["fr", "en", "es"] as const) {
       expect(`${formatTimeRange("08:00", "13:00", locale)} · ${formatDailyDuration(300, locale)}`).toBe("08:00–13:00 · 5 h");
     }

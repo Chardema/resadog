@@ -229,8 +229,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Arrivée rapide": "Schnellauswahl Ankunft",
   "Départ": "Abholung",
   "Heure de départ": "Abholzeit",
-  "période de 24 h facturée": "berechneter 24-Stunden-Zeitraum",
-  "périodes de 24 h facturées": "berechnete 24-Stunden-Zeiträume",
+  "période de 24 h facturée": "abgerechneter 24-Stunden-Zeitraum",
+  "périodes de 24 h facturées": "abgerechnete 24-Stunden-Zeiträume",
+  "La dernière période est entamée et facturée en entier.": "Der letzte Zeitraum ist angebrochen und wird vollständig berechnet.",
   "Planifier les journées de garde": "Betreuungstage planen",
   "Choisissez une ou plusieurs journées. Les mêmes horaires seront appliqués chaque jour, sans nuitée.": "Wählen Sie einen oder mehrere Tage. Es gelten jeden Tag dieselben Zeiten, ohne Übernachtung.",
   "Disney + soirée": "Disney + Abend",
@@ -1285,7 +1286,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Voir les services": "Leistungen ansehen",
   "prestation(s) terminée(s).": "Leistung(en) abgeschlossen.",
   "conservent la durée d’engagement acceptée lors de leur souscription.": "behalten die beim Abschluss akzeptierte Mindestlaufzeit.",
-  "Ajoutez votre animal, indiquez les dates et recevez une validation avant confirmation.": "Legen Sie Ihr Tier an, geben Sie die Termine an und erhalten Sie vor der Bestätigung eine Prüfung.",
+  "Ajoutez votre animal, indiquez les dates et recevez une validation avant confirmation.": "Legen Sie Ihr Tier an, geben Sie die Termine an: Ihre Anfrage wird vor der Bestätigung geprüft.",
   "Assurer le bien-être, la sécurité et l’hygiène de l’animal confié dans le cadre de la prestation acceptée.": "Wohlbefinden, Sicherheit und Hygiene des anvertrauten Tieres im Rahmen der angenommenen Leistung gewährleisten.",
   "Au moins 48 h avant la prestation, le paiement est restitué intégralement. En dessous de ce délai, 50% du paiement est retenu. Une non-présentation reste due en totalité. Si vous êtes Premium, vous pouvez demander en priorité un report au moins 24 h avant, sous réserve de disponibilité ; ce report n’est pas une annulation remboursable.": "Bei Stornierung bis spätestens 48\u00a0Std. vor Beginn wird die Zahlung vollständig erstattet. Danach werden 50 % der Zahlung einbehalten. Bei Nichterscheinen ist der volle Betrag fällig. Als Premium-Kunde können Sie bis spätestens 24\u00a0Std. vor Beginn vorrangig eine Verschiebung anfragen, je nach Verfügbarkeit; diese Verschiebung ist keine erstattungsfähige Stornierung.",
   "conformément à l’article L214-2 du Code de la consommation, lorsque la prestation est exécutée plus de trois mois après le versement de l’acompte, celui-ci porte intérêt au taux légal à compter de l’expiration de ce délai de trois mois et jusqu’à l’exécution de la prestation. Ces intérêts sont déduits du solde.": "Wird die Leistung gemäß Artikel L214-2 des französischen Verbrauchergesetzbuchs (Code de la consommation) mehr als drei Monate nach Zahlung der Anzahlung erbracht, wird die Anzahlung ab Ablauf dieser drei Monate bis zur Erbringung der Leistung zum gesetzlichen Zinssatz verzinst. Diese Zinsen werden von der Restzahlung abgezogen.",
@@ -1325,6 +1326,25 @@ export const curatedDeCatalogue: Record<string, string> = {
   "1 an / 30 min": "1 Jahr / 30\u00a0Min.",
   "16 € / 30 min": "16\u00a0€ / 30\u00a0Min.",
   "15 € / 30 min": "15\u00a0€ / 30\u00a0Min.",
+
+  // Relecteur d'allemand, pages locales et /tarifs (clés sans mot-joint :
+  // keepPlaceNamesTogether colle « Bussy-Saint-Georges » après la traduction).
+  "Garde de chiens et chats à Bussy-Saint-Georges (77600)": "Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77600)",
+  "Garde de chiens et chats à Bussy-Saint-Georges": "Hunde- und Katzenbetreuung in Bussy-Saint-Georges",
+  "Garde de chiens et chats à Marne-la-Vallée et Val d'Europe": "Hunde- und Katzenbetreuung in Marne-la-Vallée und Val d'Europe",
+  "Garde de chiens et chats à Marne-la-Vallée, Val d'Europe et secteur Est 77": "Hunde- und Katzenbetreuung in Marne-la-Vallée, Val d'Europe und Ostsektor 77",
+  "Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)": "Tarife für die Betreuung von Hunden und Katzen in Bussy-Saint-Georges (77)",
+  "Les gardes proposées aux habitants de Bussy-Saint-Georges": "Betreuungsangebote für die Einwohner von Bussy-Saint-Georges",
+  "Réserver maintenant": "Jetzt buchen",
+  // « Zeitraum », jamais « Periode » (relecteur), datif après « ab 14 ».
+  "-10 % dès 14 périodes": "−10\u00a0% ab 14 Zeiträumen",
+  "€ au début de chaque période.": "€ zu Beginn jedes Zeitraums.",
+  "€ par tranche supplémentaire de 30 minutes commencée. Promenade de chat sur demande.": "€ pro weiteren angefangenen 30-Minuten-Zeitraum. Spaziergang mit Katze auf Anfrage.",
+  "par tranche supplémentaire de 30 minutes commencée. Promenade de chat : sur demande.": "pro weiteren angefangenen 30-Minuten-Zeitraum. Spaziergang mit Katze: auf Anfrage.",
+  "périodes de 24 h commencées.": "angefangenen 24-Stunden-Zeiträumen.",
+  "périodes)": "Zeiträumen)",
+  // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
+  "h par journée. Chiot de moins d’un an : +": "Std. pro Tag. Welpe unter einem Jahr: +",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

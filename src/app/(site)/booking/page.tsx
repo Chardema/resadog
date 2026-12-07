@@ -273,13 +273,6 @@ const formatVisitDuration = (duration: number) => {
   return `${duration} min`;
 };
 
-const formatElapsedDuration = (durationMinutes: number) => {
-  const hours = Math.floor(durationMinutes / 60);
-  const minutes = durationMinutes % 60;
-  if (hours === 0) return `${minutes} min`;
-  return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
-};
-
 const ResidentCatsNotice = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useLanguage();
 
@@ -614,7 +607,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-center gap-2"><CheckCircle2 className="size-4 shrink-0" /><strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
-              <span className="font-semibold">{formatElapsedDuration(dailyDurationMinutes)} {t("par jour")} · {t(durationTier.label)}</span>
+              <span className="font-semibold">{formatDailyDuration(dailyDurationMinutes, locale)} {t("par jour")} · {t(durationTier.label)}</span>
             </div>
             <p data-no-translate className="mt-2"><span className="inline-block">{formatTunnelDate(config.startDate, locale)}{dayCount > 1 ? "\u00a0→" : ""}</span>{dayCount > 1 ? <> <span className="inline-block">{formatTunnelDate(config.endDate, locale)}</span></> : null} · {config.startTime}–{config.endTime}</p>
           </div>
@@ -761,7 +754,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
           <div className="flex items-center gap-2 text-sm font-bold"><CheckCircle2 className="size-4" />{stayPeriods} {t(stayPeriods > 1 ? "périodes de 24 h facturées" : "période de 24 h facturée")}</div>
           <p data-no-translate className="mt-1 text-sm"><span className="inline-block">{formatStayMoment(config.startDate, config.startTime, locale)}{"\u00a0→"}</span> <span className="inline-block">{formatStayMoment(config.endDate, config.endTime, locale)}</span></p>
-          <p className="mt-1 text-xs text-emerald-800">{formatElapsedDuration(stayDurationMinutes)} · {hasPartialPeriod ? t("La dernière période est entamée et facturée en entier.") : t("Durée exacte, sans dépassement.")}</p>
+          <p className="mt-1 text-xs text-emerald-800">{formatDailyDuration(stayDurationMinutes, locale)} · {hasPartialPeriod ? t("La dernière période est entamée et facturée en entier.") : t("Durée exacte, sans dépassement.")}</p>
         </div>
       )}
     </div>
