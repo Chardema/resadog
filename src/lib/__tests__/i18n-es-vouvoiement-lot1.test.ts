@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { translateFrenchText } from "@/lib/i18n";
 import { esDictionary } from "@/lib/i18n.es";
 import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
+import { translateSiteChrome } from "@/lib/site-chrome-i18n";
 
 // Espagnol au vouvoiement (usted), lot 1 : compte, connexion, mot de passe,
 // double authentification et erreurs. Texte français, ancien texte tutoyé,
@@ -63,5 +64,27 @@ describe("espagnol au vouvoiement, lot 1", () => {
 
   it("« Gère votre connexion sécurisée (Session active). » n'est plus affiché", () => {
     expect(source).not.toContain(NO_LONGER_DISPLAYED);
+  });
+});
+
+// Retouches de Design sur #73 : nom de la barre du compte au vouvoiement, et
+// à 320 px le code de récupération entier et le lien « mot de passe oublié »
+// séparé de « Contraseña ».
+describe("espagnol au vouvoiement, lot 1 : retouches de Design", () => {
+  const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+
+  it("« Raccourcis de votre espace » : « Accesos de su cuenta »", () => {
+    expect(translateSiteChrome("Raccourcis de votre espace", "es")).toBe("Accesos de su cuenta");
+  });
+
+  it("code de récupération : px-2 text-lg tracking-widest en mode récupération seulement", () => {
+    expect(read("src/app/(site)/auth/two-factor/page.tsx")).toContain('${recoveryMode ? "px-2 text-lg tracking-widest" : "px-4 text-xl tracking-[0.2em]"}');
+    expect(read("src/app/(site)/auth/signin/page.tsx")).toContain('${useRecoveryCode ? "px-2 text-lg tracking-widest" : "text-lg tracking-[0.2em]"}');
+  });
+
+  it("ligne du mot de passe : passe à la ligne, lien à droite", () => {
+    const signin = read("src/app/(site)/auth/signin/page.tsx");
+    expect(signin).toContain('<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\n                  <Label htmlFor="password">');
+    expect(signin).toContain('<Link href="/auth/forgot-password" className="ml-auto text-xs font-semibold text-orange-700 hover:underline">');
   });
 });
