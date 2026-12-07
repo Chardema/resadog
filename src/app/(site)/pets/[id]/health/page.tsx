@@ -309,18 +309,20 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
                   <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">🏷️ Identification</h3>
+                  {/* Libellé et valeur : grille à 2 colonnes, 12 px d'écart au moins,
+                      valeur alignée à droite qui passe à la ligne dans sa colonne. */}
                   <div className="space-y-3 text-sm">
-                    <div className="flex justify-between">
+                    <div className="grid grid-cols-[auto_1fr] gap-x-3">
                       <span className="text-gray-500">Puce électronique</span>
-                      <span className={`font-bold text-gray-900 ${pet.microchipNumber ? "font-mono" : ""}`}>{pet.microchipNumber || "Non renseigné"}</span>
+                      <span className={`min-w-0 text-right font-bold text-gray-900 ${pet.microchipNumber ? "font-mono break-all" : ""}`}>{pet.microchipNumber || "Non renseigné"}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="grid grid-cols-[auto_1fr] gap-x-3">
                       <span className="text-gray-500">Assurance</span>
-                      <span className="font-bold text-gray-900">{pet.insuranceInfo || "Non renseigné"}</span>
+                      <span className="min-w-0 text-right font-bold text-gray-900">{pet.insuranceInfo || "Non renseigné"}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="grid grid-cols-[auto_1fr] gap-x-3">
                       <span className="text-gray-500">Dernière visite véto</span>
-                      <span className="font-bold text-gray-900">
+                      <span className="min-w-0 text-right font-bold text-gray-900">
                         {pet.lastVetVisit ? formatShortDateWithYear(pet.lastVetVisit, locale) : "Non renseigné"}
                       </span>
                     </div>
@@ -350,15 +352,15 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     {vaccines.slice(0, 3).map((v) => {
                       const vaccineStatus = getVaccineStatus(v);
                       return (
-                        <div key={v.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                          <div className="flex items-center gap-3">
+                        <div key={v.id} className="flex items-center justify-between gap-3 py-2 border-b border-gray-50 last:border-0">
+                          <div className="flex min-w-0 items-center gap-3">
                             <div className={`w-3 h-3 rounded-full ${
                               vaccineStatus === "expired" ? "bg-red-500" :
                               vaccineStatus === "expiring" ? "bg-amber-500" : "bg-green-500"
                             }`} />
-                            <span className="font-medium text-gray-900" data-no-translate>{translateVaccineName(v.name, locale)}</span>
+                            <span className="min-w-0 font-medium text-gray-900" data-no-translate>{translateVaccineName(v.name, locale)}</span>
                           </div>
-                          <span className="text-sm text-gray-500">{formatShortDateWithYear(v.dateGiven, locale)}</span>
+                          <span className="shrink-0 text-right text-sm text-gray-500">{formatShortDateWithYear(v.dateGiven, locale)}</span>
                         </div>
                       );
                     })}
@@ -376,7 +378,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           {/* TAB: Vaccins */}
           {activeTab === "vaccines" && (
             <motion.div key="vaccines" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6">
-              <div className="flex justify-between items-center">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-gray-900">Carnet de vaccination</h2>
                 <button
                   onClick={() => setShowVaccineForm(!showVaccineForm)}
@@ -510,15 +512,15 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                           vaccineStatus === "expiring" ? "border-amber-200 bg-amber-50/30" : "border-gray-100"
                         }`}
                       >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-4">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-4">
+                            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-lg ${
                               vaccineStatus === "expired" ? "bg-red-100" :
                               vaccineStatus === "expiring" ? "bg-amber-100" : "bg-green-100"
                             }`}>
                               {vaccineStatus === "expired" ? "❌" : vaccineStatus === "expiring" ? "⚠️" : "✅"}
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <p className="font-bold text-gray-900" data-no-translate>{translateVaccineName(v.name, locale)}</p>
                               <p className="text-sm text-gray-500" data-no-translate>
                                 {formatVaccineDates(v.dateGiven, v.expiryDate, locale)}
@@ -544,7 +546,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           {/* TAB: Infos médicales */}
           {activeTab === "medical" && (
             <motion.div key="medical" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6">
-              <div className="flex justify-between items-center">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-gray-900">Informations médicales</h2>
                 <button
                   onClick={() => editingMedical ? handleSaveMedical() : setEditingMedical(true)}
