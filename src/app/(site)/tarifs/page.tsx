@@ -32,6 +32,7 @@ import {
   YOUNG_ANIMAL_SURCHARGE,
 } from "@/lib/pricing";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
+import { PRICING_PAGE_DESCRIPTION } from "@/lib/pricing-page";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -51,8 +52,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = buildMetadata({
   title: "Tarifs garde chien & chat 77 · Disney | La Patte Dorée",
   absoluteTitle: true,
-  description:
-    "Tarifs clairs de garde chien et chat à Bussy-Saint-Georges (77), près de Disneyland Paris : hébergement 24 h (45 €), garderie (35 €), visites (dès 15 €).",
+  description: PRICING_PAGE_DESCRIPTION,
   path: PRICING_PAGE_PATH,
   keywords: [
     "tarif garde chien 77",
