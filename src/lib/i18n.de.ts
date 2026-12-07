@@ -1296,7 +1296,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vue d'ensemble": "Übersicht",
   "Vaccins": "Impfungen",
   "Identification": "Angaben zum Tier",
-  "🏷️ Identification": "🏷️ Angaben zum Tier",
+  // Titres des cartes : émoji dans son propre <span aria-hidden>, texte traduit seul.
+  "Allergies & Traitements": "Allergien und Behandlungen",
+  "Derniers vaccins": "Letzte Impfungen",
+  "Vétérinaire traitant": "Behandelnder Tierarzt",
   "Stérilisé": "Kastriert",
   "Oui ✓": "Ja ✓",
   "Non": "Nein",
@@ -1326,7 +1329,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Modifier la fiche →": "Im Tierprofil bearbeiten →",
   // « Impfstoff » du catalogue généré remplacé partout.
   "+ Ajouter un vaccin": "+ Impfung hinzufügen",
-  "💉 Derniers vaccins": "💉 Letzte Impfungen",
   "Ajouter le vaccin": "Impfung hinzufügen",
   // « Tragen Sie die Impfungen von Mimi ein, um die Auffrischungen im Blick zu behalten »
   "Ajoutez les vaccins de": "Tragen Sie die Impfungen von",

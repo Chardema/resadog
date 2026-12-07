@@ -14,7 +14,10 @@ const de = (value: string) => translateFrenchText(value, "de");
 const relecture: Array<[string, string]> = [
   ["Vue d'ensemble", "Übersicht"],
   ["Vaccins", "Impfungen"],
-  ["🏷️ Identification", "🏷️ Angaben zum Tier"],
+  ["Identification", "Angaben zum Tier"],
+  ["Allergies & Traitements", "Allergien und Behandlungen"],
+  ["Derniers vaccins", "Letzte Impfungen"],
+  ["Vétérinaire traitant", "Behandelnder Tierarzt"],
   ["Stérilisé", "Kastriert"],
   ["Oui ✓", "Ja ✓"],
   ["Non", "Nein"],
@@ -45,7 +48,6 @@ describe("carnet de santé : textes allemands du relecteur", () => {
   });
 
   it("chaque clé est un texte exact de la page", () => {
-    // « Identification » est précédé de son icône dans le même nœud texte.
     for (const [source] of relecture) expect(page).toContain(source);
   });
 
@@ -63,7 +65,6 @@ describe("carnet de santé : textes allemands du relecteur", () => {
 
 describe("carnet de santé : plus de « Anmelden », « Impfstoff », « NEIN », « Medizinische Informationen »", () => {
   it("« Identification » ne devient jamais « Anmelden »", () => {
-    expect(de("🏷️ Identification")).not.toContain("Anmelden");
     expect(de("Identification")).not.toContain("Anmelden");
   });
 

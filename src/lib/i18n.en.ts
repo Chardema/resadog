@@ -538,7 +538,11 @@ const curatedEnCatalogue: Record<string, string> = {
   "Vue d'ensemble": "Overview",
   "Vaccins": "Vaccines",
   // Le catalogue généré donnait « Login » / « Iniciar sesión ».
-  "🏷️ Identification": "🏷️ Identification",
+  "Identification": "Identification",
+  // Titres des cartes : émoji dans son propre <span aria-hidden>, texte traduit seul.
+  "Allergies & Traitements": "Allergies & Treatments",
+  "Derniers vaccins": "Latest vaccines",
+  "Vétérinaire traitant": "Treating veterinarian",
   // « Modifier » : le catalogue généré donnait « To modify » / « para modificar ».
   "Aucune allergie connue": "No known allergies",
   "Modifier": "Edit",

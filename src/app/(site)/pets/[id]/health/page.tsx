@@ -229,7 +229,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-8 space-y-3">
             {expiredVaccines.length > 0 && (
               <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center gap-3">
-                <span className="text-2xl">🚨</span>
+                <span className="text-2xl" aria-hidden="true">🚨</span>
                 <div>
                   <p className="font-bold text-red-800">Vaccins expirés</p>
                   <p className="text-sm text-red-700" data-no-translate>{vaccineNames(expiredVaccines)}</p>
@@ -238,7 +238,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
             )}
             {expiringVaccines.length > 0 && (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3">
-                <span className="text-2xl">⚠️</span>
+                <span className="text-2xl" aria-hidden="true">⚠️</span>
                 <div>
                   <p className="font-bold text-amber-800">Rappels à faire dans moins de 30 jours</p>
                   <p className="text-sm text-amber-800" data-no-translate>{vaccineNames(expiringVaccines)}</p>
@@ -267,7 +267,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                   : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
               }`}
             >
-              <span className="max-sm:block">{tab.icon}</span> <BreakableText>{tab.label}</BreakableText>
+              <span className="max-sm:block" aria-hidden="true">{tab.icon}</span> <BreakableText>{tab.label}</BreakableText>
             </button>
           ))}
         </div>
@@ -296,7 +296,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     transition={{ delay: i * 0.1 }}
                     className={`${stat.color} rounded-2xl p-5 text-center flex flex-col`}
                   >
-                    <div className="text-2xl mb-2">{stat.icon}</div>
+                    <div className="text-2xl mb-2" aria-hidden="true">{stat.icon}</div>
                     <div className="flex-1 min-h-10 flex items-center justify-center">
                       {stat.value === null ? (
                         <p className="text-sm font-medium leading-tight text-[#4B5563] line-clamp-2">Non renseigné</p>
@@ -312,7 +312,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               {/* Infos clés */}
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                  <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">🏷️ Identification</h3>
+                  <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><span aria-hidden="true">🏷️</span>Identification</h3>
                   {/* Libellé et valeur : grille à 2 colonnes, 12 px d'écart au moins,
                       valeur alignée à droite qui passe à la ligne dans sa colonne. */}
                   <div className="space-y-3 text-sm">
@@ -334,7 +334,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 </div>
 
                 <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                  <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">⚠️ Allergies & Traitements</h3>
+                  <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><span aria-hidden="true">⚠️</span>Allergies & Traitements</h3>
                   <div className="space-y-3 text-sm">
                     <div>
                       <span className="text-gray-500 block mb-1">Allergies connues</span>
@@ -351,7 +351,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               {/* Derniers vaccins */}
               {vaccines.length > 0 && (
                 <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                  <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">💉 Derniers vaccins</h3>
+                  <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><span aria-hidden="true">💉</span>Derniers vaccins</h3>
                   <div className="space-y-3">
                     {vaccines.slice(0, 3).map((v) => {
                       const vaccineStatus = getVaccineStatus(v);
@@ -497,7 +497,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               {/* Liste des vaccins */}
               {vaccines.length === 0 ? (
                 <div className="bg-white rounded-2xl p-12 border border-gray-100 shadow-sm text-center">
-                  <div className="text-6xl mb-4 grayscale opacity-50">💉</div>
+                  <div className="text-6xl mb-4 grayscale opacity-50" aria-hidden="true">💉</div>
                   <p className="text-gray-500 font-medium">Aucun vaccin enregistré</p>
                   <p className="text-sm text-gray-400 mt-1">Ajoutez les vaccins de {pet.name} pour suivre les rappels</p>
                 </div>
@@ -579,7 +579,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 ].map((field) => (
                   <div key={field.key} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
                     <label className="text-sm text-gray-500 font-medium flex items-center gap-2 mb-2">
-                      {field.icon} {field.label}
+                      <span aria-hidden="true">{field.icon}</span>{field.label}
                     </label>
                     {editingMedical ? (
                       field.textarea ? (
@@ -611,7 +611,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
 
               {/* Vétérinaire */}
               <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-100">
-                <h3 className="font-bold text-gray-900 mb-3 flex items-center gap-2">🩺 Vétérinaire traitant</h3>
+                <h3 className="font-bold text-gray-900 mb-3 flex items-center gap-2"><span aria-hidden="true">🩺</span>Vétérinaire traitant</h3>
                 <p className="text-gray-700 whitespace-pre-line">{pet.vetInfo || "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal."}</p>
                 <Link href={`/pets/${id}/edit`} className="text-sm text-blue-600 font-bold mt-2 inline-block hover:text-blue-700">
                   Modifier la fiche →

@@ -549,7 +549,11 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vue d'ensemble": "Resumen",
   "Vaccins": "Vacunas",
   // Le catalogue généré donnait « Login » / « Iniciar sesión ».
-  "🏷️ Identification": "🏷️ Identificación",
+  "Identification": "Identificación",
+  // Titres des cartes : émoji dans son propre <span aria-hidden>, texte traduit seul.
+  "Allergies & Traitements": "Alergias y tratamientos",
+  "Derniers vaccins": "Últimas vacunas",
+  "Vétérinaire traitant": "Veterinario tratante",
   // « Modifier » : le catalogue généré donnait « To modify » / « para modificar ».
   "Aucune allergie connue": "Sin alergias conocidas",
   "Modifier": "Editar",

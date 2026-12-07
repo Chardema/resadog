@@ -53,7 +53,7 @@ describe("carnet de santé : textes refusés dans les 4 langues", () => {
 
   it("« Identification » ne devient ni « Login » ni « Iniciar sesión »", () => {
     for (const locale of locales) {
-      const value = translateFrenchText("🏷️ Identification", locale);
+      const value = translateFrenchText("Identification", locale);
       expect(value).not.toMatch(/Login|Iniciar sesión|Anmelden/);
     }
   });

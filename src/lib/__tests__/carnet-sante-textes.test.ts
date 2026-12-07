@@ -45,7 +45,7 @@ describe("onglets, tuiles et carte Identification dans les 4 langues", () => {
   const expected: Array<[string, Record<Locale, string>]> = [
     ["Vue d'ensemble", { fr: "Vue d'ensemble", de: "Übersicht", en: "Overview", es: "Resumen" }],
     ["Vaccins", { fr: "Vaccins", de: "Impfungen", en: "Vaccines", es: "Vacunas" }],
-    ["🏷️ Identification", { fr: "🏷️ Identification", de: "🏷️ Angaben zum Tier", en: "🏷️ Identification", es: "🏷️ Identificación" }],
+    ["Identification", { fr: "Identification", de: "Angaben zum Tier", en: "Identification", es: "Identificación" }],
   ];
 
   it.each(expected)("« %s »", (source, byLocale) => {
@@ -54,8 +54,8 @@ describe("onglets, tuiles et carte Identification dans les 4 langues", () => {
   });
 
   it("« Identification » ne devient ni « Login » ni « Iniciar sesión »", () => {
-    expect(t("🏷️ Identification", "en")).not.toContain("Login");
-    expect(t("🏷️ Identification", "es")).not.toContain("Iniciar sesión");
+    expect(t("Identification", "en")).not.toContain("Login");
+    expect(t("Identification", "es")).not.toContain("Iniciar sesión");
   });
 });
 
