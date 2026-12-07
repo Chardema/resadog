@@ -148,7 +148,7 @@ function SignInContent() {
                 />
               </div>
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <Label htmlFor="password">Mot de passe</Label>
                   <Link href="/auth/forgot-password" className="ml-auto text-xs font-semibold text-orange-700 hover:underline">
                     Mot de passe oublié ?
