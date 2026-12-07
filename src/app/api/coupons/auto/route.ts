@@ -7,7 +7,7 @@ import type { AutoCouponReasonCode } from "@/lib/coupon-codes";
 // client. Journal sans donnée personnelle (ni compte, ni e-mail, ni code) ;
 // le cas courant « aucun coupon assigné » n'est pas journalisé.
 function noAutoCoupon(reasonCode: AutoCouponReasonCode) {
-  if (reasonCode !== "NONE_ASSIGNED") console.info("[coupons/auto] coupon automatique non appliqué", { reasonCode });
+  if (reasonCode !== "NONE_ASSIGNED") console.info("[coupons/auto] auto coupon not applied", { reasonCode });
   return NextResponse.json({ autoCoupon: null, reasonCode });
 }
 

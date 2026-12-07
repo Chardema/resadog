@@ -482,7 +482,7 @@ describe("/api/coupons/auto : reasonCode pour l'équipe", () => {
     const response = await getAutoCoupon();
     await expect(response.json()).resolves.toEqual({ autoCoupon: null, reasonCode });
     if (logged) {
-      expect(info).toHaveBeenCalledWith("[coupons/auto] coupon automatique non appliqué", { reasonCode });
+      expect(info).toHaveBeenCalledWith("[coupons/auto] auto coupon not applied", { reasonCode });
       // Aucune donnée personnelle : ni compte, ni e-mail, ni code.
       expect(JSON.stringify(info.mock.calls)).not.toMatch(/u1|client@example\.com|NOEL10/);
     } else {
