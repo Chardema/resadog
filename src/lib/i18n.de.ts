@@ -1289,6 +1289,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Connectez-vous pour gérer vos gardes.": "Melden Sie sich an, um Ihre Betreuungen zu verwalten.",
   "Les gardes proposées dans le secteur de Marne-la-Vallée": "Betreuungsangebote im Raum Marne-la-Vallée",
   "Un aperçu réel de nos gardes et visites chats dans le 77": "Ein echter Einblick in unsere Katzenbetreuung und Katzenbesuche im Département 77",
+  // Titre de la page /garde-chat-77 (<title>), relecteur.
+  "Garde & Visite Chat à Domicile 77 | La Patte Dorée": "Katzenbetreuung & Hausbesuche 77 | La Patte Dorée",
   // Relecture d'allemand du carnet de santé (src/app/(site)/pets/[id]/health/page.tsx),
   // clés telles que le code les découpe. « Impfung » / « Impfungen » sur les
   // pages client, jamais « Impfstoff » ; « Non » sans capitales (le catalogue
