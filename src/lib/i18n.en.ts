@@ -557,6 +557,10 @@ const curatedEnCatalogue: Record<string, string> = {
   // Nom accessible du bouton de suppression d'un vaccin.
   "Supprimer ce vaccin": "Delete this vaccine",
   "Supprimer ce vaccin ?": "Delete this vaccine?",
+  // « Electronic chip », « Reminder date » du catalogue généré.
+  "Puce électronique": "Microchip",
+  "N° de puce électronique": "Microchip number",
+  "Date de rappel": "Booster due date",
   "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Not specified. Add your vet's contact details to your pet's profile.",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Customer reviews",
