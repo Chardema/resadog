@@ -141,9 +141,9 @@ describe("garde chat 77 : titre allemand (point 8)", () => {
 });
 
 describe("libellé et valeur séparés (A)", () => {
-  it("lignes Identification en grille auto / 1fr, 12 px d'écart, valeur à droite, puce en break-all", () => {
-    expect(page.match(/<div className="grid grid-cols-\[auto_1fr\] gap-x-3">/g)).toHaveLength(3);
-    expect(page).toContain('${pet.microchipNumber ? "font-mono break-all" : ""}');
+  it("lignes Identification : assurance et visite en grille auto / 1fr, puce en flex-wrap ; 12 px d'écart, valeur à droite", () => {
+    expect(page.match(/<div className="grid grid-cols-\[auto_1fr\] gap-x-3">/g)).toHaveLength(2);
+    expect(page).toContain('${pet.microchipNumber ? "font-mono break-words" : ""}');
     expect(page.match(/className="text-right font-bold text-gray-900"/g)).toHaveLength(2);
   });
 

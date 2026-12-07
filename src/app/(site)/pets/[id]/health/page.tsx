@@ -315,14 +315,17 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
                   <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><span aria-hidden="true">🏷️</span>Identification</h3>
                   {/* Libellé et valeur : grille à 2 colonnes, 12 px d'écart au moins,
-                      valeur alignée à droite qui passe à la ligne dans sa colonne.
-                      Seule la puce (break-all) peut rétrécir sous son plus long
-                      mot : une date ou « No especificado » reste dans son cadre
-                      et c'est le libellé qui passe à la ligne. */}
+                      valeur alignée à droite qui passe à la ligne dans sa colonne ;
+                      une date ou « No especificado » reste dans son cadre et c'est
+                      le libellé qui passe à la ligne.
+                      Puce : jamais coupée. Quand elle ne tient pas à côté du
+                      libellé (« Chip electrónico » à 320 px), elle passe entière
+                      sous le libellé, à droite (flex-wrap) ; break-words ne la
+                      coupe que si elle dépasse seule la largeur de la carte. */}
                   <div className="space-y-3 text-sm">
-                    <div className="grid grid-cols-[auto_1fr] gap-x-3">
+                    <div className="flex flex-wrap justify-between gap-x-3">
                       <span className="text-gray-500">Puce électronique</span>
-                      <span className={`min-w-0 text-right font-bold text-gray-900 ${pet.microchipNumber ? "font-mono break-all" : ""}`}>{pet.microchipNumber || "Non renseigné"}</span>
+                      <span className={`ml-auto min-w-0 max-w-full text-right font-bold text-gray-900 ${pet.microchipNumber ? "font-mono break-words" : ""}`}>{pet.microchipNumber || "Non renseigné"}</span>
                     </div>
                     <div className="grid grid-cols-[auto_1fr] gap-x-3">
                       <span className="text-gray-500">Assurance</span>

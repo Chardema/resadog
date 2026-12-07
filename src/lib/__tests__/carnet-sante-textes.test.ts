@@ -34,7 +34,7 @@ describe("tuiles Poids et Âge vides", () => {
 
 describe("puce électronique vide", () => {
   it("police à chasse fixe seulement pour un vrai numéro (aperçu et onglet médical)", () => {
-    expect(page).toContain('${pet.microchipNumber ? "font-mono break-all" : ""}');
+    expect(page).toContain('${pet.microchipNumber ? "font-mono break-words" : ""}');
     expect(page).toContain('${field.mono && medicalForm[field.key] ? "font-mono" : ""}');
     expect(page).not.toContain('"font-mono font-bold text-gray-900"');
     expect(page).not.toContain('${field.mono ? "font-mono" : ""} ${!medicalForm');
