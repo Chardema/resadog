@@ -28,11 +28,11 @@ export const englishDisneyPage: DisneyPageContent = {
     lead: [
       "Visiting Disneyland Paris for the day or staying at a nearby hotel? Treat your dog to a cosy, stress-free stay in a real family home while you enjoy the parks. Located in ",
       { strong: "Bussy-Saint-Georges" },
-      " — just ",
+      ", just ",
       { strong: "2 RER A train stops (8 minutes)" },
       " or a ",
       { strong: "10-minute drive" },
-      " from Disneyland Paris — ",
+      " from Disneyland Paris, ",
       { strong: "La Patte Dorée" },
       " offers cage-free family care, real walks, and photo updates throughout the day.",
     ],
@@ -43,7 +43,7 @@ export const englishDisneyPage: DisneyPageContent = {
       "Independent pet care service run by a holder of the ACACED certificate of knowledge. Not affiliated with Disneyland Paris.",
     photo: {
       badge: "Real family home · Zero cages",
-      caption: "Peaceful rest in a real family living room — 10 mins from Disneyland Paris",
+      caption: "Peaceful rest in a real family living room, 10 mins from Disneyland Paris",
       alt: "Cavalier King Charles Spaniel sleeping peacefully in an armchair at La Patte Dorée near Disneyland Paris",
     },
     photoLocation: "Bussy-Saint-Georges (77600)",
@@ -61,7 +61,7 @@ export const englishDisneyPage: DisneyPageContent = {
     ],
     clockTitle: "Fair 24-hour clock:",
     clockText:
-      "For overnight boarding, your 24-hour period starts at drop-off time — crossing midnight never triggers an extra day's charge. Final price is calculated online before you confirm.",
+      "For overnight boarding, your 24-hour period starts at drop-off time: crossing midnight never triggers an extra day's charge. Final price is calculated online before you confirm.",
     ratesLink: "View full rates & terms",
   },
   proofPoints: [
@@ -87,7 +87,7 @@ export const englishDisneyPage: DisneyPageContent = {
       },
       {
         badge: "Cage-free home",
-        caption: "Calm indoor rest at home — never in a kennel box or cage",
+        caption: "Calm indoor rest at home, never in a kennel box or cage",
         alt: "Dog resting calmly indoors in a cage-free family home at La Patte Dorée",
       },
     ],
@@ -98,12 +98,12 @@ export const englishDisneyPage: DisneyPageContent = {
     text: "Whether you are visiting Disneyland Park and Walt Disney Studios for a single day or spending a week at a Val d'Europe or Disney hotel where pets aren't allowed, we match your schedule so you never have to rush back mid-day.",
     items: [
       {
-        title: "Dog Day Care — 35 € (Up to 10 Hours)",
+        title: "Dog Day Care: 35 € (Up to 10 Hours)",
         text: "Drop your dog off in the morning before rope drop and pick them up in the evening (up to 10 hours total). Includes walks, playtime, rest inside our home, and photo updates.",
       },
       {
-        title: "24-Hour Family Boarding — 45 € (10h to 24h, Overnight Included)",
-        text: "Staying for the night-time fireworks show or sleeping at a nearby hotel? For 45 € per rolling 24-hour period, your dog enjoys a full day of care plus a peaceful night indoors with us — or late pick-up without stress.",
+        title: "24-Hour Family Boarding: 45 € (10h to 24h, Overnight Included)",
+        text: "Staying for the night-time fireworks show or sleeping at a nearby hotel? For 45 € per rolling 24-hour period, your dog enjoys a full day of care plus a peaceful night indoors with us, or a late pick-up without stress.",
       },
       {
         title: "Multi-Day Holiday Boarding",
@@ -131,7 +131,7 @@ export const englishDisneyPage: DisneyPageContent = {
       title: "Easy Drop-Off by Car (A4 Motorway) or RER A Train",
       body: "Our home is located in Bussy-Saint-Georges (77600), right on the main route to Disneyland Paris. Drop-off and pick-up are arranged by appointment to make your park morning smooth and fast.",
       bullets: [
-        "By Car: 10 minutes from the Disneyland Paris car parks and Disney hotels via the A4 motorway (Exit 12 – Bussy-Saint-Georges)",
+        "By Car: 10 minutes from the Disneyland Paris car parks and Disney hotels via the A4 motorway (Exit 12, Bussy-Saint-Georges)",
         "By Train (RER A): Bussy-Saint-Georges station is just 2 stops (8 minutes) from Marne-la-Vallée Chessy (Disneyland Paris train station)",
         "Convenient for guests staying in Val d'Europe, Serris, Chessy, Magny-le-Hongre, Coupvray, Bailly-Romainvilliers, and Villages Nature Paris",
         "Every dog's profile (health, vaccination record, temperament) is reviewed before confirmation for everyone's safety",
@@ -161,12 +161,12 @@ export const englishDisneyPage: DisneyPageContent = {
       {
         question: "How is La Patte Dorée different from the Disneyland Paris Animal Care Center (kennel)?",
         answer:
-          "At the official Disneyland Paris Animal Care Center, dogs stay in individual kennel cages and staff do not walk them — owners must leave the parks during the day to walk their dogs themselves. At La Patte Dorée, your dog stays in our family apartment in Bussy-Saint-Georges (10 minutes away) with zero cages, real walks included, and photo updates sent to you while you enjoy the parks.",
+          "At the official Disneyland Paris Animal Care Center, dogs stay in individual kennel cages and staff do not walk them: owners must leave the parks during the day to walk their dogs themselves. At La Patte Dorée, your dog stays in our family apartment in Bussy-Saint-Georges (10 minutes away) with zero cages, real walks included, and photo updates sent to you while you enjoy the parks.",
       },
       {
         question: "Should I book Day Care (35 €) or 24-Hour Boarding (45 €) for a full park day?",
         answer:
-          "Day Care (35 €) covers up to 10 hours on the same day. A full day at Disneyland Paris — from morning opening to the night-time fireworks show (often around 10 or 11pm) — usually lasts longer, so most park visitors choose our 24-Hour Family Boarding (45 €): your dog spends a calm night with us and you pick them up the next morning, from 6:30am or at the time agreed when you book.",
+          "Day Care (35 €) covers up to 10 hours on the same day. A full day at Disneyland Paris, from morning opening to the night-time fireworks show (often around 10 or 11pm), usually lasts longer, so most park visitors choose our 24-Hour Family Boarding (45 €): your dog spends a calm night with us and you pick them up the next morning, from 6:30am or at the time agreed when you book.",
       },
       {
         question: "How far are you from Disneyland Paris and how do I get there?",

@@ -23,6 +23,9 @@ import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 // Tagesbetreuung (garderie), Übernachtung bei der Tiersitterin (hébergement, jamais « Pension » : évoque la pension à box), Gassirunde
 // (promenade), Hausbesuch (visite), Stornierung (annulation).
 export const curatedDeCatalogue: Record<string, string> = {
+  // Relecteur d'allemand (#60) : titres des encadrés de /tarifs.
+  "Règle chien à retenir": "Preisregel für Hunde",
+  "Règle chat à retenir": "Preisregel für Katzen",
   "La Patte": "La Patte",
 
   // Termes clés
@@ -464,8 +467,17 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Envoyer le rapport": "Meldung senden",
   // « Premium-Abzeichen » partout, jamais « Premium-Badge ».
   "Badge Premium visible dans l'espace client": "Premium-Abzeichen im Kundenbereich sichtbar",
+  // Textes sans tiret long ni demi-cadratin (classement du 7/12), regroupés ici.
+  // Page Disney FR (src/lib/seo.ts, garde-chien-disneyland-paris) ; « 10 Std. » insécable comme le veut #59.
+  "Appartement familial 100 % sans box ni cage · 1 animal par nuit": "Familienwohnung 100 % ohne Box oder Käfig · 1 Tier pro Nacht",
+  "Garderie de jour : 35 € (jusqu'à 10 h)": "Tagesbetreuung: 35 € (bis 10\u00a0Std.)",
+  "Hébergement familial : 45 € les 24 h": "Familiäre Übernachtung: 45 € pro 24\u00a0Std.",
+  // Tunnel, étape 1 : bandeau du mode simulation et cartes des animaux bloqués (booking/page.tsx).
+  "Profil compagnon en attente : mode simulation actif": "Tierprofil ausstehend: Simulationsmodus aktiv",
+  "% complété, réservation bloquée": "% abgeschlossen, Buchung gesperrt",
+  "Réservation bloquée : validation de l’âge en attente": "Buchung gesperrt: Altersüberprüfung steht aus",
+  // Fin des textes sans tiret long.
   // Tunnel, étape 1 : « compagnon » = Tier (§0), « Companion-Profil » banni.
-  "Profil compagnon en attente — mode simulation actif": "Tierprofil ausstehend – Simulationsmodus aktiv",
   // Historique des réservations (/history, src/components/dashboard/BookingHistoryView.tsx).
   "← Retour au dashboard": "← Zurück zum Kundenbereich",
   "Toutes": "Alle",
@@ -671,7 +683,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Attestation de connaissances ACACED Chien & Chat n° 2026/f9c3-6ee5": "ACACED-Sachkundenachweis Hund & Katze Nr. 2026/f9c3-6ee5",
   "Attestation n°": "Nachweis Nr.",
   "Garde familiale de chiens et chats chez La Patte Dorée": "Familiäre Betreuung von Hunden und Katzen bei La Patte Dorée",
-  "La Patte Dorée — Garde familiale de chiens et chats près de Disneyland Paris": "La Patte Dorée – Familiäre Hunde- und Katzenbetreuung nahe Disneyland Paris",
   "La Patte Dorée | Pet-sitter près de Disneyland Paris": "La Patte Dorée | Tiersitterin nahe Disneyland Paris",
   "Garde chien Disneyland Paris | Petsitter ACACED 77": "Hundebetreuung Disneyland Paris | Tiersitterin mit ACACED 77",
   "Garde chien Disneyland Paris | Petsitter familial 77": "Hundebetreuung Disneyland Paris | Familiäre Tiersitterin 77",
@@ -888,7 +899,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "-10 % sur votre 1re réservation, sous conditions. Connectez-vous pour savoir si vous y avez droit.": "−10\u00a0% auf Ihre erste Buchung, vorbehaltlich bestimmter Bedingungen. Melden Sie sich an, um herauszufinden, ob Sie berechtigt sind.",
   ", l’offre 1re réservation": ", das Angebot für die erste Buchung",
   ", le forfait garderie 5 jours": ", das 5-Tage-Paket Tagesbetreuung",
-  "% complété — réservation bloquée": "% abgeschlossen – Buchung gesperrt",
   "🇪🇸 Guardería perros": "🇪🇸 Guardería perros",
   "🇬🇧 Dog Boarding Disneyland Paris": "🇬🇧 Dog Boarding Disneyland Paris",
   "❌ Réservation": "❌ Buchung",
@@ -1154,7 +1164,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Réservation": "Buchung",
   "Réservation annulée par le client": "Buchung vom Kunden storniert",
   "Réservation avec acompte :": "Buchung mit Anzahlung:",
-  "Réservation bloquée — validation de l’âge en attente": "Buchung gesperrt – Altersüberprüfung steht aus",
   "Réservation créée avec succès! En attente de confirmation du gardien.": "Buchung erfolgreich erstellt! Sie wartet auf die Bestätigung der Tiersitterin.",
   "Réservation en ligne avec confirmation": "Online-Buchung mit Bestätigung",
   "Réservation en ligne avec validation": "Online-Buchung mit Validierung",

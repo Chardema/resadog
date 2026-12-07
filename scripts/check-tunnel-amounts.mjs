@@ -215,8 +215,8 @@ try {
       // « Avec Premium : 2 243 Pattes. Le tarif personnalisé reste à … » (traduite).
       const kept = text.split("\n").find((line) => line.includes(expected.keptPaws) && line.includes(expected.total));
       check(Boolean(kept), `${locale} : phrase du tarif personnalisé conservé avec « ${expected.keptPaws} » et « ${expected.total} »`, kept ?? "");
-      // « Tarif personnalisé appliqué : … » (traduit).
-      const coupon = step2Text.split("\n").find((line) => line.endsWith(expected.total) && line.includes(":"));
+      // « Tarif personnalisé appliqué : … » (texte de la langue, point final).
+      const coupon = step2Text.split("\n").find((line) => line.replace(/\.$/, "").endsWith(expected.total) && line.includes(":"));
       check(Boolean(coupon), `${locale} : message du code promo avec « ${expected.total} »`, coupon ?? "");
       check(!expected.wrong.test(text + step2Text), `${locale} : tarif personnalisé, aucun montant d'un autre format (étapes 2 et 3)`, (text + step2Text).match(expected.wrong)?.[0] ?? "");
       await context.close();

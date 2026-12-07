@@ -263,7 +263,7 @@ describe("accueil de l’espace client : textes allemands écrits à la main", (
 
   it("défauts connus : « Problem melden » et « Tierprofil »", () => {
     expect(translateFrenchText("Signaler un problème", "de")).toBe("Problem melden");
-    expect(translateFrenchText("Profil compagnon en attente — mode simulation actif", "de")).toBe("Tierprofil ausstehend – Simulationsmodus aktiv");
+    expect(translateFrenchText("Profil compagnon en attente : mode simulation actif", "de")).toBe("Tierprofil ausstehend: Simulationsmodus aktiv");
   });
 });
 
@@ -312,7 +312,7 @@ function historyBookings() {
     historyBooking(103, { status: "CONFIRMED", paymentPlan: "DEPOSIT_BALANCE", balance: { amountDue: 81, dueAt: "2026-12-05T12:00:00.000Z", state: "PAYABLE" } }),
     ...DISCOUNT_LABELS.map((discountLabel, index) => historyBooking(110 + index, {
       totalPrice: 81.5,
-      pricingSummary: { priceBeforeDiscounts: 90, discountLabel, discountAmount: 9, lastMinuteFee: index === 0 ? 0.5 : 0 },
+      pricingSummary: { priceBeforeDiscounts: 90, discountLabel, couponCode: discountLabel.match(/^Code promo (\S+)$/)?.[1] ?? null, discountAmount: 9, lastMinuteFee: index === 0 ? 0.5 : 0 },
     })),
     historyBooking(120, { status: "COMPLETED", startDate: "2026-11-02T12:00:00.000Z", endDate: "2026-11-02T12:00:00.000Z" }),
     historyBooking(121, { status: "CONFIRMED", serviceType: "DAY_CARE", startDate: "2026-12-28T12:00:00.000Z", endDate: "2027-01-02T12:00:00.000Z" }),
@@ -385,9 +385,9 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(all).toContain("Abgeschlossen");
     expect(all).toContain("Storniert");
     // Plages : un seul mois « 12.–15. Dez. 2026 », sinon deux dates.
-    expect(all).toContain("Übernachtung bei der Tiersitterin — 12.–\u206015. Dez. 2026");
-    expect(all).toContain("Hausbesuch — 12.–\u206015. Dez. 2026");
-    expect(all).toContain("— 30. Nov. – 2. Dez. 2026");
+    expect(all).toContain("Übernachtung bei der Tiersitterin · 12.–\u206015. Dez. 2026");
+    expect(all).toContain("Hausbesuch · 12.–\u206015. Dez. 2026");
+    expect(all).toContain("· 30. Nov. – 2. Dez. 2026");
     expect(all).toContain("81 €");
     expect(all).toContain("81,50 €");
     expect(all).toContain("Verschiebung anfragen");
@@ -402,8 +402,8 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(all).toContain("Wochentagsangebot −15 %");
     expect(all).toContain("Angebot für die erste Buchung −10 %: −9,00 €");
     expect(all).toContain("Tier");
-    expect(all).toContain("Tagesbetreuung — 28. Dez. 2026 – 2. Jan. 2027");
-    expect(all).toContain("Übernachtung bei der Tiersitterin — 2. Nov. 2026");
+    expect(all).toContain("Tagesbetreuung · 28. Dez. 2026 – 2. Jan. 2027");
+    expect(all).toContain("Übernachtung bei der Tiersitterin · 2. Nov. 2026");
     for (const wrong of ["Vollendet", "Abgesagt", "Beantragen Sie", "Dashboard", "Pension", "Toutes", "Bei ", "81€", "Halten", "Abbrechen", "Gleichgewicht", "/2026", "1. Buchungsangebot", "-9,00", "Pfoten"]) {
       expect(all).not.toContain(wrong);
     }
@@ -492,7 +492,7 @@ describe("historique des réservations : textes allemands écrits à la main", (
     expect(html).toContain("← Retour au dashboard");
     expect(html).toContain(">Toutes<");
     expect(html).toContain(">Terminées<");
-    expect(html).toContain("Pension —  12/12/2026 au 15/12/2026");
+    expect(html).toContain("Pension ·  12/12/2026 au 15/12/2026");
     // Montants typographiés : « 81 € », « 81,50 € », « −9,00 € ».
     expect(html).toContain(">81 €<");
     expect(html).toContain(">81,50 €<");

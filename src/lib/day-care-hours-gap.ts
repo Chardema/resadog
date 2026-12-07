@@ -529,7 +529,7 @@ export async function createHoursGapCheckout(input: {
             currency: "eur",
             // Montant lu en base, vérifié par recalcul ci-dessus.
             unit_amount: proposal.gapCents,
-            product_data: { name: `Écart de prix – garderie ${reference}`, description },
+            product_data: { name: `Écart de prix de la garderie ${reference}`, description },
           },
         },
       ],
