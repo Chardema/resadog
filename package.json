@@ -14,6 +14,7 @@
     "check:env": "CHECK_ENV_TARGET=development node scripts/check-env.mjs",
     "check:env:production": "CHECK_ENV_TARGET=production node scripts/check-env.mjs",
     "check:live": "CHECK_ENV_TARGET=production node scripts/check-env.mjs && node scripts/check-stripe-live.mjs",
+    "check:retour-reservation": "node scripts/check-retour-reservation.mjs",
     "check:pricing": "tsx scripts/check-pricing.ts",
     "check:pets": "tsx scripts/check-pet-profiles.ts",
     "check:payments": "tsx scripts/check-payment-invariants.ts",
@@ -36,7 +37,8 @@
     "check:entete-mobile": "node scripts/check-entete-mobile.mjs",
     "check:barre-actions-mobile": "node scripts/check-barre-actions-mobile.mjs",
     "check:visite-320": "node scripts/check-visite-320.mjs",
-    "check:boutons-duree": "node scripts/check-boutons-duree.mjs"
+    "check:boutons-duree": "node scripts/check-boutons-duree.mjs",
+    "check:fiche-sans-connexion": "node scripts/check-fiche-sans-connexion.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

@@ -121,6 +121,25 @@ jobs:
           NEXTAUTH_URL: http://localhost:3105
         run: npm run check:barre-actions-mobile
 
+      # next start sur 3106, trois comptes clients fictifs créés puis supprimés
+      # par le test avec leurs animaux ; écritures vers /api/bookings et
+      # /api/stripe factices, /api/uploadthing simulé, rien hors localhost.
+      - name: Pet profile without session (FR, EN, ES, DE, 320 and 390 px)
+        env:
+          PORT: "3106"
+          NEXTAUTH_URL: http://localhost:3106
+        run: npm run check:fiche-sans-connexion
+
+      # next start sur 3107, comptes clients fictifs, admin, chien et code promo
+      # fictifs créés puis supprimés par le test ; e-mails copiés dans un dossier
+      # temporaire (aucun envoi), écritures vers /api/bookings et /api/stripe
+      # factices, rien hors localhost.
+      - name: Return to booking after sign-up (FR and DE, 320 and 390 px)
+        env:
+          PORT: "3107"
+          NEXTAUTH_URL: http://localhost:3107
+        run: npm run check:retour-reservation
+
       # next start sur 3104 en arrière-plan ; deux comptes clients fictifs
       # créés puis supprimés par le test, aucune écriture vers /api/bookings
       # ni /api/stripe.
