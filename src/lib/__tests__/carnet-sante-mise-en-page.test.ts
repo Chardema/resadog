@@ -51,3 +51,21 @@ describe("onglets du carnet de santé", () => {
     expect(withWordBreaks(translateFrenchText("Infos médicales", "es"))).toBe("Infor\u00admación médica");
   });
 });
+
+describe("contrôle de largeur du carnet de santé (navigateur)", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"));
+  const script = fs.readFileSync(path.join(process.cwd(), "scripts/check-carnet-sante-width.mjs"), "utf8");
+
+  it("npm run check:carnet-sante-width : 4 langues, 320 à 390 px, 3 onglets, chat rempli et chien vide", () => {
+    expect(pkg.scripts["check:carnet-sante-width"]).toBe("node scripts/check-carnet-sante-width.mjs");
+    expect(script).toContain('["de", "fr", "en", "es"]');
+    expect(script).toContain("[320, 360, 375, 390]");
+    expect(script).toContain('["apercu", "vaccins", "medical"]');
+    expect(script).toContain('import { scanPage } from "./check-public-width.mjs"');
+  });
+
+  it("base locale seulement, rien hors de localhost, ni /api/bookings ni /api/stripe", () => {
+    expect(script).toContain('host !== "localhost" && host !== "127.0.0.1"');
+    expect(script).toContain("/^\\/api\\/(bookings|stripe)(\\/|$)/");
+  });
+});
