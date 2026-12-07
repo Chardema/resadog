@@ -1329,6 +1329,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Le nom du vaccin est requis": "Der Name der Impfung ist erforderlich",
   "Nom du vaccin *": "Name der Impfung *",
   "Supprimer ce vaccin ?": "Diese Impfung löschen?",
+  "Supprimer ce vaccin": "Diese Impfung löschen",
   "Voir tous les vaccins →": "Alle Impfungen anzeigen →",
 };
 

@@ -1792,6 +1792,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Support et avis :": "Support und Bewertungen:",
   "Supprimer": "LÖSCHEN",
   "Supprimer ce passage": "Diese Passage löschen",
+  "Supprimer ce vaccin": "Diese Impfung löschen",
   "Supprimer ce vaccin ?": "Diesen Impfstoff entfernen?",
   "Supprimer définitivement le profil de": "Profil dauerhaft löschen",
   "sur l’hébergement, pour un compte avec une adresse e-mail vérifiée et sans réservation antérieure. Nous le vérifions après connexion.": "auf Unterkunft, für ein Konto mit verifizierter E-Mail-Adresse und ohne vorherige Reservierung. Wir überprüfen es nach der Verbindung.",

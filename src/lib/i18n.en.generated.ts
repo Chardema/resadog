@@ -1942,6 +1942,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Support et avis :": "Support and reviews:",
   "Supprimer": "DELETE",
   "Supprimer ce passage": "Delete this passage",
+  "Supprimer ce vaccin": "Delete this vaccine",
   "Supprimer ce vaccin ?": "Remove this vaccine?",
   "Supprimer définitivement le profil de": "Permanently delete profile",
   "Sur demande": "On request",

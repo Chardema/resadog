@@ -528,11 +528,14 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                               {v.vetName && <p className="text-xs text-gray-400 mt-0.5" data-no-translate>{v.vetName}</p>}
                             </div>
                           </div>
+                          {/* Zone de toucher de 44 × 44 px, icône inchangée. */}
                           <button
+                            type="button"
                             onClick={() => handleDeleteVaccine(v.id)}
-                            className="text-gray-300 hover:text-red-500 transition-colors text-sm"
+                            aria-label="Supprimer ce vaccin"
+                            className="size-11 shrink-0 -mr-2 flex items-center justify-center rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors text-sm"
                           >
-                            🗑️
+                            <span aria-hidden="true">🗑️</span>
                           </button>
                         </div>
                       </motion.div>

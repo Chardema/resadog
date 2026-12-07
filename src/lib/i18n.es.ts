@@ -557,6 +557,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "Sauvegarde...": "Guardando…",
   "Modifier la fiche →": "Editar la ficha del animal →",
   "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
+  // Nom accessible du bouton de suppression d'un vaccin.
+  "Supprimer ce vaccin": "Eliminar esta vacuna",
   "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "No especificado. Añada los datos de contacto del veterinario en la ficha de su animal.",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Opiniones de clientes",
