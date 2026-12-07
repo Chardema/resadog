@@ -1328,6 +1328,15 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Service indépendant de garde d'animaux par une pet-sitter titulaire de l'attestation de connaissances ACACED, non affilié à Disneyland Paris.": "Unabhängige Tierbetreuung durch eine Tiersitterin mit ACACED-Sachkundenachweis, nicht mit Disneyland Paris verbunden.",
   "Non. La Patte Dorée est un service indépendant de garde d'animaux déclaré en Seine-et-Marne (77), assuré par une pet-sitter titulaire de l'attestation de connaissances ACACED, sans aucune affiliation commerciale avec Disneyland Paris / Euro Disney.": "Nein. La Patte Dorée ist eine unabhängige, angemeldete Tierbetreuung in Seine-et-Marne (77), geführt von einer Tiersitterin mit ACACED-Sachkundenachweis, ohne jede geschäftliche Verbindung zu Disneyland Paris / Euro Disney.",
   "La Patte Dorée est l'activité de pet-sitting de Mégane, entreprise individuelle déclarée à Bussy-Saint-Georges, titulaire de l'attestation de connaissances ACACED pour les chiens et les chats. Voici la vue d'ensemble des gardes proposées dans le 77.": "La Patte Dorée ist die Tierbetreuung von Mégane, Einzelunternehmen mit Sitz in Bussy-Saint-Georges, Inhaberin des ACACED-Sachkundenachweises für Hunde und Katzen. Hier finden Sie alle Betreuungsangebote im Département 77.",
+  // /concept : badges posés sur les photos, légende et texte alternatif (lu
+  // par les lecteurs d'écran).
+  "Cadre familial · Zéro box": "Familiäres Umfeld · Ohne Box",
+  "Cohabitation sereine": "Friedliches Miteinander",
+  "Repos sans cage": "Ruhe ohne Käfig",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil au salon": "Cavalier King Charles schläft friedlich in einem Sessel im Wohnzimmer",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à Bussy-Saint-Georges": "Cavalier King Charles schläft friedlich in einem Sessel bei La Patte Dorée in Bussy-Saint-Georges",
+  "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée": "Hund und Katze leben friedlich zusammen im Wohnzimmer bei La Patte Dorée",
+  "Chien se reposant au calme à l’intérieur de notre appartement, sans box": "Hund ruht sich in unserer Wohnung aus, ohne Box",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

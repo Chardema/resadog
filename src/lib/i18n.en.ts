@@ -938,6 +938,12 @@ const curatedEnCatalogue: Record<string, string> = {
   "Chat tigré détendu sur le canapé familial au calme": "Tabby cat relaxed on the quiet family sofa",
   "Chien et chat cohabitant paisiblement au salon familial": "Dog and cat living peacefully together in the family living room",
   "Chien se reposant au calme à l’intérieur de notre appartement, sans box": "Dog resting peacefully inside our apartment, cage-free",
+  // /concept : badges posés sur les photos, légende et texte alternatif.
+  "Cohabitation sereine": "Peaceful living together",
+  "Repos sans cage": "Cage-free rest",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil au salon": "Cavalier King Charles Spaniel sleeping peacefully in a living-room armchair",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à Bussy-Saint-Georges": "Cavalier King Charles Spaniel sleeping peacefully in an armchair at La Patte Dorée in Bussy-Saint-Georges",
+  "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée": "Dog and cat living peacefully together in the living room at La Patte Dorée",
   "Golden Retriever en promenade au soleil": "Golden Retriever on a sunny walk",
   "Habitués du club": "Club regulars",
   "L’esprit La Patte Dorée · Accueil familial": "The La Patte Dorée spirit · Family home care",
