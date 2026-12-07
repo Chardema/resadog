@@ -944,6 +944,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Cavalier King Charles endormi paisiblement dans un fauteuil au salon": "Cavalier King Charles Spaniel sleeping peacefully in a living-room armchair",
   "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à Bussy-Saint-Georges": "Cavalier King Charles Spaniel sleeping peacefully in an armchair at La Patte Dorée in Bussy-Saint-Georges",
   "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée": "Dog and cat living peacefully together in the living room at La Patte Dorée",
+  // Fiche de l'animal (/pets/new, /pets/[id]/edit) : le catalogue généré
+  // donnait « His little name ».
+  "Son petit nom": "Name",
   "Golden Retriever en promenade au soleil": "Golden Retriever on a sunny walk",
   "Habitués du club": "Club regulars",
   "L’esprit La Patte Dorée · Accueil familial": "The La Patte Dorée spirit · Family home care",
