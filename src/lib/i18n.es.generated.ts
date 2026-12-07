@@ -1155,7 +1155,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "La page que vous cherchez n'existe pas ou a été déplacée. Retournez à l'accueil ou réservez directement votre séjour.": "La página que busca no existe o ha sido movida. Vuelva al inicio o reserve directamente su estancia.",
   "La Patte": "El puntos Patita",
   "La Patte Dorée": "La Patte Dorée",
-  "La Patte Dorée — Accueil": "La Patte Dorée — Inicio",
+  "La Patte Dorée, accueil": "La Patte Dorée, inicio",
   "La Patte Dorée : garde familiale de chiens et chats près de Disneyland Paris": "La Patte Dorée: cuidado familiar de perros y gatos sin jaulas cerca de Disneyland Paris",
   "La Patte Dorée | Pet-sitter près de Disneyland Paris": "La Patte Dorée | Cuidador de mascotas cerca de Disneyland París",
   "La Patte Dorée est une activité de": "La Patte Dorée es una actividad de",

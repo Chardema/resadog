@@ -139,7 +139,7 @@ export function AppNav() {
     <>
       <header data-app-nav="true" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4 max-[400px]:px-2 md:top-6">
         <div className="pointer-events-auto relative flex w-full max-w-5xl items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white/95 px-3 py-2 max-[400px]:gap-1 max-[400px]:px-2 max-[340px]:gap-2 shadow-lg shadow-orange-900/5 backdrop-blur-xl sm:gap-3 sm:rounded-full sm:px-6 sm:py-3">
-          <Link href="/" aria-label={ct("La Patte Dorée — Accueil")} className="group flex min-w-0 items-center gap-2 max-[340px]:gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">
+          <Link href="/" aria-label={ct("La Patte Dorée, accueil")} className="group flex min-w-0 items-center gap-2 max-[340px]:gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">
             <div className="h-10 w-10 max-[340px]:h-9 max-[340px]:w-9 shrink-0 overflow-hidden rounded-md border border-orange-100 bg-[#FDFBF7] shadow-md transition-transform group-hover:rotate-6 sm:rounded-full">
               <Image src="/logo-mark.png" width={40} height={40} alt="" className="h-full w-full object-cover" />
             </div>
