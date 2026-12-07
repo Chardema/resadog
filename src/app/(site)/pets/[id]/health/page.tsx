@@ -306,7 +306,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between">
                       <span className="text-gray-500">Puce électronique</span>
-                      <span className="font-mono font-bold text-gray-900">{pet.microchipNumber || "Non renseigné"}</span>
+                      <span className={`font-bold text-gray-900 ${pet.microchipNumber ? "font-mono" : ""}`}>{pet.microchipNumber || "Non renseigné"}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Assurance</span>
@@ -585,7 +585,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                         />
                       )
                     ) : (
-                      <p className={`text-gray-900 font-medium ${field.mono ? "font-mono" : ""} ${!medicalForm[field.key] ? "text-gray-300 italic" : ""}`}>
+                      <p className={`text-gray-900 font-medium ${field.mono && medicalForm[field.key] ? "font-mono" : ""} ${!medicalForm[field.key] ? "text-gray-300 italic" : ""}`}>
                         {field.key === "lastVetVisit" && medicalForm[field.key]
                           ? formatShortDateWithYear(medicalForm[field.key], locale)
                           : medicalForm[field.key] || "Non renseigné"}

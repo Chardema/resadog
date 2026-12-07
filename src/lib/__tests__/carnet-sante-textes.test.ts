@@ -23,3 +23,12 @@ describe("tuiles Poids et Âge vides", () => {
     expect(page).toContain('<p className="text-2xl font-extrabold">{stat.value}</p>');
   });
 });
+
+describe("puce électronique vide", () => {
+  it("police à chasse fixe seulement pour un vrai numéro (aperçu et onglet médical)", () => {
+    expect(page).toContain('${pet.microchipNumber ? "font-mono" : ""}');
+    expect(page).toContain('${field.mono && medicalForm[field.key] ? "font-mono" : ""}');
+    expect(page).not.toContain('"font-mono font-bold text-gray-900"');
+    expect(page).not.toContain('${field.mono ? "font-mono" : ""} ${!medicalForm');
+  });
+});
