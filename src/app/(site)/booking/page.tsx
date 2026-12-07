@@ -356,7 +356,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
       : "border-gray-200 bg-white text-gray-700 hover:border-orange-300 hover:bg-orange-50/50"}`;
 
   const renderDateShortcuts = (selectedDate: string, setDate: (date: string) => void, setWeekendRange?: () => void) => (
-    <div className="grid grid-cols-3 gap-2" aria-label={t("Dates rapides")}>
+    // Sous 640 px, les boutons passent à la ligne au lieu de rogner « Aujourd’hui » ou « Dieses Wochenende ».
+    <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-3 [&>button]:grow" aria-label={t("Dates rapides")}>
       <button type="button" className={shortcutClass(selectedDate === today)} aria-pressed={selectedDate === today} onClick={() => setDate(today)}>
         <span className="block">{t("Aujourd’hui")}</span>
         <span className="block text-xs font-normal text-gray-500">{formatDate(today, { day: "numeric", month: "short" })}</span>
@@ -456,14 +457,14 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="batch-start-date">{t("Date de début")}</Label>
-                <Input id="batch-start-date" type="date" min={today} className="bg-white" value={batchStartDate} onChange={(event) => {
+                <Input id="batch-start-date" type="date" min={today} className="min-w-0 bg-white" value={batchStartDate} onChange={(event) => {
                   setBatchStartDate(event.target.value);
                   if (!batchEndDate || batchEndDate < event.target.value) setBatchEndDate(event.target.value);
                 }} />
               </div>
               <div>
                 <Label htmlFor="batch-end-date">{t("Date de fin")}</Label>
-                <Input id="batch-end-date" type="date" min={batchStartDate || today} className="bg-white" value={batchEndDate} onChange={(event) => setBatchEndDate(event.target.value)} />
+                <Input id="batch-end-date" type="date" min={batchStartDate || today} className="min-w-0 bg-white" value={batchEndDate} onChange={(event) => setBatchEndDate(event.target.value)} />
               </div>
             </div>
             <div>
@@ -487,11 +488,11 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                   <option value={30}>30 min</option><option value={60}>1 h</option><option value={90}>1 h 30</option><option value={120}>2 h</option>
                 </select>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 {Array.from({ length: batchVisitsPerDay }, (_, index) => (
-                  <div key={index} className={batchVisitsPerDay === 1 ? "col-span-3" : ""}>
+                  <div key={index} className={batchVisitsPerDay === 1 ? "sm:col-span-3" : ""}>
                     <Label htmlFor={`batch-time-${index}`}>{batchVisitsPerDay === 1 ? t("Heure") : `${index + 1}`}</Label>
-                    <Input id={`batch-time-${index}`} type="time" className="bg-white" value={batchTimes[index] || defaultVisitTime} onChange={(event) => setBatchTimes((times) => {
+                    <Input id={`batch-time-${index}`} type="time" className="min-w-0 bg-white" value={batchTimes[index] || defaultVisitTime} onChange={(event) => setBatchTimes((times) => {
                       const next = [...times]; next[index] = event.target.value; return next;
                     })} />
                   </div>
@@ -519,7 +520,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                   : t("Aucun passage ajouté pour le moment.")}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => addSingleSlot()}><Plus className="mr-1 size-4" />{t("Passage")}</Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ ...config, startDate: "", endDate: "", visitSlots: [] })} disabled={selectedSlotItems.length === 0}><RotateCcw className="mr-1 size-4" />{t("Vider")}</Button>
             </div>
@@ -534,14 +535,15 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                     <p data-no-translate className="font-bold text-gray-950">{formatTunnelDate(date, locale)}</p>
                     <Button type="button" variant="ghost" size="sm" onClick={() => addSingleSlot(date)} aria-label={t("Ajouter un passage ce jour")}><Plus className="size-4" /></Button>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-5 sm:grid-cols-2 sm:gap-2">
                     {items.map(({ slot, index }) => (
-                      <div key={`${slot.date}-${slot.startTime}-${index}`} className="grid grid-cols-[1fr_1fr_40px] gap-2">
-                        <Input type="time" aria-label={t("Heure du passage")} className="bg-white" value={slot.startTime} onChange={(event) => updateVisitSlot(index, { startTime: event.target.value })} />
-                        <select aria-label={t("Durée du passage")} className="h-10 rounded-md border border-gray-200 bg-white px-2 text-sm" value={slot.duration} onChange={(event) => updateVisitSlot(index, { duration: Number(event.target.value) })}>
+                      <div key={`${slot.date}-${slot.startTime}-${index}`} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 sm:grid-cols-[1fr_1fr_40px]">
+                        {/* Sous 640 px : heure puis durée l'une sous l'autre, bouton à droite de l'heure. */}
+                        <Input type="time" aria-label={t("Heure du passage")} className="w-full min-w-0 bg-white sm:min-w-auto" value={slot.startTime} onChange={(event) => updateVisitSlot(index, { startTime: event.target.value })} />
+                        <select aria-label={t("Durée du passage")} className="col-span-2 row-start-2 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-2 text-sm sm:col-span-1 sm:row-start-auto sm:w-auto sm:min-w-auto" value={slot.duration} onChange={(event) => updateVisitSlot(index, { duration: Number(event.target.value) })}>
                           <option value={30}>30 min</option><option value={60}>1 h</option><option value={90}>1 h 30</option><option value={120}>2 h</option>
                         </select>
-                        <Button type="button" variant="outline" size="icon" onClick={() => removeVisitSlot(index)} aria-label={t("Supprimer ce passage")}><Trash2 className="size-4" /></Button>
+                        <Button type="button" variant="outline" size="icon" className="col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto" onClick={() => removeVisitSlot(index)} aria-label={t("Supprimer ce passage")}><Trash2 className="size-4" /></Button>
                       </div>
                     ))}
                   </div>
@@ -3106,7 +3108,7 @@ export default function BookingPage() {
                  </div>
                  {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
 
-                 <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
+                 <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" || isHourlyService(formData.serviceType) ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
                      {useSameDates ? (
                          <DateSelector
                             config={{ startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }}

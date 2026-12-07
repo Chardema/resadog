@@ -610,6 +610,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Bonjour": "Hallo",
   "même quand vous êtes loin.": "auch wenn Sie weit weg sind.",
   "Vous contacter pour la validation des gardes ou en cas d'urgence.": "Um Sie zur Bestätigung von Betreuungen oder im Notfall zu kontaktieren.",
+  // « Vérifiez votre boîte mail » (auth/verify-email/sent) : avant et après l'adresse
+  // (le catalogue généré donnait « Aktivierungslink an gesendet »).
+  "Nous avons envoyé un lien d'activation à": "Wir haben einen Aktivierungslink gesendet an",
+  ". Il expire dans 24 heures.": ". Er läuft nach 24 Stunden ab.",
   // §6 Prix, annulation, Premium
   "€ au-delà de 6h et jusqu’à 10h, puis": "€ über 6 bis 10\u00a0Std., danach",
   "€ jusqu’à 6h,": "€ bis 6\u00a0Std.,",

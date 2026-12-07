@@ -36,6 +36,7 @@
     "check:two-factor": "tsx scripts/check-two-factor.ts",
     "check:entete-mobile": "node scripts/check-entete-mobile.mjs",
     "check:barre-actions-mobile": "node scripts/check-barre-actions-mobile.mjs",
+    "check:visite-320": "node scripts/check-visite-320.mjs",
     "check:fiche-sans-connexion": "node scripts/check-fiche-sans-connexion.mjs"
   },
   "dependencies": {

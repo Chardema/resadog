@@ -300,6 +300,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Choisissez au moins 8 caractères.": "Choose at least 8 characters.",
   "Saisissez l'adresse email de votre compte. Le lien reçu sera valable une heure.": "Enter your account email address. The link you receive will be valid for one hour.",
   "Retour à la connexion": "Back to sign in",
+  // « Vérifiez votre boîte mail » (auth/verify-email/sent) : texte après l'adresse, il commence par le point.
+  ". Il expire dans 24 heures.": ". It expires in 24 hours.",
   // Booking flow
   "Hébergement": "Boarding",
   "Garderie Jour": "Day care",
