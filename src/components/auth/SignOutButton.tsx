@@ -3,6 +3,7 @@
 import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { clearBookingDrafts } from "@/lib/booking-draft";
 
 export function SignOutButton() {
   const [isLoading, setIsLoading] = useState(false);
@@ -10,6 +11,8 @@ export function SignOutButton() {
   const handleSignOut = async () => {
     try {
       setIsLoading(true);
+      // Déconnexion volontaire : la simulation de /booking est effacée.
+      clearBookingDrafts();
       await signOut({
         callbackUrl: "/",
         redirect: true,

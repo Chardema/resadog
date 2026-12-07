@@ -1,5 +1,6 @@
 "use client";
 
+import { clearBookingDrafts } from "@/lib/booking-draft";
 import { Suspense, useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -86,7 +87,11 @@ function TwoFactorChallenge() {
         </button>
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: "/auth/signin" })}
+          onClick={() => {
+            // Déconnexion volontaire : la simulation de /booking est effacée.
+            clearBookingDrafts();
+            void signOut({ callbackUrl: "/auth/signin" });
+          }}
           className="mt-5 w-full text-center text-sm text-gray-500 hover:text-gray-900"
         >
           Annuler et se déconnecter
