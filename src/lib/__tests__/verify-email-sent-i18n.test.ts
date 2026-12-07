@@ -48,4 +48,12 @@ describe("« Vérifiez votre boîte mail » : texte avant et après l'adresse", 
       expect(sentence).not.toMatch(/expire dans|heures|envoyé/);
     });
   }
+
+  it("ES au vouvoiement : titre, rappel des indésirables et bouton court", () => {
+    expect(translateFrenchText("Vérifiez votre boîte mail", "es")).toBe("Revise su buzón");
+    expect(translateFrenchText("Pensez à vérifier le dossier des courriers indésirables.", "es")).toBe(
+      "Recuerde revisar la carpeta de correo no deseado."
+    );
+    expect(translateFrenchText("Renvoyer l'email", "es")).toBe("Reenviar correo");
+  });
 });

@@ -303,6 +303,10 @@ const curatedEsCatalogue: Record<string, string> = {
   "Retour à la connexion": "Volver al inicio de sesión",
   // « Vérifiez votre boîte mail » (auth/verify-email/sent) : texte après l'adresse, il commence par le point.
   ". Il expire dans 24 heures.": ". Caduca en 24 horas.",
+  // Même écran, au vouvoiement ; bouton court pour tenir sur une ligne à 320 px.
+  "Vérifiez votre boîte mail": "Revise su buzón",
+  "Pensez à vérifier le dossier des courriers indésirables.": "Recuerde revisar la carpeta de correo no deseado.",
+  "Renvoyer l'email": "Reenviar correo",
   // Booking flow
   "Hébergement": "Alojamiento",
   "Garderie Jour": "Guardería de día",
