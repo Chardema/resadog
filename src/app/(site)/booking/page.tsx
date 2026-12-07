@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import type { Locale } from "@/lib/i18n-core";
+import { revealStepTitle } from "@/lib/booking-step-focus";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import { countUnit } from "@/lib/count-units";
@@ -875,6 +876,20 @@ export default function BookingPage() {
   const [step, setStep] = useState(1);
   // Direction de l'animation : 1 = avant, -1 = arrière
   const [direction, setDirection] = useState(0);
+  // Étape choisie par l'utilisateur (barre, onglets, Retour) : son titre sera
+  // montré sous l'en-tête et recevra le focus dès qu'il apparaît. Jamais au
+  // premier affichage ni à la restauration d'un brouillon.
+  const pendingStepRevealRef = useRef<number | null>(null);
+  const stepTitleRef = useCallback((title: HTMLHeadingElement | null) => {
+    if (!title || pendingStepRevealRef.current === null) return;
+    pendingStepRevealRef.current = null;
+    revealStepTitle(title);
+  }, []);
+  const changeStep = (nextStep: number) => {
+    setDirection(nextStep > step ? 1 : -1);
+    pendingStepRevealRef.current = nextStep;
+    setStep(nextStep);
+  };
 
   const [pets, setPets] = useState<Pet[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -2303,8 +2318,8 @@ export default function BookingPage() {
   const balanceMandateMissing = depositTerms !== null && !balanceMandateAccepted;
 
   // Navigation helpers
-  const goNext = () => { setDirection(1); setStep(step + 1); };
-  const goBack = () => { setDirection(-1); setStep(step - 1); };
+  const goNext = () => changeStep(step + 1);
+  const goBack = () => changeStep(step - 1);
   const selectedServiceMaxPets = serviceTypes.find((s) => s.value === formData.serviceType)?.maxPets ?? Infinity;
   const selectedServiceOverPetLimit = activePetIds.length > selectedServiceMaxPets;
   const step1CanContinue = activePetIds.length > 0 && !selectedServiceOverPetLimit;
@@ -2619,8 +2634,7 @@ export default function BookingPage() {
                 aria-current={isCurrent ? "step" : undefined}
                 onClick={() => {
                   if (item.id === step || !canClickStep) return;
-                  setDirection(item.id > step ? 1 : -1);
-                  setStep(item.id);
+                  changeStep(item.id);
                 }}
                 className={`min-w-0 rounded-2xl border px-2.5 py-3 sm:px-4 sm:py-3.5 text-left transition-all ${
                   isCurrent
@@ -2686,7 +2700,7 @@ export default function BookingPage() {
               >
                 <div>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-                    <h2 className="text-2xl font-bold text-gray-900">1. Qui gardons-nous ? 🐾</h2>
+                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">1. Qui gardons-nous ? 🐾</h2>
                     {status === "authenticated" && eligiblePets.length > 0 && (
                       <button
                         type="button"
@@ -2991,7 +3005,7 @@ export default function BookingPage() {
                 className="space-y-8"
               >
                  <div className="flex justify-between items-center">
-                    <h2 className="text-2xl font-bold text-gray-900">3. Quand ? 📅</h2>
+                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">3. Quand ? 📅</h2>
                  </div>
 
                  <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
@@ -3142,7 +3156,7 @@ export default function BookingPage() {
                 transition={{ duration: 0.3 }}
                 className="space-y-6"
               >
-                    <h2 className="text-2xl font-bold text-gray-900">Derniers détails 📝</h2>
+                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Derniers détails 📝</h2>
                     {canConfirmAndPay && renderCouponField("light")}
                     {/* Refus 409 : récapitulatif à jour, entouré en doré. */}
                     <div className={`bg-orange-50 p-6 rounded-3xl border ${bookingConflict ? "border-amber-500 ring-2 ring-amber-400" : "border-orange-100"}`}>
