@@ -36,3 +36,32 @@ export async function readSessionUserId(fetcher: typeof fetch = fetch): Promise<
     return undefined;
   }
 }
+
+export type PetSubmitOutcome<T> =
+  | { kind: "session" }
+  | { kind: "unknown" }
+  | { kind: "incomplete"; missingFields: string[] }
+  | { kind: "sent"; result: T };
+
+/**
+ * Clic sur « Créer le profil » / « Enregistrer » : la session est vérifiée
+ * AVANT le contrôle « Profil incomplet ». Sans session : T2 seul (ni
+ * « Profil incomplet » ni « Non authentifié »), et rien n'est envoyé.
+ * Session illisible (réseau) : rien n'est envoyé non plus.
+ */
+export async function submitPetForm<T>({
+  readSessionUserId: readUserId,
+  missingFields,
+  send,
+}: {
+  readSessionUserId: () => Promise<SessionReading>;
+  missingFields: () => string[];
+  send: () => Promise<T>;
+}): Promise<PetSubmitOutcome<T>> {
+  const userId = await readUserId();
+  if (userId === undefined) return { kind: "unknown" };
+  if (!userId) return { kind: "session" };
+  const missing = missingFields();
+  if (missing.length > 0) return { kind: "incomplete", missingFields: missing };
+  return { kind: "sent", result: await send() };
+}

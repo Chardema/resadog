@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { getPetProfileCompletion, isPetBirthDateProofRequired } from "@/lib/pets";
 import { PetFormLoading, PetProfileUnavailable, SessionLostNotice } from "@/components/pets/PetFormStates";
 import { usePetFormSession } from "@/components/pets/usePetFormSession";
+import { submitPetForm } from "@/lib/pet-form-session";
 import {
   emptyPetFormData,
   PetProfileForm,
@@ -30,7 +31,8 @@ export default function EditPetPage() {
   const [error, setError] = useState("");
   const [birthDateVerified, setBirthDateVerified] = useState(false);
   const [formData, setFormData] = useState<PetFormData>(emptyPetFormData);
-  const { owner, status, sessionLost, redirectToSignIn } = usePetFormSession({ formReady: petLoaded });
+  const { owner, status, sessionLost, noticeRef, redirectToSignIn, readSession, showSessionLost, handleUploadError } =
+    usePetFormSession({ formReady: petLoaded });
   // Rôle du compte au premier affichage : la règle ne change pas si la session se perd.
   const birthDateProofRequired = isPetBirthDateProofRequired(owner?.role);
   const fetchStarted = useRef(false);
@@ -88,19 +90,39 @@ export default function EditPetPage() {
     event.preventDefault();
     setError("");
     const payload = toPetPayload(formData);
-    const completion = getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired });
-    if (!completion.isComplete) {
-      setError(`Profil incomplet : ${completion.missingFields.map((field) => field.label).join(", ")}.`);
-      return;
-    }
     setIsSaving(true);
 
     try {
-      const response = await fetch(`/api/pets/${petId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      const outcome = await submitPetForm({
+        readSessionUserId: readSession,
+        missingFields: () =>
+          getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired }).missingFields.map((field) => field.label),
+        send: () =>
+          fetch(`/api/pets/${petId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }),
       });
+      if (outcome.kind === "session") {
+        showSessionLost();
+        return;
+      }
+      if (outcome.kind === "unknown") {
+        setError("Erreur sauvegarde");
+        return;
+      }
+      if (outcome.kind === "incomplete") {
+        setError(`Profil incomplet : ${outcome.missingFields.join(", ")}.`);
+        return;
+      }
+
+      const response = outcome.result;
+      // Session refusée par le serveur (révoquée entre-temps) : T2, pas « Non authentifié ».
+      if (response.status === 401) {
+        showSessionLost();
+        return;
+      }
 
       if (!response.ok) {
         const data = await response.json();
@@ -164,9 +186,10 @@ export default function EditPetPage() {
             uploadButtonLabel="Modifier la photo"
             birthDateVerified={birthDateVerified}
             birthDateProofRequired={birthDateProofRequired}
+            onUploadError={handleUploadError}
           />
 
-          {sessionLost && <SessionLostNotice />}
+          {sessionLost && <SessionLostNotice noticeRef={noticeRef} />}
 
           <div className={cn("sticky z-10 grid gap-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:grid-cols-2", STICKY_ACTIONS_BOTTOM)}>
             <Button type="button" variant="outline" onClick={() => router.push("/pets")} className="h-12 rounded-md border-gray-300">

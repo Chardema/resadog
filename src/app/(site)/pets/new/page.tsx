@@ -12,6 +12,7 @@ import { safeSitePath } from "@/lib/safe-path";
 import { getPetProfileCompletion, isPetBirthDateProofRequired } from "@/lib/pets";
 import { PetFormLoading, SessionLostNotice } from "@/components/pets/PetFormStates";
 import { usePetFormSession } from "@/components/pets/usePetFormSession";
+import { submitPetForm } from "@/lib/pet-form-session";
 import {
   emptyPetFormData,
   PetProfileForm,
@@ -23,7 +24,7 @@ function NewPetContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = safeSitePath(searchParams.get("returnTo"), "/pets");
-  const { owner, sessionLost } = usePetFormSession({ formReady: true });
+  const { owner, sessionLost, noticeRef, readSession, showSessionLost, handleUploadError } = usePetFormSession({ formReady: true });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState<PetFormData>(emptyPetFormData);
@@ -34,19 +35,39 @@ function NewPetContent() {
     event.preventDefault();
     setError("");
     const payload = toPetPayload(formData);
-    const completion = getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired });
-    if (!completion.isComplete) {
-      setError(`Profil incomplet : ${completion.missingFields.map((field) => field.label).join(", ")}.`);
-      return;
-    }
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/pets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      const outcome = await submitPetForm({
+        readSessionUserId: readSession,
+        missingFields: () =>
+          getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired }).missingFields.map((field) => field.label),
+        send: () =>
+          fetch("/api/pets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }),
       });
+      if (outcome.kind === "session") {
+        showSessionLost();
+        return;
+      }
+      if (outcome.kind === "unknown") {
+        setError("Une erreur est survenue lors de l'ajout");
+        return;
+      }
+      if (outcome.kind === "incomplete") {
+        setError(`Profil incomplet : ${outcome.missingFields.join(", ")}.`);
+        return;
+      }
+
+      const response = outcome.result;
+      // Session refusée par le serveur (révoquée entre-temps) : T2, pas « Non authentifié ».
+      if (response.status === 401) {
+        showSessionLost();
+        return;
+      }
 
       const data = await response.json();
 
@@ -110,9 +131,10 @@ function NewPetContent() {
             setFormData={setFormData}
             uploadButtonLabel="Ajouter une photo"
             birthDateProofRequired={birthDateProofRequired}
+            onUploadError={handleUploadError}
           />
 
-          {sessionLost && <SessionLostNotice />}
+          {sessionLost && <SessionLostNotice noticeRef={noticeRef} />}
 
           <div className={cn("sticky z-10 grid gap-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:grid-cols-2", STICKY_ACTIONS_BOTTOM)}>
             <Button type="button" variant="outline" onClick={() => router.push(returnTo)} className="h-12 rounded-md border-gray-300">

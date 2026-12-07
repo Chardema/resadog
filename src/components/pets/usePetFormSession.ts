@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { PET_SIGN_IN_MOTIF, readSessionUserId, sessionUserIdOf, signInPathFor } from "@/lib/pet-form-session";
@@ -21,6 +21,8 @@ export function usePetFormSession({ formReady }: { formReady: boolean }) {
   const sessionUserId = sessionUserIdOf(session);
   const [owner, setOwner] = useState<PetFormOwner | null>(null);
   const [sessionLost, setSessionLost] = useState(false);
+  const [scrollRequest, setScrollRequest] = useState(0);
+  const noticeRef = useRef<HTMLDivElement>(null);
 
   // Premier affichage du formulaire : compte figé (mise à jour pendant le rendu,
   // sans passage par un écran intermédiaire).
@@ -65,5 +67,38 @@ export function usePetFormSession({ formReady }: { formReady: boolean }) {
     };
   }, [owner]);
 
-  return { owner, status, sessionLost, redirectToSignIn };
+  // Après un clic ou un envoi de fichier raté : l'encadré T2 est amené à
+  // l'écran (sans animation si le mouvement est réduit).
+  useEffect(() => {
+    if (scrollRequest === 0) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    noticeRef.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }, [scrollRequest]);
+
+  const showSessionLost = useCallback(() => {
+    setSessionLost(true);
+    setScrollRequest((count) => count + 1);
+  }, []);
+
+  /** Clic ou envoi de fichier : lecture fraîche de la session. */
+  const readSession = useCallback(async () => {
+    const userId = await readSessionUserId();
+    if (userId) setSessionLost(false);
+    return userId;
+  }, []);
+
+  /**
+   * Envoi de photo ou de justificatif raté : T2 si la session manque, sinon
+   * l'alerte habituelle.
+   */
+  const handleUploadError = useCallback(
+    async (message: string) => {
+      const userId = await readSessionUserId();
+      if (userId === null) showSessionLost();
+      else alert(message);
+    },
+    [showSessionLost],
+  );
+
+  return { owner, status, sessionLost, noticeRef, redirectToSignIn, readSession, showSessionLost, handleUploadError };
 }
