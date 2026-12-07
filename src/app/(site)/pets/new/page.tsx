@@ -9,6 +9,7 @@ import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { STICKY_ACTIONS_BOTTOM } from "@/components/layout/sticky-actions";
 import { cn } from "@/lib/utils";
+import { safeSitePath } from "@/lib/safe-path";
 import { getPetProfileCompletion, isPetBirthDateProofRequired } from "@/lib/pets";
 import {
   emptyPetFormData,
@@ -20,11 +21,7 @@ import {
 function NewPetContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawReturnTo = searchParams.get("returnTo");
-  const returnTo =
-    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
-      ? rawReturnTo
-      : "/pets";
+  const returnTo = safeSitePath(searchParams.get("returnTo"), "/pets");
   const { data: session } = useSession();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");

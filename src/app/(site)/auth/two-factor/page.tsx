@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { KeyRound, ShieldCheck } from "lucide-react";
+import { safeSitePath } from "@/lib/safe-path";
 
 function TwoFactorChallenge() {
   const { data: session, status, update } = useSession();
@@ -14,11 +15,7 @@ function TwoFactorChallenge() {
   const [loading, setLoading] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
 
-  const requestedNext = searchParams.get("next") || "/dashboard";
-  const safeNext =
-    requestedNext.startsWith("/") && !requestedNext.startsWith("//")
-      ? requestedNext
-      : "/dashboard";
+  const safeNext = safeSitePath(searchParams.get("next"));
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/auth/signin");

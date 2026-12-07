@@ -4,15 +4,12 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MailCheck } from "lucide-react";
+import { safeSitePath } from "@/lib/safe-path";
 
 function VerificationSentContent() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email") || "";
-  const rawCallbackUrl = searchParams.get("callbackUrl");
-  const callbackUrl =
-    rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
-      ? rawCallbackUrl
-      : "/dashboard";
+  const callbackUrl = safeSitePath(searchParams.get("callbackUrl"));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);

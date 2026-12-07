@@ -10,15 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { NETWORK_ERROR, SIGNIN_GENERIC_ERROR, parseApiResponse } from "@/lib/auth/api-error";
+import { safeSitePath } from "@/lib/safe-path";
 
 function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawCallbackUrl = searchParams.get("callbackUrl");
-  const callbackUrl =
-    rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
-      ? rawCallbackUrl
-      : "/dashboard";
+  const callbackUrl = safeSitePath(searchParams.get("callbackUrl"));
   // Lien d'un e-mail de modification d'horaires (maquette H1-F) : adresse
   // préremplie, puis arrivée sur la fiche de la garde (callbackUrl).
   const forHoursChange = searchParams.get("motif") === "modification";

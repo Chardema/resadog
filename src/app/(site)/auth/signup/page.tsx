@@ -8,15 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { NETWORK_ERROR, SIGNUP_GENERIC_ERROR, parseApiResponse } from "@/lib/auth/api-error";
+import { safeSitePath } from "@/lib/safe-path";
 
 function SignUpContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawCallbackUrl = searchParams.get("callbackUrl");
-  const callbackUrl =
-    rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
-      ? rawCallbackUrl
-      : "/dashboard";
+  const callbackUrl = safeSitePath(searchParams.get("callbackUrl"));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });

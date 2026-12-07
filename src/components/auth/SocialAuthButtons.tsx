@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
+import { safeSitePath } from "@/lib/safe-path";
 
 type Provider = { id: string; name: string; type: string };
 
 export function SocialAuthButtons({ callbackUrl = "/dashboard" }: { callbackUrl?: string }) {
-  const safeCallbackUrl =
-    callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
-      ? callbackUrl
-      : "/dashboard";
+  const safeCallbackUrl = safeSitePath(callbackUrl);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
 
