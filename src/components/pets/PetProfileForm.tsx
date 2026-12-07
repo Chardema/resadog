@@ -80,6 +80,8 @@ type PetProfileFormProps = {
   uploadButtonLabel: string;
   birthDateVerified?: boolean;
   birthDateProofRequired?: boolean;
+  /** Envoi de fichier raté (message de l'alerte habituelle). Par défaut : alert(). */
+  onUploadError?: (message: string) => void;
 };
 
 export function PetProfileForm({
@@ -88,6 +90,7 @@ export function PetProfileForm({
   uploadButtonLabel,
   birthDateVerified = false,
   birthDateProofRequired = true,
+  onUploadError = (message) => alert(message),
 }: PetProfileFormProps) {
   const birthDateLocked = birthDateVerified && birthDateProofRequired;
   // alert() : boîte du navigateur, hors de portée du traducteur de la page.
@@ -137,7 +140,7 @@ export function PetProfileForm({
                 <UploadButton<OurFileRouter, "petImage">
                   endpoint="petImage"
                   onClientUploadComplete={(res) => res?.[0] && updateField("imageUrl", res[0].url)}
-                  onUploadError={() => alert(t("Erreur upload"))}
+                  onUploadError={() => onUploadError(t("Erreur upload"))}
                   appearance={{
                     container: "w-full",
                     button: "w-full rounded-md bg-gray-950 px-4 py-2 text-sm font-bold text-white after:bg-orange-800 hover:bg-orange-800",
@@ -320,7 +323,7 @@ export function PetProfileForm({
                         <UploadButton<OurFileRouter, "petAgeProof">
                           endpoint="petAgeProof"
                           onClientUploadComplete={(res) => res?.[0] && updateField("birthDateProofUrl", res[0].url)}
-                          onUploadError={() => alert(t("Erreur lors de l’envoi du justificatif"))}
+                          onUploadError={() => onUploadError(t("Erreur lors de l’envoi du justificatif"))}
                           appearance={{
                             container: "w-full",
                             button: "w-full rounded-md bg-amber-700 px-4 py-2 text-sm font-bold text-white after:bg-amber-800 hover:bg-amber-800",

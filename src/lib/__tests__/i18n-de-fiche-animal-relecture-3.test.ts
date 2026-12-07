@@ -232,10 +232,11 @@ describe("D2 : « Profil incomplet » traduit (préfixe et chaque libellé)", ()
 });
 
 describe("D3 : alert() dans la langue de la page (t(), comme le confirm() du carnet)", () => {
-  it("les deux alert() passent par t()", () => {
+  // Depuis #67, l'erreur passe par onUploadError (session perdue : T2, sinon alert()).
+  it("les deux messages d'erreur d'envoi passent par t()", () => {
     const form = readSource(FORM);
-    expect(form).toContain('onUploadError={() => alert(t("Erreur upload"))}');
-    expect(form).toContain('onUploadError={() => alert(t("Erreur lors de l’envoi du justificatif"))}');
+    expect(form).toContain('onUploadError={() => onUploadError(t("Erreur upload"))}');
+    expect(form).toContain('onUploadError={() => onUploadError(t("Erreur lors de l’envoi du justificatif"))}');
     expect(form).not.toMatch(/alert\("/);
   });
 
