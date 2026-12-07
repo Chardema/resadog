@@ -2815,5 +2815,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Annuler la réservation": "Cancelar la reserva",
   "Dernière minute :": "Última hora:",
   "prélevé automatiquement le": "cobrado automáticamente el",
-  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago."
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago.",
+  "Le prix a changé : le total est maintenant de": "El precio ha cambiado: el total es ahora de"
 };

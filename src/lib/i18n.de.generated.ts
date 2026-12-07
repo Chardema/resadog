@@ -2881,5 +2881,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Annuler la réservation": "Stornieren",
   "Dernière minute :": "Last-Minute-Zuschlag:",
   "prélevé automatiquement le": "wird automatisch abgebucht am",
-  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane hat Ihre Anfrage angenommen. Die Zahlung wird bestätigt."
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane hat Ihre Anfrage angenommen. Die Zahlung wird bestätigt.",
+  "Le prix a changé : le total est maintenant de": "Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt"
 };
