@@ -211,7 +211,10 @@ export function formatTunnelDate(dateKey: string, locale: Locale) {
   return locale === "es" ? text.replace(/^(\p{L}+), /u, "$1 ") : text;
 }
 
-const STAY_MOMENT_JOINS = { fr: " à ", en: " at ", es: " a las ", de: ", " } as const satisfies Record<Locale, string>;
+// Mot de liaison collé à l'heure par des espaces insécables : à 320 px la
+// coupure tombe avant (« jeudi 1er avril / à 18 h → »), jamais « à / 18 h ».
+// L'allemand n'a pas de mot de liaison, seulement la virgule.
+const STAY_MOMENT_JOINS = { fr: " à\u00a0", en: " at\u00a0", es: " a\u00a0las\u00a0", de: ", " } as const satisfies Record<Locale, string>;
 
 // Arrivée ou départ d'un séjour (étape 2), heure écrite par formatClockTime :
 // « samedi 6 mars à 18 h », « Saturday 6 March at 6 pm », « sábado 6 de marzo
