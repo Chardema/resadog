@@ -1337,12 +1337,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à Bussy-Saint-Georges": "Cavalier King Charles schläft friedlich in einem Sessel bei La Patte Dorée in Bussy-Saint-Georges",
   "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée": "Hund und Katze leben friedlich zusammen im Wohnzimmer bei La Patte Dorée",
   "Chien se reposant au calme à l’intérieur de notre appartement, sans box": "Hund ruht sich in unserer Wohnung aus, ohne Box",
-  // Carnet de santé : « Identification » = puce ou tatouage de l'animal,
-  // jamais « Anmelden » (connexion).
-  "Vue d'ensemble": "Übersicht",
-  "Vaccins": "Impfungen",
-  "Identification": "Kennzeichnung",
-  "🏷️ Identification": "🏷️ Kennzeichnung",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

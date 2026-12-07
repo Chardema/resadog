@@ -528,11 +528,6 @@ const curatedEnCatalogue: Record<string, string> = {
   "Médicaments": "Medication",
   "Vétérinaire": "Vet",
   "Carnet de santé": "Health record",
-  // Onglets du carnet de santé ; « Identification » = puce ou tatouage de l'animal.
-  "Vue d'ensemble": "Overview",
-  "Vaccins": "Vaccinations",
-  "Identification": "Identification",
-  "🏷️ Identification": "🏷️ Identification",
   "Carnet de vaccination": "Vaccination record",
   "Aucun vaccin enregistré": "No vaccines recorded",
   "Ajouter un vaccin": "Add a vaccine",
