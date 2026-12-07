@@ -850,7 +850,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Événement webhook": "Webhook event",
   "Ex : 12.5": "Ex: 12.5",
   "Ex : Rex, Luna...": "Ex: Rex, Luna...",
-  "Ex: Rage, CHPL...": "Ex: Rage, CHPL...",
+  "Ex : Rage, CHPPIL…": "e.g. Rabies, DHPPiL…",
   "Exécution du contrat et mesures précontractuelles :": "Execution of the contract and pre-contractual measures:",
   "Exemple : le supplément 1h me semble doublé, ou je souhaite vérifier le total affiché...": "Example: the 1 hour supplement seems doubled to me, or I would like to check the total displayed...",
   "Exemple à": "Example at",

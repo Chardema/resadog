@@ -565,6 +565,15 @@ const curatedEsCatalogue: Record<string, string> = {
   "Antiparasitaire mensuel...": "Antiparasitario mensual…",
   // Assurance : texte d'aide entier dans le champ à 320 px.
   "Assureur, n° de contrat…": "Aseguradora, n.º de póliza…",
+  // Placeholders du formulaire d'un vaccin et de la fiche d'un animal : « … »,
+  // noms de vaccins de la page (la traduction automatique donnait « Ej: Rabia,
+  // CHPL... », « Dr... »).
+  "Ex : Rage, CHPPIL…": "Ej.: Rabia, DHPPiL…",
+  "Dr. ...": "Dr.\u00a0…",
+  "Réaction, remarques...": "Reacción, observaciones…",
+  "Opérations, maladies passées...": "Cirugías, enfermedades previas…",
+  "Ex : Rex, Luna...": "Ej.: Rex, Luna…",
+  "Ex : 12.5": "Ej.: 12,5",
   "Modifier la fiche →": "Editar la ficha del animal →",
   "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
   // Nom accessible du bouton de suppression d'un vaccin.

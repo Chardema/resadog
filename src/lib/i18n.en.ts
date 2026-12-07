@@ -554,6 +554,15 @@ const curatedEnCatalogue: Record<string, string> = {
   "Antiparasitaire mensuel...": "Monthly flea and tick treatment…",
   // Assurance : texte d'aide entier dans le champ à 320 px.
   "Assureur, n° de contrat…": "Insurer, policy number…",
+  // Placeholders du formulaire d'un vaccin et de la fiche d'un animal : « … »,
+  // noms de vaccins de la page (la traduction automatique donnait « Ex: Rage,
+  // CHPL... », « Dr... »).
+  "Ex : Rage, CHPPIL…": "e.g. Rabies, DHPPiL…",
+  "Dr. ...": "Dr.\u00a0…",
+  "Réaction, remarques...": "Reaction, notes…",
+  "Opérations, maladies passées...": "Surgeries, past illnesses…",
+  "Ex : Rex, Luna...": "e.g. Rex, Luna…",
+  "Ex : 12.5": "e.g. 12.5",
   "Modifier la fiche →": "Edit pet profile →",
   "Rappels à faire dans moins de 30 jours": "Boosters due within 30 days",
   // Nom accessible du bouton de suppression d'un vaccin.

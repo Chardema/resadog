@@ -440,7 +440,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                           value={vaccineForm.name}
                           onChange={(e) => setVaccineForm({ ...vaccineForm, name: e.target.value })}
                           className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-orange-500 focus:border-orange-500 outline-none"
-                          placeholder="Ex: Rage, CHPL..."
+                          placeholder="Ex : Rage, CHPPIL…"
                         />
                       </div>
                       <div>

@@ -754,7 +754,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Événement webhook": "Webhook-Ereignis",
   "Ex : 12.5": "Beispiel: 12.5",
   "Ex : Rex, Luna...": "Bsp.: Rex, Luna...",
-  "Ex: Rage, CHPL...": "Bsp.: Wut, CHPL...",
+  "Ex : Rage, CHPPIL…": "z. B. Tollwut, SHPPiL …",
   "Exécution du contrat et mesures précontractuelles :": "Vertragsabwicklung und vorvertragliche Maßnahmen:",
   "Exemple : le supplément 1h me semble doublé, ou je souhaite vérifier le total affiché...": "Beispiel: Der 1-Stunden-Zuschlag scheint mir verdoppelt zu sein, oder ich möchte den angezeigten Gesamtbetrag überprüfen ...",
   "Exemple à": "Beispiel bei",

@@ -1328,6 +1328,15 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Antiparasitaire mensuel...": "Monatliches Floh- und Zeckenmittel\u00a0…",
   // Assurance : texte d'aide entier dans le champ à 320 px (Design 2, relecteur).
   "Assureur, n° de contrat…": "Versicherer, Vertragsnr.\u00a0…",
+  // Placeholders du formulaire d'un vaccin et de la fiche d'un animal (relecteur) :
+  // « z. B. » avec insécable, insécable avant « … ». La traduction automatique
+  // donnait « Bsp.: Wut, CHPL... », « Dr... », « Beispiel: 12.5 ».
+  "Ex : Rage, CHPPIL…": "z.\u00a0B. Tollwut, SHPPiL\u00a0…",
+  "Dr. ...": "Dr.\u00a0…",
+  "Réaction, remarques...": "Reaktion, Anmerkungen\u00a0…",
+  "Opérations, maladies passées...": "Operationen, Vorerkrankungen\u00a0…",
+  "Ex : Rex, Luna...": "z.\u00a0B. Rex, Luna\u00a0…",
+  "Ex : 12.5": "z.\u00a0B. 12,5",
   "Rappels à faire dans moins de 30 jours": "Auffrischungen in den nächsten 30 Tagen fällig",
   "N° de puce électronique": "Mikrochip-Nummer",
   "Modifier la fiche →": "Im Tierprofil bearbeiten →",

@@ -850,7 +850,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Événement webhook": "evento de webhook",
   "Ex : 12.5": "Ej: 12,5",
   "Ex : Rex, Luna...": "Ej: Rex, Luna...",
-  "Ex: Rage, CHPL...": "Ej: Rabia, CHPL...",
+  "Ex : Rage, CHPPIL…": "Ej.: Rabia, DHPPiL…",
   "Exécution du contrat et mesures précontractuelles :": "Ejecución del contrato y medidas precontractuales:",
   "Exemple : le supplément 1h me semble doublé, ou je souhaite vérifier le total affiché...": "Ejemplo: el suplemento de 1 hora me parece duplicado, o me gustaría consultar el total mostrado...",
   "Exemple à": "Ejemplo en",
