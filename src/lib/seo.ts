@@ -253,18 +253,18 @@ export const localSeoPages: LocalSeoPage[] = [
     ],
     areas: ["Disneyland Paris", "Marne-la-Vallée Chessy", ...localServiceAreas, "Villages Nature Paris"],
     proofPoints: [
-      "Appartement familial · 1 animal par nuit — 100 % sans box ni cage",
+      "Appartement familial 100 % sans box ni cage · 1 animal par nuit",
       "À 10 min de Disneyland Paris (A4 sortie 12 / RER A Bussy-St-Georges)",
       "Promenades incluses & photos envoyées pendant votre journée au parc",
       "Pet-sitter titulaire de l'attestation de connaissances ACACED · Réservation en ligne sécurisée",
     ],
     services: [
       {
-        title: "Garderie de jour — 35 € (jusqu'à 10 h)",
+        title: "Garderie de jour : 35 € (jusqu'à 10 h)",
         text: "Idéal pour une journée au parc Disneyland ou Walt Disney Studios. Déposez votre chien le matin avant l'ouverture, profitez des attractions l'esprit léger et récupérez-le après sa journée de jeux, de balades et de repos au calme.",
       },
       {
-        title: "Hébergement familial 24 h — 45 € / 24 h",
+        title: "Hébergement familial : 45 € les 24 h",
         text: "La formule préférée des visiteurs qui restent pour le spectacle nocturne ou dorment à l'hôtel. Le tarif est calculé par période glissante de 24 h à partir de l'heure de dépôt (ex. : arrivée à 9 h le samedi → départ jusqu'à 9 h le dimanche = 45 €).",
       },
       {

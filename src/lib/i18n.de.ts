@@ -463,6 +463,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Envoyer le rapport": "Meldung senden",
   // « Premium-Abzeichen » partout, jamais « Premium-Badge ».
   "Badge Premium visible dans l'espace client": "Premium-Abzeichen im Kundenbereich sichtbar",
+  // Textes sans tiret long ni demi-cadratin (classement du 7/12), regroupés ici.
+  // Page Disney FR (src/lib/seo.ts, garde-chien-disneyland-paris) ; « 10 Std. » insécable comme le veut #59.
+  "Appartement familial 100 % sans box ni cage · 1 animal par nuit": "Familienwohnung 100 % ohne Box oder Käfig · 1 Tier pro Nacht",
+  "Garderie de jour : 35 € (jusqu'à 10 h)": "Tagesbetreuung: 35 € (bis 10\u00a0Std.)",
+  "Hébergement familial : 45 € les 24 h": "Familiäre Übernachtung: 45 € pro 24\u00a0Std.",
+  // Fin des textes sans tiret long.
   // Tunnel, étape 1 : « compagnon » = Tier (§0), « Companion-Profil » banni.
   "Profil compagnon en attente — mode simulation actif": "Tierprofil ausstehend – Simulationsmodus aktiv",
   // Historique des réservations (/history, src/components/dashboard/BookingHistoryView.tsx).
