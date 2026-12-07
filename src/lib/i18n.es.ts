@@ -972,6 +972,33 @@ const curatedEsCatalogue: Record<string, string> = {
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Cero jaulas ni perreras: tus perros y gatos disfrutan del salón familiar y de verdaderos paseos diarios en Bussy-Saint-Georges (77).",
   // Ligne sous la pastille « Validation en cours » de l’historique (écrite à la main).
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago.",
+  // Vouvoiement (usted), lot 1 : compte, connexion, mot de passe, double
+  // authentification et erreurs. Le catalogue généré tutoyait (« Inténtalo »,
+  // « Añade », « Debes ») ; « Elige hombre o mujer » parlait de personnes.
+  "Compte créé. Consultez votre boîte mail pour l'activer.": "Cuenta creada. Revise su buzón para activarla.",
+  "Impossible de créer le compte. Vérifiez vos informations.": "No se puede crear la cuenta. Compruebe sus datos.",
+  "Inscription impossible pour le moment. Réessayez dans quelques instants ou écrivez-nous.": "No es posible registrarse en este momento. Inténtelo de nuevo en unos instantes o escríbanos.",
+  "Connexion impossible pour le moment. Réessayez dans quelques instants ou écrivez-nous.": "No es posible iniciar sesión en este momento. Inténtelo de nuevo en unos instantes o escríbanos.",
+  "Connexion au serveur impossible. Vérifiez votre connexion Internet puis réessayez.": "No se puede conectar con el servidor. Compruebe su conexión a Internet y vuelva a intentarlo.",
+  "Erreur de connexion. Réessayez dans quelques instants.": "Error de conexión. Inténtelo de nuevo en unos momentos.",
+  "Trop de tentatives. Réessayez dans 15 minutes.": "Demasiados intentos. Inténtelo de nuevo en 15 minutos.",
+  "Trop de tentatives. Réessayez dans quelques minutes.": "Demasiados intentos. Inténtelo de nuevo en unos minutos.",
+  "Trop de tentatives. Réessayez plus tard.": "Demasiados intentos. Vuelva a intentarlo más tarde.",
+  "Trop de tentatives de vérification. Réessayez plus tard.": "Demasiados intentos de verificación. Vuelva a intentarlo más tarde.",
+  "Trop de demandes. Réessayez dans une heure.": "Demasiadas solicitudes. Inténtelo de nuevo en una hora.",
+  "Trop de demandes. Réessayez plus tard.": "Demasiadas solicitudes. Vuelva a intentarlo más tarde.",
+  "Ajoutez une lettre minuscule": "Añada una letra minúscula",
+  "Ajoutez une lettre majuscule": "Añada una letra mayúscula",
+  "Ajoutez un chiffre": "Añada un número",
+  "Choisissez un mot de passe moins courant": "Elija una contraseña menos común",
+  "Mot de passe modifié. Toutes vos anciennes sessions ont été révoquées.": "Contraseña cambiada. Todas sus sesiones anteriores se han cerrado.",
+  "Confirmez votre identité": "Confirme su identidad",
+  "Scannez ce QR code avec 1Password, Google Authenticator, Authy ou votre gestionnaire de mots de passe.": "Escanee este código QR con 1Password, Google Authenticator, Authy o su gestor de contraseñas.",
+  "Utiliser l'application": "Usar la aplicación",
+  "Vous devez être connecté": "Debe iniciar sesión",
+  "Vous devez être connecté pour créer une réservation": "Debe iniciar sesión para crear una reserva.",
+  "Vous devez accepter les conditions contractuelles avant de continuer.": "Debe aceptar las condiciones del contrato antes de continuar.",
+  "Choisissez mâle ou femelle.": "Elija macho o hembra.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
