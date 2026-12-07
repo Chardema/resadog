@@ -177,6 +177,17 @@ jobs:
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3105/ && break; sleep 1; done
           npm run check:coupon-recalcul || { tail -n 80 /tmp/next-coupon-recalcul.log; exit 1; }
 
+      # next start sur 3106 en arrière-plan ; parcours en visiteur, sans compte ;
+      # écritures vers /api/bookings et /api/stripe interceptées.
+      - name: Booking step changes (FR, ES, EN, DE, 320 and 390 px)
+        env:
+          NEXTAUTH_URL: http://localhost:3106
+          TUNNEL_ETAPES_BASE_URL: http://localhost:3106
+        run: |
+          npx next start -p 3106 > /tmp/next-tunnel-etapes.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3106/ && break; sleep 1; done
+          npm run check:tunnel-etapes || { tail -n 80 /tmp/next-tunnel-etapes.log; exit 1; }
+
   migrations:
     name: Prisma schema and migrations
     runs-on: ubuntu-latest

@@ -112,7 +112,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "1 an": "1 year",
   "1 an / 30 min": "1 year / 30 mins",
   "1 an et +": "1 year & older",
-  "1 euro = 1 Patte": "1 euro = 1 Paw points",
+  "1 euro = 1 Patte": "1 euro = 1 Paw point",
   "1 euro = 2 Pattes": "1 euro = 2 Paw points",
   "1 euro dépensé rapporte 2 Pattes au lieu de 1.": "1 euro spent earns 2 Paw points instead of 1.",
   "1 euro dépensé rapporte 2 Pattes avec Premium.": "1 euro spent earns 2 Paw points with Premium.",

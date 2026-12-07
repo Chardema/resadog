@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -28,6 +28,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import type { Locale } from "@/lib/i18n-core";
+import { revealStepTitle } from "@/lib/booking-step-focus";
+import { getMergedVisitLine, getPetSubtotalBeforeDiscounts } from "@/lib/booking-recap-lines";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import { countUnit } from "@/lib/count-units";
@@ -885,6 +887,20 @@ export default function BookingPage() {
   const [step, setStep] = useState(1);
   // Direction de l'animation : 1 = avant, -1 = arrière
   const [direction, setDirection] = useState(0);
+  // Étape choisie par l'utilisateur (barre, onglets, Retour) : son titre sera
+  // montré sous l'en-tête et recevra le focus dès qu'il apparaît. Jamais au
+  // premier affichage ni à la restauration d'un brouillon.
+  const pendingStepRevealRef = useRef<number | null>(null);
+  const stepTitleRef = useCallback((title: HTMLHeadingElement | null) => {
+    if (!title || pendingStepRevealRef.current === null) return;
+    pendingStepRevealRef.current = null;
+    revealStepTitle(title);
+  }, []);
+  const changeStep = (nextStep: number) => {
+    setDirection(nextStep > step ? 1 : -1);
+    pendingStepRevealRef.current = nextStep;
+    setStep(nextStep);
+  };
 
   const [pets, setPets] = useState<Pet[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -2411,8 +2427,8 @@ export default function BookingPage() {
   const balanceMandateMissing = depositTerms !== null && !balanceMandateAccepted;
 
   // Navigation helpers
-  const goNext = () => { setDirection(1); setStep(step + 1); };
-  const goBack = () => { setDirection(-1); setStep(step - 1); };
+  const goNext = () => changeStep(step + 1);
+  const goBack = () => changeStep(step - 1);
   const selectedServiceMaxPets = serviceTypes.find((s) => s.value === formData.serviceType)?.maxPets ?? Infinity;
   const selectedServiceOverPetLimit = activePetIds.length > selectedServiceMaxPets;
   const step1CanContinue = activePetIds.length > 0 && !selectedServiceOverPetLimit;
@@ -2732,8 +2748,7 @@ export default function BookingPage() {
                 aria-current={isCurrent ? "step" : undefined}
                 onClick={() => {
                   if (item.id === step || !canClickStep) return;
-                  setDirection(item.id > step ? 1 : -1);
-                  setStep(item.id);
+                  changeStep(item.id);
                 }}
                 className={`min-w-0 rounded-2xl border px-2.5 py-3 sm:px-4 sm:py-3.5 text-left transition-all ${
                   isCurrent
@@ -2799,7 +2814,7 @@ export default function BookingPage() {
               >
                 <div>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-                    <h2 className="text-2xl font-bold text-gray-900">1. Qui gardons-nous ? 🐾</h2>
+                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">1. Qui gardons-nous ? 🐾</h2>
                     {status === "authenticated" && eligiblePets.length > 0 && (
                       <button
                         type="button"
@@ -3104,7 +3119,7 @@ export default function BookingPage() {
                 className="space-y-8"
               >
                  <div className="flex justify-between items-center">
-                    <h2 className="text-2xl font-bold text-gray-900">3. Quand ? 📅</h2>
+                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">3. Quand ? 📅</h2>
                  </div>
                  {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
 
@@ -3259,7 +3274,7 @@ export default function BookingPage() {
                 transition={{ duration: 0.3 }}
                 className="space-y-6"
               >
-                    <h2 className="text-2xl font-bold text-gray-900">Derniers détails 📝</h2>
+                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Derniers détails 📝</h2>
                     {canConfirmAndPay && renderCouponField("light")}
                     {/* Refus 409 : récapitulatif à jour, entouré en doré. */}
                     <div className={`bg-orange-50 p-6 rounded-3xl border ${bookingConflict ? "border-amber-500 ring-2 ring-amber-400" : "border-orange-100"}`}>
@@ -3320,13 +3335,16 @@ export default function BookingPage() {
                                 ) || [];
                                 // Sous-total avant remise : la remise unique et la dernière minute
                                 // apparaissent une seule fois, dans le total.
-                                const petSubtotalBeforeDiscounts = details.total - details.surchargeTotal + details.discountTotal;
-                                const uniformVisitDuration = isHourlyService(formData.serviceType) && selectedSlots.length > 0
-                                  ? selectedSlots.every((slot) => slot.duration === selectedSlots[0].duration)
-                                  : false;
-                                const mergedHourlyUnitPrice = uniformVisitDuration
-                                  ? details.total / selectedSlots.length
-                                  : 0;
+                                const petSubtotalBeforeDiscounts = getPetSubtotalBeforeDiscounts(details);
+                                // Même durée : une ligne « n × prix unitaire », hors dernière minute et remises.
+                                const mergedVisitLine = isHourlyService(formData.serviceType)
+                                  ? getMergedVisitLine({
+                                      priceLines: details.priceLines,
+                                      durationExtraTotal,
+                                      slotDurations: selectedSlots.map((slot) => slot.duration),
+                                    })
+                                  : null;
+                                const uniformVisitDuration = mergedVisitLine !== null;
                                 const mergedHourlyDateSummary = uniformVisitDuration
                                   ? formatBookingDateRanges(selectedSlots.map((slot) => slot.date), locale)
                                   : "";
@@ -3346,14 +3364,14 @@ export default function BookingPage() {
                                             )}
                                           </div>
 
-                                          {uniformVisitDuration ? (
+                                          {mergedVisitLine ? (
                                             <div className="flex items-start justify-between gap-4 text-xs text-gray-700">
                                               <div className="min-w-0">
                                                 <p className="font-semibold text-gray-900">
                                                   {t(pet.species === "CAT" ? "Visite chat de" : "Visite chien de")} {formatVisitDuration(selectedSlots[0].duration)}
                                                 </p>
                                                 <p className="mt-0.5 text-gray-500">
-                                                  {selectedSlots.length} {t(selectedSlots.length > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedHourlyUnitPrice)}
+                                                  {mergedVisitLine.quantity} {t(mergedVisitLine.quantity > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedVisitLine.unitPrice)}
                                                 </p>
                                                 {mergedHourlyDateSummary && (
                                                   <p className="mt-0.5 text-orange-700">
@@ -3361,7 +3379,7 @@ export default function BookingPage() {
                                                   </p>
                                                 )}
                                               </div>
-                                              <span className="shrink-0 font-semibold text-gray-900">{formatAmount(details.total)}</span>
+                                              <span className="shrink-0 font-semibold text-gray-900">{formatAmount(mergedVisitLine.total)}</span>
                                             </div>
                                           ) : rateLines.map((line, idx) => {
                                             const dateSummary = formatBookingDateRanges(line.dateKeys, locale);
