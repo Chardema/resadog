@@ -25,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { OurFileRouter } from "@/app/api/uploadthing/core";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { isProductionDeployment } from "@/lib/runtime-env";
 
 export type PetFormData = {
@@ -92,6 +93,8 @@ export function PetProfileForm({
   onUploadError = (message) => alert(message),
 }: PetProfileFormProps) {
   const birthDateLocked = birthDateVerified && birthDateProofRequired;
+  // alert() : boîte du navigateur, hors de portée du traducteur de la page.
+  const { t } = useLanguage();
   // Hors production, le middleware UploadThing refuse tout envoi : on masque
   // les boutons, le profil s'enregistre sans photo ni justificatif.
   const uploadsEnabled = isProductionDeployment();
@@ -137,7 +140,7 @@ export function PetProfileForm({
                 <UploadButton<OurFileRouter, "petImage">
                   endpoint="petImage"
                   onClientUploadComplete={(res) => res?.[0] && updateField("imageUrl", res[0].url)}
-                  onUploadError={() => onUploadError("Erreur upload")}
+                  onUploadError={() => onUploadError(t("Erreur upload"))}
                   appearance={{
                     container: "w-full",
                     button: "w-full rounded-md bg-gray-950 px-4 py-2 text-sm font-bold text-white after:bg-orange-800 hover:bg-orange-800",
@@ -320,7 +323,7 @@ export function PetProfileForm({
                         <UploadButton<OurFileRouter, "petAgeProof">
                           endpoint="petAgeProof"
                           onClientUploadComplete={(res) => res?.[0] && updateField("birthDateProofUrl", res[0].url)}
-                          onUploadError={() => onUploadError("Erreur lors de l’envoi du justificatif")}
+                          onUploadError={() => onUploadError(t("Erreur lors de l’envoi du justificatif"))}
                           appearance={{
                             container: "w-full",
                             button: "w-full rounded-md bg-amber-700 px-4 py-2 text-sm font-bold text-white after:bg-amber-800 hover:bg-amber-800",

@@ -28,6 +28,7 @@ import {
 import { getServiceDisplayPrice, PUPPY_SURCHARGE_NOTICE } from "@/lib/pricing";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { formatRatingOutOfFive } from "@/lib/rating-format";
 import { withWordBreaks } from "@/lib/word-breaks";
 
 // Définir le chemin vers "/images/hero-famille.webp" dès que la photo est disponible
@@ -56,7 +57,7 @@ export function HomePageClient({
   dayPackOffer = false,
 }: HomePageClientProps) {
   const { data: session } = useSession();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const boardingPrice = getServiceDisplayPrice("BOARDING");
   const dayCarePrice = getServiceDisplayPrice("DAY_CARE");
 
@@ -92,7 +93,7 @@ export function HomePageClient({
                     ))}
                   </span>
                   <span className="min-w-0 text-balance">
-                    <span data-no-translate>5,0/5{"\u00a0"}·{"\u00a0"}</span>Avis vérifiés
+                    <span data-no-translate>{formatRatingOutOfFive(5, locale)}{"\u00a0"}·{"\u00a0"}</span>Avis vérifiés
                   </span>
                 </Link>
               </div>
@@ -272,7 +273,7 @@ export function HomePageClient({
                 <Star className="h-5 w-5 fill-amber-400 text-amber-400" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-gray-900">Note 5,0 / 5</p>
+                <p className="text-sm font-bold text-gray-900">Note <span data-no-translate>{formatRatingOutOfFive(5, locale)}</span></p>
                 <p className="text-xs font-semibold text-orange-700">Voir les avis clients →</p>
               </div>
             </Link>

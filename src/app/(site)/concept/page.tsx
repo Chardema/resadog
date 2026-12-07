@@ -7,7 +7,7 @@ import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { LOYALTY_REWARDS } from "@/lib/loyalty";
-import { formatBookingAmount, formatPawCount } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatEuroAmount, formatPawCount } from "@/lib/booking-locale-format";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { withWordBreaks } from "@/lib/word-breaks";
 
@@ -200,7 +200,7 @@ export default function ConceptPage() {
                       </div>
                     ))}
                   </div>
-                  <div className="flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5"><span>Prix</span><span>0 euro</span></div>
+                  <div className="flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5"><span>Prix</span><span data-no-translate>{formatEuroAmount(0, locale)}</span></div>
                 </div>
               </div>
 

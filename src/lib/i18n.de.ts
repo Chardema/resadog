@@ -1,6 +1,7 @@
 import {
   CAT_24_HOUR_RATE,
   DOG_24_HOUR_RATE,
+  DOG_DAY_CARE_RATE,
   EXTENDED_DAY_CARE_NOTICE,
   EXTRA_DURATION,
   LAST_MINUTE_DESCRIPTION,
@@ -11,6 +12,7 @@ import {
   YOUNG_ANIMAL_AGE_LABEL,
   YOUNG_ANIMAL_SURCHARGE,
 } from "@/lib/pricing";
+import { PRICING_PAGE_DESCRIPTION, PRICING_PAGE_VISIT_FROM } from "@/lib/pricing-page";
 import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 
 // Dictionnaire DE du traducteur client (texte français → DE). Chargé à la
@@ -939,7 +941,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Avantage Premium de report :": "Premium-Vorteil Verschiebung:",
   "Bonjour, Je souhaite demander le report de la réservation": "Hallo, ich möchte eine Verschiebung der Buchung anfragen",
   "Calculer ma réservation": "Meine Buchung berechnen",
-  "Ce profil est lié à une réservation et doit être conservé dans l'historique.": "Dieses Profil ist mit einer Buchung verknüpft und muss in der Historie gespeichert werden.",
+  "Ce profil est lié à une réservation et doit être conservé dans l'historique.": "Dieses Profil gehört zu einer Buchung und bleibt deshalb im Verlauf gespeichert.",
   "Celle qui s’occupe de votre compagnon chez La Patte Dorée, à Bussy-Saint-Georges.": "Die Person, die sich bei La Patte Dorée in Bussy-Saint-Georges um Ihr Tier kümmert.",
   "Centralisez les informations utiles avant une garde : âge, poids, santé, habitudes et contacts.": "Sammeln Sie die wichtigen Angaben vor einer Betreuung: Alter, Gewicht, Gesundheit, Gewohnheiten und Kontakte.",
   "Certains chiens vivent mal les box, le bruit ou les grands groupes. L'hébergement familial permet de garder une ambiance plus calme et plus proche du quotidien.": "Manche Hunde haben Probleme mit Boxen, Lärm oder großen Gruppen. Die familiäre Übernachtung ermöglicht es Ihnen, eine ruhigere Atmosphäre zu bewahren und näher am Alltagsleben zu sein.",
@@ -1076,7 +1078,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Le forfait garderie n’est pas appliqué : une autre remise est plus intéressante pour vous.": "Das Paket Tagesbetreuung wird nicht angewendet: Ein anderer Rabatt ist für Sie günstiger.",
   "Le fournisseur d'identité n'a pas pu confirmer la connexion. Aucun accès n'a été accordé.": "Der Identitätsanbieter konnte die Anmeldung nicht bestätigen. Es wurde kein Zugriff gewährt.",
   "Le prélèvement automatique du solde a échoué. Réglez-le par carte avant la date limite : sans paiement, la réservation sera annulée et l'acompte conservé, conformément aux conditions générales de vente.": "Die automatische Abbuchung der Restzahlung ist fehlgeschlagen. Zahlen Sie sie vor Ablauf der Frist mit Karte: Ohne Zahlung wird die Buchung storniert und die Anzahlung gemäß den AGB einbehalten.",
-  "Le profil doit être complété à 100 % pour accéder aux réservations.": "Das Profil muss zu 100 % vollständig sein, um auf Buchungen zugreifen zu können.",
+  "Le profil doit être complété à 100 % pour accéder aux réservations.": "Zum Buchen muss das Profil zu 100\u00a0% ausgefüllt sein.",
   "Le solde de cette réservation est déjà réglé.": "Die Restzahlung für diese Buchung ist bereits beglichen.",
   "Le solde de cette réservation est réglé. Merci !": "Die Restzahlung für diese Buchung ist beglichen. Vielen Dank!",
   "Le solde de cette réservation ne peut pas être réglé en ligne pour le moment.": "Die Restzahlung für diese Buchung kann derzeit nicht online beglichen werden.",
@@ -1221,6 +1223,115 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vos questions sur la pension chien": "Ihre Fragen zur Hundebetreuung mit Übernachtung",
   "Vos réservations, vos Pattes et les actions utiles au même endroit.": "Ihre Buchungen, Ihre Treuepunkte und nützliche Aktionen an einem Ort.",
   "Votre adresse sera vérifiée avant la première connexion.": "Ihre Adresse wird vor der ersten Anmeldung bestätigt.",
+  // Relecture d'allemand 3 (7/12/2026). Bloc à part : les clés que les PR
+  // ouvertes écrivent déjà (titre de /tarifs, ligne « ✓ Attestation… · ✓
+  // Bussy-Saint-Georges… » : #59 ; onglets du carnet de santé : #62) n'y sont pas.
+  // Méta-description de /tarifs : montants lus dans la grille ; cette entrée
+  // remplace la ligne alphabétique plus haut (même clé, définie après elle).
+  [PRICING_PAGE_DESCRIPTION]: `Klare Tarife für die Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77), in der Nähe von Disneyland Paris: Übernachtung (24 Std.: ${DOG_24_HOUR_RATE} €), Tagesbetreuung (${DOG_DAY_CARE_RATE} €), Besuche (ab ${PRICING_PAGE_VISIT_FROM} €).`,
+  // /concept et badges de l'accueil. Les autres textes « Attestation de
+  // connaissances ACACED » disent tous « ACACED-Sachkundenachweis ».
+  "faciles à suivre.": "leicht nachvollziehbar.",
+  "Récompenses": "Prämien",
+  "Fidélité gratuite": "Kostenloses Treueprogramm",
+  "Niveaux": "Stufen",
+  "Pattes gagnées": "Gesammelte Treuepunkte",
+  "Le programme fidélité reste inclus pour tous les clients.": "Das Treueprogramm gilt weiterhin für alle Kunden.",
+  "Suivi quotidien": "Täglich auf dem Laufenden",
+  "Photos & nouvelles": "Fotos & Nachrichten",
+  "Attestation de connaissances ACACED": "ACACED-Sachkundenachweis",
+  "Attestation de connaissances ACACED Chien & Chat": "ACACED-Sachkundenachweis Hund & Katze",
+  "Attestation de connaissances ACACED Chien & Chat n°": "ACACED-Sachkundenachweis Hund & Katze Nr.",
+  "Attestation de connaissances ACACED chien et chat": "ACACED-Sachkundenachweis Hund und Katze",
+  "Attestation de connaissances pour les animaux de compagnie d'espèces domestiques (ACACED), catégories chien et chat": "Sachkundenachweis für Heimtiere (ACACED), Kategorien Hund und Katze",
+  "Diplômée ACACED": "ACACED-Sachkundenachweis",
+  "Pet-sitter titulaire de l'attestation de connaissances ACACED · Réservation en ligne sécurisée": "Tiersitterin mit ACACED-Sachkundenachweis · Sichere Online-Buchung",
+  "Service indépendant de garde d'animaux par une pet-sitter titulaire de l'attestation de connaissances ACACED, non affilié à Disneyland Paris.": "Unabhängige Tierbetreuung durch eine Tiersitterin mit ACACED-Sachkundenachweis, nicht mit Disneyland Paris verbunden.",
+  "Non. La Patte Dorée est un service indépendant de garde d'animaux déclaré en Seine-et-Marne (77), assuré par une pet-sitter titulaire de l'attestation de connaissances ACACED, sans aucune affiliation commerciale avec Disneyland Paris / Euro Disney.": "Nein. La Patte Dorée ist eine unabhängige, angemeldete Tierbetreuung in Seine-et-Marne (77), geführt von einer Tiersitterin mit ACACED-Sachkundenachweis, ohne jede geschäftliche Verbindung zu Disneyland Paris / Euro Disney.",
+  "La Patte Dorée est l'activité de pet-sitting de Mégane, entreprise individuelle déclarée à Bussy-Saint-Georges, titulaire de l'attestation de connaissances ACACED pour les chiens et les chats. Voici la vue d'ensemble des gardes proposées dans le 77.": "La Patte Dorée ist die Tierbetreuung von Mégane, Einzelunternehmen mit Sitz in Bussy-Saint-Georges, Inhaberin des ACACED-Sachkundenachweises für Hunde und Katzen. Hier finden Sie alle Betreuungsangebote im Département 77.",
+  // /concept : badges posés sur les photos, légende et texte alternatif (lu
+  // par les lecteurs d'écran).
+  "Cadre familial · Zéro box": "Familiäres Umfeld · Ohne Box",
+  "Cohabitation sereine": "Friedliches Miteinander",
+  "Repos sans cage": "Ruhe ohne Käfig",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil au salon": "Cavalier King Charles schläft friedlich in einem Sessel im Wohnzimmer",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à Bussy-Saint-Georges": "Cavalier King Charles schläft friedlich in einem Sessel bei La Patte Dorée in Bussy-Saint-Georges",
+  "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée": "Hund und Katze leben friedlich zusammen im Wohnzimmer bei La Patte Dorée",
+  "Chien se reposant au calme à l’intérieur de notre appartement, sans box": "Hund ruht sich in unserer Wohnung aus, ohne Box",
+  // Fiche de l'animal (/pets/new, /pets/[id]/edit, PetProfileForm, libellés
+  // de src/lib/pets.ts) : liste du relecteur. Le catalogue généré donnait
+  // « Sein kleiner Name », « Züchten », « Drogen », « Mahlzeit », « Beweis »,
+  // « Reisepass » (passeport d'une personne). Insécable avant « … ». Les
+  // placeholders « Ex : Rex, Luna... », « Ex : 12.5 », « Non » et « Sauvegarde... »
+  // sont écrits par #62.
+  "Son petit nom": "Name",
+  "Race": "Rasse",
+  "race": "Rasse",
+  "Sexe": "Geschlecht",
+  "Identité": "Angaben zum Tier",
+  "Médicaments": "Medikamente",
+  "médicaments": "Medikamente",
+  "Repas": "Fütterung",
+  "Quantité, fréquence, croquettes, pâtée...": "Menge, Häufigkeit, Trockenfutter, Nassfutter …",
+  "Même une estimation aide à adapter la prestation.": "Auch ein Schätzwert hilft, die Betreuung anzupassen.",
+  "Entente avec les animaux, enfants, peurs, habitudes...": "Verträglichkeit mit Tieren und Kindern, Ängste, Gewohnheiten …",
+  "Ajouter le justificatif": "Nachweis hinzufügen",
+  "Voir le justificatif": "Nachweis ansehen",
+  "Carnet santé": "Gesundheitsakte",
+  "Création...": "Wird erstellt …",
+  "Erreur sauvegarde": "Fehler beim Speichern",
+  "statut stérilisé/castré": "Angabe kastriert/sterilisiert",
+  // Pièce demandée au client.
+  "Carnet de santé, passeport ou certificat vétérinaire. Masquez l’adresse et les autres données personnelles inutiles.": "Impfpass, EU-Heimtierausweis oder tierärztliche Bescheinigung. Bitte schwärzen Sie die Adresse und andere nicht benötigte persönliche Daten.",
+  "Maladies et informations médicales": "Krankheiten und medizinische Angaben",
+  "maladies et informations médicales": "Krankheiten und medizinische Angaben",
+  "Allergies, maladies chroniques… Écrivez « Aucune connue » si nécessaire.": "Allergien, chronische Erkrankungen … Falls nichts bekannt ist, schreiben Sie „Keine bekannt“.",
+  "Traitements, doses, horaires… Écrivez « Aucun » si nécessaire.": "Behandlungen, Dosierung, Uhrzeiten … Falls es keine gibt, schreiben Sie „Keine“.",
+  "Nom, clinique, téléphone": "Name, Praxis, Telefon",
+  "Stérilisé / castré": "Kastriert / sterilisiert",
+  "Choisissez une réponse, même si la réponse est non.": "Bitte wählen Sie eine Antwort, auch wenn sie „Nein“ lautet.",
+  "Date vérifiée par l’équipe et désormais verrouillée.": "Das Datum wurde vom Team geprüft und kann nicht mehr geändert werden.",
+  "En attente de vérification par l’équipe.": "Wird noch vom Team geprüft.",
+  "Erreur lors de l’envoi du justificatif": "Fehler beim Hochladen des Nachweises",
+  "Ajouter une photo": "Foto hinzufügen",
+  "Modifier la photo": "Foto ändern",
+  "Retour à ma simulation": "Zurück zu meiner Preisberechnung",
+  "sexe": "Geschlecht",
+  "comportement": "Verhalten",
+  "repas": "Fütterung",
+  "contact d’urgence": "Notfallkontakt",
+  // Textes du bouton d'envoi (UploadButton), placeholder chat, erreur serveur.
+  "Image JPG, PNG ou WebP": "JPG-, PNG- oder WebP-Bild",
+  "Image ou PDF · 4 Mo maximum": "Bild oder PDF · maximal 4 MB",
+  "Siamois": "Siamkatze",
+  "Le justificatif de naissance est requis": "Bitte fügen Sie einen Nachweis des Geburtsdatums hinzu.",
+  // Alerte d'envoi de la photo et messages de validation de l'API
+  // (src/app/api/pets), affichés tels quels puis traduits par la page. Le
+  // catalogue généré donnait « Rennen » (course) pour la race.
+  "Erreur upload": "Fehler beim Hochladen des Fotos",
+  "Les informations sur les repas sont requises": "Bitte machen Sie Angaben zur Fütterung.",
+  "Un contact d'urgence est requis": "Bitte geben Sie einen Notfallkontakt an.",
+  "La race est requise": "Bitte geben Sie die Rasse an.",
+  "Indiquez si l'animal est stérilisé ou castré": "Bitte geben Sie an, ob das Tier kastriert oder sterilisiert ist.",
+  "Le sexe est requis": "Bitte wählen Sie das Geschlecht.",
+  // Déjà justes dans le catalogue généré, écrits ici à la main.
+  "Type d'animal": "Tierart",
+  "Mâle": "Männlich",
+  "Femelle": "Weiblich",
+  "Date de naissance": "Geburtsdatum",
+  "Poids": "Gewicht",
+  "Santé & habitudes": "Gesundheit & Gewohnheiten",
+  "Comportement": "Verhalten",
+  "Vétérinaire": "Tierarzt",
+  "Contact d'urgence": "Notfallkontakt",
+  "Personne à contacter en cas d'urgence": "Ansprechpartner im Notfall",
+  "Justificatif de date de naissance": "Nachweis des Geburtsdatums",
+  "Remplacer": "Ersetzen",
+  "Retirer la photo": "Foto entfernen",
+  "Oui": "Ja",
+  "Enregistrer": "Speichern",
+  "Créer le profil": "Profil erstellen",
+  "Retour aux animaux": "Zurück zu den Tieren",
   "Votre compagnon est notre seul pensionnaire de la nuit, dans notre appartement de 45 m² : sorties, présence rassurante jour et nuit et photos chaque jour.": "Ihr Tier ist in der Nacht unser einziger Gast, in unserer 45-m²-Wohnung: Auslauf, beruhigende Gesellschaft Tag und Nacht und jeden Tag Fotos.",
   "Votre compagnon vit avec nous dans notre appartement, à son rythme, avec sorties et moments de jeu adaptés.": "Ihr Tier lebt bei uns in unserer Wohnung, in seinem eigenen Rhythmus, mit passendem Auslauf und Spielzeiten.",
   "Votre demande de réservation a bien été enregistrée.": "Ihre Buchungsanfrage wurde erfasst.",
@@ -1382,9 +1493,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Me connecter (nouvel onglet)": "Anmelden (neuer Tab)",
   "Impossible d'ouvrir cette fiche.": "Dieses Profil kann nicht geöffnet werden.",
 
+  // Ligne de la page Disney réécrite par le relecteur (relecture 3) : même terme
+  // ACACED que partout, deux-points et virgule entre « 12 » et « 10 ».
+  "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)": "✓ ACACED-Sachkundenachweis · ✓ Bussy-Saint-Georges (RER A: 8\u00a0Min. / A4, Ausfahrt 12: 10\u00a0Min.)",
   // Catalogue généré, même texte avec l'unité insécable (« 120 Min. »,
   // « 2 Std. ») : le fichier généré n'est pas modifié à la main.
-  "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)": "✓ ACACED-Kenntniszertifikat · ✓ Bussy-Saint-Georges (RER A 8\u00a0Min. / A4 Ausfahrt 12 10\u00a0Min.)",
   "€ / 120 min.": "€ / 120\u00a0Min.",
   "€ / 60 min,": "€ / 60\u00a0Min.,",
   "€ / 90 min,": "€ / 90\u00a0Min.,",

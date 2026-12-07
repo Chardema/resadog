@@ -389,6 +389,11 @@ describe("session Checkout de l'écart (espace client)", () => {
     const [params, options] = fakeStripe.checkout.sessions.create.mock.calls[0] as [Stripe.Checkout.SessionCreateParams, { idempotencyKey: string }];
     expect(options.idempotencyKey).toBe(hoursGapCheckoutKey("proposal-1", 1));
     expect(params.line_items?.[0].price_data?.unit_amount).toBe(GAP_CENTS);
+    // Nom et description de l'article : « Écart de prix de la garderie #… », sans virgule.
+    const product = params.line_items?.[0].price_data?.product_data;
+    expect(product?.name).toBe("Écart de prix de la garderie #OOKING-1");
+    expect(product?.description?.startsWith("Écart de prix de la garderie #OOKING-1 : ")).toBe(true);
+    expect(JSON.stringify(product)).not.toContain("Écart de prix, garderie");
     expect(params.metadata).toMatchObject({ type: "day_care_hours_gap", hoursProposalId: "proposal-1" });
     expect(params.metadata).not.toHaveProperty("bookingId");
     expect(params.expires_at).toBeLessThanOrEqual(Math.floor(DEADLINE.getTime() / 1000));
