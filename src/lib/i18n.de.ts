@@ -229,8 +229,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Arrivée rapide": "Schnellauswahl Ankunft",
   "Départ": "Abholung",
   "Heure de départ": "Abholzeit",
-  "période de 24 h facturée": "abgerechneter 24-Stunden-Zeitraum",
-  "périodes de 24 h facturées": "abgerechnete 24-Stunden-Zeiträume",
+  "période de 24 h facturée": "abgerechneter 24-\u2060Stunden-Zeitraum",
+  "périodes de 24 h facturées": "abgerechnete 24-\u2060Stunden-Zeiträume",
   "La dernière période est entamée et facturée en entier.": "Der letzte Zeitraum ist angebrochen und wird vollständig berechnet.",
   "Planifier les journées de garde": "Betreuungstage planen",
   "Choisissez une ou plusieurs journées. Les mêmes horaires seront appliqués chaque jour, sans nuitée.": "Wählen Sie einen oder mehrere Tage. Es gelten jeden Tag dieselben Zeiten, ohne Übernachtung.",
@@ -1331,8 +1331,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   // keepPlaceNamesTogether colle « Bussy-Saint-Georges » après la traduction).
   "Garde de chiens et chats à Bussy-Saint-Georges (77600)": "Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77600)",
   "Garde de chiens et chats à Bussy-Saint-Georges": "Hunde- und Katzenbetreuung in Bussy-Saint-Georges",
-  "Garde de chiens et chats à Marne-la-Vallée et Val d'Europe": "Hunde- und Katzenbetreuung in Marne-la-Vallée und Val d'Europe",
-  "Garde de chiens et chats à Marne-la-Vallée, Val d'Europe et secteur Est 77": "Hunde- und Katzenbetreuung in Marne-la-Vallée, Val d'Europe und Ostsektor 77",
+  // Marne-la-Vallée : titre en text-4xl, « Katzenbetreuung » n'y tient pas
+  // à 320 px ; forme du relecteur pour /tarifs.
+  "Garde de chiens et chats à Marne-la-Vallée et Val d'Europe": "Betreuung von Hunden und Katzen in Marne-la-Vallée und Val d'Europe",
+  "Garde de chiens et chats à Marne-la-Vallée, Val d'Europe et secteur Est 77": "Betreuung von Hunden und Katzen in Marne-la-Vallée, Val d'Europe und Ostsektor 77",
   "Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)": "Tarife für die Betreuung von Hunden und Katzen in Bussy-Saint-Georges (77)",
   "Les gardes proposées aux habitants de Bussy-Saint-Georges": "Betreuungsangebote für die Einwohner von Bussy-Saint-Georges",
   "Réserver maintenant": "Jetzt buchen",

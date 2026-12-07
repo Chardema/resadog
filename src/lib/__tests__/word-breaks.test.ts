@@ -17,9 +17,6 @@ describe("traits d'union conditionnels des mots longs", () => {
     expect(withWordBreaks("Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)")).toBe(
       `Tarifs de garde de chiens et chats à ${bussy} (77)`,
     );
-    // « Hunde- und Katzenbetreuung » (titres des pages locales) : coupe
-    // « Katzen- / betreuung » au lieu de « Katzenbetreuu- / ng » à 320 px.
-    expect(withWordBreaks("Hunde- und Katzenbetreuung in Marne-la-Vallée")).toBe("Hunde- und Katzen\u00adbetreuung in Marne-la-Vallée");
     // Casse respectée : « Hundebetreuung » ne recoupe pas « Familienhundebetreuung ».
     expect(withWordBreaks("Familienhundebetreuung")).toBe("Familien­hunde­betreuung");
   });
