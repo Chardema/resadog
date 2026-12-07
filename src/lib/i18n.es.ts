@@ -813,6 +813,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "2. Dates": "2. Fechas",
   "3. Récap.": "3. Resumen",
   "3. Récapitulatif": "3. Resumen",
+  // Titre de l'étape 1 de /booking (vouvoiement, choix de Design).
+  "1. Qui gardons-nous ? 🐾": "1. ¿A quién vamos a cuidar? 🐾",
   "Ajouter": "Añadir",
   "Retirer": "Quitar",
   "Ajouter mon compagnon →": "Añadir mi mascota →",
