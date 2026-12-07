@@ -5,6 +5,7 @@ import { applyFrenchTypography, isLocale, type Locale, type Translator } from "@
 import { loadTranslator } from "@/lib/i18n-client";
 import type { RouteLocale } from "@/lib/route-locale";
 import { translateSiteChrome } from "@/lib/site-chrome-i18n";
+import { keepPlaceNamesTogether } from "@/lib/word-breaks";
 
 type LanguageContextValue = {
   locale: Locale;
@@ -123,16 +124,25 @@ export function LanguageProvider({
     let retryTimer: number | undefined;
     let retries = 0;
 
+    // Texte visible seulement (pas les attributs ni le titre de l'onglet) :
+    // noms de lieux d'un seul tenant (keepPlaceNamesTogether), y compris dans
+    // un texte déjà traduit (data-no-translate).
     const translateTextNode = (node: Text) => {
-      if (!node.parentElement || ignoredParents.has(node.parentElement.tagName) || skipped(node.parentElement)) return;
+      if (!node.parentElement || ignoredParents.has(node.parentElement.tagName)) return;
+      const current = node.nodeValue ?? "";
+      const isSkipped = skipped(node.parentElement);
+      if (isSkipped && keepPlaceNamesTogether(current) === current) return;
       if (!isHydrated(node)) {
         waitForHydration(node);
         return;
       }
-      const current = node.nodeValue ?? "";
+      if (isSkipped) {
+        node.nodeValue = keepPlaceNamesTogether(current);
+        return;
+      }
       let snapshot = textSnapshots.current.get(node);
       if (!snapshot || current !== snapshot.rendered) snapshot = { source: current, rendered: current };
-      const rendered = translateText(snapshot.source);
+      const rendered = keepPlaceNamesTogether(translateText(snapshot.source));
       snapshot.rendered = rendered;
       textSnapshots.current.set(node, snapshot);
       if (current !== rendered) node.nodeValue = rendered;

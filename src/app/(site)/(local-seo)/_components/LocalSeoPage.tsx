@@ -18,6 +18,7 @@ import { DisneyComparisonTable } from "@/components/disney/DisneyComparisonTable
 import { DisneyLanguageVersions } from "@/components/disney/DisneyLanguageVersions";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BreakableText } from "@/components/ui/BreakableText";
+import { hasPlaceName, PLACE_NAME_TITLE_SIZE } from "@/lib/word-breaks";
 import { getLocalSeoPriceItems } from "@/lib/local-seo-prices";
 import {
   buildMetadata,
@@ -227,7 +228,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               )}
 
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">{page.eyebrow}</p>
-              <h1 className="mt-3 max-w-4xl text-4xl font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]">
+              <h1 className={`mt-3 max-w-4xl ${hasPlaceName(page.title) ? PLACE_NAME_TITLE_SIZE : "text-4xl"} font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
                 <BreakableText>{page.title}</BreakableText>
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">{page.lead}</p>

@@ -36,8 +36,30 @@ export const BREAK_POINTS = [
 ];
 
 export function withWordBreaks(text: string) {
-  return BREAK_POINTS.reduce(
+  return keepPlaceNamesTogether(BREAK_POINTS.reduce(
     (result, word) => result.replaceAll(word.replaceAll("|", ""), word.replaceAll("|", "\u00ad")),
     text,
-  );
+  ));
+}
+
+// Noms de lieux jamais coupés à leurs traits d'union (« Bussy- /
+// Saint-Georges ») : mot-joint (U+2060) de part et d'autre de chaque trait
+// d'union. Pas de trait d'union insécable (U+2011) : Geist ne l'a pas (aucun
+// sous-ensemble chargé), Safari le prendrait dans une autre police. Appliqué
+// au texte visible seulement (BreakableText, nœuds texte du LanguageProvider),
+// jamais aux métadonnées, URL ni JSON-LD.
+export const PLACE_NAMES = ["Bussy-Saint-Georges", "Bussy-St-Georges"];
+
+export function keepPlaceNamesTogether(text: string) {
+  return PLACE_NAMES.reduce((result, name) => result.replaceAll(name, name.replaceAll("-", "\u2060-\u2060")), text);
+}
+
+// Titre (h1) contenant un nom de lieu : « Bussy-Saint-Georges » d'un seul
+// tenant mesure 10,7 em en Geist extra-gras ; la taille suit la largeur de
+// l'écran (marges px-6 déduites) pour qu'il tienne sur une ligne de 320 à
+// 440 px, puis reste à 2.25rem (text-4xl).
+export const PLACE_NAME_TITLE_SIZE = "text-[length:min(2.25rem,calc(9.2vw_-_4.5px))]";
+
+export function hasPlaceName(text: string) {
+  return PLACE_NAMES.some((name) => text.includes(name));
 }
