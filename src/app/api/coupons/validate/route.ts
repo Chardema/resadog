@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { distributedRateLimit } from "@/lib/rate-limit";
+import { isCouponAcceptanceValid, signCouponAcceptance } from "@/lib/coupon-acceptance";
 import { calculateCouponDiscount, getCouponRefusal, getCouponSuccessMessageCode } from "@/lib/coupon-pricing";
 import type { CouponReasonCode, CouponRefusal } from "@/lib/coupon-codes";
 import { formatBookingAmount, formatBookingPrice } from "@/lib/booking-locale-format";
@@ -62,19 +63,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Rate limiting : 20 validations par user par heure (anti brute-force de codes)
-    const { success } = await distributedRateLimit(`coupon:${session.user.id}`, { maxRequests: 20, windowSeconds: 3600 });
-    if (!success) {
-      return NextResponse.json(
-        { error: "Trop de tentatives. Réessayez plus tard." },
-        { status: 429 }
-      );
+    const body = await request.json();
+    const { code, totalAmount, serviceType, duration, acceptedToken } = body;
+
+    // Limite : 20 validations par compte et par heure (essais de codes). La
+    // revalidation d'un code déjà accepté pour ce compte (jeton signé rendu
+    // par la validation acceptée, voir coupon-acceptance.ts) n'est pas comptée.
+    const isRevalidation = typeof code === "string" && isCouponAcceptanceValid(acceptedToken, session.user.id, code);
+    if (!isRevalidation) {
+      const { success } = await distributedRateLimit(`coupon:${session.user.id}`, { maxRequests: 20, windowSeconds: 3600 });
+      if (!success) {
+        return NextResponse.json(
+          { error: "Trop de tentatives. Réessayez plus tard." },
+          { status: 429 }
+        );
+      }
     }
 
-    const body = await request.json();
-    const { code, totalAmount, serviceType, duration } = body;
-
-    if (!code || typeof totalAmount !== "number") {
+    if (!code || typeof code !== "string" || typeof totalAmount !== "number") {
       return NextResponse.json(
         { error: "Code et montant requis" },
         { status: 400 }
@@ -126,6 +132,8 @@ export async function POST(request: NextRequest) {
       // Texte français en repli ; la page affiche le texte de messageCode.
       message: getCouponSuccessMessage(messageInput),
       ...getCouponSuccessMessageCode(messageInput),
+      // À renvoyer avec les revalidations de ce code : non comptées dans la limite.
+      acceptedToken: signCouponAcceptance(session.user.id, coupon.code),
     });
   } catch (error) {
     console.error("Erreur lors de la validation du coupon:", error);
