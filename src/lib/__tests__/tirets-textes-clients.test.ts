@@ -68,15 +68,11 @@ const ICAL_CALENDAR_NAME = "X-WR-CALNAME:La Patte Dorée \u2014 Planning";
 
 // Temporaire, textes portés par d'autres PR ouvertes (à retirer après leur fusion) :
 // - #62 (carnet de santé) remplace les textes de src/app/(site)/pets/[id]/health/page.tsx
-//   et retire leurs entrées générées ;
-// - #59 (insécables) modifie les deux anciennes entrées allemandes de la page
-//   Disney FR, devenues mortes ici (les nouvelles clés ont leur traduction).
+//   et retire leurs entrées générées.
 const HEALTH_PAGE = "src/app/(site)/pets/[id]/health/page.tsx";
 const PENDING_DICTIONARY_KEYS = new Set([
   "\u2014 dans moins de 30 jours",
   "Non renseigné \u2014 ajoutez les coordonnées dans la fiche de l'animal",
-  "Garderie de jour \u2014 35 € (jusqu'à 10 h)",
-  "Hébergement familial 24 h \u2014 45 € / 24 h",
 ]);
 
 function collectStrings(value: unknown, into: string[] = []): string[] {
@@ -218,9 +214,6 @@ const LINE_EXCEPTIONS: Record<string, string[]> = {
   "src/lib/i18n.es.ts": [JSON.stringify(ICAL_CALENDAR_NAME)],
   "src/lib/i18n.de.ts": [
     JSON.stringify(ICAL_CALENDAR_NAME),
-    // Temporaire (#59), voir PENDING_DICTIONARY_KEYS.
-    '"Garderie de jour \u2014 35 € (jusqu\'à 10 h)":',
-    '"Hébergement familial 24 h \u2014 45 € / 24 h":',
   ],
 };
 

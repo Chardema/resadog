@@ -43,6 +43,7 @@ import { buildMetadata } from "@/lib/seo";
 import { isOfferLive } from "@/lib/offers";
 import { OffersBlock } from "@/components/offers/OffersBlock";
 import { BreakableText } from "@/components/ui/BreakableText";
+import { PLACE_NAME_TITLE_SIZE } from "@/lib/word-breaks";
 import { Price } from "./Price";
 import { PricingSentence } from "./PricingSentence";
 
@@ -170,7 +171,7 @@ export default function PricingPage() {
                 élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
             <div className="min-w-0">
               <p className="text-sm font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
-              <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]">
+              <h1 className={`mt-3 max-w-3xl ${PLACE_NAME_TITLE_SIZE} font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
                 <BreakableText>Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)</BreakableText>
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">
