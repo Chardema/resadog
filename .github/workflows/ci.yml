@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # Base jetable pour le test de l'en-tête mobile (compte client fictif).
+    # Base jetable pour les tests (comptes clients fictifs).
     services:
       postgres:
         image: postgres:17
@@ -91,14 +91,17 @@ jobs:
           npm run check:two-factor
           npm run check:quote-email
 
+      # Avant les tests : le test de liaison des comptes utilise cette base.
+      - name: Apply migrations (CI database)
+        run: npx prisma migrate deploy
+
       - name: Tests
+        env:
+          AUTH_DB_TESTS: "1"
         run: npm test
 
       - name: Build
         run: npm run build
-
-      - name: Apply migrations (CI database)
-        run: npx prisma migrate deploy
 
       - name: Install Chromium (Playwright)
         run: npx playwright install --with-deps chromium
