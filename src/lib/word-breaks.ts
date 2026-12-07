@@ -14,6 +14,7 @@ export const BREAK_POINTS = [
   // Allemand
   "Familien|hunde|betreuung",
   "Hunde|betreuung",
+  "Katzen|betreuung",
   "Tages|betreuung",
   "Haus|tier|betreuung",
   "Familien|alternative",

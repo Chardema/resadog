@@ -24,7 +24,7 @@ describe("relecteur d'allemand, PR #59", () => {
     expect(de("Garde de chiens et chats à Bussy-Saint-Georges (77600)")).toBe("Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77600)");
     expect(de("Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)")).toBe("Tarife für die Betreuung von Hunden und Katzen in Bussy-Saint-Georges (77)");
     // BreakableText : traduction, puis mots-joints.
-    expect(withWordBreaks(de("Garde de chiens et chats à Bussy-Saint-Georges (77600)"))).toBe(`Hunde- und Katzenbetreuung in ${TOGETHER} (77600)`);
+    expect(withWordBreaks(de("Garde de chiens et chats à Bussy-Saint-Georges (77600)"))).toBe(`Hunde- und Katzen\u00adbetreuung in ${TOGETHER} (77600)`);
     expect(withWordBreaks(de("Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)"))).toBe(`Tarife für die Betreuung von Hunden und Katzen in ${TOGETHER} (77)`);
     expect(Object.keys(deDictionary).filter((cle) => cle.includes("⁠"))).toEqual([]);
   });
