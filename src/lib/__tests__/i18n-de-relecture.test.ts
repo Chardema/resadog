@@ -25,7 +25,7 @@ const REVIEWED: Array<{ source: string; file: string; german: string }> = [
   {
     source: "Garde familiale chien · À 10 min de Disneyland Paris",
     file: "src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx",
-    german: "Familiäre Hundebetreuung · 10 Min. von Disneyland Paris",
+    german: "Familiäre Hundebetreuung · 10\u00a0Min. von Disneyland Paris",
   },
   {
     source: "100 % sans box ni cage",

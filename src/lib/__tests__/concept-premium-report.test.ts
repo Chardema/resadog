@@ -35,9 +35,9 @@ describe("carte Premium de /concept", () => {
   });
 
   it("traduit « Prioritaire au moins 24h avant » à la main en allemand seulement", () => {
-    expect(curatedDeCatalogue["Prioritaire au moins 24h avant"]).toBe("Vorrangig, bis spätestens 24 Std. vorher");
-    expect(translateFrenchText("Prioritaire au moins 24h avant", "de").replace(/ /g, " ")).toBe(
-      "Vorrangig, bis spätestens 24 Std. vorher"
+    expect(curatedDeCatalogue["Prioritaire au moins 24h avant"]).toBe("Vorrangig, bis spätestens 24\u00a0Std. vorher");
+    expect(translateFrenchText("Prioritaire au moins 24h avant", "de")).toBe(
+      "Vorrangig, bis spätestens 24\u00a0Std. vorher"
     );
     expect(translateFrenchText("Prioritaire au moins 24h avant", "en")).toBe("Priority at least 24 hours before");
     expect(translateFrenchText("Prioritaire au moins 24h avant", "es")).toBe("Prioridad al menos 24 horas antes");
