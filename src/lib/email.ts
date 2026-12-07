@@ -121,6 +121,28 @@ export function maskEmailAddress(address: string): string {
   return `${email[0]}***${email.slice(at)}`;
 }
 
+// Contrôles locaux (scripts/check-retour-reservation.mjs) : hors production
+// seulement et si LOCAL_EMAIL_OUTBOX_DIR est défini, l'e-mail non envoyé est
+// copié dans ce dossier pour y lire le lien. Jamais d'appel à Resend.
+async function writeLocalOutbox(payload: EmailPayload) {
+  const directory = process.env.LOCAL_EMAIL_OUTBOX_DIR;
+  if (!directory || isProductionDeployment()) return;
+  try {
+    const [{ mkdir, writeFile }, path, { randomUUID }] = await Promise.all([
+      import("node:fs/promises"),
+      import("node:path"),
+      import("node:crypto"),
+    ]);
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      path.join(directory, `${Date.now()}-${randomUUID()}.json`),
+      JSON.stringify({ to: payload.to, subject: payload.subject, html: payload.html, text: payload.text })
+    );
+  } catch (error) {
+    console.error("Copie locale de l'e-mail impossible:", error);
+  }
+}
+
 async function sendTransactionalEmail(payload: EmailPayload, idempotencyKey?: string) {
   const basePayload = {
     from: payload.from,
@@ -137,6 +159,7 @@ async function sendTransactionalEmail(payload: EmailPayload, idempotencyKey?: st
   // Aperçus Vercel, local, CI : Resend n'est jamais appelé, même avec une clé.
   // Pas d'erreur pour ne pas bloquer réservation ou webhook ; trace en FAILED.
   if (!isProductionDeployment()) {
+    await writeLocalOutbox(payload);
     console.info("E-mail non envoyé (hors production)", {
       to: (Array.isArray(payload.to) ? payload.to : [payload.to]).map(maskEmailAddress),
       subject: payload.subject,
@@ -362,6 +385,7 @@ function plainTextEmail({
   body,
   rows = [],
   url,
+  urlNote,
   locale = "fr",
 }: {
   title: string;
@@ -369,6 +393,8 @@ function plainTextEmail({
   body: string[];
   rows?: { label: string; value: string }[];
   url?: string;
+  // Ligne sous l'adresse du bouton (même place que dans la version HTML).
+  urlNote?: string;
   locale?: "fr" | "en";
 }) {
   const urlLabel = locale === "fr" ? "Accéder à mon espace" : "Open my account";
@@ -390,6 +416,7 @@ function plainTextEmail({
         ]
       : []),
     ...(url ? ["", `${urlLabel}: ${url}`] : []),
+    ...(url && urlNote ? [urlNote] : []),
     "",
     supportLine,
     `La Patte Dorée · activité de ${LEGAL_INFORMATION.commercialName}, EI · SIREN ${LEGAL_INFORMATION.siren}`,
@@ -1627,6 +1654,22 @@ export const sendPetBirthDateProofSubmittedAdminEmail = async ({
   }
 };
 
+// Lignes E1 et E2 sous le bouton (inscription-retour-reservation.md, section 5).
+const RESUME_LINK_NOTE = {
+  activation: {
+    fr: "Pour retrouver votre simulation, ouvrez ce lien sur l'appareil et dans le navigateur où vous l'avez faite.",
+    en: "To find your quote again, open this link on the device and in the browser where you made it.",
+  },
+  profileApproved: {
+    fr: "Vous avez fait une simulation ces 7 derniers jours ? Ouvrez ce lien sur le même appareil et dans le même navigateur pour la retrouver.",
+    en: "Made a quote in the last 7 days? Open this link on the same device, in the same browser, to find it again.",
+  },
+} as const;
+
+function linkNote(text: string) {
+  return `<p style="margin:12px 0 0; color:#667085; font-size:14px; line-height:1.7;">${escapeHtml(text)}</p>`;
+}
+
 export const sendPetBirthDateVerifiedEmail = async (
   email: string,
   userName: string,
@@ -1647,6 +1690,7 @@ export const sendPetBirthDateVerifiedEmail = async (
         ],
         rows: [{ label: "Animal validé", value: petName }],
         url: `${APP_URL}/booking`,
+        urlNote: RESUME_LINK_NOTE.profileApproved.fr,
       },
       en: {
         title: "You can now make a booking",
@@ -1657,6 +1701,7 @@ export const sendPetBirthDateVerifiedEmail = async (
         ],
         rows: [{ label: "Approved pet", value: petName }],
         url: `${APP_URL}/booking`,
+        urlNote: RESUME_LINK_NOTE.profileApproved.en,
       },
     }),
     html: bilingualEmailLayout({
@@ -1677,6 +1722,7 @@ export const sendPetBirthDateVerifiedEmail = async (
           </p>
         </div>
         ${actionButton("Faire une réservation", `${APP_URL}/booking`, "#15803d")}
+        ${linkNote(RESUME_LINK_NOTE.profileApproved.fr)}
       `,
       childrenEn: `
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
@@ -1688,6 +1734,7 @@ export const sendPetBirthDateVerifiedEmail = async (
           </p>
         </div>
         ${actionButton("Make a booking", `${APP_URL}/booking`, "#15803d")}
+        ${linkNote(RESUME_LINK_NOTE.profileApproved.en)}
       `,
     }),
     replyTo: SUPPORT_EMAIL,
@@ -1698,9 +1745,10 @@ export const sendEmailVerificationEmail = async (
   email: string,
   userName: string,
   verificationUrl: string,
-  options?: { idempotencyKey?: string }
+  options?: { idempotencyKey?: string; returnKey?: string | null }
 ) => {
   const { fr: ratesFr, en: ratesEn } = getWelcomeRates();
+  const resumeNote = options?.returnKey === "reservation" ? RESUME_LINK_NOTE.activation : null;
 
   await sendTransactionalEmail({
     from: EMAIL_FROM,
@@ -1713,6 +1761,7 @@ export const sendEmailVerificationEmail = async (
           body: [
             "Merci d'avoir créé votre compte. Pour commencer, confirmez votre adresse email.",
             `Lien d'activation : ${verificationUrl}`,
+            ...(resumeNote ? [resumeNote.fr] : []),
             `La Patte Dorée propose de l'hébergement familial, de la garde à votre domicile, de la garderie de jour, des visites et des promenades dans le ${SERVICE_LOCATION}.`,
             "Comment ça marche : complétez le profil de votre animal, choisissez un service et vos dates, vérifiez le prix puis envoyez votre demande. Nous répondons sous 48 h et votre carte n'est débitée qu'après acceptation.",
             "Votre animal doit être identifié, à jour de ses vaccins et son profil doit préciser ses besoins de santé, de comportement et d'alimentation.",
@@ -1729,6 +1778,7 @@ export const sendEmailVerificationEmail = async (
           body: [
             "Thank you for creating your account. To get started, please confirm your email address.",
             `Activation link: ${verificationUrl}`,
+            ...(resumeNote ? [resumeNote.en] : []),
             `La Patte Dorée offers family boarding, pet sitting in your home, day care, home visits and dog walking in the ${SERVICE_LOCATION_EN}.`,
             "How it works: complete your pet's profile, choose a service and dates, review the price and submit your request. We reply within 48 hours, and your card is charged only after acceptance.",
             "Your pet must be identified, have up-to-date vaccinations, and their profile must include health, behaviour and feeding information.",
@@ -1752,6 +1802,7 @@ export const sendEmailVerificationEmail = async (
           Confirmez votre adresse pour accéder à votre espace et préparer votre première garde.
         </p>
         ${actionButton("Confirmer mon adresse email", verificationUrl, "#c66a2d")}
+        ${resumeNote ? linkNote(resumeNote.fr) : ""}
         <div style="margin:24px 0 0; padding:16px 18px; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa;">
           <p style="margin:0; color:#9a3412; font-size:15px; line-height:1.6;"><strong>Zone d'intervention et lieu de prise en charge</strong></p>
           <p style="margin:6px 0 0; color:#344054; font-size:15px; line-height:1.7;">Zone / adresse de prise en charge : ${escapeHtml(SERVICE_LOCATION)}. Les détails d'arrivée sont confirmés avec la réservation.</p>
@@ -1788,6 +1839,7 @@ export const sendEmailVerificationEmail = async (
           Confirm your address to open your account and prepare your first booking.
         </p>
         ${actionButton("Confirm my email address", verificationUrl, "#c66a2d")}
+        ${resumeNote ? linkNote(resumeNote.en) : ""}
         <div style="margin:24px 0 0; padding:16px 18px; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa;">
           <p style="margin:0; color:#9a3412; font-size:15px; line-height:1.6;"><strong>Service area and drop-off location</strong></p>
           <p style="margin:6px 0 0; color:#344054; font-size:15px; line-height:1.7;">Service area / drop-off location: ${escapeHtml(SERVICE_LOCATION_EN)}. Arrival details are confirmed with your booking.</p>

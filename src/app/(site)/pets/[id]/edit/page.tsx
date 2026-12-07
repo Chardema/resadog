@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowLeft, Loader2 } from "lucide-react";
-import { useSession } from "next-auth/react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { STICKY_ACTIONS_BOTTOM } from "@/components/layout/sticky-actions";
 import { cn } from "@/lib/utils";
 import { getPetProfileCompletion, isPetBirthDateProofRequired } from "@/lib/pets";
+import { PetFormLoading, PetProfileUnavailable, SessionLostNotice } from "@/components/pets/PetFormStates";
+import { usePetFormSession } from "@/components/pets/usePetFormSession";
+import { submitPetForm } from "@/lib/pet-form-session";
 import {
   emptyPetFormData,
   PetProfileForm,
@@ -20,22 +22,36 @@ import {
 export default function EditPetPage() {
   const router = useRouter();
   const params = useParams();
-  const { data: session } = useSession();
   const petId = params.id as string;
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [petLoaded, setPetLoaded] = useState(false);
+  // Cas D : 403, 404, 500 ou réseau au chargement de la fiche.
+  const [unavailable, setUnavailable] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [birthDateVerified, setBirthDateVerified] = useState(false);
   const [formData, setFormData] = useState<PetFormData>(emptyPetFormData);
-  const birthDateProofRequired = isPetBirthDateProofRequired(session?.user?.role);
+  const { owner, status, sessionLost, noticeRef, redirectToSignIn, readSession, showSessionLost, handleUploadError } =
+    usePetFormSession({ formReady: petLoaded });
+  // Rôle du compte au premier affichage : la règle ne change pas si la session se perd.
+  const birthDateProofRequired = isPetBirthDateProofRequired(owner?.role);
+  const fetchStarted = useRef(false);
 
   useEffect(() => {
+    // Lecture unique, une fois la session confirmée : une revérification de
+    // session ne recharge jamais la fiche par-dessus la saisie.
+    if (status !== "authenticated" || fetchStarted.current) return;
+    fetchStarted.current = true;
     const fetchPet = async () => {
       try {
         const response = await fetch(`/api/pets/${petId}`);
+        // 401 : pas le cas D, connexion avec retour sur cette fiche (cas B).
+        if (response.status === 401) {
+          redirectToSignIn();
+          return;
+        }
         if (!response.ok) {
-          setError("Impossible de charger les données");
+          setUnavailable(true);
           return;
         }
 
@@ -61,33 +77,54 @@ export default function EditPetPage() {
           vetInfo: pet.vetInfo || "",
           emergencyContact: pet.emergencyContact || "",
         });
+        setPetLoaded(true);
       } catch {
-        setError("Erreur chargement");
-      } finally {
-        setIsLoading(false);
+        setUnavailable(true);
       }
     };
 
     void fetchPet();
-  }, [petId]);
+  }, [petId, status, redirectToSignIn]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
     const payload = toPetPayload(formData);
-    const completion = getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired });
-    if (!completion.isComplete) {
-      setError(`Profil incomplet : ${completion.missingFields.map((field) => field.label).join(", ")}.`);
-      return;
-    }
     setIsSaving(true);
 
     try {
-      const response = await fetch(`/api/pets/${petId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      if (!owner) return;
+      const outcome = await submitPetForm({
+        ownerId: owner.id,
+        readSessionUserId: readSession,
+        missingFields: () =>
+          getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired }).missingFields.map((field) => field.label),
+        send: () =>
+          fetch(`/api/pets/${petId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }),
       });
+      if (outcome.kind === "session") {
+        showSessionLost();
+        return;
+      }
+      if (outcome.kind === "unknown") {
+        setError("Erreur sauvegarde");
+        return;
+      }
+      if (outcome.kind === "incomplete") {
+        setError(`Profil incomplet : ${outcome.missingFields.join(", ")}.`);
+        return;
+      }
+
+      const response = outcome.result;
+      // Session refusée par le serveur (révoquée entre-temps) : T2, pas « Non authentifié ».
+      if (response.status === 401) {
+        showSessionLost();
+        return;
+      }
 
       if (!response.ok) {
         const data = await response.json();
@@ -104,13 +141,9 @@ export default function EditPetPage() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FDFbf7] text-orange-600">
-        <Loader2 className="h-10 w-10 animate-spin" />
-      </div>
-    );
-  }
+  if (unavailable) return <PetProfileUnavailable />;
+  // Cas A et B : rien du formulaire avant la session et la fiche.
+  if (!owner) return <PetFormLoading />;
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] pb-24">
@@ -155,7 +188,10 @@ export default function EditPetPage() {
             uploadButtonLabel="Modifier la photo"
             birthDateVerified={birthDateVerified}
             birthDateProofRequired={birthDateProofRequired}
+            onUploadError={handleUploadError}
           />
+
+          {sessionLost && <SessionLostNotice noticeRef={noticeRef} />}
 
           <div className={cn("sticky z-10 grid gap-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:grid-cols-2", STICKY_ACTIONS_BOTTOM)}>
             <Button type="button" variant="outline" onClick={() => router.push("/pets")} className="h-12 rounded-md border-gray-300">

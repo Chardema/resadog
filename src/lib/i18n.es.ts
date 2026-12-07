@@ -289,6 +289,16 @@ const curatedEsCatalogue: Record<string, string> = {
   "Mot de passe oublié ?": "¿Ha olvidado su contraseña?",
   "Oublié ?": "¿La olvidó?",
   "Se connecter": "Iniciar sesión",
+  // Retour vers la réservation après inscription (textes T1 à T9, écrits à la main).
+  "Ouvrez le lien sur cet appareil, avec ce navigateur, pour retrouver votre simulation.": "Abra el enlace en este dispositivo y con este navegador para recuperar su simulación.",
+  "Connectez-vous pour reprendre votre réservation.": "Inicie sesión para continuar su reserva.",
+  "Les dates de votre simulation sont passées. Choisissez-en de nouvelles.": "Las fechas de su simulación ya han pasado. Elija otras nuevas.",
+  "Votre simulation est enregistrée 7 jours sur cet appareil. Gardez le même navigateur pour la retrouver.": "Su simulación se guarda 7 días en este dispositivo. Use el mismo navegador para recuperarla.",
+  "Nous n'avons pas retrouvé votre simulation. Elle n'est gardée que 7 jours, sur l'appareil et le navigateur où vous l'avez faite. Vous pouvez la refaire ici.": "No hemos encontrado su simulación. Solo se guarda 7 días, en el dispositivo y el navegador donde la hizo. Puede volver a hacerla aquí.",
+  "Votre adresse n'a pas été conservée. Saisissez-la à nouveau.": "Su dirección no se ha guardado. Vuelva a escribirla.",
+  "Vos instructions spéciales n'ont pas été conservées. Saisissez-les à nouveau si besoin.": "Sus instrucciones especiales no se han guardado. Vuelva a escribirlas si es necesario.",
+  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Inicie sesión. Si su dirección de correo aún no está confirmada, podrá recibir un nuevo correo.",
+  "Seul le dernier lien reçu fonctionne. Il expire dans 24 heures. Pensez aux courriers indésirables.": "Solo funciona el último enlace recibido. Caduca en 24 horas. Revise la carpeta de correo no deseado.",
   "Pas encore de compte ?": "¿Todavía no tiene cuenta?",
   "Retour à l'accueil": "Volver al inicio",
   "Bienvenue !": "¡Bienvenido/a!",
@@ -301,6 +311,12 @@ const curatedEsCatalogue: Record<string, string> = {
   "Choisissez au moins 8 caractères.": "Elija al menos 8 caracteres.",
   "Saisissez l'adresse email de votre compte. Le lien reçu sera valable une heure.": "Introduzca el correo de su cuenta. El enlace que reciba será válido durante una hora.",
   "Retour à la connexion": "Volver al inicio de sesión",
+  // « Vérifiez votre boîte mail » (auth/verify-email/sent) : texte après l'adresse, il commence par le point.
+  ". Il expire dans 24 heures.": ". Caduca en 24 horas.",
+  // Même écran, au vouvoiement ; bouton court pour tenir sur une ligne à 320 px.
+  "Vérifiez votre boîte mail": "Revise su buzón",
+  "Pensez à vérifier le dossier des courriers indésirables.": "Recuerde revisar la carpeta de correo no deseado.",
+  "Renvoyer l'email": "Reenviar correo",
   // Booking flow
   "Hébergement": "Alojamiento",
   "Garderie Jour": "Guardería de día",
@@ -1005,6 +1021,11 @@ const curatedEsCatalogue: Record<string, string> = {
   // Connexion : bouton du second facteur et exemple d'adresse (restaient en français).
   "Valider le code": "Validar el código",
   "vous@exemple.com": "nombre@ejemplo.com",
+  // Fiche animal sans connexion (fiche-animal-sans-connexion.md, textes T1 à T4, écrits à la main).
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Inicie sesión o cree una cuenta para rellenar la ficha de su compañero.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Ya no tiene la sesión iniciada. Lo que ha escrito sigue en esta página, manténgala abierta. Inicie sesión en una pestaña nueva y vuelva aquí para validar.",
+  "Me connecter (nouvel onglet)": "Iniciar sesión (pestaña nueva)",
+  "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
