@@ -27,7 +27,8 @@ type IncompleteProfileText = {
   labels: Record<RequiredPetProfileField, string>;
 };
 
-// Le français reprend les libellés de src/lib/pets.ts (field.label).
+// Le français reprend les libellés de src/lib/pets.ts (field.label) ; EN et
+// ES reprennent ceux du formulaire dans ces langues.
 const INCOMPLETE_PROFILE: Record<Exclude<Locale, "fr">, IncompleteProfileText> = {
   en: {
     prefix: "Incomplete profile: ",
@@ -39,9 +40,9 @@ const INCOMPLETE_PROFILE: Record<Exclude<Locale, "fr">, IncompleteProfileText> =
       weight: "weight",
       gender: "sex",
       spayedNeutered: "spayed/neutered status",
-      medicalInfo: "illnesses and medical information",
+      medicalInfo: "diseases and medical information",
       medications: "medication",
-      behaviorNotes: "behaviour",
+      behaviorNotes: "behavior",
       feedingSchedule: "feeding",
       vetInfo: "vet",
       emergencyContact: "emergency contact",
@@ -53,7 +54,7 @@ const INCOMPLETE_PROFILE: Record<Exclude<Locale, "fr">, IncompleteProfileText> =
       name: "nombre",
       breed: "raza",
       birthDate: "fecha de nacimiento",
-      birthDateProofUrl: "justificante de la fecha de nacimiento",
+      birthDateProofUrl: "comprobante de fecha de nacimiento",
       weight: "peso",
       gender: "sexo",
       spayedNeutered: "esterilizado/castrado",

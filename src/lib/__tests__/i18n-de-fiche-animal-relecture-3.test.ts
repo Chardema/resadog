@@ -176,8 +176,8 @@ describe("D2 : « Profil incomplet » traduit (préfixe et chaque libellé)", ()
 
   it.each([
     ["fr", `Profil incomplet${NBSP}: nom, race, date de naissance, justificatif de date de naissance, poids, sexe, statut stérilisé/castré, maladies et informations médicales, médicaments, comportement, repas, vétérinaire, contact d’urgence.`],
-    ["en", "Incomplete profile: name, breed, date of birth, proof of date of birth, weight, sex, spayed/neutered status, illnesses and medical information, medication, behaviour, feeding, vet, emergency contact."],
-    ["es", "Perfil incompleto: nombre, raza, fecha de nacimiento, justificante de la fecha de nacimiento, peso, sexo, esterilizado/castrado, enfermedades e información médica, medicamentos, comportamiento, alimentación, veterinario, contacto de emergencia."],
+    ["en", "Incomplete profile: name, breed, date of birth, proof of date of birth, weight, sex, spayed/neutered status, diseases and medical information, medication, behavior, feeding, vet, emergency contact."],
+    ["es", "Perfil incompleto: nombre, raza, fecha de nacimiento, comprobante de fecha de nacimiento, peso, sexo, esterilizado/castrado, enfermedades e información médica, medicamentos, comportamiento, alimentación, veterinario, contacto de emergencia."],
     ["de", "Unvollständiges Profil: Name, Rasse, Geburtsdatum, Nachweis des Geburtsdatums, Gewicht, Geschlecht, Angabe kastriert/sterilisiert, Krankheiten und medizinische Angaben, Medikamente, Verhalten, Fütterung, Tierarzt, Notfallkontakt."],
   ] as const)("%s", (locale, expected) => {
     expect(formatIncompletePetProfile(all, locale)).toBe(expected);
