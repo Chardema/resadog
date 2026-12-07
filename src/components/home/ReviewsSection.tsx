@@ -6,6 +6,7 @@ import { ArrowUpRight, MessageCircle, Star } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { GOOGLE_MAPS_PLACE_URL, GOOGLE_REVIEW_URL } from "@/lib/google-reviews";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
+import { formatRating, RATING_SCALE_SUFFIX } from "@/lib/rating-format";
 
 export type Review = SerializedReview;
 export type GooglePlaceSummary = PublicGooglePlaceSummary;
@@ -170,7 +171,7 @@ export function ReviewsSection({
             <p data-no-translate className="text-sm font-semibold text-gray-700">Google Maps</p>
             {hasGoogleRating || hasReviews ? (
               <>
-                <div className="mt-2 flex items-center gap-3"><span data-no-translate className="text-3xl font-extrabold text-gray-900">{new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(averageRating)}<span className="text-base font-normal text-gray-500"> / 5</span></span><StarRating rating={averageRating} /></div>
+                <div className="mt-2 flex items-center gap-3"><span data-no-translate className="text-3xl font-extrabold text-gray-900">{formatRating(averageRating, locale)}<span className="text-base font-normal text-gray-500">{RATING_SCALE_SUFFIX}</span></span><StarRating rating={averageRating} /></div>
                 <p className="mt-2 text-sm text-gray-600">
                   {hasGoogleRating ? (
                     <><span data-no-translate>{verifiedReviewCount}</span> avis sur Google Maps</>
