@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { formatIncompletePetProfile, formatPetEditTitle } from "@/lib/pet-profile-form-i18n";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -24,6 +26,9 @@ export default function EditPetPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  // Profil incomplet : message écrit dans la langue de la page.
+  const [missingFields, setMissingFields] = useState<ReturnType<typeof getPetProfileCompletion>["missingFields"]>([]);
+  const { locale } = useLanguage();
   const [birthDateVerified, setBirthDateVerified] = useState(false);
   const [formData, setFormData] = useState<PetFormData>(emptyPetFormData);
   const birthDateProofRequired = isPetBirthDateProofRequired(session?.user?.role);
@@ -72,10 +77,11 @@ export default function EditPetPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
+    setMissingFields([]);
     const payload = toPetPayload(formData);
     const completion = getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired });
     if (!completion.isComplete) {
-      setError(`Profil incomplet : ${completion.missingFields.map((field) => field.label).join(", ")}.`);
+      setMissingFields(completion.missingFields);
       return;
     }
     setIsSaving(true);
@@ -124,8 +130,9 @@ export default function EditPetPage() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               className="text-3xl font-extrabold text-gray-950 md:text-5xl"
+              data-no-translate
             >
-              Modifier {formData.name || "l'animal"}
+              {formatPetEditTitle(formData.name, locale)}
             </motion.h1>
             <p className="mt-2 max-w-2xl text-base text-gray-600 md:text-lg">
               Complétez tous les champs marqués d’un * pour pouvoir effectuer une réservation.
@@ -140,9 +147,9 @@ export default function EditPetPage() {
           </Link>
         </div>
 
-        {error && (
+        {(error || missingFields.length > 0) && (
           <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
-            {error}
+            {missingFields.length > 0 ? <span data-no-translate>{formatIncompletePetProfile(missingFields, locale)}</span> : error}
           </div>
         )}
 

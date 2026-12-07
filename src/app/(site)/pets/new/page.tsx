@@ -3,6 +3,8 @@
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { formatIncompletePetProfile } from "@/lib/pet-profile-form-i18n";
 import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -26,16 +28,20 @@ function NewPetContent() {
   const { data: session } = useSession();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  // Profil incomplet : message écrit dans la langue de la page.
+  const [missingFields, setMissingFields] = useState<ReturnType<typeof getPetProfileCompletion>["missingFields"]>([]);
+  const { locale } = useLanguage();
   const [formData, setFormData] = useState<PetFormData>(emptyPetFormData);
   const birthDateProofRequired = isPetBirthDateProofRequired(session?.user?.role);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
+    setMissingFields([]);
     const payload = toPetPayload(formData);
     const completion = getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired });
     if (!completion.isComplete) {
-      setError(`Profil incomplet : ${completion.missingFields.map((field) => field.label).join(", ")}.`);
+      setMissingFields(completion.missingFields);
       return;
     }
     setIsLoading(true);
@@ -94,9 +100,9 @@ function NewPetContent() {
           </div>
         </div>
 
-        {error && (
+        {(error || missingFields.length > 0) && (
           <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
-            {error}
+            {missingFields.length > 0 ? <span data-no-translate>{formatIncompletePetProfile(missingFields, locale)}</span> : error}
           </div>
         )}
 
