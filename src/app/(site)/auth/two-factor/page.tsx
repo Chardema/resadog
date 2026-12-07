@@ -68,7 +68,7 @@ function TwoFactorChallenge() {
             value={code}
             onChange={(event) => setCode(event.target.value)}
             placeholder={recoveryMode ? "XXXX-XXXX-XXXX" : "000000"}
-            className="h-14 w-full rounded-xl border border-gray-200 px-4 text-center font-mono text-xl tracking-[0.2em]"
+            className={`h-14 w-full rounded-xl border border-gray-200 text-center font-mono ${recoveryMode ? "px-2 text-lg tracking-widest" : "px-4 text-xl tracking-[0.2em]"}`}
           />
           {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
           <button disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gray-950 font-bold text-white hover:bg-orange-800 disabled:opacity-50">

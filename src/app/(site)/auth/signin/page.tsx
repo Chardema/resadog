@@ -148,9 +148,9 @@ function SignInContent() {
                 />
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <Label htmlFor="password">Mot de passe</Label>
-                  <Link href="/auth/forgot-password" className="text-xs font-semibold text-orange-700 hover:underline">
+                  <Link href="/auth/forgot-password" className="ml-auto text-xs font-semibold text-orange-700 hover:underline">
                     Mot de passe oublié ?
                   </Link>
                 </div>
@@ -180,7 +180,7 @@ function SignInContent() {
                 onChange={(event) =>
                   setFormData({ ...formData, secondFactor: event.target.value })
                 }
-                className="h-14 rounded-xl text-center font-mono text-lg tracking-[0.2em]"
+                className={`h-14 rounded-xl text-center font-mono ${useRecoveryCode ? "px-2 text-lg tracking-widest" : "text-lg tracking-[0.2em]"}`}
                 placeholder={useRecoveryCode ? "XXXX-XXXX-XXXX" : "000000"}
               />
               <button
