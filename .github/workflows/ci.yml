@@ -158,6 +158,15 @@ jobs:
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3105/ && break; sleep 1; done
           npm run check:coupon-recalcul || { tail -n 80 /tmp/next-coupon-recalcul.log; exit 1; }
 
+      # Le script lance lui-même next start sur 3107 puis l'arrête ; parcours
+      # en visiteur, sans compte ; écritures vers /api/bookings et /api/stripe
+      # interceptées.
+      - name: Booking duration buttons (FR, EN, ES, DE, 320 to 1024 px)
+        env:
+          PORT: "3107"
+          NEXTAUTH_URL: http://localhost:3107
+        run: npm run check:boutons-duree
+
   migrations:
     name: Prisma schema and migrations
     runs-on: ubuntu-latest
