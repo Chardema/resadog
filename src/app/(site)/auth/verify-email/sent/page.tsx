@@ -1,6 +1,8 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { returnKeyFromCallbackUrl } from "@/lib/auth/return-key";
+import { RETOUR_TEXTS, RetourNotice } from "@/components/booking/RetourNotice";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MailCheck } from "lucide-react";
@@ -22,7 +24,8 @@ function VerificationSentContent() {
       const response = await fetch("/api/auth/resend-verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        // Clé de retour du nouveau lien, déduite du callbackUrl.
+        body: JSON.stringify({ email, retour: returnKeyFromCallbackUrl(callbackUrl) ?? undefined }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Envoi impossible.");
@@ -43,6 +46,9 @@ function VerificationSentContent() {
           Nous avons envoyé un lien d'activation à <strong className="break-all text-gray-950">{email}</strong>.
           Il expire dans 24 heures.
         </p>
+        {returnKeyFromCallbackUrl(callbackUrl) === "reservation" && (
+          <RetourNotice className="mt-5">{RETOUR_TEXTS.T1}</RetourNotice>
+        )}
         <p className="mt-3 text-sm text-gray-500">
           Pensez à vérifier le dossier des courriers indésirables.
         </p>

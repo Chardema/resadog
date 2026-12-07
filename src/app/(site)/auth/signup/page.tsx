@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { returnKeyFromCallbackUrl } from "@/lib/auth/return-key";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,8 @@ function SignUpContent() {
         response = await fetch("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
+          // Clé de retour du lien d'activation, déduite du callbackUrl.
+          body: JSON.stringify({ ...formData, retour: returnKeyFromCallbackUrl(callbackUrl) ?? undefined }),
         });
       } catch {
         setError(NETWORK_ERROR);
