@@ -960,6 +960,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Zero cages or kennels: your dogs and cats enjoy the family living room and real daily walks in Bussy-Saint-Georges (77).",
   // Ligne sous la pastille « Validation en cours » de l’historique (écrite à la main).
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed.",
+  // Connexion : bouton du second facteur et exemple d'adresse (restaient en français).
+  "Valider le code": "Verify code",
+  "vous@exemple.com": "name@example.com",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

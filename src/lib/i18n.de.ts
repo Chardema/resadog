@@ -888,6 +888,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Pied de page et connexion : « Cookies » devenait « Kekse », l'exemple d'adresse restait en français
   "Cookies": "Cookies",
   "vous@exemple.com": "name@beispiel.de",
+  // Connexion : bouton du second facteur (restait en français).
+  "Valider le code": "Code bestätigen",
   // Durées des visites et promenades (résumé de l'étape 3, src/app/(site)/booking/page.tsx)
   [`${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`]: `${EXTRA_DURATION.DROP_IN.baseDuration}\u00a0Min. zum Grundpreis, danach +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ je weitere angefangene ${EXTRA_DURATION.DROP_IN.increment}\u00a0Min.`,
   [`${EXTRA_DURATION.DOG_WALKING.baseDuration} min inclus, +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ par ${EXTRA_DURATION.DOG_WALKING.increment} min supplémentaire`]: `${EXTRA_DURATION.DOG_WALKING.baseDuration}\u00a0Min. inklusive, danach +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ je weitere angefangene ${EXTRA_DURATION.DOG_WALKING.increment}\u00a0Min.`,

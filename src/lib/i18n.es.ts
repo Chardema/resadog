@@ -1002,6 +1002,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vous devez être connecté pour créer une réservation": "Debe iniciar sesión para crear una reserva.",
   "Vous devez accepter les conditions contractuelles avant de continuer.": "Debe aceptar las condiciones del contrato antes de continuar.",
   "Choisissez mâle ou femelle.": "Elija macho o hembra.",
+  // Connexion : bouton du second facteur et exemple d'adresse (restaient en français).
+  "Valider le code": "Validar el código",
+  "vous@exemple.com": "nombre@ejemplo.com",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
