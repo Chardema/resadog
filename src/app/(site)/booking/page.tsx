@@ -19,6 +19,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { BreakableText } from "@/components/ui/BreakableText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -839,7 +840,7 @@ function BookingHeader({ t, locale }: { t: (value: string) => string; locale: Lo
         <span>✨</span>
         <span>Simulation &amp; disponibilités en accès libre</span>
       </div>
-      <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Nouvelle Réservation ✨</h1>
+      <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2"><BreakableText>Nouvelle Réservation ✨</BreakableText></h1>
       <p className="text-gray-500">Quelques étapes pour des vacances de rêve.</p>
       <p data-no-translate className="mt-3 text-sm leading-6 text-gray-600">{t(LAST_MINUTE_DESCRIPTION)}</p>
       {locale === "de" && (

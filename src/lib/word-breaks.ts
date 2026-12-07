@@ -36,10 +36,16 @@ export const BREAK_POINTS = [
 ];
 
 export function withWordBreaks(text: string) {
-  return keepPlaceNamesTogether(BREAK_POINTS.reduce(
+  return keepTrailingEmoji(keepPlaceNamesTogether(BREAK_POINTS.reduce(
     (result, word) => result.replaceAll(word.replaceAll("|", ""), word.replaceAll("|", "\u00ad")),
     text,
-  ));
+  )));
+}
+
+// Émoji final accroché au dernier mot par une espace insécable : « New
+// Reservation ✨ » ne laisse jamais « ✨ » seul sur la dernière ligne.
+export function keepTrailingEmoji(text: string) {
+  return text.replace(/[ \u202f]+(?=\p{Extended_Pictographic}\ufe0f?$)/u, "\u00a0");
 }
 
 // Noms de lieux jamais coupés à leurs traits d'union (« Bussy- /
