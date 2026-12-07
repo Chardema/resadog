@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { returnKeyFromCallbackUrl } from "@/lib/auth/return-key";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MailCheck } from "lucide-react";
@@ -22,7 +23,8 @@ function VerificationSentContent() {
       const response = await fetch("/api/auth/resend-verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        // Clé de retour du nouveau lien, déduite du callbackUrl.
+        body: JSON.stringify({ email, retour: returnKeyFromCallbackUrl(callbackUrl) ?? undefined }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Envoi impossible.");
