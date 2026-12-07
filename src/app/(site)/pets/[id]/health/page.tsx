@@ -568,8 +568,9 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                   onClick={() => editingMedical ? handleSaveMedical() : setEditingMedical(true)}
                   disabled={saving}
                   className={`px-5 py-2.5 rounded-full text-sm font-bold transition-colors ${
+                    // Vert foncé : texte blanc à 4,5:1 au moins, survol compris.
                     editingMedical
-                      ? "bg-green-600 text-white hover:bg-green-700"
+                      ? "bg-green-700 text-white hover:bg-green-800"
                       : "bg-gray-900 text-white hover:bg-orange-800"
                   }`}
                 >
