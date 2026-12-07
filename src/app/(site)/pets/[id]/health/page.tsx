@@ -7,13 +7,14 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { use } from "react";
-import { formatPetAge, getPetBreedOrSpecies } from "@/lib/pets";
+import { getPetBreedOrSpecies } from "@/lib/pets";
 import { BreakableText } from "@/components/ui/BreakableText";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatShortDateWithYear } from "@/lib/booking-locale-format";
 import {
   COMMON_VACCINES_CAT,
   COMMON_VACCINES_DOG,
+  formatHealthRecordAge,
   formatPetWeight,
   formatVaccineDates,
   translateVaccineName,
@@ -276,12 +277,14 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           {activeTab === "overview" && (
             <motion.div key="overview" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6">
               {/* Quick Stats : valeur vide (poids, âge) en 14 px, graisse 500,
-                  #4B5563, 2 lignes au plus ; zone de valeur d'au moins 40 px
-                  dans toutes les tuiles pour aligner les libellés. */}
+                  #4B5563, 2 lignes au plus ; zone de valeur d'au moins 40 px.
+                  Âge en 18 px / 700 (il contient une unité), équilibré sur ses
+                  lignes. Tuile en colonne : le libellé est collé au bas de
+                  chaque tuile, aligné d'une tuile à l'autre. */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: "Poids", value: pet.weight ? formatPetWeight(pet.weight, locale) : null, noTranslate: true, icon: "⚖️", color: "bg-blue-50 text-blue-700" },
-                  { label: "Âge", value: pet.age === undefined || pet.age === null ? null : formatPetAge(pet.age, locale), noTranslate: true, icon: "🎂", color: "bg-purple-50 text-purple-700" },
+                  { label: "Âge", value: pet.age === undefined || pet.age === null ? null : formatHealthRecordAge(pet.age, locale), noTranslate: true, withUnit: true, icon: "🎂", color: "bg-purple-50 text-purple-700" },
                   { label: "Stérilisé", value: pet.spayedNeutered ? "Oui ✓" : "Non", icon: "✂️", color: pet.spayedNeutered ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700" },
                   { label: "Vaccins", value: `${vaccines.length}`, icon: "💉", color: expiredVaccines.length > 0 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700" },
                 ].map((stat, i) => (
@@ -290,14 +293,14 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.1 }}
-                    className={`${stat.color} rounded-2xl p-5 text-center`}
+                    className={`${stat.color} rounded-2xl p-5 text-center flex flex-col`}
                   >
                     <div className="text-2xl mb-2">{stat.icon}</div>
-                    <div className="min-h-10 flex items-center justify-center">
+                    <div className="flex-1 min-h-10 flex items-center justify-center">
                       {stat.value === null ? (
                         <p className="text-sm font-medium leading-tight text-[#4B5563] line-clamp-2">Non renseigné</p>
                       ) : (
-                        <p className="text-2xl font-extrabold" data-no-translate={stat.noTranslate || undefined}>{stat.value}</p>
+                        <p className={stat.withUnit ? "text-lg font-bold leading-tight text-balance" : "text-2xl font-extrabold"} data-no-translate={stat.noTranslate || undefined}>{stat.value}</p>
                       )}
                     </div>
                     <p className="text-xs font-medium opacity-70">{stat.label}</p>

@@ -27,14 +27,14 @@ describe("tuiles Poids et Âge vides", () => {
 
   it("valeur vide en 14 px, graisse 500, #4B5563, 2 lignes au plus ; zone de valeur de 40 px dans toutes les tuiles", () => {
     expect(page).toContain('<p className="text-sm font-medium leading-tight text-[#4B5563] line-clamp-2">Non renseigné</p>');
-    expect(page).toContain('<div className="min-h-10 flex items-center justify-center">');
-    expect(page).toContain('<p className="text-2xl font-extrabold" data-no-translate={stat.noTranslate || undefined}>{stat.value}</p>');
+    expect(page).toContain('<div className="flex-1 min-h-10 flex items-center justify-center">');
+    expect(page).toContain('"text-2xl font-extrabold"} data-no-translate={stat.noTranslate || undefined}>{stat.value}</p>');
   });
 });
 
 describe("puce électronique vide", () => {
   it("police à chasse fixe seulement pour un vrai numéro (aperçu et onglet médical)", () => {
-    expect(page).toContain('${pet.microchipNumber ? "font-mono" : ""}');
+    expect(page).toContain('${pet.microchipNumber ? "font-mono break-all" : ""}');
     expect(page).toContain('${field.mono && medicalForm[field.key] ? "font-mono" : ""}');
     expect(page).not.toContain('"font-mono font-bold text-gray-900"');
     expect(page).not.toContain('${field.mono ? "font-mono" : ""} ${!medicalForm');
@@ -105,7 +105,7 @@ describe("âge dans la langue de la page (formatPetAge)", () => {
   });
 
   it("la page, /pets et /booking passent la langue et protègent la valeur de la traduction automatique", () => {
-    expect(page).toContain("formatPetAge(pet.age, locale), noTranslate: true");
+    expect(page).toContain("formatHealthRecordAge(pet.age, locale), noTranslate: true");
     const pets = readFileSync("src/app/(site)/pets/page.tsx", "utf8");
     expect(pets).toContain("formatPetAge(pet.age, locale)");
     expect(pets).toContain("data-no-translate={noTranslate || undefined}");

@@ -1,5 +1,6 @@
 import { BOOKING_DATE_LOCALES, formatShortDateWithYear } from "@/lib/booking-locale-format";
 import type { Locale } from "@/lib/i18n-core";
+import { formatPetAge } from "@/lib/pets";
 
 // Valeurs du carnet de santé (/pets/[id]/health) écrites directement dans la
 // langue de la page, puis affichées en data-no-translate : le traducteur du
@@ -9,6 +10,13 @@ import type { Locale } from "@/lib/i18n-core";
 // « kg » : « 6,2 kg » (FR, DE, ES), « 6.2 kg » (EN).
 export function formatPetWeight(weight: number, locale: Locale) {
   return `${weight.toLocaleString(BOOKING_DATE_LOCALES[locale], { maximumFractionDigits: 2 })} kg`;
+}
+
+// Âge de la tuile : espace insécable entre chaque nombre et son unité
+// (« 4 Jahre », « 3 months », « 3 meses ») ; avec text-wrap: balance dans la
+// page, aucun chiffre ne reste seul sur sa ligne.
+export function formatHealthRecordAge(age: number, locale: Locale) {
+  return formatPetAge(age, locale).replace(/(\d) /g, "$1\u00a0");
 }
 
 const VACCINE_DATES: Record<Locale, { given: string; booster: string }> = {
