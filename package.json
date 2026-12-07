@@ -33,7 +33,8 @@
     "check:direct-bookings": "tsx scripts/check-direct-booking.ts && tsx scripts/check-direct-booking-api.ts",
     "check:two-factor": "tsx scripts/check-two-factor.ts",
     "check:entete-mobile": "node scripts/check-entete-mobile.mjs",
-    "check:barre-actions-mobile": "node scripts/check-barre-actions-mobile.mjs"
+    "check:barre-actions-mobile": "node scripts/check-barre-actions-mobile.mjs",
+    "check:fiche-sans-connexion": "node scripts/check-fiche-sans-connexion.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
