@@ -74,7 +74,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatEuroPrice, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatEuroPrice, formatLetterDate, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, formatTunnelDate, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -323,7 +323,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
   const [batchTimes, setBatchTimes] = useState<string[]>([defaultVisitTime, "13:00", "18:00"]);
 
   const formatDate = (dateKey: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
-    dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, options);
+    formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, options);
 
   const shortcutClass = (selected: boolean) =>
     `min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${selected
@@ -506,7 +506,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               {Object.entries(groupedSlots).map(([date, items]) => (
                 <div key={date} className="rounded-xl border border-gray-200 bg-gray-50 p-3">
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <p className={`font-bold ${bookingDateCaseClass(locale)} text-gray-950`}>{formatDate(date, { weekday: "long", day: "numeric", month: "long" })}</p>
+                    <p data-no-translate className="font-bold text-gray-950">{formatTunnelDate(date, locale)}</p>
                     <Button type="button" variant="ghost" size="sm" onClick={() => addSingleSlot(date)} aria-label={t("Ajouter un passage ce jour")}><Plus className="size-4" /></Button>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -615,7 +615,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               <span className="flex items-center gap-2"><CheckCircle2 className="size-4 shrink-0" /><strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
               <span className="font-semibold">{formatElapsedDuration(dailyDurationMinutes)} {t("par jour")} · {t(durationTier.label)}</span>
             </div>
-            <p className={`mt-2 ${bookingDateCaseClass(locale)}`}>{formatDate(config.startDate, { weekday: "long", day: "numeric", month: "long" })}{dayCount > 1 ? ` → ${formatDate(config.endDate, { weekday: "long", day: "numeric", month: "long" })}` : ""} · {config.startTime}–{config.endTime}</p>
+            <p data-no-translate className="mt-2">{formatTunnelDate(config.startDate, locale)}{dayCount > 1 ? ` → ${formatTunnelDate(config.endDate, locale)}` : ""} · {formatTimeRange(config.startTime, config.endTime, locale)}</p>
           </div>
         ) : (config.startDate || config.endDate) && !timeRangeValid ? (
           <div className="flex gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{t("La fin doit être après le début le même jour. Les créneaux de nuit ne sont pas acceptés.")}</span></div>
@@ -759,7 +759,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
       {stayValid && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
           <div className="flex items-center gap-2 text-sm font-bold"><CheckCircle2 className="size-4" />{stayPeriods} {t(stayPeriods > 1 ? "périodes de 24 h facturées" : "période de 24 h facturée")}</div>
-          <p className={`mt-1 text-sm ${bookingDateCaseClass(locale)}`}>{formatStayMoment(config.startDate, config.startTime, locale, t("à"))} → {formatStayMoment(config.endDate, config.endTime, locale, t("à"))}</p>
+          <p data-no-translate className="mt-1 text-sm">{formatStayMoment(config.startDate, config.startTime, locale)} → {formatStayMoment(config.endDate, config.endTime, locale)}</p>
           <p className="mt-1 text-xs text-emerald-800">{formatElapsedDuration(stayDurationMinutes)} · {hasPartialPeriod ? t("La dernière période est entamée et facturée en entier.") : t("Durée exacte, sans dépassement.")}</p>
         </div>
       )}

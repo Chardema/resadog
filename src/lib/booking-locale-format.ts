@@ -2,7 +2,7 @@ import { dateKeyToLocalDate, localDateToDateKey } from "@/lib/booking-dates";
 import type { Locale } from "@/lib/i18n-core";
 
 // Formats d'affichage du tunnel de réservation selon la langue : point
-// décimal en anglais (13.80 €, dates en majuscules CSS), virgule en français
+// décimal en anglais (13.80 €), virgule en français
 // (13,80 €), en espagnol (13,80 €, 1121,50 €) et en allemand (13,80 €,
 // 1.121,50 €, « um »).
 
@@ -201,16 +201,23 @@ export function labelColon(locale: Locale) {
   return locale === "fr" ? "\u00a0:" : ":";
 }
 
-// Intl écrit déjà jours et mois allemands avec la majuscule voulue : la
-// classe CSS mettrait aussi une majuscule à « um ».
-export function bookingDateCaseClass(locale: Locale) {
-  return locale === "de" ? "" : "capitalize";
+// Date de l'étape 2 du tunnel, écrite telle quelle (aucune majuscule
+// ajoutée par le CSS) : « jeudi 1er avril », « Thursday 1 April », « jueves
+// 1 de abril » (sans la virgule d'es-ES après le jour de la semaine),
+// « Donnerstag, 1. April » (majuscules de l'allemand, espace insécable après
+// « 1. »). Jour sans zéro et « 1er » en français : formatLongBookingDate.
+export function formatTunnelDate(dateKey: string, locale: Locale) {
+  const text = formatLongBookingDate(dateKeyToLocalDate(dateKey), locale);
+  return locale === "es" ? text.replace(/^(\p{L}+), /u, "$1 ") : text;
 }
 
-// « Freitag, 15. Januar um 18:00 » ; `at` est le mot « à » traduit.
-export function formatStayMoment(dateKey: string, time: string, locale: Locale, at: string) {
-  const date = formatLetterDate(dateKeyToLocalDate(dateKey), BOOKING_DATE_LOCALES[locale], { weekday: "long", day: "numeric", month: "long" });
-  return `${date} ${at} ${time}`;
+const STAY_MOMENT_JOINS = { fr: " à ", en: " at ", es: " a las ", de: ", " } as const satisfies Record<Locale, string>;
+
+// Arrivée ou départ d'un séjour (étape 2), heure écrite par formatClockTime :
+// « samedi 6 mars à 18 h », « Saturday 6 March at 6 pm », « sábado 6 de marzo
+// a las 18:00 », « Samstag, 6. März, 18:00 Uhr ».
+export function formatStayMoment(dateKey: string, time: string, locale: Locale) {
+  return `${formatTunnelDate(dateKey, locale)}${STAY_MOMENT_JOINS[locale]}${formatClockTime(time, locale)}`;
 }
 
 // Heure lisible, sans coupure de ligne : « 19 h 30 » (espaces insécables) en
