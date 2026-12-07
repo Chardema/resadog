@@ -49,7 +49,10 @@ export async function issueEmailVerification({
     email,
     name || "Client",
     verificationUrl.toString(),
-    { idempotencyKey: `verify-email-${userId}-${tokenHash.slice(0, 16)}` }
+    {
+      idempotencyKey: `verify-email-${userId}-${tokenHash.slice(0, 16)}`,
+      returnKey: safeReturnKey,
+    }
   );
 }
 
