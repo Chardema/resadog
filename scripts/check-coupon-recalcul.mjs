@@ -388,6 +388,11 @@ async function scenarioPriceUpdated(browser, client, codes, locale) {
     // Ligne de remise : libellé écrit dans la langue, code non traduit.
     check(plain(await page.locator("[data-discount-label]").textContent()) === `${t.promoCode} ${codes.pct10.code}`, `${locale} : ligne de remise « ${t.promoCode} ${codes.pct10.code} »`, await page.locator("[data-discount-label]").textContent());
     if (capturesDir && locale !== "fr") await capture(page, "ligne-remise", locale, { scrollTo: "[data-discount-label]", name: `coupon-ligne-remise-${locale}-390.png` });
+    if (locale === "es") {
+      const dates = page.locator('p.text-orange-700:has-text("Fechas")').first();
+      check(/^Fechas: \d+ \S+ al \d+ \S+$/.test(plain(await dates.textContent().catch(() => ""))), "es : « Fechas: » dans le détail du prix", await dates.textContent().catch(() => ""));
+      if (capturesDir) await capture(page, "recap-fechas", locale, { scrollTo: 'p.text-orange-700:has-text("Fechas")', name: "coupon-recap-fechas-es-390.png" });
+    }
     await capture(page, "MA1", locale, { scrollTo: "#recap-total" });
     if (locale === "de") for (const width of [320, 360, 375, 390]) await capture(page, "MA", locale, { width, name: `coupon-barre-MA-de-${width}.png` });
     // La croix ferme le bandeau ; l'ancien total barré reste.
