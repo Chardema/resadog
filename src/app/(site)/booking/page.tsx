@@ -3240,10 +3240,14 @@ export default function BookingPage() {
                      Vide : display none, aucun espace. */}
                  <div className="hidden md:block empty:hidden">{renderCouponBanner("inline")}</div>
 
-                 <div className="flex gap-4">
-                  <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl">Retour</Button>
+                 {/* Sous 480 px, comme l'étape 1 : bouton principal en pleine largeur, « Retour »
+                     dessous (44 px de haut). À côté de « Retour », « Voir le récapitulatif → »
+                     dépassait de la carte à 320 px (103 px de bouton). Au-dessus, libellé
+                     sur deux lignes plutôt que hors de la carte. */}
+                 <div className="flex gap-4 max-[479px]:flex-col-reverse max-[479px]:gap-2">
+                  <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl max-[479px]:flex-none max-[479px]:h-11">Retour</Button>
                   {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas. */}
-                  <Button type="button" onClick={goNext} disabled={!step2CanContinue} className={`flex-1 h-14 rounded-xl bg-gray-900 hover:bg-orange-800 ${dayCarePickupMissing ? "h-auto min-h-14 whitespace-normal leading-tight max-md:hidden" : ""}`}>{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
+                  <Button type="button" onClick={goNext} disabled={!step2CanContinue} className={`flex-1 min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800 max-[479px]:flex-none max-[479px]:w-full ${dayCarePickupMissing ? "max-md:hidden" : ""}`}>{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
                 </div>
               </motion.div>
             )}
