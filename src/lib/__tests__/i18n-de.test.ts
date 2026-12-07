@@ -29,7 +29,7 @@ import {
 } from "@/lib/booking-legal-de";
 import { buildGoogleReviewEmail, buildPaymentPlanEmail } from "@/lib/email";
 import { curatedDeCatalogue, deDictionary, untranslatedDeSources } from "@/lib/i18n.de";
-import { bookingDateCaseClass, formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
 import { germanDisneyPage } from "@/lib/disney-pages/de";
 import { DISNEY_COMPARISON } from "@/lib/disney-pages/comparison";
 
@@ -267,11 +267,8 @@ describe("langue allemande (DE)", () => {
     expect(translateFrenchText("Avec Premium : 13.80€ économisés", "fr")).toBe("Avec Premium : 13.80€ économisés");
   });
 
-  it("écrit « um » en minuscule dans le résumé du séjour (étape 2)", () => {
-    const moment = formatStayMoment("2027-01-15", "18:00", "de", translateFrenchText("à", "de"));
-    expect(moment).toBe("Freitag, 15. Januar um 18:00");
-    // Pas de majuscule CSS en allemand : elle donnerait « Um ».
-    expect(bookingDateCaseClass("de")).toBe("");
-    expect(bookingDateCaseClass("fr")).toBe("capitalize");
+  it("écrit l'arrivée du séjour comme Design (étape 2), sans « um »", () => {
+    const moment = formatStayMoment("2027-01-15", "18:00", "de");
+    expect(moment).toBe("Freitag, 15.\u00a0Januar, 18:00\u00a0Uhr");
   });
 });

@@ -6,6 +6,7 @@ import { getServiceDisplayPrice } from "@/lib/pricing";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import type { BookingPricingSummary } from "@/lib/booking-pricing-summary";
+import { getCouponDiscountLabel } from "@/lib/offers";
 import { translateFrenchText } from "@/lib/i18n";
 import {
   AUTHORIZATION_EXPIRED_SUBJECT,
@@ -333,7 +334,9 @@ function pricingSummaryRows(summary: BookingPricingSummary | null | undefined, l
     },
     ...(summary.discountLabel && summary.discountAmount > 0
       ? [{
-          label: locale === "fr" ? summary.discountLabel : translateFrenchText(summary.discountLabel, "en"),
+          label: summary.couponCode
+            ? getCouponDiscountLabel(summary.couponCode, locale)
+            : locale === "fr" ? summary.discountLabel : translateFrenchText(summary.discountLabel, "en"),
           value: `-${amount(summary.discountAmount)}`,
         }]
       : []),
@@ -1740,8 +1743,8 @@ export const sendEmailVerificationEmail = async (
     html: bilingualEmailLayout({
       previewFr: "Bienvenue : confirmez votre adresse pour activer votre compte.",
       previewEn: "Welcome: confirm your email to activate your account.",
-      titleFr: "Bienvenue — une dernière étape",
-      titleEn: "Welcome — one last step",
+      titleFr: "Bienvenue : une dernière étape",
+      titleEn: "Welcome: one last step",
       subtitleFr: `Bonjour ${userName}, merci d'avoir créé votre compte.`,
       subtitleEn: `Hello ${userName}, thank you for creating your account.`,
       childrenFr: `
@@ -1880,7 +1883,7 @@ export async function sendBookingNoticeEmail(notice: { id: string; to: string; s
   return sendTransactionalEmail({
     from: EMAIL_FROM, to: notice.to, replyTo: SUPPORT_EMAIL,
     subject: notice.subject, text: notice.text,
-    html: emailLayout({ preview: notice.subject, title: notice.subject, subtitle: "MM Services — La Patte Dorée",
+    html: emailLayout({ preview: notice.subject, title: notice.subject, subtitle: "MM Services · La Patte Dorée",
       children: `<div style="font-size:15px;line-height:1.7;white-space:pre-wrap">${escapeHtml(notice.text)}</div>` }),
   }, notice.id);
 }
@@ -1901,7 +1904,7 @@ export function buildGoogleReviewEmail(userName: string, petName: string) {
   const signEn = "I look forward to seeing you and your pet again!";
   const paragraphs = (lines: string[]) => lines.map(line => `<p style="margin:16px 0;color:#344054;font-size:16px;line-height:1.7;">${escapeHtml(line)}</p>`).join("");
   return {
-    subject: "Merci pour votre confiance / Thank you for trusting me 🐾 — La Patte Dorée",
+    subject: "Merci pour votre confiance / Thank you for trusting me 🐾",
     text: bilingualPlainTextEmail({
       fr: { title: titleFr, greeting: `Bonjour ${userName},`, body: [...fr, `Partager mon expérience sur Google : ${GOOGLE_REVIEW_URL}`, signFr, "Mégane · La Patte Dorée 🐾"] },
       en: { title: titleEn, greeting: `Hello ${userName},`, body: [...en, `Share my experience on Google: ${GOOGLE_REVIEW_URL}`, signEn, "Mégane · La Patte Dorée 🐾"] },

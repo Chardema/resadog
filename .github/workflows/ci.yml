@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # Base jetable pour le test de l'en-tête mobile (compte client fictif).
+    # Base jetable pour les tests (comptes clients fictifs).
     services:
       postgres:
         image: postgres:17
@@ -91,14 +91,17 @@ jobs:
           npm run check:two-factor
           npm run check:quote-email
 
+      # Avant les tests : le test de liaison des comptes utilise cette base.
+      - name: Apply migrations (CI database)
+        run: npx prisma migrate deploy
+
       - name: Tests
+        env:
+          AUTH_DB_TESTS: "1"
         run: npm test
 
       - name: Build
         run: npm run build
-
-      - name: Apply migrations (CI database)
-        run: npx prisma migrate deploy
 
       - name: Install Chromium (Playwright)
         run: npx playwright install --with-deps chromium
@@ -109,6 +112,14 @@ jobs:
           PORT: "3103"
           NEXTAUTH_URL: http://localhost:3103
         run: npm run check:entete-mobile
+
+      # next start sur 3105, compte client fictif créé puis supprimé par le test ;
+      # les écritures vers /api/pets sont interceptées par le navigateur.
+      - name: Mobile action bar (pet profile, FR and DE, 320 to 390 px)
+        env:
+          PORT: "3105"
+          NEXTAUTH_URL: http://localhost:3105
+        run: npm run check:barre-actions-mobile
 
       # next start sur 3104 en arrière-plan ; deux comptes clients fictifs
       # créés puis supprimés par le test, aucune écriture vers /api/bookings
@@ -121,6 +132,20 @@ jobs:
           npx next start -p 3104 > /tmp/next-tunnel-amounts.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3104/ && break; sleep 1; done
           npm run check:tunnel-amounts || { tail -n 80 /tmp/next-tunnel-amounts.log; exit 1; }
+
+      # next start sur 3105 en arrière-plan ; un compte client fictif et des
+      # codes fictifs créés puis supprimés par le test ; écritures vers
+      # /api/bookings et /api/stripe interceptées (réponses simulées : 409,
+      # 400), 429, 5xx et panne réseau simulés pour la validation du code.
+      - name: Coupon recalculation (M-A to M-F, FR and DE, 390 px)
+        env:
+          NEXTAUTH_URL: http://localhost:3105
+          COUPON_RECALC_BASE_URL: http://localhost:3105
+          COUPON_RECALC_LOCALES: fr,de
+        run: |
+          npx next start -p 3105 > /tmp/next-coupon-recalcul.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3105/ && break; sleep 1; done
+          npm run check:coupon-recalcul || { tail -n 80 /tmp/next-coupon-recalcul.log; exit 1; }
 
   migrations:
     name: Prisma schema and migrations

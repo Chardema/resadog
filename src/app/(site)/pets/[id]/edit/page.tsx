@@ -9,6 +9,8 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
+import { STICKY_ACTIONS_BOTTOM } from "@/components/layout/sticky-actions";
+import { cn } from "@/lib/utils";
 import { getPetProfileCompletion, isPetBirthDateProofRequired } from "@/lib/pets";
 import {
   emptyPetFormData,
@@ -162,7 +164,7 @@ export default function EditPetPage() {
             birthDateProofRequired={birthDateProofRequired}
           />
 
-          <div className="sticky bottom-4 z-10 grid gap-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:grid-cols-2">
+          <div className={cn("sticky z-10 grid gap-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:grid-cols-2", STICKY_ACTIONS_BOTTOM)}>
             <Button type="button" variant="outline" onClick={() => router.push("/pets")} className="h-12 rounded-md border-gray-300">
               Annuler
             </Button>

@@ -8,7 +8,7 @@ type ChromeTranslation = { en: string; es: string; de?: string; nl?: string };
 
 const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
   // En-tête
-  "La Patte Dorée — Accueil": { en: "La Patte Dorée — Home", es: "La Patte Dorée — Inicio", de: "La Patte Dorée — Startseite", nl: "La Patte Dorée — Home" },
+  "La Patte Dorée, accueil": { en: "La Patte Dorée, home", es: "La Patte Dorée, inicio", de: "La Patte Dorée, Startseite", nl: "La Patte Dorée, home" },
   "Navigation principale": { en: "Main navigation", es: "Navegación principal", de: "Hauptnavigation", nl: "Hoofdnavigatie" },
   "Menu principal": { en: "Main menu", es: "Menú principal", de: "Hauptmenü", nl: "Hoofdmenu" },
   "Ouvrir le menu": { en: "Open menu", es: "Abrir el menú", de: "Menü öffnen", nl: "Menu openen" },

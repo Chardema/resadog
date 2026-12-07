@@ -10,10 +10,18 @@ const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
 const houseSittingBlock = page.slice(page.indexOf("  if (isHouseSitting) {"), page.indexOf('  if (serviceType === "DAY_CARE") {'));
 
 describe("garde à domicile inchangée", () => {
-  it("garde exactement le bloc d'origine du tunnel (empreinte d'origin/main fe8535b)", () => {
-    expect(houseSittingBlock.length).toBe(6636);
-    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("e5b0c63f5a3e6d6e71558bf359847a9c2ce8006ac65d4d49f27506f4749bd13b");
+  // Empreinte d'origin/main fe8535b, puis une seule ligne changée : le résumé
+  // des journées écrit ses dates avec formatTunnelDate, sans la classe
+  // capitalize (« jeudi 1er avril → … », dates de Design), chaque date dans
+  // une span inline-block (jamais coupée en deux), la flèche accrochée à la
+  // fin de la 1re date ; horaires et prix inchangés. Puis la durée par jour
+  // écrite par formatDailyDuration (« 10 Std. pro Tag » en allemand, plus
+  // « 10 h ») : seul le formateur change.
+  it("garde exactement le bloc d'origine du tunnel (empreinte, dates sans capitalize)", () => {
+    expect(houseSittingBlock.length).toBe(6659);
+    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("0854e1335c13991b8903d5fab30c04a39eaed4840a7bdf265a2615a3a4b27c66");
     expect(houseSittingBlock).not.toMatch(/DayCarePickup|park-hours|PARK_/);
+    expect(houseSittingBlock).toContain('{formatDailyDuration(dailyDurationMinutes, locale)} {t("par jour")} · {t(durationTier.label)}');
   });
 
   it("garde ses quatre préréglages, dont « Journée Disneyland » et « Disney + soirée »", () => {

@@ -81,7 +81,7 @@ describe("/en/dog-boarding-disneyland-paris", () => {
   it("a un og:image alt et un og:locale anglais", () => {
     const openGraph = metadata.openGraph as { locale?: string; images?: Array<{ alt?: string }> };
     expect(openGraph.locale).toBe("en_GB");
-    expect(openGraph.images?.[0]?.alt).toBe("La Patte Dorée — Cage-free family dog and cat care near Disneyland Paris");
+    expect(openGraph.images?.[0]?.alt).toBe("La Patte Dorée: cage-free family dog and cat care near Disneyland Paris");
   });
 
   it("n'expose pas la rue dans son JSON-LD", () => {
@@ -127,8 +127,8 @@ describe("buildMetadata", () => {
   it("localise le alt Open Graph selon la locale", () => {
     const fr = buildMetadata({ title: "t", description: "d", path: "/x" });
     const en = buildMetadata({ title: "t", description: "d", path: "/x", locale: "en_GB" });
-    expect((fr.openGraph as { images: Array<{ alt: string }> }).images[0].alt).toContain("Garde familiale");
-    expect((en.openGraph as { images: Array<{ alt: string }> }).images[0].alt).toContain("Cage-free");
+    expect((fr.openGraph as { images: Array<{ alt: string }> }).images[0].alt).toContain("garde familiale");
+    expect((en.openGraph as { images: Array<{ alt: string }> }).images[0].alt).toContain("cage-free");
   });
 
   it("garde le template du layout sauf titre absolu", () => {
