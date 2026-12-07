@@ -1198,7 +1198,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Le chenil officiel du parc (Animal Care Center) dépanne, mais impose des contraintes lourdes : votre chien y est placé en box individuel et le personnel n'est pas autorisé à le promener (vous devez sortir du parc en cours de journée pour venir le balader vous-même). Avec La Patte Dorée, vous n'avez aucun aller-retour à faire en pleine journée : nous nous occupons de tout.": "La perrera oficial del parque (Animal Care Center) saca de un apuro, pero impone fuertes limitaciones: su perro permanece en un box individual y el personal no está autorizado a pasearlo (usted debe salir del parque durante el día para pasearlo). Con La Patte Dorée, no tendrá que hacer idas y vueltas a mitad del día: nos ocupamos de todo.",
   "le client Premium peut demander en priorité un report sans frais au moins 24 h avant le début. Le report dépend des disponibilités et ne constitue pas une annulation remboursable. Si aucun nouveau créneau n’est accepté, les règles d’annulation ci-dessus restent applicables.": "El cliente Premium puede solicitar un aplazamiento de forma gratuita al menos 24 horas antes del inicio. La reprogramación está sujeta a disponibilidad y no constituye una cancelación reembolsable. Si no se aceptan nuevas plazas, las reglas de cancelación anteriores siguen siendo aplicables.",
   "Le Club (Abonnements) ✨": "El Club (Suscripciones) ✨",
-  "Le code": "el codigo",
+  "Le code": "El código",
   "Le compteur commence au moment du dépôt et s’arrête à la reprise. Le changement de date à minuit ne déclenche jamais une nouvelle facturation.": "El tiempo empieza con la entrega y termina con la recogida. El cambio de fecha a medianoche nunca genera un nuevo cobro por sí solo.",
   "Le délai avant la prestation a changé. Vérifiez le supplément de dernière minute de 10 € dans le récapitulatif, puis validez à nouveau.": "El tiempo restante antes del servicio ha cambiado. Revise el suplemento de última hora de 10 € en el resumen y vuelva a confirmar.",
   "Le fournisseur d'identité n'a pas pu confirmer la connexion. Aucun accès n'a été accordé.": "El proveedor de identidad no pudo confirmar la conexión. No se concedió ningún acceso.",
@@ -2814,5 +2814,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Annuler la réservation": "Cancelar la reserva",
   "Dernière minute :": "Última hora:",
   "prélevé automatiquement le": "cobrado automáticamente el",
-  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago."
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago.",
+  "Le prix a changé : le total est maintenant de": "El precio ha cambiado: el total es ahora de"
 };

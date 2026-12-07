@@ -19,7 +19,10 @@ export type StoredBookingPricing = {
 export type BookingPricingSummary = {
   priceBeforeDiscounts: number;
   discountSource: DiscountSource;
+  // Libellé français (« Code promo NOEL10 ») ; pour le client dans sa langue,
+  // getCouponDiscountLabel(couponCode, locale).
   discountLabel: string | null;
+  couponCode: string | null;
   discountAmount: number;
   lastMinuteFee: number;
   // Écart éventuel (ajustement postérieur du total par l'équipe).
@@ -40,12 +43,14 @@ export function getStoredPricingSummary(booking: StoredBookingPricing): BookingP
   const netCents = toCents(booking.priceBeforeDiscounts) - toCents(discountAmount);
   const extraCents = toCents(booking.totalPrice) - netCents;
   const lastMinuteCents = extraCents === toCents(LAST_MINUTE_FEE) ? extraCents : 0;
+  const couponCode = booking.discountSource === "COUPON" ? getStoredCouponCode(booking.notes) : null;
   return {
     priceBeforeDiscounts: booking.priceBeforeDiscounts,
     discountSource: booking.discountSource,
     discountLabel: discountAmount > 0
-      ? getDiscountSourceLabel(booking.discountSource, getStoredCouponCode(booking.notes))
+      ? getDiscountSourceLabel(booking.discountSource, couponCode)
       : null,
+    couponCode,
     discountAmount,
     lastMinuteFee: lastMinuteCents / 100,
     adjustment: (extraCents - lastMinuteCents) / 100,
