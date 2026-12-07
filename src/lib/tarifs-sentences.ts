@@ -23,7 +23,8 @@ import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 // personne ne les relit.
 // Montants (formatEuroAmount : « 9,99 € », « 9.99 € ») et durées viennent des
 // constantes de prix ; espaces insécables avant « € », dans « −10 % », dans
-// les durées (« 10 h 01 », « 10 Std. 01 Min. ») et après « höchstens ».
+// les durées (« 10 h 01 », « 10 Std. 01 Min. »), après « höchstens » et
+// après « Ab » (à 320 px, « Ab » restait seul en fin de ligne).
 
 export type PricingSentenceValues = {
   premiumMonthlyPrice: number;
@@ -176,7 +177,7 @@ export function getPricingSentence(
         fr: ` À ${secondPeriodStart}, une deuxième période commence, soit ${twoPeriods}.`,
         en: ` At ${secondPeriodStart}, a second period starts, for a total of ${twoPeriods}.`,
         es: ` A las ${secondPeriodStart} comienza un segundo periodo, con un total de ${twoPeriods}.`,
-        de: ` Ab ${secondPeriodStart} beginnt ein zweiter Zeitraum: insgesamt ${twoPeriods}.`,
+        de: ` Ab ${secondPeriodStart} beginnt ein zweiter Zeitraum: insgesamt ${twoPeriods}.`,
       }[locale];
       return { text: `${text}${secondPeriod}` };
     }

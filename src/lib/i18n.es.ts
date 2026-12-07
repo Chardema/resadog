@@ -562,6 +562,51 @@ const curatedEsCatalogue: Record<string, string> = {
   "Aucun vaccin enregistré": "No hay vacunas registradas",
   "Ajouter un vaccin": "Añadir una vacuna",
   "Enregistrer": "Guardar",
+  // Carnet de santé (src/app/(site)/pets/[id]/health/page.tsx). Valeur vide :
+  // traduction déjà affichée par la page (catalogue généré), écrite ici à la main.
+  "Non renseigné": "No especificado",
+  "Vue d'ensemble": "Resumen",
+  "Vaccins": "Vacunas",
+  // Le catalogue généré donnait « Login » / « Iniciar sesión ».
+  "Identification": "Identificación",
+  // Titres des cartes : émoji dans son propre <span aria-hidden>, texte traduit seul.
+  "Allergies & Traitements": "Alergias y tratamientos",
+  "Derniers vaccins": "Últimas vacunas",
+  "Vétérinaire traitant": "Veterinario tratante",
+  // « Modifier » : le catalogue généré donnait « To modify » / « para modificar ».
+  "Aucune allergie connue": "Sin alergias conocidas",
+  "Modifier": "Editar",
+  "Sauvegarder ✓": "Guardar ✓",
+  "Sauvegarde...": "Guardando…",
+  "Enregistrement...": "Guardando…",
+  // Placeholders de l'onglet médical (attribut traduit par la page).
+  "Poulet, acariens...": "Pollo, ácaros…",
+  "Antiparasitaire mensuel...": "Antiparasitario mensual…",
+  // Assurance : texte d'aide entier dans le champ à 320 px.
+  "Assureur, n° de contrat…": "Aseguradora, n.º de póliza…",
+  // Placeholders du formulaire d'un vaccin et de la fiche d'un animal : « … »,
+  // noms de vaccins de la page (la traduction automatique donnait « Ej: Rabia,
+  // CHPL... », « Dr... »).
+  "Ex : Rage, CHPPIL…": "Ej.: Rabia, DHPPiL…",
+  "Dr. ...": "Dr.\u00a0…",
+  "Réaction, remarques...": "Reacción, observaciones…",
+  "Opérations, maladies passées...": "Cirugías, enfermedades previas…",
+  "Ex : Rex, Luna...": "Ej.: Rex, Luna…",
+  "Ex : 12.5": "Ej.: 12,5",
+  "Modifier la fiche →": "Editar la ficha del animal →",
+  "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
+  // Nom accessible du bouton de suppression d'un vaccin.
+  "Supprimer ce vaccin": "Eliminar esta vacuna",
+  "Supprimer ce vaccin ?": "¿Eliminar esta vacuna?",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "No especificado. Añada los datos de contacto del veterinario en la ficha de su animal.",
+  // Libellés de l'onglet médical et de la carte Identification : le catalogue
+  // généré les écrivait en minuscule, « historial medico » sans accent.
+  "Antécédents médicaux": "Historial médico",
+  "Puce électronique": "Chip electrónico",
+  "N° de puce électronique": "Número de chip electrónico",
+  "Dernière visite véto": "Última visita al veterinario",
+  "Dernière visite vétérinaire": "Última visita al veterinario",
+  "Date de rappel": "Fecha de recordatorio",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Opiniones de clientes",
   "Ils nous font confiance ❤️": "Propietarios que confían en nosotros ❤️",

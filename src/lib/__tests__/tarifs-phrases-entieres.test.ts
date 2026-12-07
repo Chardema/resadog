@@ -121,7 +121,7 @@ describe("/tarifs : cinq phrases de prix entières dans les quatre langues", () 
     expect(sentences.premium.text).not.toMatch(/-\d/);
   });
 
-  it("insécables : avant « € », dans « −10 % », avant « Std. » et « Min. », après « höchstens »", async () => {
+  it("insécables : avant « € », dans « −10 % », avant « Std. » et « Min. », après « höchstens » et « Ab »", async () => {
     for (const pageLocale of supportedLocales) {
       const { sentences } = await renderSentences(pageLocale);
       for (const name of NAMES) {
@@ -136,7 +136,7 @@ describe("/tarifs : cinq phrases de prix entières dans les quatre langues", () 
     expect(sentences.premium.text).toContain("(insgesamt 29,97 €)");
     expect(sentences.dogDayCare.text).toContain("Bis 10 Std. am selben Tag");
     expect(sentences.dogDayCare.text).toContain("Von 10 Std. 01 Min. bis 24 Std.:");
-    expect(sentences.dogDayCare.text).toContain("Ab 24 Std. 01 Min. beginnt");
+    expect(sentences.dogDayCare.text).toContain("Ab 24 Std. 01 Min. beginnt");
     const es = (await renderSentences("es")).sentences;
     expect(es.premium.text).toContain("−10 % hasta");
   });

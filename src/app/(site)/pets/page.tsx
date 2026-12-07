@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { formatPetAge, getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 
 interface Pet {
   id: string;
@@ -220,6 +221,7 @@ function PetCard({
   index: number;
   onDelete: () => void;
 }) {
+  const { locale } = useLanguage();
   const SpeciesIcon = pet.species === "CAT" ? Cat : Dog;
   const hasAge = pet.age !== null && pet.age !== undefined;
   const hasWeight = Boolean(pet.weight);
@@ -269,7 +271,7 @@ function PetCard({
           </div>
 
           <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            <InfoPill icon={HeartPulse} label="Âge" value={hasAge ? formatPetAge(pet.age) : "À compléter"} warn={!hasAge} />
+            <InfoPill icon={HeartPulse} label="Âge" value={hasAge ? formatPetAge(pet.age, locale) : "À compléter"} noTranslate={hasAge} warn={!hasAge} />
             <InfoPill icon={Scale} label="Poids" value={hasWeight ? `${pet.weight} kg` : "À compléter"} warn={!hasWeight} />
             <InfoPill
               icon={ShieldCheck}
@@ -325,11 +327,14 @@ function InfoPill({
   icon: Icon,
   label,
   value,
+  noTranslate,
   warn,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
+  /** Valeur déjà écrite dans la langue de la page (âge). */
+  noTranslate?: boolean;
   warn?: boolean;
 }) {
   return (
@@ -338,7 +343,7 @@ function InfoPill({
         <Icon className="h-3.5 w-3.5" />
         {label}
       </p>
-      <p className={`mt-1 truncate text-sm font-bold ${warn ? "text-amber-800" : "text-gray-900"}`}>{value}</p>
+      <p className={`mt-1 truncate text-sm font-bold ${warn ? "text-amber-800" : "text-gray-900"}`} data-no-translate={noTranslate || undefined}>{value}</p>
     </div>
   );
 }
