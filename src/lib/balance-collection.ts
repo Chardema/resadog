@@ -540,7 +540,7 @@ export async function createBalanceCheckoutSession(input: {
               unit_amount: toCents(amountDue),
               product_data: {
                 name: `Solde de la réservation ${bookingReference(booking.id)}`,
-                description: `${details.serviceLabel} – ${details.petName} · ${details.startDate}`,
+                description: `${details.serviceLabel} (${details.petName}) · ${details.startDate}`,
               },
             },
           },

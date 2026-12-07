@@ -90,8 +90,8 @@ export const CAT_VISIT_ACCEPTANCE_TERMS = "Horaires et disponibilités à confir
 
 export function buildCatVisitQuoteText(quote: CatVisitQuote, details: CatVisitQuoteDetails) {
   return [
-    `DEVIS ${details.reference} — VISITES DE CHATS À DOMICILE`,
-    !details.clientName.trim() || !details.address.trim() ? "PROJET — Coordonnées du client à compléter" : "",
+    `DEVIS ${details.reference} : VISITES DE CHATS À DOMICILE`,
+    !details.clientName.trim() || !details.address.trim() ? "PROJET : coordonnées du client à compléter" : "",
     `${LEGAL_INFORMATION.brandName} · ${LEGAL_INFORMATION.commercialName}`,
     `${LEGAL_INFORMATION.ownerName}, ${LEGAL_INFORMATION.legalForm}`,
     `SIRET ${LEGAL_INFORMATION.siret}`,
@@ -127,7 +127,8 @@ export function buildCatVisitQuoteText(quote: CatVisitQuote, details: CatVisitQu
     getCatVisitPaymentTerms(),
     CAT_VISIT_ACCEPTANCE_TERMS,
     "",
-    "BON POUR ACCORD — Date et signature du client :",
+    "BON POUR ACCORD",
+    "Date et signature du client :",
     "Je reconnais avoir pris connaissance de ce devis et des conditions générales de vente.",
   ].filter((line) => line !== undefined).join("\n");
 }
