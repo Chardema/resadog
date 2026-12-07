@@ -979,6 +979,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "Siamois": "Siamés",
   "Image JPG, PNG ou WebP": "Imagen JPG, PNG o WebP",
   "Image ou PDF · 4 Mo maximum": "Imagen o PDF · máximo 4 MB",
+  // Message de validation de l'API (src/app/api/pets), absent des catalogues.
+  "Un contact d'urgence est requis": "Se requiere un contacto de emergencia",
   "Golden Retriever en promenade au soleil": "Golden Retriever paseando al sol",
   "Habitués du club": "Habituales del club",
   "L’esprit La Patte Dorée · Accueil familial": "El espíritu La Patte Dorée · Acogida familiar",

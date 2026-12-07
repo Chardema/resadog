@@ -1242,6 +1242,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Attestation de connaissances ACACED Chien & Chat": "ACACED-Sachkundenachweis Hund & Katze",
   "Attestation de connaissances ACACED Chien & Chat n°": "ACACED-Sachkundenachweis Hund & Katze Nr.",
   "Attestation de connaissances ACACED chien et chat": "ACACED-Sachkundenachweis Hund und Katze",
+  "Attestation de connaissances pour les animaux de compagnie d'espèces domestiques (ACACED), catégories chien et chat": "Sachkundenachweis für Heimtiere (ACACED), Kategorien Hund und Katze",
   "Diplômée ACACED": "ACACED-Sachkundenachweis",
   "Pet-sitter titulaire de l'attestation de connaissances ACACED · Réservation en ligne sécurisée": "Tiersitterin mit ACACED-Sachkundenachweis · Sichere Online-Buchung",
   "Service indépendant de garde d'animaux par une pet-sitter titulaire de l'attestation de connaissances ACACED, non affilié à Disneyland Paris.": "Unabhängige Tierbetreuung durch eine Tiersitterin mit ACACED-Sachkundenachweis, nicht mit Disneyland Paris verbunden.",
@@ -1310,6 +1311,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Les informations sur les repas sont requises": "Bitte machen Sie Angaben zur Fütterung.",
   "Un contact d'urgence est requis": "Bitte geben Sie einen Notfallkontakt an.",
   "La race est requise": "Bitte geben Sie die Rasse an.",
+  "Indiquez si l'animal est stérilisé ou castré": "Bitte geben Sie an, ob das Tier kastriert oder sterilisiert ist.",
+  "Le sexe est requis": "Bitte wählen Sie das Geschlecht.",
   // Déjà justes dans le catalogue généré, écrits ici à la main.
   "Type d'animal": "Tierart",
   "Mâle": "Männlich",
@@ -1420,9 +1423,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Choisissez les dates, le nombre de passages par jour et leur durée. Le planning apparaîtra juste en dessous.": "Wählen Sie die Termine, die Anzahl der Besuche pro Tag und ihre Dauer. Der Zeitplan erscheint direkt darunter.",
   "La prestation est proposée autour de Disneyland Paris et reste indépendante. Chaque demande est confirmée selon le lieu exact, les dates et le profil de l'animal.": "Die Leistung wird rund um Disneyland Paris angeboten und ist unabhängig. Jede Anfrage wird nach genauem Ort, Terminen und Profil des Tieres bestätigt.",
 
+  // Ligne de la page Disney réécrite par le relecteur (relecture 3) : même terme
+  // ACACED que partout, deux-points et virgule entre « 12 » et « 10 ».
+  "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)": "✓ ACACED-Sachkundenachweis · ✓ Bussy-Saint-Georges (RER A: 8\u00a0Min. / A4, Ausfahrt 12: 10\u00a0Min.)",
   // Catalogue généré, même texte avec l'unité insécable (« 120 Min. »,
   // « 2 Std. ») : le fichier généré n'est pas modifié à la main.
-  "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)": "✓ ACACED-Kenntniszertifikat · ✓ Bussy-Saint-Georges (RER A 8\u00a0Min. / A4 Ausfahrt 12 10\u00a0Min.)",
   "€ / 120 min.": "€ / 120\u00a0Min.",
   "€ / 60 min,": "€ / 60\u00a0Min.,",
   "€ / 90 min,": "€ / 90\u00a0Min.,",
