@@ -508,7 +508,7 @@ export async function createHoursGapCheckout(input: {
   const { booking } = proposal;
   const reference = `#${booking.id.slice(-8).toUpperCase()}`;
   const clock = (time: string) => formatClockTime(time, "fr");
-  const description = `Écart de prix, garderie ${reference} : ${clock(proposal.previousStartTime)} à ${clock(proposal.previousEndTime)} → ${clock(proposal.newStartTime)} à ${clock(proposal.newEndTime)}`;
+  const description = `Écart de prix de la garderie ${reference} : ${clock(proposal.previousStartTime)} à ${clock(proposal.previousEndTime)} → ${clock(proposal.newStartTime)} à ${clock(proposal.newEndTime)}`;
   const metadata: Stripe.MetadataParam = {
     type: HOURS_GAP_TYPE,
     hoursProposalId: proposal.id,
