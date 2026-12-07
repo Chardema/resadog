@@ -10,9 +10,11 @@ const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
 const houseSittingBlock = page.slice(page.indexOf("  if (isHouseSitting) {"), page.indexOf('  if (serviceType === "DAY_CARE") {'));
 
 describe("garde à domicile inchangée", () => {
-  it("garde exactement le bloc d'origine du tunnel (empreinte d'origin/main fe8535b)", () => {
-    expect(houseSittingBlock.length).toBe(6636);
-    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("e5b0c63f5a3e6d6e71558bf359847a9c2ce8006ac65d4d49f27506f4749bd13b");
+  // Empreinte mise à jour pour la mise en page sous 640 px (marges de la
+  // garderie, boutons de durée, horaires pratiques) : classes seulement.
+  it("garde exactement le bloc du tunnel (empreinte de la mise en page des boutons de durée)", () => {
+    expect(houseSittingBlock.length).toBe(6769);
+    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("07fb999295a4bb7ed6faabf08df45c1a69aeb8d9149ee86e3bd307e97d5830cd");
     expect(houseSittingBlock).not.toMatch(/DayCarePickup|park-hours|PARK_/);
   });
 
