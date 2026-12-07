@@ -286,7 +286,7 @@ function measureLayout(page) {
     const pairs = [
       ...[...main.querySelectorAll('[class*="grid-cols-[auto_1fr]"]')].map((row) => [row.children[0], row.children[1]]),
       ...[...main.querySelectorAll(".border-b.border-gray-50")].map((row) => [row.children[0], row.children[1]]),
-      ...[...main.querySelectorAll(".flex-wrap.justify-between")].map((row) => [row.children[0], row.children[1]]),
+      ...[...main.querySelectorAll(".flex-wrap.justify-between:not(.border-b)")].map((row) => [row.children[0], row.children[1]]),
     ].map(([first, second]) => ({ label: short(first), value: short(second), gap: textGap(first, second) }));
 
     const trash = [...main.querySelectorAll("button[aria-label]")].map((button) => {
@@ -451,6 +451,10 @@ try {
           }
           if (layout.age) console.log(`       âge : ${layout.age.lines.length} ligne(s) « ${layout.age.lines.join(" / ")} »`);
           const extra = {};
+          const shot = `sante-${animal}-${tab}-${locale}-${width}-${captureSuffix}.png`;
+          if (captureDir && CAPTURE_WIDTHS.includes(width) && (locale !== "fr" || width === 390)) {
+            await page.screenshot({ path: path.join(captureDir, shot), fullPage: true });
+          }
           // Boîte de confirmation : relevée puis refusée, rien n'est supprimé.
           if (tab === "vaccins" && layout.trash.length && width === WIDTHS[0]) {
             const dialog = new Promise((resolve) =>
@@ -464,10 +468,6 @@ try {
             console.log(`       confirmation : « ${extra.confirm} »`);
             if (extra.confirm !== CONFIRM_TEXT[locale]) failures.push(`${label} : confirmation « ${extra.confirm} »`);
           }
-          const shot = `sante-${animal}-${tab}-${locale}-${width}-${captureSuffix}.png`;
-          if (captureDir && CAPTURE_WIDTHS.includes(width) && (locale !== "fr" || width === 390)) {
-            await page.screenshot({ path: path.join(captureDir, shot), fullPage: true });
-          }
           // Mode édition de l'onglet médical (jamais enregistré) : placeholders.
           if (tab === "medical" && animal === "chat" && width === WIDTHS[0]) {
             await page.locator("main .flex-wrap.justify-between > button").click();
@@ -477,6 +477,11 @@ try {
             const french = locale === "fr" ? [] : extra.placeholders.filter((value) => FRENCH_PLACEHOLDERS.includes(value));
             for (const value of french) failures.push(`${label} : placeholder non traduit « ${value} »`);
             if (captureDir && locale !== "fr" && width === 320) {
+              // Champs vidés dans le navigateur seulement (jamais enregistrés) :
+              // la capture montre les placeholders.
+              for (const field of await page.locator('main textarea, main input[placeholder]:not([type="date"])').all()) await field.fill("");
+              await settle(page);
+              await page.evaluate(() => window.scrollTo(0, 0));
               await page.screenshot({ path: path.join(captureDir, `sante-chat-medical-edition-${locale}-${width}-${captureSuffix}.png`), fullPage: true });
             }
           }
