@@ -1325,6 +1325,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Informations médicales": "Medizinische Angaben",
   "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal": "Nicht angegeben\u00a0– bitte tragen Sie die Kontaktdaten im Tierprofil ein",
   "Non renseigné": "Nicht angegeben",
+  // Relecteur : le catalogue généré donnait « Zu ändern », « Bearbeiten Sie die Datei → ».
+  "Aucune allergie connue": "Keine bekannten Allergien",
+  "Modifier": "Bearbeiten",
+  "Sauvegarder ✓": "Speichern ✓",
+  "Sauvegarde...": "Wird gespeichert …",
+  "Modifier la fiche →": "Im Tierprofil bearbeiten →",
   // « Impfstoff » du catalogue généré remplacé partout.
   "+ Ajouter un vaccin": "+ Impfung hinzufügen",
   "💉 Derniers vaccins": "💉 Letzte Impfungen",

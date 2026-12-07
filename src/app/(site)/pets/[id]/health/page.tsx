@@ -11,7 +11,7 @@ import { formatPetAge, getPetBreedOrSpecies } from "@/lib/pets";
 import { BreakableText } from "@/components/ui/BreakableText";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatShortDateWithYear } from "@/lib/booking-locale-format";
-import { formatPetWeight } from "@/lib/pet-health-record";
+import { formatPetWeight, formatVaccineDates } from "@/lib/pet-health-record";
 
 interface Pet {
   id: string;
@@ -515,9 +515,8 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                             </div>
                             <div>
                               <p className="font-bold text-gray-900">{v.name}</p>
-                              <p className="text-sm text-gray-500">
-                                Fait le {formatShortDateWithYear(v.dateGiven, locale)}
-                                {v.expiryDate && ` — Rappel le ${formatShortDateWithYear(v.expiryDate, locale)}`}
+                              <p className="text-sm text-gray-500" data-no-translate>
+                                {formatVaccineDates(v.dateGiven, v.expiryDate, locale)}
                               </p>
                               {v.vetName && <p className="text-xs text-gray-400 mt-0.5">Dr. {v.vetName}</p>}
                             </div>

@@ -775,7 +775,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Facture :": "Rechnung :",
   "Factures Premium": "Premium-Rechnungen",
   "Facturez-vous des frais de déplacement pour une visite de chat à Bussy ?": "Berechnen Sie Reisekosten für einen Besuch bei Katze in Bussy?",
-  "Fait le": "Mach es",
   "Femelle": "Weiblich",
   "Fermer": "Schließen",
   "Fermer le menu": "Menü schließen",

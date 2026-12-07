@@ -865,7 +865,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "faciles à suivre.": "easy to follow.",
   "Facturation mensuelle de 9,99 €, puis renouvellement mensuel sans engagement après les 3 premiers mois": "Monthly billing of 9.99 €, then monthly renewal without commitment after the first 3 months",
   "Factures Premium": "Premium Invoices",
-  "Fait le": "Do it",
   "Faites-vous la garde chat dans tout le 77 ?": "Do you offer cat sitting across all of Seine-et-Marne (77)?",
   "Faut-il créer un profil animal ?": "Should you create an animal profile?",
   "Femelle": "Female",

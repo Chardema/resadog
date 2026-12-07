@@ -550,6 +550,12 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vaccins": "Vacunas",
   // Le catalogue généré donnait « Login » / « Iniciar sesión ».
   "🏷️ Identification": "🏷️ Identificación",
+  // « Modifier » : le catalogue généré donnait « To modify » / « para modificar ».
+  "Aucune allergie connue": "Sin alergias conocidas",
+  "Modifier": "Editar",
+  "Sauvegarder ✓": "Guardar ✓",
+  "Sauvegarde...": "Guardando…",
+  "Modifier la fiche →": "Editar la ficha del animal →",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Opiniones de clientes",
   "Ils nous font confiance ❤️": "Propietarios que confían en nosotros ❤️",

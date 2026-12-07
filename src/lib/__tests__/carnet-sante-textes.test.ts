@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { translateFrenchText, type Locale } from "@/lib/i18n";
-import { formatPetWeight } from "@/lib/pet-health-record";
+import { formatPetWeight, formatVaccineDates } from "@/lib/pet-health-record";
 import { formatPetAge } from "@/lib/pets";
 
 // Carnet de santé (src/app/(site)/pets/[id]/health/page.tsx) dans les 4 langues :
@@ -105,5 +105,63 @@ describe("âge dans la langue de la page (formatPetAge)", () => {
     expect(pets).toContain("data-no-translate={noTranslate || undefined}");
     const booking = readFileSync("src/app/(site)/booking/page.tsx", "utf8");
     expect(booking).toContain("<span data-no-translate>{formatPetAge(pet.age, locale)}</span>");
+  });
+});
+
+describe("ligne de date d'un vaccin : une phrase par langue", () => {
+  const given = "2026-03-10T00:00:00.000Z";
+  const booster = "2027-03-10";
+  // Chaque date reste d'un seul tenant (espaces insécables), comparée ici en clair.
+  const plain = (value: string) => value.replace(/\u00a0/g, " ");
+
+  it("dates d'un seul tenant", () => {
+    expect(formatVaccineDates(given, booster, "fr")).toBe("Fait le 10\u00a0mars\u00a02026, rappel le 10\u00a0mars\u00a02027");
+  });
+
+  it("avec rappel", () => {
+    expect(plain(formatVaccineDates(given, booster, "fr"))).toBe("Fait le 10 mars 2026, rappel le 10 mars 2027");
+    expect(plain(formatVaccineDates(given, booster, "de"))).toBe("Verabreicht am 10. März 2026, Auffrischung am 10. März 2027");
+    expect(plain(formatVaccineDates(given, booster, "en"))).toBe("Given on 10 Mar 2026, booster due 10 Mar 2027");
+    expect(plain(formatVaccineDates(given, booster, "es"))).toBe("Administrada el 10 mar 2026, refuerzo el 10 mar 2027");
+  });
+
+  it("sans rappel", () => {
+    expect(plain(formatVaccineDates(given, null, "fr"))).toBe("Fait le 10 mars 2026");
+    expect(plain(formatVaccineDates(given, null, "de"))).toBe("Verabreicht am 10. März 2026");
+    expect(plain(formatVaccineDates(given, undefined, "en"))).toBe("Given on 10 Mar 2026");
+    expect(plain(formatVaccineDates(given, "", "es"))).toBe("Administrada el 10 mar 2026");
+  });
+
+  it("plus de « Mach es », « Do it », « Hazlo » ni de traduction morceau par morceau", () => {
+    for (const locale of ["fr", "de", "en", "es"] as const) {
+      const line = formatVaccineDates(given, booster, locale);
+      expect(line).not.toMatch(/Mach es|Do it|Hazlo|\u2014/);
+    }
+    expect(page).not.toMatch(/Fait le \{|Rappel le \$\{/);
+    expect(page).toContain('<p className="text-sm text-gray-500" data-no-translate>');
+    for (const locale of ["de", "en", "es"] as const) expect(t("Fait le", locale)).toBe("Fait le");
+  });
+});
+
+describe("textes du relecteur (DE) et propositions EN, ES", () => {
+  const expected: Array<[string, Record<Exclude<Locale, "fr">, string>]> = [
+    ["Aucune allergie connue", { de: "Keine bekannten Allergien", en: "No known allergies", es: "Sin alergias conocidas" }],
+    ["Modifier", { de: "Bearbeiten", en: "Edit", es: "Editar" }],
+    ["Sauvegarder ✓", { de: "Speichern ✓", en: "Save ✓", es: "Guardar ✓" }],
+    ["Sauvegarde...", { de: "Wird gespeichert …", en: "Saving…", es: "Guardando…" }],
+    ["Modifier la fiche →", { de: "Im Tierprofil bearbeiten →", en: "Edit pet profile →", es: "Editar la ficha del animal →" }],
+  ];
+
+  it.each(expected)("« %s »", (source, byLocale) => {
+    expect(page).toContain(source);
+    for (const locale of ["de", "en", "es"] as const) expect(t(source, locale)).toBe(byLocale[locale]);
+  });
+
+  it("plus de « Zu ändern » ni « Bearbeiten Sie die Datei → »", () => {
+    for (const [source] of expected) {
+      expect(t(source, "de")).not.toMatch(/Zu ändern|Bearbeiten Sie die Datei/);
+      expect(t(source, "en")).not.toMatch(/To modify|Edit the file/);
+      expect(t(source, "es")).not.toMatch(/para modificar|Editar el archivo/);
+    }
   });
 });

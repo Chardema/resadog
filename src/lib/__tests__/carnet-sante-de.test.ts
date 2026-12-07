@@ -102,6 +102,9 @@ describe("carnet de santé : dates dans la langue de la page", () => {
   it("la page ne force plus le français pour les dates", () => {
     expect(page).not.toContain('toLocaleDateString("fr-FR")');
     expect(page).toContain("formatShortDateWithYear(pet.lastVetVisit, locale)");
-    expect(page.match(/formatShortDateWithYear\(/g)).toHaveLength(5);
+    // Dernière visite, derniers vaccins, onglet médical ; la ligne d'un vaccin
+    // passe par formatVaccineDates (src/lib/pet-health-record.ts).
+    expect(page.match(/formatShortDateWithYear\(/g)).toHaveLength(3);
+    expect(page).toContain("formatVaccineDates(v.dateGiven, v.expiryDate, locale)");
   });
 });
