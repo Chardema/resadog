@@ -91,7 +91,7 @@ const TEXTS = {
     T5: "Wir haben Ihre Simulation nicht gefunden. Sie wird nur 7 Tage auf dem Gerät und in dem Browser gespeichert, mit denen Sie sie erstellt haben. Sie können sie hier neu erstellen.",
     T6a: "Ihre Adresse wurde nicht gespeichert. Bitte geben Sie sie erneut ein.",
     T6b: "Ihre besonderen Hinweise wurden nicht gespeichert. Bitte geben Sie sie bei Bedarf erneut ein.",
-    T7: "Melden Sie sich an. Wenn Ihre Adresse noch nicht bestätigt ist, können Sie eine neue E-Mail anfordern.",
+    T7: "Melden Sie sich an. Wenn Ihre E‑Mail‑Adresse noch nicht bestätigt ist, können Sie eine neue E‑Mail anfordern.",
     T9: "Nur der zuletzt erhaltene Link funktioniert. Er läuft nach 24 Stunden ab. Prüfen Sie auch Ihren Spam-Ordner.",
     title: "Anmelden",
   },

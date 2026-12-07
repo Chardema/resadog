@@ -990,7 +990,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Nous n'avons pas retrouvé votre simulation. Elle n'est gardée que 7 jours, sur l'appareil et le navigateur où vous l'avez faite. Vous pouvez la refaire ici.": "Wir haben Ihre Simulation nicht gefunden. Sie wird nur 7 Tage auf dem Gerät und in dem Browser gespeichert, mit denen Sie sie erstellt haben. Sie können sie hier neu erstellen.",
   "Votre adresse n'a pas été conservée. Saisissez-la à nouveau.": "Ihre Adresse wurde nicht gespeichert. Bitte geben Sie sie erneut ein.",
   "Vos instructions spéciales n'ont pas été conservées. Saisissez-les à nouveau si besoin.": "Ihre besonderen Hinweise wurden nicht gespeichert. Bitte geben Sie sie bei Bedarf erneut ein.",
-  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Melden Sie sich an. Wenn Ihre Adresse noch nicht bestätigt ist, können Sie eine neue E-Mail anfordern.",
+  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Melden Sie sich an. Wenn Ihre E‑Mail‑Adresse noch nicht bestätigt ist, können Sie eine neue E‑Mail anfordern.",
   "Seul le dernier lien reçu fonctionne. Il expire dans 24 heures. Pensez aux courriers indésirables.": "Nur der zuletzt erhaltene Link funktioniert. Er läuft nach 24 Stunden ab. Prüfen Sie auch Ihren Spam-Ordner.",
   "Intérêt légitime :": "Berechtigtes Interesse:",
   "Intérêts sur l’acompte :": "Zinsen auf die Anzahlung:",

@@ -1076,7 +1076,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Nous n'avons pas retrouvé votre simulation. Elle n'est gardée que 7 jours, sur l'appareil et le navigateur où vous l'avez faite. Vous pouvez la refaire ici.": "We couldn't find your quote. It is only kept for 7 days, on the device and browser where you made it. You can start it again here.",
   "Votre adresse n'a pas été conservée. Saisissez-la à nouveau.": "Your address was not saved. Please enter it again.",
   "Vos instructions spéciales n'ont pas été conservées. Saisissez-les à nouveau si besoin.": "Your special instructions were not saved. Please enter them again if needed.",
-  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Sign in. If your address is not confirmed yet, you will be able to get a new email.",
+  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Sign in. If your email address is not confirmed yet, you will be able to get a new email.",
   "Seul le dernier lien reçu fonctionne. Il expire dans 24 heures. Pensez aux courriers indésirables.": "Only the latest link works. It expires in 24 hours. Check your spam folder.",
   "Intérêt légitime :": "Legitimate interest:",
   "Intervenez-vous dans toute la Seine-et-Marne ?": "Do you operate throughout Seine-et-Marne?",

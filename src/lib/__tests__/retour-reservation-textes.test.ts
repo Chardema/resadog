@@ -47,9 +47,9 @@ const BRIEF = {
     de: "Ihre besonderen Hinweise wurden nicht gespeichert. Bitte geben Sie sie bei Bedarf erneut ein.",
   },
   T7: {
-    en: "Sign in. If your address is not confirmed yet, you will be able to get a new email.",
-    es: "Inicie sesión. Si su dirección aún no está confirmada, podrá recibir un nuevo correo.",
-    de: "Melden Sie sich an. Wenn Ihre Adresse noch nicht bestätigt ist, können Sie eine neue E-Mail anfordern.",
+    en: "Sign in. If your email address is not confirmed yet, you will be able to get a new email.",
+    es: "Inicie sesión. Si su dirección de correo aún no está confirmada, podrá recibir un nuevo correo.",
+    de: "Melden Sie sich an. Wenn Ihre E‑Mail‑Adresse noch nicht bestätigt ist, können Sie eine neue E‑Mail anfordern.",
   },
   T9: {
     en: "Only the latest link works. It expires in 24 hours. Check your spam folder.",

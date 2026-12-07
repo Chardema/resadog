@@ -297,7 +297,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Nous n'avons pas retrouvé votre simulation. Elle n'est gardée que 7 jours, sur l'appareil et le navigateur où vous l'avez faite. Vous pouvez la refaire ici.": "No hemos encontrado su simulación. Solo se guarda 7 días, en el dispositivo y el navegador donde la hizo. Puede volver a hacerla aquí.",
   "Votre adresse n'a pas été conservée. Saisissez-la à nouveau.": "Su dirección no se ha guardado. Vuelva a escribirla.",
   "Vos instructions spéciales n'ont pas été conservées. Saisissez-les à nouveau si besoin.": "Sus instrucciones especiales no se han guardado. Vuelva a escribirlas si es necesario.",
-  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Inicie sesión. Si su dirección aún no está confirmada, podrá recibir un nuevo correo.",
+  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Inicie sesión. Si su dirección de correo aún no está confirmada, podrá recibir un nuevo correo.",
   "Seul le dernier lien reçu fonctionne. Il expire dans 24 heures. Pensez aux courriers indésirables.": "Solo funciona el último enlace recibido. Caduca en 24 horas. Revise la carpeta de correo no deseado.",
   "Pas encore de compte ?": "¿Todavía no tiene cuenta?",
   "Retour à l'accueil": "Volver al inicio",
