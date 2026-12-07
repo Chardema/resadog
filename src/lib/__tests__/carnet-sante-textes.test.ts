@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { translateFrenchText, type Locale } from "@/lib/i18n";
+import { formatPetWeight } from "@/lib/pet-health-record";
 
 // Carnet de santé (src/app/(site)/pets/[id]/health/page.tsx) dans les 4 langues :
 // valeurs vides, textes traduits, valeurs écrites dans la langue de la page.
@@ -20,7 +21,7 @@ describe("tuiles Poids et Âge vides", () => {
   it("valeur vide en 14 px, graisse 500, #4B5563, 2 lignes au plus ; zone de valeur de 40 px dans toutes les tuiles", () => {
     expect(page).toContain('<p className="text-sm font-medium leading-tight text-[#4B5563] line-clamp-2">Non renseigné</p>');
     expect(page).toContain('<div className="min-h-10 flex items-center justify-center">');
-    expect(page).toContain('<p className="text-2xl font-extrabold">{stat.value}</p>');
+    expect(page).toContain('<p className="text-2xl font-extrabold" data-no-translate={stat.noTranslate || undefined}>{stat.value}</p>');
   });
 });
 
@@ -30,5 +31,42 @@ describe("puce électronique vide", () => {
     expect(page).toContain('${field.mono && medicalForm[field.key] ? "font-mono" : ""}');
     expect(page).not.toContain('"font-mono font-bold text-gray-900"');
     expect(page).not.toContain('${field.mono ? "font-mono" : ""} ${!medicalForm');
+  });
+});
+
+describe("onglets, tuiles et carte Identification dans les 4 langues", () => {
+  const expected: Array<[string, Record<Locale, string>]> = [
+    ["Vue d'ensemble", { fr: "Vue d'ensemble", de: "Übersicht", en: "Overview", es: "Resumen" }],
+    ["Vaccins", { fr: "Vaccins", de: "Impfungen", en: "Vaccines", es: "Vacunas" }],
+    ["🏷️ Identification", { fr: "🏷️ Identification", de: "🏷️ Angaben zum Tier", en: "🏷️ Identification", es: "🏷️ Identificación" }],
+  ];
+
+  it.each(expected)("« %s »", (source, byLocale) => {
+    for (const locale of ["fr", "de", "en", "es"] as const) expect(t(source, locale)).toBe(byLocale[locale]);
+    expect(page).toContain(source);
+  });
+
+  it("« Identification » ne devient ni « Login » ni « Iniciar sesión »", () => {
+    expect(t("🏷️ Identification", "en")).not.toContain("Login");
+    expect(t("🏷️ Identification", "es")).not.toContain("Iniciar sesión");
+  });
+});
+
+describe("poids dans la langue de la page", () => {
+  it("« 6,2 kg » (FR, DE, ES), « 6.2 kg » (EN), espace insécable avant « kg »", () => {
+    expect(formatPetWeight(6.2, "fr")).toBe("6,2\u00a0kg");
+    expect(formatPetWeight(6.2, "de")).toBe("6,2\u00a0kg");
+    expect(formatPetWeight(6.2, "es")).toBe("6,2\u00a0kg");
+    expect(formatPetWeight(6.2, "en")).toBe("6.2\u00a0kg");
+    expect(formatPetWeight(12, "fr")).toBe("12\u00a0kg");
+  });
+
+  it("plus de « kilos » : le poids n'est pas retraduit par la page", () => {
+    for (const locale of ["fr", "de", "en", "es"] as const) {
+      expect(formatPetWeight(6.2, locale)).not.toContain("kilos");
+    }
+    expect(page).not.toContain("${pet.weight} kg");
+    expect(page).toContain("formatPetWeight(pet.weight, locale)");
+    expect(page).toContain("data-no-translate={stat.noTranslate || undefined}");
   });
 });

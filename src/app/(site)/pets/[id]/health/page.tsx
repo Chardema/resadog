@@ -11,6 +11,7 @@ import { formatPetAge, getPetBreedOrSpecies } from "@/lib/pets";
 import { BreakableText } from "@/components/ui/BreakableText";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatShortDateWithYear } from "@/lib/booking-locale-format";
+import { formatPetWeight } from "@/lib/pet-health-record";
 
 interface Pet {
   id: string;
@@ -274,7 +275,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                   dans toutes les tuiles pour aligner les libellés. */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
-                  { label: "Poids", value: pet.weight ? `${pet.weight} kg` : null, icon: "⚖️", color: "bg-blue-50 text-blue-700" },
+                  { label: "Poids", value: pet.weight ? formatPetWeight(pet.weight, locale) : null, noTranslate: true, icon: "⚖️", color: "bg-blue-50 text-blue-700" },
                   { label: "Âge", value: pet.age === undefined || pet.age === null ? null : formatPetAge(pet.age), icon: "🎂", color: "bg-purple-50 text-purple-700" },
                   { label: "Stérilisé", value: pet.spayedNeutered ? "Oui ✓" : "Non", icon: "✂️", color: pet.spayedNeutered ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700" },
                   { label: "Vaccins", value: `${vaccines.length}`, icon: "💉", color: expiredVaccines.length > 0 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700" },
@@ -291,7 +292,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                       {stat.value === null ? (
                         <p className="text-sm font-medium leading-tight text-[#4B5563] line-clamp-2">Non renseigné</p>
                       ) : (
-                        <p className="text-2xl font-extrabold">{stat.value}</p>
+                        <p className="text-2xl font-extrabold" data-no-translate={stat.noTranslate || undefined}>{stat.value}</p>
                       )}
                     </div>
                     <p className="text-xs font-medium opacity-70">{stat.label}</p>
