@@ -122,7 +122,8 @@ describe("tunnel : total et disponibilité attendent l'heure de reprise", () => 
   });
 
   it("sur mobile, un seul bouton grisé : celui de la page est masqué, la barre du bas reste", () => {
-    expect(page).toContain('${dayCarePickupMissing ? "h-auto min-h-14 whitespace-normal leading-tight max-md:hidden" : ""}');
+    // Libellé à la ligne pour tous les services depuis le correctif à 320 px ; masqué sur mobile sans reprise.
+    expect(page).toContain('min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800 max-[479px]:flex-none max-[479px]:w-full ${dayCarePickupMissing ? "max-md:hidden" : ""}');
     expect(page).toMatch(/Sticky Mobile Bottom Bar[\s\S]*md:hidden/);
   });
 

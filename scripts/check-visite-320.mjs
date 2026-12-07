@@ -11,6 +11,10 @@
 //   « Dieses Wochenende » des dates rapides) ;
 // - avec « 3 passages », les trois heures du bloc « Composer le planning »
 //   restent aussi dans la carte.
+// Puis, pour la visite et la promenade en FR, EN, ES et DE aux mêmes tailles :
+// la rangée « Retour » / « Voir le récapitulatif → » sous le planning reste
+// dans la carte du formulaire et dans l'écran, et le texte de chaque bouton
+// reste entier dans sa boîte (à la ligne si besoin).
 //
 // Usage :
 //   npm run build
@@ -75,7 +79,7 @@ function day(offset) {
  * Ouvre l'étape « Quand ? » d'une visite (simulation sans compte, deux jours
  * déjà au planning). Exportée pour les captures.
  */
-export async function openVisitStep(browser, locale, viewport) {
+export async function openVisitStep(browser, locale, viewport, serviceType = "DROP_IN") {
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 2,
@@ -98,7 +102,7 @@ export async function openVisitStep(browser, locale, viewport) {
     if (!sessionStorage.getItem("resadog_booking_draft_v1")) sessionStorage.setItem("resadog_booking_draft_v1", JSON.stringify(draft));
   }, [locale, {
     isSimulationManual: true,
-    serviceType: "DROP_IN",
+    serviceType,
     startDate: day(20),
     endDate: day(21),
     startTime: "09:00",
@@ -178,6 +182,38 @@ function measure(page) {
   }, EPSILON);
 }
 
+// Rangée « Retour » / « Voir le récapitulatif → » de l'étape : boutons dans la
+// carte du formulaire et dans l'écran, texte entier dans chaque bouton.
+export const ROW_LOCALES = ["fr", "en", "es", "de"];
+export const ROW_SERVICES = ["DROP_IN", "DOG_WALKING"];
+export function measureStepButtons(page) {
+  return page.evaluate((epsilon) => {
+    const width = window.innerWidth;
+    const problems = [];
+    const back = [...document.querySelectorAll("form button")].find((button) => /^(Retour|Back|Atrás|Zurück)$/.test(button.textContent.trim()) && button.getBoundingClientRect().width > 0);
+    if (!back) return { problems: ["bouton « Retour » introuvable"], buttons: [] };
+    const row = back.parentElement;
+    const card = row.closest("form").parentElement.getBoundingClientRect();
+    const buttons = [...row.querySelectorAll(":scope > button")].filter((button) => button.getBoundingClientRect().width > 0).map((button) => {
+      const box = button.getBoundingClientRect();
+      const label = button.textContent.trim();
+      if (box.left < card.left - epsilon || box.right > card.right + epsilon) problems.push(`« ${label} » sort de la carte (${Math.round(box.left)} à ${Math.round(box.right)}, carte ${Math.round(card.left)} à ${Math.round(card.right)})`);
+      if (box.right > width + epsilon) problems.push(`« ${label} » sort de l'écran (bord droit ${Math.round(box.right)} > ${width})`);
+      if (button.scrollWidth > button.clientWidth) problems.push(`« ${label} » : scrollWidth ${button.scrollWidth} > clientWidth ${button.clientWidth}`);
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const lines = [...range.getClientRects()].filter((rect) => rect.width > 0);
+      for (const rect of lines) {
+        if (rect.left < box.left - epsilon || rect.right > box.right + epsilon) problems.push(`texte de « ${label} » hors du bouton (${Math.round(rect.left)} à ${Math.round(rect.right)}, bouton ${Math.round(box.left)} à ${Math.round(box.right)})`);
+      }
+      const tops = new Set(lines.map((rect) => Math.round(rect.top)));
+      return { label, left: Math.round(box.left), right: Math.round(box.right), width: Math.round(box.width), height: Math.round(box.height), lines: tops.size };
+    });
+    if (buttons.length < 2) problems.push(`${buttons.length} bouton(s) dans la rangée au lieu de 2`);
+    return { problems, buttons };
+  }, EPSILON);
+}
+
 /** Mesures avec un passage par jour (état chargé), puis avec « 3 passages ». */
 export async function checkVisit(page) {
   const oneVisit = await measure(page);
@@ -195,6 +231,7 @@ async function main() {
   const server = externalBaseUrl ? null : await startServer();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   let failures = 0;
+  let rowTotal = 0;
   try {
     for (const locale of LOCALES) {
       for (const viewport of VIEWPORTS) {
@@ -215,16 +252,34 @@ async function main() {
         await context.close();
       }
     }
+    for (const serviceType of ROW_SERVICES) {
+      for (const locale of ROW_LOCALES) {
+        for (const viewport of VIEWPORTS) {
+          const { page, context } = await openVisitStep(browser, locale, viewport, serviceType);
+          const { problems, buttons } = await measureStepButtons(page);
+          const label = `Rangée ${serviceType} ${locale.toUpperCase()} ${viewport.width} × ${viewport.height}`;
+          const summary = buttons.map((button) => `${button.label} ${button.width} × ${button.height}, ${button.lines} ligne(s)`).join(" ; ");
+          rowTotal += 1;
+          if (problems.length > 0) {
+            failures += 1;
+            console.error(`✗ ${label} (${summary})\n  ${problems.join("\n  ")}`);
+          } else {
+            console.log(`✓ ${label} (${summary})`);
+          }
+          await context.close();
+        }
+      }
+    }
   } finally {
     await browser.close();
     server?.kill("SIGTERM");
   }
-  const total = LOCALES.length * VIEWPORTS.length;
+  const total = LOCALES.length * VIEWPORTS.length + rowTotal;
   if (failures > 0) {
-    console.error(`\nPlanning de la visite : ${failures}/${total} cas en échec.`);
+    console.error(`\nPlanning de la visite et rangée de boutons : ${failures}/${total} cas en échec.`);
     process.exit(1);
   }
-  console.log(`\nPlanning de la visite : ${total}/${total} cas sans débordement.`);
+  console.log(`\nPlanning de la visite et rangée de boutons : ${total}/${total} cas sans débordement.`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
