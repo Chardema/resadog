@@ -1,21 +1,49 @@
+import type { Locale } from "@/lib/i18n-core";
 import { isProductionDeployment } from "@/lib/runtime-env";
 
-export function formatPetAge(age?: number | null) {
-  if (age === undefined || age === null || Number.isNaN(age)) return "Âge inconnu";
+const PET_AGE_WORDS: Record<Locale, {
+  unknown: string;
+  year: string;
+  years: string;
+  month: string;
+  months: string;
+  and: string;
+}> = {
+  fr: { unknown: "Âge inconnu", year: "an", years: "ans", month: "mois", months: "mois", and: " " },
+  en: { unknown: "Age unknown", year: "year", years: "years", month: "month", months: "months", and: " " },
+  es: { unknown: "Edad desconocida", year: "año", years: "años", month: "mes", months: "meses", and: " y " },
+  de: { unknown: "Alter unbekannt", year: "Jahr", years: "Jahre", month: "Monat", months: "Monate", and: " und " },
+};
+
+// Âge écrit dans la langue demandée, avec le pluriel : « 4 ans 3 mois »,
+// « 4 Jahre und 3 Monate », « 4 years 3 months », « 4 años y 3 meses ». Le
+// français reste la valeur par défaut. À afficher en data-no-translate.
+export function formatPetAge(age?: number | null, locale: Locale = "fr") {
+  const words = PET_AGE_WORDS[locale];
+  if (age === undefined || age === null || Number.isNaN(age)) return words.unknown;
+
+  const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
   if (age < 1) {
     const months = Math.max(1, Math.round(age * 12));
-    return `${months} mois`;
+    return count(months, words.month, words.months);
   }
 
   const years = Math.floor(age);
   const months = Math.round((age - years) * 12);
+  const yearsText = count(years, words.year, words.years);
 
-  if (months <= 0) {
-    return years === 1 ? "1 an" : `${years} ans`;
-  }
+  if (months <= 0) return yearsText;
 
-  return `${years} an${years > 1 ? "s" : ""} ${months} mois`;
+  return `${yearsText}${words.and}${count(months, words.month, words.months)}`;
+}
+
+// Race saisie par le client si elle est renseignée (à ne pas traduire), sinon
+// l'espèce en français (« Chien », « Chat »), traduite par la page.
+export function getPetBreedOrSpecies(pet: { species: string; breed?: string | null }) {
+  const breed = pet.breed?.trim();
+  if (breed) return { label: breed, isBreed: true };
+  return { label: pet.species === "CAT" ? "Chat" : "Chien", isBreed: false };
 }
 
 export type PetProfileData = {

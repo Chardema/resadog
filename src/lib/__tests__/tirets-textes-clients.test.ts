@@ -66,15 +66,6 @@ function hasDash(text: string) {
 // traduites » des trois dictionnaires ; à retirer si on renomme le calendrier.
 const ICAL_CALENDAR_NAME = "X-WR-CALNAME:La Patte Dorée \u2014 Planning";
 
-// Temporaire, textes portés par d'autres PR ouvertes (à retirer après leur fusion) :
-// - #62 (carnet de santé) remplace les textes de src/app/(site)/pets/[id]/health/page.tsx
-//   et retire leurs entrées générées.
-const HEALTH_PAGE = "src/app/(site)/pets/[id]/health/page.tsx";
-const PENDING_DICTIONARY_KEYS = new Set([
-  "\u2014 dans moins de 30 jours",
-  "Non renseigné \u2014 ajoutez les coordonnées dans la fiche de l'animal",
-]);
-
 function collectStrings(value: unknown, into: string[] = []): string[] {
   if (typeof value === "string") into.push(value);
   else if (Array.isArray(value)) value.forEach((item) => collectStrings(item, into));
@@ -92,7 +83,6 @@ describe("tirets longs : textes clients exportés ou produits", () => {
     for (const [name, dictionary] of Object.entries({ en: enDictionary, es: esDictionary, de: deDictionary })) {
       for (const [key, value] of Object.entries(dictionary)) {
         if (key === ICAL_CALENDAR_NAME && value === ICAL_CALENDAR_NAME) continue;
-        if (PENDING_DICTIONARY_KEYS.has(key)) continue;
         if (hasDash(key) || hasDash(value)) found.push(`${name}: ${key} → ${value}`);
       }
     }
@@ -217,9 +207,6 @@ const LINE_EXCEPTIONS: Record<string, string[]> = {
   ],
 };
 
-// Temporaire : le carnet de santé est corrigé par #62 ; à retirer après sa fusion.
-const PENDING_FILES = new Set([HEALTH_PAGE]);
-
 function walk(directory: string): string[] {
   return fs.readdirSync(path.join(ROOT, directory), { withFileTypes: true }).flatMap((entry) => {
     const relative = `${directory}/${entry.name}`;
@@ -255,18 +242,18 @@ describe("tirets longs : sources des textes clients", () => {
   it("parcourt les fichiers attendus", () => {
     expect(files).toContain("src/lib/legal.ts");
     expect(files).toContain("src/app/api/stripe/checkout/route.ts");
+    // Carnet de santé corrigé par #62 : plus exclu.
+    expect(files).toContain("src/app/(site)/pets/[id]/health/page.tsx");
     expect(files).not.toContain("src/app/api/calendar/ical/route.ts");
     expect(files.some((file) => file.startsWith("src/components/admin/"))).toBe(false);
   });
 
   it("aucune chaîne avec un tiret long ou un demi-cadratin hors des exceptions", () => {
-    const found = files
-      .filter((file) => !PENDING_FILES.has(file))
-      .flatMap((file) =>
-        literalLinesWithDash(file)
-          .filter(({ text }) => !(LINE_EXCEPTIONS[file] ?? []).some((snippet) => text.includes(snippet)))
-          .map(({ line, text }) => `${file}:${line} ${text.slice(0, 160)}`),
-      );
+    const found = files.flatMap((file) =>
+      literalLinesWithDash(file)
+        .filter(({ text }) => !(LINE_EXCEPTIONS[file] ?? []).some((snippet) => text.includes(snippet)))
+        .map(({ line, text }) => `${file}:${line} ${text.slice(0, 160)}`),
+    );
     expect(found).toEqual([]);
   });
 

@@ -27,14 +27,16 @@ describe("relecteur d'allemand, PR #59", () => {
     expect(withWordBreaks(de("Garde de chiens et chats à Bussy-Saint-Georges (77600)"))).toBe(`Hunde- und Katzenbetreuung in ${TOGETHER} (77600)`);
     expect(withWordBreaks(de("Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)"))).toBe(`Tarife für die Betreuung von Hunden und Katzen in ${TOGETHER} (77)`);
     expect(Object.keys(deDictionary).filter((cle) => cle.includes("\u2060"))).toEqual([]);
-    // Pages Marne-la-Vallée (titre en text-4xl, sans nom de lieu insécable) :
-    // forme de /tarifs, aucun mot composé trop long pour 320 px.
+    // Pages Marne-la-Vallée (nom insécable, sans les tailles de titre de
+    // Bussy-Saint-Georges) : forme de /tarifs, aucun mot composé trop long pour 320 px.
     expect(de("Garde de chiens et chats à Marne-la-Vallée, Val d'Europe et secteur Est 77")).toBe("Betreuung von Hunden und Katzen in Marne-la-Vallée, Val d'Europe und Ostsektor 77");
   });
 
   it("b. h2 des services de la page locale", () => {
     expect(seo).toContain('services: "Les gardes proposées aux habitants de Bussy-Saint-Georges",');
-    expect(localPage).toContain("{page.headings.services}</h2>");
+    // Taille selon le nom de lieu (h2Size), texte passé par BreakableText (#62).
+    expect(localPage).toContain("hasPlaceName(heading) ? PLACE_NAME_H2_SIZE");
+    expect(localPage).toMatch(/\$\{h2Size\(page\.headings\.services\)\}[^`]*`\}>\s*<BreakableText>\{page\.headings\.services\}<\/BreakableText>\s*<\/h2>/);
     expect(de("Les gardes proposées aux habitants de Bussy-Saint-Georges")).toBe("Betreuungsangebote für die Einwohner von Bussy-Saint-Georges");
   });
 

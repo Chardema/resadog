@@ -18,7 +18,15 @@ import { DisneyComparisonTable } from "@/components/disney/DisneyComparisonTable
 import { DisneyLanguageVersions } from "@/components/disney/DisneyLanguageVersions";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BreakableText } from "@/components/ui/BreakableText";
-import { hasPlaceName, PLACE_NAME_BOX_H2_SIZE, PLACE_NAME_H2_SIZE, PLACE_NAME_TITLE_SIZE } from "@/lib/word-breaks";
+import {
+  hasPlaceName,
+  MARNE_LA_VALLEE_H2_SIZE,
+  MARNE_LA_VALLEE_SLUG,
+  MARNE_LA_VALLEE_TITLE_SIZE,
+  PLACE_NAME_BOX_H2_SIZE,
+  PLACE_NAME_H2_SIZE,
+  PLACE_NAME_TITLE_SIZE,
+} from "@/lib/word-breaks";
 import { getLocalSeoPriceItems } from "@/lib/local-seo-prices";
 import {
   buildMetadata,
@@ -196,6 +204,11 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
 
   const isDisneyPage = page.slug === "garde-chien-disneyland-paris";
   const pagePhotos = getLocalPagePhotos(page.slug);
+  // « Marne-la-Vallée » insécable : h1 et h2 de 30 px réduits sous 640 px.
+  const isMarneLaVallee = page.slug === MARNE_LA_VALLEE_SLUG;
+  const titleSize = hasPlaceName(page.title) ? PLACE_NAME_TITLE_SIZE : isMarneLaVallee ? MARNE_LA_VALLEE_TITLE_SIZE : "text-4xl";
+  const h2Size = (heading: string) =>
+    hasPlaceName(heading) ? PLACE_NAME_H2_SIZE : isMarneLaVallee ? MARNE_LA_VALLEE_H2_SIZE : "text-3xl";
   const priceHighlights = getLocalSeoPriceItems(page.priceKeys);
   const relatedPages = page.relatedSlugs.flatMap((relatedSlug) => {
     const relatedPage = localSeoPages.find((candidate) => candidate.slug === relatedSlug);
@@ -228,7 +241,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               )}
 
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">{page.eyebrow}</p>
-              <h1 className={`mt-3 max-w-4xl ${hasPlaceName(page.title) ? PLACE_NAME_TITLE_SIZE : "text-4xl"} font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
+              <h1 className={`mt-3 max-w-4xl ${titleSize} font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
                 <BreakableText>{page.title}</BreakableText>
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">{page.lead}</p>
@@ -396,7 +409,9 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">
                 {isDisneyPage ? "Formules & Tarifs clairs" : "Nos solutions"}
               </p>
-              <h2 className={`mt-3 ${hasPlaceName(page.headings.services) ? PLACE_NAME_H2_SIZE : "text-3xl"} font-bold text-gray-950`}>{page.headings.services}</h2>
+              <h2 className={`mt-3 ${h2Size(page.headings.services)} font-bold text-gray-950 hyphens-manual`}>
+                <BreakableText>{page.headings.services}</BreakableText>
+              </h2>
               <p className="mt-4 text-base leading-7 text-gray-600">{page.intent}</p>
             </div>
 
@@ -450,7 +465,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
                 <MapPin className="h-5 w-5" aria-hidden="true" />
                 <p className="text-sm font-bold uppercase tracking-wide">Secteur desservi</p>
               </div>
-              <h2 className={`mt-3 ${hasPlaceName(page.headings.areas) ? PLACE_NAME_H2_SIZE : "text-3xl"} font-bold text-gray-950`}>{page.headings.areas}</h2>
+              <h2 className={`mt-3 ${h2Size(page.headings.areas)} font-bold text-gray-950`}>{page.headings.areas}</h2>
               <p className="mt-4 text-sm leading-7 text-gray-600">
                 Chaque demande est confirmée selon les dates, la distance, le profil de l'animal et les disponibilités.
               </p>
@@ -469,7 +484,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
         <section className="container mx-auto px-6 py-14">
           <div className="mb-8 flex items-center gap-3">
             <Clock className="h-6 w-6 text-orange-600" aria-hidden="true" />
-            <h2 className={`${hasPlaceName(page.headings.faq) ? PLACE_NAME_H2_SIZE : "text-3xl"} font-bold text-gray-950`}>{page.headings.faq}</h2>
+            <h2 className={`${h2Size(page.headings.faq)} font-bold text-gray-950`}>{page.headings.faq}</h2>
           </div>
 
           <dl className="grid gap-4 lg:grid-cols-2">

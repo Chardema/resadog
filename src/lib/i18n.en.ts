@@ -543,6 +543,47 @@ const curatedEnCatalogue: Record<string, string> = {
   "Aucun vaccin enregistré": "No vaccines recorded",
   "Ajouter un vaccin": "Add a vaccine",
   "Enregistrer": "Save",
+  // Carnet de santé (src/app/(site)/pets/[id]/health/page.tsx). Valeur vide :
+  // traduction déjà affichée par la page (catalogue généré), écrite ici à la main.
+  "Non renseigné": "Not specified",
+  "Vue d'ensemble": "Overview",
+  "Vaccins": "Vaccines",
+  // Le catalogue généré donnait « Login » / « Iniciar sesión ».
+  "Identification": "Identification",
+  // Titres des cartes : émoji dans son propre <span aria-hidden>, texte traduit seul.
+  "Allergies & Traitements": "Allergies & Treatments",
+  "Derniers vaccins": "Latest vaccines",
+  "Vétérinaire traitant": "Treating veterinarian",
+  // « Modifier » : le catalogue généré donnait « To modify » / « para modificar ».
+  "Aucune allergie connue": "No known allergies",
+  "Modifier": "Edit",
+  "Sauvegarder ✓": "Save ✓",
+  "Sauvegarde...": "Saving…",
+  "Enregistrement...": "Saving…",
+  // Placeholders de l'onglet médical (attribut traduit par la page).
+  "Poulet, acariens...": "Chicken, dust mites…",
+  "Antiparasitaire mensuel...": "Monthly flea and tick treatment…",
+  // Assurance : texte d'aide entier dans le champ à 320 px.
+  "Assureur, n° de contrat…": "Insurer, policy number…",
+  // Placeholders du formulaire d'un vaccin et de la fiche d'un animal : « … »,
+  // noms de vaccins de la page (la traduction automatique donnait « Ex: Rage,
+  // CHPL... », « Dr... »).
+  "Ex : Rage, CHPPIL…": "e.g. Rabies, DHPPiL…",
+  "Dr. ...": "Dr.\u00a0…",
+  "Réaction, remarques...": "Reaction, notes…",
+  "Opérations, maladies passées...": "Surgeries, past illnesses…",
+  "Ex : Rex, Luna...": "e.g. Rex, Luna…",
+  "Ex : 12.5": "e.g. 12.5",
+  "Modifier la fiche →": "Edit pet profile →",
+  "Rappels à faire dans moins de 30 jours": "Boosters due within 30 days",
+  // Nom accessible du bouton de suppression d'un vaccin.
+  "Supprimer ce vaccin": "Delete this vaccine",
+  "Supprimer ce vaccin ?": "Delete this vaccine?",
+  // « Electronic chip », « Reminder date » du catalogue généré.
+  "Puce électronique": "Microchip",
+  "N° de puce électronique": "Microchip number",
+  "Date de rappel": "Booster due date",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Not specified. Add your vet's contact details to your pet's profile.",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Customer reviews",
   "Ils nous font confiance ❤️": "Trusted by pet owners ❤️",

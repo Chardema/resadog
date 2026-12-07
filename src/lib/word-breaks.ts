@@ -22,6 +22,10 @@ export const BREAK_POINTS = [
   "Nach|betreuung",
   "Beloh|nungen",
   "Automa|tische",
+  "Betreuungs|angebote",
+  "Gesundheits|akte",
+  "Medizi|nische",
+  "Informa|tionen",
   // Français, anglais, espagnol
   "récom|penses",
   "automatique|ment",
@@ -33,6 +37,7 @@ export const BREAK_POINTS = [
   "environ|ment",
   "segui|miento",
   "persona|lizado",
+  "Infor|mación",
 ];
 
 export function withWordBreaks(text: string) {
@@ -56,8 +61,14 @@ export function keepTrailingEmoji(text: string) {
 // jamais aux métadonnées, URL ni JSON-LD.
 export const PLACE_NAMES = ["Bussy-Saint-Georges", "Bussy-St-Georges"];
 
+// Noms insécables : ceux de PLACE_NAMES, plus « Marne-la-Vallée », qui n'entre
+// pas dans PLACE_NAMES (hasPlaceName lui donnerait les tailles de titre de
+// Bussy-Saint-Georges) ; sa page a ses propres tailles sous 640 px
+// (MARNE_LA_VALLEE_TITLE_SIZE, MARNE_LA_VALLEE_H2_SIZE).
+export const UNBREAKABLE_PLACE_NAMES = [...PLACE_NAMES, "Marne-la-Vallée"];
+
 export function keepPlaceNamesTogether(text: string) {
-  return PLACE_NAMES.reduce((result, name) => result.replaceAll(name, name.replaceAll("-", "\u2060-\u2060")), text);
+  return UNBREAKABLE_PLACE_NAMES.reduce((result, name) => result.replaceAll(name, name.replaceAll("-", "\u2060-\u2060")), text);
 }
 
 // Titre contenant un nom de lieu : « Bussy-Saint-Georges » d'un seul tenant
@@ -75,3 +86,12 @@ export const PLACE_NAME_BOX_H2_SIZE = "text-[length:min(1.5rem,calc(9.2vw_-_7px)
 export function hasPlaceName(text: string) {
   return PLACE_NAMES.some((name) => text.includes(name));
 }
+
+// /garde-animaux-marne-la-vallee sous 640 px (décision Design) : « Marne-la-
+// Vallée, » d'un seul tenant mesure 300 px en 36 px pour 272 px utiles à 320 ;
+// h1 à 32 px (267 px), h2 de 30 px à 28 px pour garder 4 px sous le h1.
+// leading-9 garde l'interligne de text-3xl (36 px). Dès 640 px, rien ne
+// change (sm:text-5xl, sm:text-3xl). Les h2 de 24 px restent tels quels.
+export const MARNE_LA_VALLEE_SLUG = "garde-animaux-marne-la-vallee";
+export const MARNE_LA_VALLEE_TITLE_SIZE = "text-[2rem]";
+export const MARNE_LA_VALLEE_H2_SIZE = "text-[1.75rem] leading-9 sm:text-3xl";

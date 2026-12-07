@@ -24,7 +24,7 @@ describe("allemand : nombre et « Std. » ou « Min. » insécables", () => {
     expect(fautifs).toEqual([]);
   });
 
-  // Valeurs du catalogue généré relevées avec une espace simple (13, plus 5
+  // Valeurs du catalogue généré relevées avec une espace simple (12, plus 5
   // « 30 Min » sans point) : doublées à la main, le fichier généré n'est pas touché.
   const GENERATED_KEYS = [
     "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)",
@@ -37,7 +37,6 @@ describe("allemand : nombre et « Std. » ou « Min. » insécables", () => {
     "Autour de chez vous · 30 min à 2 h",
     "Chez vous · 30 min à 2 h",
     "Visite à domicile chat (2 h)",
-    "€ par tranche de 30 min commencée : 22 € / 60 min, 29 € / 90 min, 36 € / 120 min.",
     "De 60 à 120 min : chien",
     "RER A Bussy-Saint-Georges (8 min) · A4 sortie 12 (10 min)",
     "30 min",
