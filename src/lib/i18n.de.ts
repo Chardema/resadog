@@ -1303,6 +1303,28 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vérifier mes dates & simuler mon tarif": "Termine prüfen & Preis berechnen",
   "Choisissez les dates, le nombre de passages par jour et leur durée. Le planning apparaîtra juste en dessous.": "Wählen Sie die Termine, die Anzahl der Besuche pro Tag und ihre Dauer. Der Zeitplan erscheint direkt darunter.",
   "La prestation est proposée autour de Disneyland Paris et reste indépendante. Chaque demande est confirmée selon le lieu exact, les dates et le profil de l'animal.": "Die Leistung wird rund um Disneyland Paris angeboten und ist unabhängig. Jede Anfrage wird nach genauem Ort, Terminen und Profil des Tieres bestätigt.",
+
+  // Catalogue généré, même texte avec l'unité insécable (« 120 Min. »,
+  // « 2 Std. ») : le fichier généré n'est pas modifié à la main.
+  "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)": "✓ ACACED-Kenntniszertifikat · ✓ Bussy-Saint-Georges (RER A 8\u00a0Min. / A4 Ausfahrt 12 10\u00a0Min.)",
+  "€ / 120 min.": "€ / 120\u00a0Min.",
+  "€ / 60 min,": "€ / 60\u00a0Min.,",
+  "€ / 90 min,": "€ / 90\u00a0Min.,",
+  "€ par tranche de 30 min commencée :": "€ pro angefangene 30\u00a0Min.:",
+  "€ pour 60 / 90 / 120 min.": "€ für 60 / 90 / 120\u00a0Min.",
+  "30 min incluses, puis +": "30\u00a0Min. inklusive, dann +",
+  "Autour de chez vous · 30 min à 2 h": "In Ihrer Nähe · 30\u00a0Min. bis 2\u00a0Std.",
+  "Chez vous · 30 min à 2 h": "Bei Ihnen zu Hause · 30\u00a0Min. bis 2\u00a0Std.",
+  "Visite à domicile chat (2 h)": "Hausbesuch Katze (2\u00a0Std.)",
+  "€ par tranche de 30 min commencée : 22 € / 60 min, 29 € / 90 min, 36 € / 120 min.": "€ pro angefangene 30\u00a0Min.: 22\u00a0€ / 60\u00a0Min., 29\u00a0€ / 90\u00a0Min., 36\u00a0€ / 120\u00a0Min.",
+  "De 60 à 120 min : chien": "Von 60 bis 120\u00a0Min.: Hund",
+  "RER A Bussy-Saint-Georges (8 min) · A4 sortie 12 (10 min)": "RER A Bussy-Saint-Georges (8\u00a0Min.) · A4 Ausfahrt 12 (10\u00a0Min.)",
+  // « Min » sans point dans le catalogue généré : même correction.
+  "30 min": "30\u00a0Min.",
+  "Dès 15 € / 30 min": "Ab 15\u00a0€ / 30\u00a0Min.",
+  "1 an / 30 min": "1 Jahr / 30\u00a0Min.",
+  "16 € / 30 min": "16\u00a0€ / 30\u00a0Min.",
+  "15 € / 30 min": "15\u00a0€ / 30\u00a0Min.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que
