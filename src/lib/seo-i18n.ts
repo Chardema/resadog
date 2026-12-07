@@ -5,11 +5,11 @@ import type { RouteLocale } from "@/lib/route-locale";
 // des textes français à traduire côté client, mais déjà leurs versions par langue.
 
 export const DEFAULT_OG_IMAGE_ALT: Record<RouteLocale, string> = {
-  fr: "La Patte Dorée — Garde familiale de chiens et chats près de Disneyland Paris",
-  en: "La Patte Dorée — Cage-free family dog and cat care near Disneyland Paris",
-  es: "La Patte Dorée — Cuidado familiar de perros y gatos sin jaulas cerca de Disneyland Paris",
-  de: "La Patte Dorée — Familiäre Hunde- und Katzenbetreuung ohne Zwinger nahe Disneyland Paris",
-  nl: "La Patte Dorée — Huiselijke honden- en kattenopvang zonder kooien bij Disneyland Parijs",
+  fr: "La Patte Dorée : garde familiale de chiens et chats près de Disneyland Paris",
+  en: "La Patte Dorée: cage-free family dog and cat care near Disneyland Paris",
+  es: "La Patte Dorée: cuidado familiar de perros y gatos sin jaulas cerca de Disneyland Paris",
+  de: "La Patte Dorée: familiäre Hunde- und Katzenbetreuung ohne Zwinger nahe Disneyland Paris",
+  nl: "La Patte Dorée: huiselijke honden- en kattenopvang zonder kooien bij Disneyland Parijs",
 };
 
 export const ROOT_METADATA_COPY: Record<RouteLocale, { title: string; description: string; ogDescription: string; twitterDescription: string }> = {

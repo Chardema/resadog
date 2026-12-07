@@ -40,7 +40,7 @@ function getInvoiceLineDescription(booking: {
   const pricingDetail = getBookingPricingDetailLine(booking);
 
   return [
-    `${details.serviceLabel} – ${details.petName}`,
+    `${details.serviceLabel} (${details.petName})`,
     `Réservation ${reference}`,
     `Prestation prévue ${formatServicePeriod(booking)}`,
     pricingDetail,
@@ -178,7 +178,7 @@ export async function ensureBookingInvoice(paymentIntent: Stripe.PaymentIntent) 
         auto_advance: false,
         collection_method: "charge_automatically",
         pending_invoice_items_behavior: "exclude",
-        description: `Facture de la réservation ${bookingReference} – prestation ${LEGAL_INFORMATION.brandName} proposée par ${LEGAL_INFORMATION.commercialName}`,
+        description: `Facture de la réservation ${bookingReference}, prestation ${LEGAL_INFORMATION.brandName} proposée par ${LEGAL_INFORMATION.commercialName}`,
         footer: getInvoiceLegalFooter(),
         custom_fields: [
           { name: "SIREN", value: LEGAL_INFORMATION.siren },

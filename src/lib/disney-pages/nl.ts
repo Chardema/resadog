@@ -21,7 +21,7 @@ export const dutchDisneyPage: DisneyPageContent = {
     credentialBadge: "Frans kennisattest ACACED",
     locationBadge: "Bussy-Saint-Georges · RER A (8 min) · A4 afrit 12 (10 min)",
     eyebrow: "Hondenopvang & hondenpension · 10 min van Disneyland Parijs",
-    title: "Huiselijke hondenopvang bij Disneyland Parijs – 100% zonder kennels",
+    title: "Huiselijke hondenopvang bij Disneyland Parijs, 100% zonder kennels",
     lead: [
       "Gaat u een dag naar Disneyland Parijs of logeert u in een hotel in de buurt? Terwijl u van de parken geniet, logeert uw hond ontspannen in een echt gezinshuis. We zitten in ",
       { strong: "Bussy-Saint-Georges" },
@@ -41,7 +41,7 @@ export const dutchDisneyPage: DisneyPageContent = {
       "Onafhankelijke dierenoppas, gerund door een houder van het Franse kennisattest ACACED. Niet verbonden aan Disneyland Parijs.",
     photo: {
       badge: "Echt gezinshuis · Geen kooien",
-      caption: "Rustig uitrusten in een echte woonkamer – 10 min van Disneyland Parijs",
+      caption: "Rustig uitrusten in een echte woonkamer, 10 min van Disneyland Parijs",
       alt: "Cavalier King Charles-spaniël slaapt rustig in een fauteuil bij La Patte Dorée vlak bij Disneyland Parijs",
     },
     photoLocation: "Bussy-Saint-Georges (77600)",
@@ -59,7 +59,7 @@ export const dutchDisneyPage: DisneyPageContent = {
     ],
     clockTitle: "Eerlijke 24-uursberekening:",
     clockText:
-      "Bij overnachting begint de periode van 24 uur op het moment dat u uw hond brengt – middernacht telt nooit als een extra dag. De eindprijs wordt online berekend voordat u bevestigt.",
+      "Bij overnachting begint de periode van 24 uur op het moment dat u uw hond brengt: middernacht telt nooit als een extra dag. De eindprijs wordt online berekend voordat u bevestigt.",
     ratesLink: "Alle prijzen & voorwaarden",
   },
   proofPoints: [
@@ -85,7 +85,7 @@ export const dutchDisneyPage: DisneyPageContent = {
       },
       {
         badge: "Huis zonder kooien",
-        caption: "Rustig binnen uitrusten – nooit in een box of kooi",
+        caption: "Rustig binnen uitrusten, nooit in een box of kooi",
         alt: "Hond rust rustig binnen in een gezinshuis zonder kooien bij La Patte Dorée",
       },
     ],
@@ -96,11 +96,11 @@ export const dutchDisneyPage: DisneyPageContent = {
     text: "Of u nu één dag Disneyland Park en Walt Disney Studios bezoekt of een week logeert in een hotel in Val d'Europe of een Disney-hotel waar huisdieren niet welkom zijn: wij passen ons aan uw planning aan, zodat u halverwege de dag niet terug hoeft.",
     items: [
       {
-        title: "Dagopvang – €35 (tot 10 uur)",
+        title: "Dagopvang: €35 (tot 10 uur)",
         text: "Breng uw hond 's ochtends vóór de opening en haal hem 's avonds weer op (in totaal tot 10 uur). Met wandelingen, spelen, rust in huis en foto's.",
       },
       {
-        title: "Gezinsopvang 24 uur – €45 (10 tot 24 uur, overnachting inbegrepen)",
+        title: "Gezinsopvang 24 uur: €45 (10 tot 24 uur, overnachting inbegrepen)",
         text: "Blijft u voor het avondvuurwerk of slaapt u in een hotel? Voor €45 per periode van 24 uur krijgt uw hond een volledige dag zorg en een rustige nacht bij ons.",
       },
       {

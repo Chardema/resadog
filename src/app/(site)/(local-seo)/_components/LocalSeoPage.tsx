@@ -18,6 +18,7 @@ import { DisneyComparisonTable } from "@/components/disney/DisneyComparisonTable
 import { DisneyLanguageVersions } from "@/components/disney/DisneyLanguageVersions";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BreakableText } from "@/components/ui/BreakableText";
+import { hasPlaceName, PLACE_NAME_BOX_H2_SIZE, PLACE_NAME_H2_SIZE, PLACE_NAME_TITLE_SIZE } from "@/lib/word-breaks";
 import { getLocalSeoPriceItems } from "@/lib/local-seo-prices";
 import {
   buildMetadata,
@@ -227,7 +228,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               )}
 
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">{page.eyebrow}</p>
-              <h1 className="mt-3 max-w-4xl text-4xl font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]">
+              <h1 className={`mt-3 max-w-4xl ${hasPlaceName(page.title) ? PLACE_NAME_TITLE_SIZE : "text-4xl"} font-extrabold leading-tight text-gray-950 sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
                 <BreakableText>{page.title}</BreakableText>
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">{page.lead}</p>
@@ -286,11 +287,12 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
                     <span>{pagePhotos.hero.badge}</span>
                   </span>
                 </div>
-                {/* Grille plutôt que flex + shrink-0 : le lieu passe à la ligne au lieu de
-                    sortir du cadre quand la légende a un mot long (allemand, 320 px). */}
-                <figcaption className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-2.5 text-xs font-medium text-gray-700">
+                {/* flex-wrap plutôt que shrink-0 : le lieu, d'un seul tenant
+                    (keepPlaceNamesTogether), passe sous la légende au lieu de sortir
+                    du cadre quand elle a un mot long (allemand, 320 px). */}
+                <figcaption className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-xs font-medium text-gray-700">
                   <span>{pagePhotos.hero.caption}</span>
-                  <span className="text-right font-bold text-orange-800">Bussy-Saint-Georges (77)</span>
+                  <span className="ml-auto text-right font-bold text-orange-800">Bussy-Saint-Georges (77)</span>
                 </figcaption>
               </figure>
             </div>
@@ -394,7 +396,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">
                 {isDisneyPage ? "Formules & Tarifs clairs" : "Nos solutions"}
               </p>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950 hyphens-manual">
+              <h2 className={`mt-3 ${hasPlaceName(page.headings.services) ? PLACE_NAME_H2_SIZE : "text-3xl"} font-bold text-gray-950 hyphens-manual`}>
                 <BreakableText>{page.headings.services}</BreakableText>
               </h2>
               <p className="mt-4 text-base leading-7 text-gray-600">{page.intent}</p>
@@ -450,7 +452,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
                 <MapPin className="h-5 w-5" aria-hidden="true" />
                 <p className="text-sm font-bold uppercase tracking-wide">Secteur desservi</p>
               </div>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950">{page.headings.areas}</h2>
+              <h2 className={`mt-3 ${hasPlaceName(page.headings.areas) ? PLACE_NAME_H2_SIZE : "text-3xl"} font-bold text-gray-950`}>{page.headings.areas}</h2>
               <p className="mt-4 text-sm leading-7 text-gray-600">
                 Chaque demande est confirmée selon les dates, la distance, le profil de l'animal et les disponibilités.
               </p>
@@ -469,7 +471,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
         <section className="container mx-auto px-6 py-14">
           <div className="mb-8 flex items-center gap-3">
             <Clock className="h-6 w-6 text-orange-600" aria-hidden="true" />
-            <h2 className="text-3xl font-bold text-gray-950">{page.headings.faq}</h2>
+            <h2 className={`${hasPlaceName(page.headings.faq) ? PLACE_NAME_H2_SIZE : "text-3xl"} font-bold text-gray-950`}>{page.headings.faq}</h2>
           </div>
 
           <dl className="grid gap-4 lg:grid-cols-2">
@@ -488,7 +490,7 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
           <div className="rounded-lg bg-gray-950 p-6 text-white md:p-8">
             <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
               <div>
-                <h2 className="text-2xl font-bold">{page.headings.cta}</h2>
+                <h2 className={`${hasPlaceName(page.headings.cta) ? PLACE_NAME_BOX_H2_SIZE : "text-2xl"} font-bold`}>{page.headings.cta}</h2>
                 <p className="mt-3 text-sm leading-6 text-gray-300">
                   Ajoutez votre animal, indiquez les dates et recevez une validation avant confirmation.
                 </p>

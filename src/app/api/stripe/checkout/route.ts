@@ -307,7 +307,7 @@ export async function POST(request: NextRequest) {
           price_data: {
             currency: "eur",
             product_data: {
-              name: `${getServiceLabel(booking.serviceType)} – ${petsName}`,
+              name: `${getServiceLabel(booking.serviceType)} (${petsName})`,
               description: [
                 `Réservation ${bookingReference}`,
                 `Prestation prévue ${servicePeriod}`,

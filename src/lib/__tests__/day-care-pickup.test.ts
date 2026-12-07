@@ -89,8 +89,8 @@ describe("pas de total ni de disponibilité sans heure de reprise", () => {
 describe("durée d'une journée de garderie", () => {
   it("« 14 h » en français, « 14 Std. » en allemand", () => {
     expect(formatDailyDuration(14 * 60, "fr")).toBe("14 h");
-    expect(formatDailyDuration(14 * 60, "de")).toBe("14 Std.");
-    expect(formatDailyDuration(14 * 60 + 30, "de")).toBe("14 Std. 30 Min.");
+    expect(formatDailyDuration(14 * 60, "de")).toBe("14\u00a0Std.");
+    expect(formatDailyDuration(14 * 60 + 30, "de")).toBe("14\u00a0Std. 30\u00a0Min.");
     expect(formatDailyDuration(14 * 60 + 30, "fr")).toBe("14 h 30");
   });
 });
