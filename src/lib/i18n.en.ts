@@ -1033,6 +1033,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Zero cages or kennels: your dogs and cats enjoy the family living room and real daily walks in Bussy-Saint-Georges (77).",
   // Ligne sous la pastille « Validation en cours » de l’historique (écrite à la main).
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed.",
+  // Connexion : bouton du second facteur et exemple d'adresse (restaient en français).
+  "Valider le code": "Verify code",
+  "vous@exemple.com": "name@example.com",
   // Fiche animal sans connexion (fiche-animal-sans-connexion.md, textes T1 à T4, écrits à la main).
   "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Sign in or create an account to fill in your companion's profile.",
   "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",

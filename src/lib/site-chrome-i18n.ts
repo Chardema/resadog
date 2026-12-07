@@ -13,7 +13,7 @@ const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
   "Menu principal": { en: "Main menu", es: "Menú principal", de: "Hauptmenü", nl: "Hoofdmenu" },
   "Ouvrir le menu": { en: "Open menu", es: "Abrir el menú", de: "Menü öffnen", nl: "Menu openen" },
   "Fermer le menu": { en: "Close menu", es: "Cerrar el menú", de: "Menü schließen", nl: "Menu sluiten" },
-  "Raccourcis de votre espace": { en: "Your account shortcuts", es: "Accesos de tu cuenta", de: "Schnellzugriff auf Ihr Konto", nl: "Snelkoppelingen naar uw account" },
+  "Raccourcis de votre espace": { en: "Your account shortcuts", es: "Accesos de su cuenta", de: "Schnellzugriff auf Ihr Konto", nl: "Snelkoppelingen naar uw account" },
   Services: { en: "Services", es: "Servicios", de: "Leistungen", nl: "Diensten" },
   Tarifs: { en: "Prices", es: "Precios", de: "Preise", nl: "Prijzen" },
   Avis: { en: "Reviews", es: "Opiniones", de: "Bewertungen", nl: "Beoordelingen" },
