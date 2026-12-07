@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db/prisma";
 import { distributedRateLimit } from "@/lib/rate-limit";
 import { getClientIp, normalizeEmail } from "@/lib/auth/password";
 import { verifySecondFactor } from "@/lib/auth/two-factor";
+import { confirmEmailFromProvider } from "@/lib/auth/provider-link";
 import { sendWelcomeEmail } from "@/lib/email";
 
 const DUMMY_PASSWORD_HASH =
@@ -82,6 +83,8 @@ if (googleClientId && googleClientSecret) {
       clientId: googleClientId,
       clientSecret: googleClientSecret,
       // Google et Apple garantissent la propriété de l'adresse retournée.
+      // Un compte existant non confirmé est remis à zéro à la liaison
+      // (voir confirmEmailFromProvider).
       allowDangerousEmailAccountLinking: true,
     })
   );
@@ -189,12 +192,11 @@ export const authConfig = {
     },
   },
   events: {
+    // Auth.js appelle aussi createUser quand il lie Google ou Apple à un
+    // compte existant de même adresse (avant linkAccount et avant le JWT).
     async createUser({ user }) {
       if (user.id) {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { emailVerified: new Date() },
-        });
+        await confirmEmailFromProvider(user.id);
         if (user.email) {
           try {
             await sendWelcomeEmail(user.email, user.name || "Client", {
@@ -206,12 +208,16 @@ export const authConfig = {
         }
       }
     },
+    // Appelé avant l'émission du JWT, comme createUser : la session ouverte
+    // par cette connexion porte donc la version de session à jour.
+    async linkAccount({ user }) {
+      if (user.id) await confirmEmailFromProvider(user.id);
+    },
+    // Appelé après l'émission du JWT ; sans effet si l'adresse est déjà
+    // confirmée.
     async signIn({ user, account }) {
       if (user.id && account?.provider !== "credentials") {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { emailVerified: new Date() },
-        });
+        await confirmEmailFromProvider(user.id);
       }
     },
   },
