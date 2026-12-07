@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { use } from "react";
 import { formatPetAge } from "@/lib/pets";
+import { BreakableText } from "@/components/ui/BreakableText";
 
 interface Pet {
   id: string;
@@ -196,12 +197,16 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           </Link>
         </div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-6 mb-10">
-          <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center text-4xl overflow-hidden shadow-lg flex-shrink-0">
+        {/* Sous 400 px, avatar de 64 px, écart de 16 px et titre de 28 px :
+            « Gesundheits- / akte » tient à côté dès 320 px. */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 min-[400px]:gap-6 mb-10">
+          <div className="relative w-16 h-16 min-[400px]:w-20 min-[400px]:h-20 rounded-full bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center text-4xl overflow-hidden shadow-lg flex-shrink-0">
             {pet.imageUrl ? <Image src={pet.imageUrl} alt={pet.name} fill sizes="80px" className="object-cover" /> : "🐾"}
           </div>
-          <div>
-            <h1 className="text-3xl font-extrabold text-gray-900">Carnet de santé</h1>
+          <div className="min-w-0">
+            <h1 className="text-[28px] leading-[1.2] min-[400px]:text-3xl font-extrabold text-gray-900 hyphens-manual [overflow-wrap:anywhere]">
+              <BreakableText>Carnet de santé</BreakableText>
+            </h1>
             <p className="text-gray-500 text-lg">{pet.name} — {pet.breed || pet.species === "DOG" ? "Chien" : "Chat"}</p>
           </div>
         </motion.div>
