@@ -232,7 +232,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 <span className="text-2xl">🚨</span>
                 <div>
                   <p className="font-bold text-red-800">Vaccins expirés</p>
-                  <p className="text-sm text-red-600" data-no-translate>{vaccineNames(expiredVaccines)}</p>
+                  <p className="text-sm text-red-700" data-no-translate>{vaccineNames(expiredVaccines)}</p>
                 </div>
               </div>
             )}
@@ -241,7 +241,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 <span className="text-2xl">⚠️</span>
                 <div>
                   <p className="font-bold text-amber-800">Rappels à faire dans moins de 30 jours</p>
-                  <p className="text-sm text-amber-600" data-no-translate>{vaccineNames(expiringVaccines)}</p>
+                  <p className="text-sm text-amber-800" data-no-translate>{vaccineNames(expiringVaccines)}</p>
                 </div>
               </div>
             )}
@@ -279,7 +279,8 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               {/* Quick Stats : valeur vide (poids, âge) en 14 px, graisse 500,
                   #4B5563, 2 lignes au plus ; zone de valeur d'au moins 40 px.
                   Âge en 18 px / 700 (il contient une unité), équilibré sur ses
-                  lignes. Tuile en colonne : le libellé est collé au bas de
+                  lignes. Libellé 12 px en teinte 700 de la tuile, sans
+                  transparence (4,5:1 au moins). Tuile en colonne : le libellé est collé au bas de
                   chaque tuile, aligné d'une tuile à l'autre. */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
@@ -303,7 +304,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                         <p className={stat.withUnit ? "text-lg font-bold leading-tight text-balance" : "text-2xl font-extrabold"} data-no-translate={stat.noTranslate || undefined}>{stat.value}</p>
                       )}
                     </div>
-                    <p className="text-xs font-medium opacity-70">{stat.label}</p>
+                    <p className="text-xs font-medium">{stat.label}</p>
                   </motion.div>
                 ))}
               </div>

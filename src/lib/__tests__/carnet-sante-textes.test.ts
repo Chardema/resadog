@@ -229,7 +229,7 @@ describe("tirets longs de la page (T12, T15)", () => {
 
   it("alerte : titre « Rappels à faire dans moins de 30 jours », puis les noms seuls", () => {
     expect(page).toContain(`<p className="font-bold text-amber-800">${alert}</p>`);
-    expect(page).toContain('<p className="text-sm text-amber-600" data-no-translate>{vaccineNames(expiringVaccines)}</p>');
+    expect(page).toContain('<p className="text-sm text-amber-800" data-no-translate>{vaccineNames(expiringVaccines)}</p>');
     expect(t(alert, "en")).toBe("Boosters due within 30 days");
     expect(t(alert, "es")).toBe("Refuerzos en los próximos 30 días");
     expect(t(alert, "de")).toBe("Auffrischungen in den nächsten 30 Tagen fällig");
