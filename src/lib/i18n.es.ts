@@ -970,10 +970,10 @@ const curatedEsCatalogue: Record<string, string> = {
   "Race": "Raza",
   "race": "raza",
   "Même une estimation aide à adapter la prestation.": "Incluso una estimación ayuda a adaptar el servicio.",
-  // Relecture 3 : « hombre o mujer » (des personnes), « croquetas, puré » et
-  // « Entendimiento con… » dans le catalogue généré ; textes du bouton
-  // d'envoi et placeholder chat restés en français.
-  "Choisissez mâle ou femelle.": "Elige macho o hembra.",
+  // Relecture 3 : « croquetas, puré » et « Entendimiento con… » dans le
+  // catalogue généré ; textes du bouton d'envoi et placeholder chat restés en
+  // français. « Choisissez mâle ou femelle. » est traduit au vouvoiement par
+  // la PR de l'espagnol au vouvoiement (lot 1).
   "Quantité, fréquence, croquettes, pâtée...": "Cantidad, frecuencia, pienso, comida húmeda…",
   "Entente avec les animaux, enfants, peurs, habitudes...": "Convivencia con animales y niños, miedos, costumbres…",
   "Siamois": "Siamés",

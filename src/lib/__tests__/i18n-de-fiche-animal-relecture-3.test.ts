@@ -154,7 +154,6 @@ const ENGLISH_SPANISH: Array<["en" | "es", string, string]> = [
   ["es", "Quantité, fréquence, croquettes, pâtée...", "Cantidad, frecuencia, pienso, comida húmeda…"],
   ["en", "Entente avec les animaux, enfants, peurs, habitudes...", "How they get on with animals and children, fears, habits…"],
   ["es", "Entente avec les animaux, enfants, peurs, habitudes...", "Convivencia con animales y niños, miedos, costumbres…"],
-  ["es", "Choisissez mâle ou femelle.", "Elige macho o hembra."],
   ["en", "Siamois", "Siamese"],
   ["es", "Siamois", "Siamés"],
   ["en", "Image JPG, PNG ou WebP", "JPG, PNG or WebP image"],
@@ -302,7 +301,7 @@ describe("anciens textes refusés", () => {
     ["es", "Criar"],
     ["es", "criar"],
     ["es", "presupuesto"],
-    ["es", "hombre o mujer"],
+    // « hombre o mujer » : vérifié par le test de l'espagnol au vouvoiement (lot 1).
     ["en", "mash"],
     ["en", "Understanding with"],
     ["en", "Race is required"],
