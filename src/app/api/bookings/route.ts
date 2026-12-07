@@ -10,7 +10,8 @@ import { getFirstBookingEligibility } from "@/lib/first-booking-offer";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
-import { calculateCouponDiscount } from "@/lib/coupon-pricing";
+import { calculateCouponDiscount, getCouponRefusal } from "@/lib/coupon-pricing";
+import type { CouponReasonCode, CouponRefusal } from "@/lib/coupon-codes";
 import { getServicePetLimitError, isHourlyServiceType, isOvernightServiceType, SERVICE_TYPES } from "@/lib/services";
 import {
   countBookingsByDate,
@@ -23,7 +24,23 @@ import { getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
 import { getBalanceAmountDue, getBalancePaymentStateFor } from "@/lib/payment-plan";
 import { formatBookingPrice } from "@/lib/booking-locale-format";
 
-class BookingInputError extends Error {}
+// Textes français d'avant les codes, gardés en repli pour la page.
+const COUPON_REFUSAL_TEXT: Record<Exclude<CouponReasonCode, "COUPON_COMMON_DATES_REQUIRED">, (min?: number) => string> = {
+  COUPON_INVALID: () => "Code promo invalide",
+  COUPON_INACTIVE: () => "Ce code promo n'est plus actif",
+  COUPON_NOT_YET_VALID: () => "Ce code promo n'est pas encore valide",
+  COUPON_EXPIRED: () => "Ce code promo a expiré",
+  COUPON_MAX_USES: () => "Ce code promo a atteint sa limite d'utilisation",
+  COUPON_MIN_AMOUNT: (min) => `Montant minimum de ${formatBookingPrice(min ?? 0, "fr")}\u00a0€ requis`,
+  COUPON_ACCOUNT_RESTRICTED: () => "Ce code promo n'est pas valide pour votre compte",
+  COUPON_SERVICE_NOT_APPLICABLE: () => "Ce code promo n'est pas valide pour ce service",
+};
+
+class CouponRefusalError extends Error {
+  constructor(readonly refusal: CouponRefusal) {
+    super(COUPON_REFUSAL_TEXT[refusal.reasonCode as keyof typeof COUPON_REFUSAL_TEXT](refusal.reasonParams?.min));
+  }
+}
 
 function sameBookingPets(
   existingPets: Array<{ id: string }>,
@@ -304,7 +321,10 @@ export async function POST(request: NextRequest) {
     if (promoCode) {
       if (pricingContextIds.length !== petIds.length) {
         return NextResponse.json(
-          { error: "Les codes promo nécessitent des dates communes à tous les animaux" },
+          {
+            error: "Les codes promo nécessitent des dates communes à tous les animaux",
+            reasonCode: "COUPON_COMMON_DATES_REQUIRED" satisfies CouponReasonCode,
+          },
           { status: 400 }
         );
       }
@@ -312,16 +332,13 @@ export async function POST(request: NextRequest) {
       const coupon = await prisma.coupon.findUnique({
         where: { code: promoCode.toUpperCase() },
       });
-      const now = new Date();
-
-      if (!coupon || !coupon.isActive) throw new BookingInputError("Code promo invalide ou inactif");
-      if (coupon.validFrom && now < coupon.validFrom) throw new BookingInputError("Ce code promo n'est pas encore valide");
-      if (coupon.validUntil && now > coupon.validUntil) throw new BookingInputError("Ce code promo a expiré");
-      if (coupon.maxUses && coupon.currentUses >= coupon.maxUses) throw new BookingInputError("Ce code promo a atteint sa limite d'utilisation");
-      if (coupon.minAmount && priceBeforeDiscounts < coupon.minAmount) throw new BookingInputError(`Montant minimum de ${formatBookingPrice(coupon.minAmount, "fr")}\u00a0€ requis`);
-      const userEmail = session.user.email?.toLowerCase() || "";
-      if (coupon.restrictedTo.length > 0 && !coupon.restrictedTo.map((email) => email.toLowerCase()).includes(userEmail)) throw new BookingInputError("Ce code promo n'est pas valide pour votre compte");
-      if (coupon.applicableServices.length > 0 && !coupon.applicableServices.includes(serviceType)) throw new BookingInputError("Ce code promo n'est pas valide pour ce service");
+      const refusal = getCouponRefusal(coupon, {
+        now: new Date(),
+        userEmail: session.user.email || "",
+        priceBeforeDiscounts,
+        serviceType,
+      });
+      if (refusal || !coupon) throw new CouponRefusalError(refusal ?? { reasonCode: "COUPON_INVALID" });
 
       couponCandidate = {
         code: coupon.code,
@@ -649,8 +666,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (error instanceof BookingInputError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error instanceof CouponRefusalError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          reasonCode: error.refusal.reasonCode,
+          ...(error.refusal.reasonParams ? { reasonParams: error.refusal.reasonParams } : {}),
+        },
+        { status: 400 }
+      );
     }
 
     console.error("Erreur lors de la création de la réservation:", error);

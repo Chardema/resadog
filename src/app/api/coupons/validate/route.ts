@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { distributedRateLimit } from "@/lib/rate-limit";
-import { calculateCouponDiscount } from "@/lib/coupon-pricing";
+import { calculateCouponDiscount, getCouponRefusal } from "@/lib/coupon-pricing";
+import type { CouponReasonCode, CouponRefusal } from "@/lib/coupon-codes";
 import { formatBookingAmount, formatBookingPrice } from "@/lib/booking-locale-format";
 
 function getCouponSuccessMessage(input: {
@@ -23,6 +24,31 @@ function getCouponSuccessMessage(input: {
   return input.discountType === "PERCENTAGE"
     ? `Réduction de ${input.discountValue}% appliquée`
     : `Réduction de ${formatBookingPrice(input.discountAmount, "fr")}\u00a0€ appliquée`;
+}
+
+// Textes français d'avant les codes, gardés en repli pour la page.
+const REFUSAL_TEXT: Record<Exclude<CouponReasonCode, "COUPON_COMMON_DATES_REQUIRED">, (min?: number) => string> = {
+  COUPON_INVALID: () => "Code promo invalide",
+  COUPON_INACTIVE: () => "Ce code promo n'est plus actif",
+  COUPON_NOT_YET_VALID: () => "Ce code promo n'est pas encore valide",
+  COUPON_EXPIRED: () => "Ce code promo a expiré",
+  COUPON_MAX_USES: () => "Ce code promo a atteint son nombre maximum d'utilisations",
+  COUPON_MIN_AMOUNT: (min) => `Montant minimum de ${formatBookingPrice(min ?? 0, "fr")}\u00a0€ requis pour utiliser ce code`,
+  COUPON_ACCOUNT_RESTRICTED: () => "Ce code promo n'est pas valide pour votre compte",
+  COUPON_SERVICE_NOT_APPLICABLE: () => "Ce code promo n'est pas valide pour ce type de service",
+};
+
+function couponRefusalResponse(refusal: CouponRefusal) {
+  const reasonCode = refusal.reasonCode as keyof typeof REFUSAL_TEXT;
+  const status = reasonCode === "COUPON_INVALID" ? 404 : reasonCode === "COUPON_ACCOUNT_RESTRICTED" ? 403 : 400;
+  return NextResponse.json(
+    {
+      error: REFUSAL_TEXT[reasonCode](refusal.reasonParams?.min),
+      reasonCode,
+      ...(refusal.reasonParams ? { reasonParams: refusal.reasonParams } : {}),
+    },
+    { status }
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -60,70 +86,14 @@ export async function POST(request: NextRequest) {
       where: { code: code.toUpperCase() },
     });
 
-    if (!coupon) {
-      return NextResponse.json(
-        { error: "Code promo invalide" },
-        { status: 404 }
-      );
-    }
-
-    // Vérifier les services applicables
-    if (coupon.applicableServices.length > 0 && serviceType && !coupon.applicableServices.includes(serviceType)) {
-      return NextResponse.json(
-        { error: "Ce code promo n'est pas valide pour ce type de service" },
-        { status: 400 }
-      );
-    }
-
-    // Vérifier si le coupon est actif
-    if (!coupon.isActive) {
-      return NextResponse.json(
-        { error: "Ce code promo n'est plus actif" },
-        { status: 400 }
-      );
-    }
-
-    // Vérifier la date de validité
-    const now = new Date();
-    if (coupon.validFrom && now < coupon.validFrom) {
-      return NextResponse.json(
-        { error: "Ce code promo n'est pas encore valide" },
-        { status: 400 }
-      );
-    }
-
-    if (coupon.validUntil && now > coupon.validUntil) {
-      return NextResponse.json(
-        { error: "Ce code promo a expiré" },
-        { status: 400 }
-      );
-    }
-
-    // Vérifier le nombre d'utilisations
-    if (coupon.maxUses && coupon.currentUses >= coupon.maxUses) {
-      return NextResponse.json(
-        { error: "Ce code promo a atteint son nombre maximum d'utilisations" },
-        { status: 400 }
-      );
-    }
-
-    // Vérifier le montant minimum
-    if (coupon.minAmount && totalAmount < coupon.minAmount) {
-      return NextResponse.json(
-        {
-          error: `Montant minimum de ${formatBookingPrice(coupon.minAmount, "fr")}\u00a0€ requis pour utiliser ce code`,
-        },
-        { status: 400 }
-      );
-    }
-
-    // Vérifier les restrictions d'email
-    const userEmail = session.user.email?.toLowerCase() || "";
-    if (coupon.restrictedTo.length > 0 && !coupon.restrictedTo.map((email) => email.toLowerCase()).includes(userEmail)) {
-      return NextResponse.json(
-        { error: "Ce code promo n'est pas valide pour votre compte" },
-        { status: 403 }
-      );
+    const refusal = getCouponRefusal(coupon, {
+      now: new Date(),
+      userEmail: session.user.email || "",
+      priceBeforeDiscounts: totalAmount,
+      serviceType,
+    });
+    if (refusal || !coupon) {
+      return couponRefusalResponse(refusal ?? { reasonCode: "COUPON_INVALID" });
     }
 
     const { discountAmount, finalAmount, capped } = calculateCouponDiscount({
