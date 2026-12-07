@@ -110,6 +110,14 @@ jobs:
           NEXTAUTH_URL: http://localhost:3103
         run: npm run check:entete-mobile
 
+      # next start sur 3105, compte client fictif créé puis supprimé par le test ;
+      # les écritures vers /api/pets sont interceptées par le navigateur.
+      - name: Mobile action bar (pet profile, FR and DE, 320 to 390 px)
+        env:
+          PORT: "3105"
+          NEXTAUTH_URL: http://localhost:3105
+        run: npm run check:barre-actions-mobile
+
       # next start sur 3104 en arrière-plan ; deux comptes clients fictifs
       # créés puis supprimés par le test, aucune écriture vers /api/bookings
       # ni /api/stripe.
