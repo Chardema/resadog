@@ -11,7 +11,7 @@ import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
 import { calculateCouponDiscount, getCouponRefusal } from "@/lib/coupon-pricing";
-import type { CouponReasonCode, CouponRefusal } from "@/lib/coupon-codes";
+import { hasExpectedTotalChanged, PRICE_CHANGED_CODE, type CouponReasonCode, type CouponRefusal } from "@/lib/coupon-codes";
 import { getServicePetLimitError, isHourlyServiceType, isOvernightServiceType, SERVICE_TYPES } from "@/lib/services";
 import {
   countBookingsByDate,
@@ -22,7 +22,7 @@ import {
 } from "@/lib/booking-availability";
 import { getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
 import { getBalanceAmountDue, getBalancePaymentStateFor } from "@/lib/payment-plan";
-import { formatBookingPrice } from "@/lib/booking-locale-format";
+import { formatBookingPrice, formatEuroAmount } from "@/lib/booking-locale-format";
 
 // Textes français d'avant les codes, gardés en repli pour la page.
 const COUPON_REFUSAL_TEXT: Record<Exclude<CouponReasonCode, "COUPON_COMMON_DATES_REQUIRED">, (min?: number) => string> = {
@@ -81,6 +81,8 @@ const createBookingSchema = z.object({
   // Offre 1re réservation affichée par le navigateur : seulement comparée à
   // l'éligibilité calculée ici, jamais utilisée pour le prix.
   expectFirstBookingOffer: z.boolean().optional(),
+  // Total affiché par la page : seulement comparé au total calculé ici.
+  expectedTotal: z.number().nonnegative().optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -382,6 +384,22 @@ export async function POST(request: NextRequest) {
             : "L’offre 1re réservation ne s’applique plus à votre compte, le total a donc changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
           code: "FIRST_BOOKING_OFFER_CHANGED",
           firstBookingEligible: firstBooking.eligible,
+        },
+        { status: 409 }
+      );
+    }
+    // Total affiché par la page (dernière minute comprise) : un écart de plus
+    // de 0,01 € avec le total enregistré refuse la demande. Absent (onglet
+    // ouvert avant ce contrôle) : pas de contrôle.
+    if (
+      validatedData.expectedTotal !== undefined
+      && hasExpectedTotalChanged(validatedData.expectedTotal, finalTotal)
+    ) {
+      return NextResponse.json(
+        {
+          code: PRICE_CHANGED_CODE,
+          newTotal: finalTotal,
+          error: `Le prix a changé : le total est maintenant de ${formatEuroAmount(finalTotal, "fr")}.`,
         },
         { status: 409 }
       );
