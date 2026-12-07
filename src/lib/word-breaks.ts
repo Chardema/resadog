@@ -60,11 +60,15 @@ export function keepPlaceNamesTogether(text: string) {
   return PLACE_NAMES.reduce((result, name) => result.replaceAll(name, name.replaceAll("-", "\u2060-\u2060")), text);
 }
 
-// Titre (h1) contenant un nom de lieu : « Bussy-Saint-Georges » d'un seul
-// tenant mesure 10,7 em en Geist extra-gras ; la taille suit la largeur de
-// l'écran (marges px-6 déduites) pour qu'il tienne sur une ligne de 320 à
-// 440 px, puis reste à 2.25rem (text-4xl).
+// Titre contenant un nom de lieu : « Bussy-Saint-Georges » d'un seul tenant
+// mesure 10,7 em en Geist gras ; la taille suit la largeur de l'écran (marges
+// déduites) pour qu'il tienne sur une ligne dès 320 px, puis reste à la
+// taille d'origine : h1 2.25rem (text-4xl) dès 440 px, h2 1.875rem
+// (text-3xl) dès 375 px, h2 de l'encadré « Réserver » (marges px-6 + p-6)
+// 1.5rem (text-2xl) dès 340 px. Vérifié par npm run check:public-width.
 export const PLACE_NAME_TITLE_SIZE = "text-[length:min(2.25rem,calc(9.2vw_-_4.5px))]";
+export const PLACE_NAME_H2_SIZE = "text-[length:min(1.875rem,calc(9.2vw_-_4.5px))]";
+export const PLACE_NAME_BOX_H2_SIZE = "text-[length:min(1.5rem,calc(9.2vw_-_7px))]";
 
 export function hasPlaceName(text: string) {
   return PLACE_NAMES.some((name) => text.includes(name));
