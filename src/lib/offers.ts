@@ -8,6 +8,7 @@
  * aux constantes.
  */
 
+import type { Locale } from "@/lib/i18n-core";
 import type { WeekdayOfferExclusion } from "@/lib/offer-calendar";
 
 export type OfferKey = "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK";
@@ -79,9 +80,25 @@ export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, str
   COUPON: "Code promo",
 };
 
+// Libellé de la remise d'un code promo, écrit dans chaque langue autour du
+// code : le traducteur de la page ne trouverait aucune clé « Code promo
+// CRPCTD89B67 ». À afficher dans un élément data-no-translate (le code n'est
+// jamais traduit).
+export const COUPON_DISCOUNT_LABELS: Record<Locale, string> = {
+  fr: "Code promo",
+  en: "Promo code",
+  es: "Código promocional",
+  de: "Gutscheincode",
+};
+
+export function getCouponDiscountLabel(couponCode: string, locale: Locale) {
+  return `${COUPON_DISCOUNT_LABELS[locale]} ${couponCode}`;
+}
+
+// Libellé français (admin, notes, Checkout Stripe, partie française des e-mails).
 export function getDiscountSourceLabel(source: DiscountSource | null | undefined, couponCode?: string | null) {
   if (!source || source === "NONE") return null;
-  if (source === "COUPON" && couponCode) return `Code promo ${couponCode}`;
+  if (source === "COUPON" && couponCode) return getCouponDiscountLabel(couponCode, "fr");
   return DISCOUNT_SOURCE_LABELS[source];
 }
 

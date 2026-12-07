@@ -6,6 +6,7 @@ import { Keep } from "@/components/dashboard/ClientDashboardView";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatEuroAmount, formatGermanDateRange } from "@/lib/booking-locale-format";
 import { LEGAL_INFORMATION } from "@/lib/legal";
+import { getCouponDiscountLabel } from "@/lib/offers";
 
 // Historique des réservations (/history), sans chargement de données : la page
 // passe les réservations et l’état de l’annulation, le test du dictionnaire
@@ -39,6 +40,7 @@ export interface HistoryBooking {
   pricingSummary?: {
     priceBeforeDiscounts: number;
     discountLabel: string | null;
+    couponCode?: string | null;
     discountAmount: number;
     lastMinuteFee: number;
   } | null;
@@ -105,10 +107,13 @@ function getRescheduleMailto(booking: HistoryBooking) {
   return `mailto:${LEGAL_INFORMATION.contactEmail}?subject=${subject}&body=${body}`;
 }
 
-// Allemand : « Code promo » reste traduisible, le code est protégé.
-function DiscountLabel({ label }: { label: string }) {
-  const code = label.match(/^Code promo (\S+)$/)?.[1];
-  return code ? <>Code promo <Keep>{code}</Keep></> : <>{label}</>;
+// Code promo : libellé écrit dans la langue, code jamais traduit (rien à
+// protéger en français) ; les autres remises passent par le traducteur.
+function DiscountLabel({ label, couponCode }: { label: string; couponCode?: string | null }) {
+  const { locale } = useLanguage();
+  if (!couponCode) return <>{label}</>;
+  const text = getCouponDiscountLabel(couponCode, locale);
+  return locale === "fr" ? <>{text}</> : <span data-no-translate>{text}</span>;
 }
 
 export function BookingHistoryView({
@@ -268,7 +273,7 @@ export function BookingHistoryView({
                         {booking.pricingSummary?.discountLabel && booking.pricingSummary.discountAmount > 0 && (de ? (
                           <div className="mt-0.5 min-w-[11rem] text-[11px] leading-4 text-gray-500">
                             <p>Prix avant remise : <Keep>{formatGermanAmount(booking.pricingSummary.priceBeforeDiscounts)}</Keep></p>
-                            <p className="text-emerald-700"><DiscountLabel label={booking.pricingSummary.discountLabel} /><Keep>: −{formatGermanAmount(booking.pricingSummary.discountAmount)}</Keep></p>
+                            <p className="text-emerald-700"><DiscountLabel label={booking.pricingSummary.discountLabel} couponCode={booking.pricingSummary.couponCode} /><Keep>: −{formatGermanAmount(booking.pricingSummary.discountAmount)}</Keep></p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
                               <p>Dernière minute : <Keep>+{formatGermanAmount(booking.pricingSummary.lastMinuteFee)}</Keep></p>
                             )}
@@ -276,7 +281,7 @@ export function BookingHistoryView({
                         ) : (
                           <div className="mt-0.5 min-w-[11rem] text-[11px] leading-4 text-gray-500">
                             <p>Prix avant remise : {formatHistoryAmount(booking.pricingSummary.priceBeforeDiscounts)}</p>
-                            <p className="text-emerald-700">{booking.pricingSummary.discountLabel} : −{formatHistoryAmount(booking.pricingSummary.discountAmount)}</p>
+                            <p className="text-emerald-700"><DiscountLabel label={booking.pricingSummary.discountLabel} couponCode={booking.pricingSummary.couponCode} /> : −{formatHistoryAmount(booking.pricingSummary.discountAmount)}</p>
                             {booking.pricingSummary.lastMinuteFee > 0 && (
                               <p>Dernière minute : +{formatHistoryAmount(booking.pricingSummary.lastMinuteFee)}</p>
                             )}

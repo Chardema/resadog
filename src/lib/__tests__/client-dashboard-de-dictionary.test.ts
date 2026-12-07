@@ -312,7 +312,7 @@ function historyBookings() {
     historyBooking(103, { status: "CONFIRMED", paymentPlan: "DEPOSIT_BALANCE", balance: { amountDue: 81, dueAt: "2026-12-05T12:00:00.000Z", state: "PAYABLE" } }),
     ...DISCOUNT_LABELS.map((discountLabel, index) => historyBooking(110 + index, {
       totalPrice: 81.5,
-      pricingSummary: { priceBeforeDiscounts: 90, discountLabel, discountAmount: 9, lastMinuteFee: index === 0 ? 0.5 : 0 },
+      pricingSummary: { priceBeforeDiscounts: 90, discountLabel, couponCode: discountLabel.match(/^Code promo (\S+)$/)?.[1] ?? null, discountAmount: 9, lastMinuteFee: index === 0 ? 0.5 : 0 },
     })),
     historyBooking(120, { status: "COMPLETED", startDate: "2026-11-02T12:00:00.000Z", endDate: "2026-11-02T12:00:00.000Z" }),
     historyBooking(121, { status: "CONFIRMED", serviceType: "DAY_CARE", startDate: "2026-12-28T12:00:00.000Z", endDate: "2027-01-02T12:00:00.000Z" }),

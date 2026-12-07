@@ -36,6 +36,7 @@ import {
   DAY_PACK_OFFER_NOTICE,
   FIRST_BOOKING_OFFER_SERVICES,
   FIRST_BOOKING_VISITOR_NOTICE,
+  getCouponDiscountLabel,
   getDiscountSourceLabel,
   isOfferLive,
   NO_OFFERS,
@@ -2252,7 +2253,11 @@ export default function BookingPage() {
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
   const couponIsSelected = selectedPricing.source === "COUPON";
   const customTotalKeptWithPremium = hasCustomTotalCoupon && premiumPreviewPricing.source === "COUPON";
-  const selectedDiscountLabel = getDiscountSourceLabel(selectedPricing.source, couponStatus.data?.coupon.code);
+  const selectedCouponCode = couponIsSelected ? couponStatus.data?.coupon.code : null;
+  // Code promo : libellé écrit dans la langue, code jamais traduit.
+  const selectedDiscountLabel = selectedCouponCode
+    ? <span data-no-translate>{getCouponDiscountLabel(selectedCouponCode, locale)}</span>
+    : getDiscountSourceLabel(selectedPricing.source);
   const lastMinuteTotal = calculateLastMinuteTotal();
   const finalDisplayedTotal = selectedPricing.finalAmount + lastMinuteTotal;
   const estimatedPaws = calculatePawsEarned(finalDisplayedTotal, isPremium);
@@ -3361,7 +3366,7 @@ export default function BookingPage() {
 
                             {selectedDiscountLabel && selectedPricing.discountAmount > 0 && (
                                 <div className={`flex justify-between font-bold ${premiumPricing ? "text-orange-700" : "text-green-600"}`}>
-                                    <span>{selectedDiscountLabel}</span>
+                                    <span data-discount-label>{selectedDiscountLabel}</span>
                                     {/* Remise : vrai signe moins dans toutes les langues (« −9 € »).
                                         Pendant le recalcul, aucun montant périmé : ligne grisée. */}
                                     {couponPriceStale
