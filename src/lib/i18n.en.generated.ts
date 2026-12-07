@@ -2815,5 +2815,10 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Annuler la réservation": "Cancel booking",
   "Dernière minute :": "Last minute:",
   "prélevé automatiquement le": "automatically charged on",
-  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed."
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed.",
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Sign in or create an account to fill in your companion's profile.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
+  "Me connecter (nouvel onglet)": "Sign in (new tab)",
+  "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
+  "Chargement...": "Loading..."
 };

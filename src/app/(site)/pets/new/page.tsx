@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { STICKY_ACTIONS_BOTTOM } from "@/components/layout/sticky-actions";
 import { cn } from "@/lib/utils";
 import { safeSitePath } from "@/lib/safe-path";
 import { getPetProfileCompletion, isPetBirthDateProofRequired } from "@/lib/pets";
+import { PetFormLoading, SessionLostNotice } from "@/components/pets/PetFormStates";
+import { usePetFormSession } from "@/components/pets/usePetFormSession";
 import {
   emptyPetFormData,
   PetProfileForm,
@@ -22,11 +23,12 @@ function NewPetContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = safeSitePath(searchParams.get("returnTo"), "/pets");
-  const { data: session } = useSession();
+  const { owner, sessionLost } = usePetFormSession({ formReady: true });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState<PetFormData>(emptyPetFormData);
-  const birthDateProofRequired = isPetBirthDateProofRequired(session?.user?.role);
+  // Rôle du compte au premier affichage : la règle ne change pas si la session se perd.
+  const birthDateProofRequired = isPetBirthDateProofRequired(owner?.role);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -61,6 +63,9 @@ function NewPetContent() {
       setIsLoading(false);
     }
   };
+
+  // Cas A et B : rien du formulaire avant la vérification de session.
+  if (!owner) return <PetFormLoading />;
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] pb-24">
@@ -107,6 +112,8 @@ function NewPetContent() {
             birthDateProofRequired={birthDateProofRequired}
           />
 
+          {sessionLost && <SessionLostNotice />}
+
           <div className={cn("sticky z-10 grid gap-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:grid-cols-2", STICKY_ACTIONS_BOTTOM)}>
             <Button type="button" variant="outline" onClick={() => router.push(returnTo)} className="h-12 rounded-md border-gray-300">
               Annuler
@@ -123,7 +130,7 @@ function NewPetContent() {
 
 export default function NewPetPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FDFbf7]" />}>
+    <Suspense fallback={<PetFormLoading />}>
       <NewPetContent />
     </Suspense>
   );

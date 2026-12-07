@@ -966,6 +966,11 @@ const curatedEsCatalogue: Record<string, string> = {
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Cero jaulas ni perreras: tus perros y gatos disfrutan del salón familiar y de verdaderos paseos diarios en Bussy-Saint-Georges (77).",
   // Ligne sous la pastille « Validation en cours » de l’historique (écrite à la main).
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago.",
+  // Fiche animal sans connexion (fiche-animal-sans-connexion.md, textes T1 à T4, écrits à la main).
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Inicie sesión o cree una cuenta para rellenar la ficha de su compañero.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Ya no tiene la sesión iniciada. Lo que ha escrito sigue en esta página, manténgala abierta. Inicie sesión en una pestaña nueva y vuelva aquí para validar.",
+  "Me connecter (nouvel onglet)": "Iniciar sesión (pestaña nueva)",
+  "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
