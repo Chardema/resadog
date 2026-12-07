@@ -1324,6 +1324,8 @@ export default function BookingPage() {
   // que « OK ») ; refusé, il reste dans le champ avec la raison, sans remise.
   useEffect(() => {
     const code = restoredPromoCodeRef.current;
+    // Rendu de la reprise elle-même : le champ n'est pas encore rempli.
+    if (!draftHydrated) return;
     if (!code || status !== "authenticated" || couponStatus.applied || couponStatus.loading) return;
     if (formData.promoCode !== code) {
       restoredPromoCodeRef.current = "";
@@ -1335,6 +1337,7 @@ export default function BookingPage() {
     // Suit les entrées du prix, comme la validation du coupon automatique.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    draftHydrated,
     status,
     couponStatus.applied,
     couponStatus.loading,

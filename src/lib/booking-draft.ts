@@ -130,7 +130,7 @@ function draftDatesOf(draft: Partial<BookingDraft>) {
 
 /** Copie valable (moins de 7 jours, avec une date) ; une copie périmée ou illisible est effacée. */
 export function readDraftCopy(storage: DraftStorage, now: number): BookingDraftCopy | null {
-  const copy = parseDraft(storage.getItem(BOOKING_DRAFT_COPY_KEY));
+  const copy = parseDraft(safeGet(storage, BOOKING_DRAFT_COPY_KEY));
   const valid =
     copy &&
     typeof copy.savedAt === "number" &&
@@ -138,7 +138,9 @@ export function readDraftCopy(storage: DraftStorage, now: number): BookingDraftC
     now - copy.savedAt < BOOKING_DRAFT_COPY_TTL_MS &&
     hasSimulationDate(draftDatesOf(copy));
   if (!valid) {
-    storage.removeItem(BOOKING_DRAFT_COPY_KEY);
+    try {
+      storage.removeItem(BOOKING_DRAFT_COPY_KEY);
+    } catch {}
     return null;
   }
   // Jamais de contenu d'adresse ni d'instructions repris depuis la copie.
@@ -146,6 +148,15 @@ export function readDraftCopy(storage: DraftStorage, now: number): BookingDraftC
   void serviceAddress;
   void notes;
   return rest as BookingDraftCopy;
+}
+
+// Stockage bloqué (navigation privée, réglages) : comme s'il était vide.
+function safeGet(storage: DraftStorage, key: string): string | null {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 export type DraftSource = "tab" | "copy";
@@ -160,7 +171,7 @@ export function readBookingDraft(
   local: DraftStorage | null,
   now: number
 ): { draft: Partial<BookingDraft> | null; source: DraftSource | null; hasSimulation: boolean } {
-  const tab = session ? parseDraft(session.getItem(BOOKING_DRAFT_STORAGE_KEY)) : null;
+  const tab = session ? parseDraft(safeGet(session, BOOKING_DRAFT_STORAGE_KEY)) : null;
   if (tab && hasSimulationDate(draftDatesOf(tab))) return { draft: tab, source: "tab", hasSimulation: true };
   const copy = local ? readDraftCopy(local, now) : null;
   if (copy) return { draft: copy, source: "copy", hasSimulation: true };
