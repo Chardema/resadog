@@ -7,7 +7,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { use } from "react";
-import { formatPetAge } from "@/lib/pets";
+import { formatPetAge, getPetBreedOrSpecies } from "@/lib/pets";
 
 interface Pet {
   id: string;
@@ -184,6 +184,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
 
   const expiredVaccines = vaccines.filter((v) => getVaccineStatus(v) === "expired");
   const expiringVaccines = vaccines.filter((v) => getVaccineStatus(v) === "expiring");
+  const breedOrSpecies = getPetBreedOrSpecies(pet);
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] pb-24">
@@ -202,7 +203,9 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           </div>
           <div>
             <h1 className="text-3xl font-extrabold text-gray-900">Carnet de santé</h1>
-            <p className="text-gray-500 text-lg">{pet.name} — {pet.breed || pet.species === "DOG" ? "Chien" : "Chat"}</p>
+            <p className="text-gray-500 text-lg">
+              {pet.name} · {breedOrSpecies.isBreed ? <span data-no-translate>{breedOrSpecies.label}</span> : breedOrSpecies.label}
+            </p>
           </div>
         </motion.div>
 

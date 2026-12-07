@@ -18,6 +18,14 @@ export function formatPetAge(age?: number | null) {
   return `${years} an${years > 1 ? "s" : ""} ${months} mois`;
 }
 
+// Race saisie par le client si elle est renseignée (à ne pas traduire), sinon
+// l'espèce en français (« Chien », « Chat »), traduite par la page.
+export function getPetBreedOrSpecies(pet: { species: string; breed?: string | null }) {
+  const breed = pet.breed?.trim();
+  if (breed) return { label: breed, isBreed: true };
+  return { label: pet.species === "CAT" ? "Chat" : "Chien", isBreed: false };
+}
+
 export type PetProfileData = {
   name?: string | null;
   breed?: string | null;
