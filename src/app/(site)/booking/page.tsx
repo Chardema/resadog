@@ -27,6 +27,7 @@ import type { Locale } from "@/lib/i18n-core";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import { countUnit } from "@/lib/count-units";
+import { cn } from "@/lib/utils";
 import {
   BEST_ADVANTAGE_NOTICE,
   COUPON_NOT_USED_NOTICE,
@@ -330,6 +331,20 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
       ? "border-orange-500 bg-orange-50 text-orange-900 shadow-sm"
       : "border-gray-200 bg-white text-gray-700 hover:border-orange-300 hover:bg-orange-50/50"}`;
 
+  // Boutons de durée : nombre au-dessus de l'unité, l'unité passe à la ligne
+  // dans le bouton. L'espace entre les deux garde le nom lu « 2 journées ».
+  const durationClass = (selected: boolean) =>
+    cn(shortcutClass(selected), "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center");
+  const renderDuration = (count: number, unit: string) => (
+    <>
+      <span className="text-base font-bold leading-none">{count}</span>{" "}
+      <span className="block text-xs font-semibold leading-tight">
+        {/* « 24 h », « 24 Std. », « 24-hour » d'un seul tenant. */}
+        {unit.split(/(24[\s-]\S+)/).map((part, index) => index % 2 ? <span key={index} className="whitespace-nowrap">{part}</span> : part)}
+      </span>
+    </>
+  );
+
   const renderDateShortcuts = (selectedDate: string, setDate: (date: string) => void, setWeekendRange?: () => void) => (
     // Sous 640 px, les boutons passent à la ligne au lieu de rogner « Aujourd’hui » ou « Dieses Wochenende ».
     <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-3 [&>button]:grow" aria-label={t("Dates rapides")}>
@@ -575,8 +590,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               <Label className="mb-2 block">{t("Nombre de journées")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {[1, 2, 3].map((days) => (
-                  <button key={days} type="button" className={shortcutClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setHouseDayCount(days)}>
-                    {days} {t(days > 1 ? "journées" : "journée")}
+                  <button key={days} type="button" className={durationClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setHouseDayCount(days)}>
+                    {renderDuration(days, t(days > 1 ? "journées" : "journée"))}
                   </button>
                 ))}
               </div>
@@ -665,8 +680,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               <Label className="mb-2 block">{t("Nombre de journées")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {[1, 2, 3].map((days) => (
-                  <button key={days} type="button" className={shortcutClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setDayCareDayCount(days)}>
-                    {days} {t(days > 1 ? "journées" : "journée")}
+                  <button key={days} type="button" className={durationClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setDayCareDayCount(days)}>
+                    {renderDuration(days, t(days > 1 ? "journées" : "journée"))}
                   </button>
                 ))}
               </div>
@@ -741,7 +756,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
           <div>
             <Label className="mb-2 block">{t("Durée du séjour")}</Label>
             <div className="grid grid-cols-3 gap-2">
-              {[1, 2, 7].map((periods) => <button key={periods} type="button" className={shortcutClass(stayPeriods === periods && !hasPartialPeriod)} aria-pressed={stayPeriods === periods && !hasPartialPeriod} onClick={() => setStayLength(periods)}>{periods} {t(periods > 1 ? "périodes de 24 h" : "période de 24 h")}</button>)}
+              {[1, 2, 7].map((periods) => <button key={periods} type="button" className={durationClass(stayPeriods === periods && !hasPartialPeriod)} aria-pressed={stayPeriods === periods && !hasPartialPeriod} onClick={() => setStayLength(periods)}>{renderDuration(periods, t(periods > 1 ? "périodes de 24 h" : "période de 24 h"))}</button>)}
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
