@@ -560,6 +560,14 @@ const curatedEsCatalogue: Record<string, string> = {
   // Nom accessible du bouton de suppression d'un vaccin.
   "Supprimer ce vaccin": "Eliminar esta vacuna",
   "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "No especificado. Añada los datos de contacto del veterinario en la ficha de su animal.",
+  // Libellés de l'onglet médical et de la carte Identification : le catalogue
+  // généré les écrivait en minuscule, « historial medico » sans accent.
+  "Antécédents médicaux": "Historial médico",
+  "Puce électronique": "Chip electrónico",
+  "N° de puce électronique": "Número de chip electrónico",
+  "Dernière visite véto": "Última visita al veterinario",
+  "Dernière visite vétérinaire": "Última visita al veterinario",
+  "Date de rappel": "Fecha de recordatorio",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Opiniones de clientes",
   "Ils nous font confiance ❤️": "Propietarios que confían en nosotros ❤️",
