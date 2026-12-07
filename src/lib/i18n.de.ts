@@ -1303,6 +1303,41 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vérifier mes dates & simuler mon tarif": "Termine prüfen & Preis berechnen",
   "Choisissez les dates, le nombre de passages par jour et leur durée. Le planning apparaîtra juste en dessous.": "Wählen Sie die Termine, die Anzahl der Besuche pro Tag und ihre Dauer. Der Zeitplan erscheint direkt darunter.",
   "La prestation est proposée autour de Disneyland Paris et reste indépendante. Chaque demande est confirmée selon le lieu exact, les dates et le profil de l'animal.": "Die Leistung wird rund um Disneyland Paris angeboten und ist unabhängig. Jede Anfrage wird nach genauem Ort, Terminen und Profil des Tieres bestätigt.",
+  // Relecture d'allemand du carnet de santé (src/app/(site)/pets/[id]/health/page.tsx),
+  // clés telles que le code les découpe. « Impfung » / « Impfungen » sur les
+  // pages client, jamais « Impfstoff » ; « Non » sans capitales (le catalogue
+  // généré donnait « NEIN ») ; « Identification » ne devient plus « Anmelden ».
+  "Vue d'ensemble": "Übersicht",
+  "Vaccins": "Impfungen",
+  "Identification": "Angaben zum Tier",
+  "🏷️ Identification": "🏷️ Angaben zum Tier",
+  "Stérilisé": "Kastriert",
+  "Oui ✓": "Ja ✓",
+  "Non": "Nein",
+  "Vaccins expirés": "Abgelaufene Impfungen",
+  "Carnet de vaccination": "Impfpass",
+  "Nouveau vaccin": "Neue Impfung",
+  "Vaccins courants :": "Häufige Impfungen:",
+  "Date de rappel": "Nächste Auffrischung",
+  "Aucun vaccin enregistré": "Keine Impfungen eingetragen",
+  "Puce électronique": "Mikrochip",
+  "Infos médicales": "Medizinische Angaben",
+  "Informations médicales": "Medizinische Angaben",
+  "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal": "Nicht angegeben\u00a0– bitte tragen Sie die Kontaktdaten im Tierprofil ein",
+  "Non renseigné": "Nicht angegeben",
+  // « Impfstoff » du catalogue généré remplacé partout.
+  "+ Ajouter un vaccin": "+ Impfung hinzufügen",
+  "💉 Derniers vaccins": "💉 Letzte Impfungen",
+  "Ajouter le vaccin": "Impfung hinzufügen",
+  // « Tragen Sie die Impfungen von Mimi ein, um die Auffrischungen im Blick zu behalten »
+  "Ajoutez les vaccins de": "Tragen Sie die Impfungen von",
+  "pour suivre les rappels": "ein, um die Auffrischungen im Blick zu behalten",
+  "Erreur ajout vaccin:": "Fehler beim Hinzufügen der Impfung:",
+  "Erreur suppression vaccin:": "Fehler beim Löschen der Impfung:",
+  "Le nom du vaccin est requis": "Der Name der Impfung ist erforderlich",
+  "Nom du vaccin *": "Name der Impfung *",
+  "Supprimer ce vaccin ?": "Diese Impfung löschen?",
+  "Voir tous les vaccins →": "Alle Impfungen anzeigen →",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que
