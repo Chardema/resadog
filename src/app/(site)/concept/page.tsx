@@ -41,7 +41,7 @@ const CONCEPT_PHOTOS = [
 // Lignes de la carte Premium : côte à côte au-dessus de 480 px, libellé au-dessus de la valeur en dessous.
 const PREMIUM_ROW = "flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5";
 const PREMIUM_LABEL = "max-[479px]:text-sm";
-const PREMIUM_VALUE = "max-[479px]:font-bold";
+const PREMIUM_VALUE = "font-bold text-right max-[479px]:text-left";
 
 export default function ConceptPage() {
   // Prix mensuel Premium : « 9.99 € » en anglais, « 9,99 € » ailleurs.
@@ -214,14 +214,14 @@ export default function ConceptPage() {
                   lignes (« Vorrangig, bis spätestens 24 Std. vorher » passait sur 5 lignes). Sous 360 px,
                   marge latérale de 12 px : « Vorrangig, bis spätestens » (199 px) tient sur la première
                   ligne et la valeur sur 2 lignes au lieu de 3 (198 px de texte avec 16 px). */}
-              <div className="bg-gradient-to-b from-orange-700 to-amber-700 rounded-3xl p-8 max-[479px]:p-4 max-[359px]:px-3 shadow-2xl transform md:scale-105 border border-orange-400 relative">
+              <div className="bg-gradient-to-b from-orange-700 to-amber-700 rounded-3xl p-8 max-[479px]:p-4 max-[359px]:px-3 shadow-2xl transform md:scale-105 border border-orange-600 relative">
                 <div className="absolute top-4 right-4 max-[479px]:static max-[479px]:w-fit max-[479px]:mb-2 bg-white text-orange-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                   Premium
                 </div>
                 <h3 className="text-xl font-bold text-white mb-6">{PREMIUM_SUBSCRIPTION.name}</h3>
                 <div className="space-y-4 max-[479px]:space-y-3 mb-8 text-white">
-                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Remise</span><span className="font-bold">-10% jusqu’à 20 €</span></div>
-                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Pattes gagnées</span><span className="font-bold">1 euro = 2 Pattes</span></div>
+                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Remise</span><span className={PREMIUM_VALUE}>-10% jusqu’à 20 €</span></div>
+                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Pattes gagnées</span><span className={PREMIUM_VALUE}>1 euro = 2 Pattes</span></div>
                   <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Priorité vacances</span><span className={PREMIUM_VALUE}>Incluse</span></div>
                   <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Report</span><span className={PREMIUM_VALUE}>Prioritaire au moins 24h avant</span></div>
                 </div>

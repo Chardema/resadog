@@ -111,13 +111,16 @@ describe("mise en page et contraste de la carte Premium de /concept", () => {
     expect(card).not.toContain("text-orange-100");
     expect(card).toContain('<div className="space-y-4 max-[479px]:space-y-3 mb-8 text-white">');
     expect(card).toContain("bg-white text-orange-700 text-xs font-bold");
+    // Bordure : orange-400 ressortait en liseré clair sur le fond foncé (revue Design de #57).
+    expect(card).toContain("md:scale-105 border border-orange-600 relative");
+    expect(card).not.toContain("border-orange-400");
   });
 
-  it("met chaque libellé de 14 px au-dessus de sa valeur de 16 px en gras sous 480 px", () => {
+  it("met chaque libellé de 14 px au-dessus de sa valeur de 16 px sous 480 px, valeurs en gras partout et à droite dès 480 px", () => {
     expect(conceptPage).toContain('const PREMIUM_ROW = "flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5";');
     expect(conceptPage).toContain('const PREMIUM_LABEL = "max-[479px]:text-sm";');
-    expect(conceptPage).toContain('const PREMIUM_VALUE = "max-[479px]:font-bold";');
-    const rows = card.match(/<div className=\{PREMIUM_ROW\}><span className=\{PREMIUM_LABEL\}>[^<]+<\/span><span className=(?:"font-bold"|\{PREMIUM_VALUE\})>[^<]+<\/span><\/div>/g);
+    expect(conceptPage).toContain('const PREMIUM_VALUE = "font-bold text-right max-[479px]:text-left";');
+    const rows = card.match(/<div className=\{PREMIUM_ROW\}><span className=\{PREMIUM_LABEL\}>[^<]+<\/span><span className=\{PREMIUM_VALUE\}>[^<]+<\/span><\/div>/g);
     expect(rows).toHaveLength(4);
   });
 
