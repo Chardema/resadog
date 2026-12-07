@@ -556,7 +556,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
 
     return (
       <div data-no-translate className="space-y-5">
-        <section className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+        {/* Petit écran : pas de cadre ni de marge propre, comme la garderie. */}
+        <section className="sm:rounded-2xl sm:border sm:border-orange-100 sm:bg-white sm:p-5 sm:shadow-sm">
           <div className="mb-5 flex gap-3 border-b border-gray-100 pb-4">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700"><CalendarDays className="size-5" /></div>
             <div>
@@ -729,7 +730,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
   };
   return (
     <div data-no-translate className="space-y-5">
-      <section className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+      {/* Petit écran : pas de cadre ni de marge propre, comme la garderie. */}
+      <section className="sm:rounded-2xl sm:border sm:border-orange-100 sm:bg-white sm:p-5 sm:shadow-sm">
         <div className="mb-5 flex gap-3 border-b border-gray-100 pb-4">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700"><MoonStar className="size-5" /></div>
           <div><h3 className="font-bold text-gray-950">{t("Planifier le séjour")}</h3><p className="mt-1 text-sm text-gray-500">{t("Choisissez l’arrivée et le départ. Le tarif est calculé depuis l’heure d’arrivée, par période de 24 h commencée.")}</p></div>
@@ -2112,8 +2114,9 @@ export default function BookingPage() {
     calculateTotalPrice() > 0 &&
     (!isHourlyService(formData.serviceType) || formData.serviceAddress.trim().length >= 8) &&
     !dayCarePickupMissing;
-  // Petit écran, garderie : le contenu de l'étape 2 reprend la largeur de l'écran.
-  const compactDayCareStep = step === 2 && formData.serviceType === "DAY_CARE";
+  // Petit écran, garderie, hébergement et garde à domicile : le contenu de
+  // l'étape 2 reprend la largeur de l'écran.
+  const compactDateStep = step === 2 && !isHourlyService(formData.serviceType);
   const canConfirmAndPay =
     status === "authenticated" && !isSimulationMode && formData.petIds.length > 0;
   const currentServicePreview = getServicePreviewForSelection(formData.serviceType);
@@ -2209,7 +2212,7 @@ export default function BookingPage() {
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`relative md:p-12 ${compactDayCareStep
+            className={`relative md:p-12 ${compactDateStep
               ? "py-2 sm:rounded-[2.5rem] sm:border sm:border-gray-100 sm:bg-white sm:p-8 sm:shadow-xl sm:shadow-gray-200/50"
               : "bg-white rounded-[2.5rem] shadow-xl shadow-gray-200/50 border border-gray-100 p-8"}`}
         >
@@ -2537,7 +2540,7 @@ export default function BookingPage() {
                     <h2 className="text-2xl font-bold text-gray-900">3. Quand ? 📅</h2>
                  </div>
 
-                 <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" || isHourlyService(formData.serviceType) ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
+                 <div className="space-y-6 sm:rounded-3xl sm:bg-gray-50 sm:p-6">
                      {useSameDates ? (
                          <DateSelector
                             config={{ startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }}
