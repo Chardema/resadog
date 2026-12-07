@@ -13,10 +13,11 @@ describe("garde à domicile inchangée", () => {
   // Empreinte d'origin/main fe8535b, puis une seule ligne changée : le résumé
   // des journées écrit ses dates avec formatTunnelDate, sans la classe
   // capitalize (« jeudi 1er avril → … », dates de Design), chaque date dans
-  // une span inline-block (jamais coupée en deux) ; horaires et prix inchangés.
+  // une span inline-block (jamais coupée en deux), la flèche accrochée à la
+  // fin de la 1re date ; horaires et prix inchangés.
   it("garde exactement le bloc d'origine du tunnel (empreinte, dates sans capitalize)", () => {
-    expect(houseSittingBlock.length).toBe(6624);
-    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("e2e4b09f49243e8265c286a95b0897564bdc440a759e7a30cfb88c4fb3801f01");
+    expect(houseSittingBlock.length).toBe(6653);
+    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("39f393b46a0020e64b483292b7b6fd9f4a959e1d1a365fb952b4f531c480eaba");
     expect(houseSittingBlock).not.toMatch(/DayCarePickup|park-hours|PARK_/);
   });
 

@@ -36,15 +36,16 @@ describe("dates de l'étape 2 comme Design, sans majuscules parasites", () => {
     expect(page).not.toMatch(/capitalize|bookingDateCaseClass/);
   });
 
-  // « … → dimanche / 4 avril à 10 h » : chaque date reste d'un bloc. inline-block
+  // « … → dimanche / 4 avril à 10 h » : chaque date reste d'un bloc, la flèche
+  // accrochée à la fin de la 1re date (jamais seule sur une ligne). inline-block
   // et pas whitespace-nowrap, une date allemande longue passe encore à la ligne.
   it("chaque date des résumés dans une span inline-block, sans whitespace-nowrap", () => {
     const page = readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
     const stay = page.split("\n").find((line) => line.includes("formatStayMoment(config.startDate"));
-    expect(stay).toContain('<span className="inline-block">{formatStayMoment(config.startDate, config.startTime, locale)}</span> → <span className="inline-block">{formatStayMoment(config.endDate, config.endTime, locale)}</span>');
+    expect(stay).toContain('<span className="inline-block">{formatStayMoment(config.startDate, config.startTime, locale)}{"\\u00a0→"}</span> <span className="inline-block">{formatStayMoment(config.endDate, config.endTime, locale)}</span>');
     const days = page.split("\n").find((line) => line.includes("formatTunnelDate(config.startDate"));
-    expect(days).toContain('<span className="inline-block">{formatTunnelDate(config.startDate, locale)}</span>');
-    expect(days).toContain('<> → <span className="inline-block">{formatTunnelDate(config.endDate, locale)}</span></>');
+    expect(days).toContain('<span className="inline-block">{formatTunnelDate(config.startDate, locale)}{dayCount > 1 ? "\\u00a0→" : ""}</span>');
+    expect(days).toContain('<> <span className="inline-block">{formatTunnelDate(config.endDate, locale)}</span></>');
     expect(`${stay}${days}`).not.toContain("whitespace-nowrap");
   });
 });
