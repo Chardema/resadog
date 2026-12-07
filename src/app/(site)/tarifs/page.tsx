@@ -22,7 +22,6 @@ import {
   DOG_24_HOUR_RATE,
   DOG_DAY_CARE_MAX_MINUTES,
   DOG_DAY_CARE_RATE,
-  EXTRA_DURATION,
   getServiceDisplayPrice,
   getServiceDisplayPriceForDuration,
   HOUSE_SITTING_DURATION_TIERS,
@@ -44,6 +43,9 @@ import { buildMetadata } from "@/lib/seo";
 import { isOfferLive } from "@/lib/offers";
 import { OffersBlock } from "@/components/offers/OffersBlock";
 import { BreakableText } from "@/components/ui/BreakableText";
+import { PLACE_NAME_TITLE_SIZE } from "@/lib/word-breaks";
+import { Price } from "./Price";
+import { PricingSentence } from "./PricingSentence";
 
 // Page publique statique, régénérée au plus toutes les heures (ISR).
 export const revalidate = 3600;
@@ -110,13 +112,6 @@ const RELATED_LOCAL_PAGES = [
   { href: "/garde-chat-77", label: "Garde et visite de chat dans le 77" },
 ] as const;
 
-const formatPrice = (amount: number) =>
-  amount.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
-function Price({ amount }: { amount: number }) {
-  return <span data-no-translate>{formatPrice(amount)} €</span>;
-}
-
 function PriceRow({
   label,
   dog,
@@ -156,7 +151,6 @@ function PriceRow({
 export default function PricingPage() {
   const boarding = getServiceDisplayPrice("BOARDING");
   const dayCare = getServiceDisplayPrice("DAY_CARE");
-  const dropIn = getServiceDisplayPrice("DROP_IN");
   const walking = getServiceDisplayPrice("DOG_WALKING");
   const visitPrices = [30, 60, 90, 120].map((duration) => ({
     duration,
@@ -177,7 +171,7 @@ export default function PricingPage() {
                 élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
             <div className="min-w-0">
               <p className="text-sm font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
-              <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]">
+              <h1 className={`mt-3 max-w-3xl ${PLACE_NAME_TITLE_SIZE} font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
                 <BreakableText>Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)</BreakableText>
               </h1>
               <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">
@@ -283,14 +277,14 @@ export default function PricingPage() {
 
               <div className="mt-5 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm leading-6 text-orange-950">
                 <p className="font-bold">Règle chien à retenir</p>
-                <p className="mt-1">
-                  Jusqu’à 10 h le même jour : <Price amount={DOG_DAY_CARE_RATE} />. De 10 h 01 à 24 h : <Price amount={DOG_24_HOUR_RATE} />. À 24 h 01, une deuxième période commence, soit <Price amount={DOG_24_HOUR_RATE * 2} />.
+                <p className="mt-1" data-no-translate>
+                  <PricingSentence name="dogDayCare" />
                 </p>
               </div>
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
                 <p className="font-bold">Règle chat à retenir</p>
-                <p className="mt-1">
-                  Jusqu’à 10 h le même jour : <Price amount={dayCare.catPrice} />. De 10 h 01 à 24 h : <Price amount={CAT_24_HOUR_RATE} />.
+                <p className="mt-1" data-no-translate>
+                  <PricingSentence name="catDayCare" />
                 </p>
               </div>
             </article>
@@ -340,8 +334,8 @@ export default function PricingPage() {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-sm leading-6 text-gray-500">
-                Tarif de départ pour {dropIn.durationMinutes || 30} minutes, puis <Price amount={EXTRA_DURATION.DROP_IN.extraRate} /> par tranche supplémentaire de {EXTRA_DURATION.DROP_IN.increment} minutes commencée.
+              <p className="mt-4 text-sm leading-6 text-gray-500" data-no-translate>
+                <PricingSentence name="catDropIn" />
               </p>
               <p className="mt-3 text-sm leading-6 text-orange-800">{CAT_VISIT_PRICING_DESCRIPTION}</p>
             </article>
@@ -370,8 +364,8 @@ export default function PricingPage() {
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-sm leading-6 text-gray-500">
-                Chien : <Price amount={walking.dogPrice} /> les 30 premières minutes, puis <Price amount={EXTRA_DURATION.DOG_WALKING.extraRate} /> par tranche supplémentaire de 30 minutes commencée. Promenade de chat : sur demande.
+              <p className="mt-4 text-sm leading-6 text-gray-500" data-no-translate>
+                <PricingSentence name="dogWalking" />
               </p>
             </article>
           </div>
@@ -434,11 +428,12 @@ export default function PricingPage() {
         )}
 
         <section className="container mx-auto grid gap-6 px-6 py-14 lg:grid-cols-2">
-          <article className="rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 p-7 text-white sm:p-8">
-            <Percent className="h-7 w-7 text-orange-100" aria-hidden="true" />
+          {/* Fond orange-700 vers amber-700, texte blanc plein : au moins 5:1, comme la carte Premium de /concept (#57). */}
+          <article className="rounded-2xl bg-gradient-to-br from-orange-700 to-amber-700 p-7 text-white sm:p-8">
+            <Percent className="h-7 w-7 text-white" aria-hidden="true" />
             <h2 className="mt-4 text-2xl font-bold">Offres et Premium</h2>
-            <ul className="mt-5 space-y-3 text-sm leading-6 text-orange-50">
-              <li><strong>Premium</strong> : <Price amount={PREMIUM_SUBSCRIPTION.monthlyPrice} /> par mois, engagement initial de trois mois ({PREMIUM_SUBSCRIPTION.minimumCommitmentTotal.toFixed(2).replace(".", ",")} € au total), puis renouvellement mensuel sans engagement ; -10 % jusqu’à {PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking} € par réservation.</li>
+            <ul className="mt-5 space-y-3 text-sm leading-6 text-white">
+              <li data-no-translate><PricingSentence name="premium" /></li>
               <li>Les remises ne sont pas cumulables. Le système compare votre avantage fidélité ou Premium et les remises automatiques, puis conserve l’avantage le plus favorable.</li>
             </ul>
             <Link href="/subscriptions" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-bold text-orange-700 transition-colors hover:bg-orange-50">

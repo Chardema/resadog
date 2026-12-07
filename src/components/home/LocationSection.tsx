@@ -7,6 +7,7 @@ import { hasMapPermission, rememberMapForSession } from "@/lib/google-maps-permi
 import { GOOGLE_MAPS_PLACE_URL } from "@/lib/google-reviews";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/social-links";
+import { PLACE_NAME_H2_SIZE } from "@/lib/word-breaks";
 
 const SERVED_TOWNS = [
   "Bussy-Saint-Georges",
@@ -110,7 +111,7 @@ export function LocationSection() {
     <section id="nous-trouver" aria-labelledby="location-title" className="container mx-auto scroll-mt-28 px-6 py-16 md:py-20">
       <div className="mb-8 max-w-2xl">
         <p className="mb-3 text-sm font-bold uppercase tracking-wider text-emerald-800">Tout près de vous</p>
-        <h2 id="location-title" className="text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl">À Bussy-Saint-Georges, près de Disneyland Paris</h2>
+        <h2 id="location-title" className={`${PLACE_NAME_H2_SIZE} font-extrabold tracking-tight text-gray-900 md:text-4xl`}>À Bussy-Saint-Georges, près de Disneyland Paris</h2>
         <p className="mt-4 leading-7 text-gray-600">Hébergement familial, visites et promenades autour de Val d’Europe. Le lieu et les horaires de prise en charge sont convenus lors de la réservation.</p>
       </div>
 
