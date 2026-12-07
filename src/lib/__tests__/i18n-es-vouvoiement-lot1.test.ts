@@ -82,9 +82,19 @@ describe("espagnol au vouvoiement, lot 1 : retouches de Design", () => {
     expect(read("src/app/(site)/auth/signin/page.tsx")).toContain('${useRecoveryCode ? "px-2 text-lg tracking-widest" : "text-lg tracking-[0.2em]"}');
   });
 
+  it.each([
+    ["es", "Valider le code", "Validar el código"],
+    ["en", "Valider le code", "Verify code"],
+    ["de", "Valider le code", "Code bestätigen"],
+    ["es", "vous@exemple.com", "nombre@ejemplo.com"],
+    ["en", "vous@exemple.com", "name@example.com"],
+  ] as const)("connexion %s : « %s » → « %s »", (locale, source, expected) => {
+    expect(translateFrenchText(source, locale)).toBe(expected);
+  });
+
   it("ligne du mot de passe : passe à la ligne, lien à droite", () => {
     const signin = read("src/app/(site)/auth/signin/page.tsx");
-    expect(signin).toContain('<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">\n                  <Label htmlFor="password">');
+    expect(signin).toContain('<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">\n                  <Label htmlFor="password">');
     expect(signin).toContain('<Link href="/auth/forgot-password" className="ml-auto text-xs font-semibold text-orange-700 hover:underline">');
   });
 });
