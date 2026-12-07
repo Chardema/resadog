@@ -15,7 +15,7 @@ describe("carte Premium de /concept", () => {
   const conceptPage = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/concept/page.tsx"), "utf8");
 
   it("garde les deux libellés français tels quels", () => {
-    expect(conceptPage).toContain("<span>Report</span><span>Prioritaire au moins 24h avant</span>");
+    expect(conceptPage).toContain("<span className={PREMIUM_LABEL}>Report</span><span className={PREMIUM_VALUE}>Prioritaire au moins 24h avant</span>");
   });
 
   it("traduit « Report » par un report de date dans chaque langue", () => {
@@ -44,7 +44,7 @@ describe("carte Premium de /concept", () => {
   });
 
   it("traduit « Incluse » et la remise Premium à la main en allemand", () => {
-    expect(conceptPage).toContain("<span>Priorité vacances</span><span>Incluse</span>");
+    expect(conceptPage).toContain("<span className={PREMIUM_LABEL}>Priorité vacances</span><span className={PREMIUM_VALUE}>Incluse</span>");
     expect(conceptPage).toContain(">-10% jusqu’à 20 €</span>");
     expect(curatedDeCatalogue.Incluse).toBe("Inbegriffen");
     expect(generatedDeCatalogue.Incluse).toBe("Im Lieferumfang enthalten");
@@ -59,5 +59,25 @@ describe("carte Premium de /concept", () => {
 
   it("prix mensuel de la carte Premium : libellé et montant jamais collés (« Monatspreis 9,99 € »)", () => {
     expect(conceptPage).toMatch(/<div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1">\s*<span className="text-orange-100">Prix mensuel<\/span>/);
+  });
+});
+
+// Carte Premium sous 480 px : libellé au-dessus de la valeur, badge au-dessus du titre.
+describe("mise en page de la carte Premium de /concept", () => {
+  const conceptPage = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/concept/page.tsx"), "utf8");
+  const card = conceptPage.slice(conceptPage.indexOf("rounded-3xl p-8 max-[479px]:p-4"), conceptPage.indexOf("Prix mensuel</span>"));
+
+  it("met chaque libellé de 14 px au-dessus de sa valeur de 16 px en gras sous 480 px", () => {
+    expect(conceptPage).toContain('const PREMIUM_ROW = "flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5";');
+    expect(conceptPage).toContain('const PREMIUM_LABEL = "max-[479px]:text-sm";');
+    expect(conceptPage).toContain('const PREMIUM_VALUE = "max-[479px]:font-bold";');
+    const rows = card.match(/<div className=\{PREMIUM_ROW\}><span className=\{PREMIUM_LABEL\}>[^<]+<\/span><span className=(?:"font-bold"|\{PREMIUM_VALUE\})>[^<]+<\/span><\/div>/g);
+    expect(rows).toHaveLength(4);
+  });
+
+  it("place le badge sur sa propre ligne au-dessus du titre sous 480 px, en haut à droite au-delà", () => {
+    expect(card).toMatch(
+      /<div className="absolute top-4 right-4 max-\[479px\]:static max-\[479px\]:w-fit max-\[479px\]:mb-2 [^"]*">\s*Premium\s*<\/div>\s*<h3 /
+    );
   });
 });
