@@ -510,7 +510,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                     <p className={`font-bold ${bookingDateCaseClass(locale)} text-gray-950`}>{formatDate(date, { weekday: "long", day: "numeric", month: "long" })}</p>
                     <Button type="button" variant="ghost" size="sm" onClick={() => addSingleSlot(date)} aria-label={t("Ajouter un passage ce jour")}><Plus className="size-4" /></Button>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-5 sm:grid-cols-2 sm:gap-2">
                     {items.map(({ slot, index }) => (
                       <div key={`${slot.date}-${slot.startTime}-${index}`} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 sm:grid-cols-[1fr_1fr_40px]">
                         {/* Sous 640 px : heure puis durée l'une sous l'autre, bouton à droite de l'heure. */}
