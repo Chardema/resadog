@@ -136,6 +136,15 @@ import {
   getTodayDateKey,
   isPositiveSameDayTimeRange,
 } from "@/lib/booking-dates";
+import {
+  getBrowserStorage,
+  hasSimulationDate,
+  isFirstDatePassed,
+  readBookingDraft,
+  resolveResumeStep,
+  saveBookingDraft,
+} from "@/lib/booking-draft";
+import { RETOUR_TEXTS, RetourNotice } from "@/components/booking/RetourNotice";
 
 // Rappel du barème dans la case CGV : celui du paiement en deux fois quand la
 // réservation relève du plan acompte + solde (spec 07).
@@ -785,7 +794,6 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
   );
 };
 
-const BOOKING_DRAFT_STORAGE_KEY = "resadog_booking_draft_v1";
 const MAX_SIM_PETS = 4;
 
 type SimCounts = {
@@ -980,9 +988,26 @@ export default function BookingPage() {
   // Garderie : heure de reprise choisie (clé « all » ou id de l'animal). Rien
   // n'est coché à l'arrivée : « Continuer » attend un choix.
   const [dayCarePickup, setDayCarePickup] = useState<Record<string, DayCarePickupChoice | undefined>>({});
-  useEffect(() => { setDayCarePickup({}); }, [formData.serviceType]);
+  // Heure de reprise d'une garderie reprise de la simulation : appliquée au
+  // changement de service fait par la reprise, au lieu de la remise à zéro.
+  const restoredDayCarePickupRef = useRef<Record<string, DayCarePickupChoice> | null>(null);
+  useEffect(() => {
+    setDayCarePickup(restoredDayCarePickupRef.current ?? {});
+    restoredDayCarePickupRef.current = null;
+  }, [formData.serviceType]);
 
-  // Hydrate booking draft from sessionStorage and ?service= query param on mount
+  // Reprise de la simulation (onglet d'abord, sinon copie de 7 jours) et de
+  // ?service=, avant le premier enregistrement (src/lib/booking-draft.ts).
+  // Adresse et instructions saisies mais non reprises (copie) : T6a et T6b
+  // tant que le champ reste vide, oui/non gardés pour le rechargement.
+  const [addressNotRestored, setAddressNotRestored] = useState(false);
+  const [notesNotRestored, setNotesNotRestored] = useState(false);
+  // T3 : première date passée, dates vidées ; T5 : arrivée par le lien
+  // d'activation (?reprise=1) sans aucune simulation.
+  const [pastDatesNotice, setPastDatesNotice] = useState(false);
+  const [missingSimulationNotice, setMissingSimulationNotice] = useState(false);
+  // Code promo repris : revalidé une fois connecté et le prix connu.
+  const restoredPromoCodeRef = useRef("");
   useEffect(() => {
     try {
       const validServiceTypes: AppServiceType[] = [
@@ -992,7 +1017,8 @@ export default function BookingPage() {
         "DROP_IN",
         "DOG_WALKING",
       ];
-      const rawQueryService = new URLSearchParams(window.location.search)
+      const searchParams = new URLSearchParams(window.location.search);
+      const rawQueryService = searchParams
         .get("service")
         ?.toUpperCase() as AppServiceType | undefined;
       const queryServiceType: AppServiceType | null =
@@ -1000,10 +1026,13 @@ export default function BookingPage() {
           ? rawQueryService
           : null;
 
-      const raw = window.sessionStorage.getItem(BOOKING_DRAFT_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
+      const { draft: parsed, source, hasSimulation } = readBookingDraft(
+        getBrowserStorage("session"),
+        getBrowserStorage("local"),
+        Date.now()
+      );
+      if (!hasSimulation && searchParams.get("reprise") === "1") setMissingSimulationNotice(true);
+      if (parsed) {
           if (parsed.simCounts && typeof parsed.simCounts === "object") {
             const clamp = (val: unknown, fallback: number) =>
               typeof val === "number" && Number.isFinite(val)
@@ -1021,8 +1050,8 @@ export default function BookingPage() {
           if (typeof parsed.isSimulationManual === "boolean") {
             setIsSimulationManual(parsed.isSimulationManual);
           }
-          const storedServiceType: AppServiceType = validServiceTypes.includes(parsed.serviceType)
-            ? parsed.serviceType
+          const storedServiceType: AppServiceType = validServiceTypes.includes(parsed.serviceType as AppServiceType)
+            ? (parsed.serviceType as AppServiceType)
             : "BOARDING";
           const effectiveServiceType: AppServiceType = queryServiceType ?? storedServiceType;
           const serviceChangedByQuery = Boolean(queryServiceType && queryServiceType !== storedServiceType);
@@ -1030,11 +1059,30 @@ export default function BookingPage() {
             startTime: "18:00",
             endTime: "10:00",
           };
+          const storedSlots = Array.isArray(parsed.visitSlots) && parsed.visitSlots.length > 0
+            ? parsed.visitSlots.map((slot) => ({
+                date: typeof slot?.date === "string" ? slot.date : "",
+                startTime: typeof slot?.startTime === "string" && slot.startTime ? slot.startTime : "14:00",
+                duration: slot?.duration === 60 || slot?.duration === 90 || slot?.duration === 120 ? slot.duration : 30,
+              }))
+            : null;
+          // Première date passée : dates vidées, service et animaux gardés, étape 2, T3.
+          const firstDatePassed = isFirstDatePassed(
+            { serviceType: effectiveServiceType, startDate: parsed.startDate ?? "", visitSlots: storedSlots ?? [] },
+            getTodayDateKey()
+          );
+          const storedAddress = typeof parsed.serviceAddress === "string" ? parsed.serviceAddress : "";
+          const storedNotes = typeof parsed.notes === "string" ? parsed.notes : "";
+          const addressMissing = parsed.addressEntered === true && !storedAddress.trim();
+          const notesMissing = parsed.notesEntered === true && !storedNotes.trim();
+          setAddressNotRestored(addressMissing);
+          setNotesNotRestored(notesMissing);
+          setPastDatesNotice(firstDatePassed);
           setFormData((prev) => ({
             ...prev,
             serviceType: effectiveServiceType,
-            startDate: typeof parsed.startDate === "string" ? parsed.startDate : prev.startDate,
-            endDate: typeof parsed.endDate === "string" ? parsed.endDate : prev.endDate,
+            startDate: !firstDatePassed && typeof parsed.startDate === "string" ? parsed.startDate : prev.startDate,
+            endDate: !firstDatePassed && typeof parsed.endDate === "string" ? parsed.endDate : prev.endDate,
             startTime:
               !serviceChangedByQuery && typeof parsed.startTime === "string" && parsed.startTime
                 ? parsed.startTime
@@ -1043,23 +1091,34 @@ export default function BookingPage() {
               !serviceChangedByQuery && typeof parsed.endTime === "string" && parsed.endTime
                 ? parsed.endTime
                 : defaults.endTime,
-            serviceAddress: typeof parsed.serviceAddress === "string" ? parsed.serviceAddress : prev.serviceAddress,
+            serviceAddress: storedAddress || prev.serviceAddress,
             promoCode: typeof parsed.promoCode === "string" ? parsed.promoCode : prev.promoCode,
-            notes: typeof parsed.notes === "string" ? parsed.notes : prev.notes,
+            notes: storedNotes || prev.notes,
           }));
-          if (Array.isArray(parsed.visitSlots) && parsed.visitSlots.length > 0) {
-            setVisitSlots(
-              parsed.visitSlots.map((slot: Partial<VisitSlot>) => ({
-                date: typeof slot?.date === "string" ? slot.date : "",
-                startTime: typeof slot?.startTime === "string" ? slot.startTime : "14:00",
-                duration: slot?.duration === 60 || slot?.duration === 90 || slot?.duration === 120 ? slot.duration : 30,
-              }))
-            );
+          if (typeof parsed.promoCode === "string" && parsed.promoCode) restoredPromoCodeRef.current = parsed.promoCode;
+          if (storedSlots) {
+            setVisitSlots(firstDatePassed ? [createEmptyVisitSlot()] : storedSlots);
           }
-          if (!queryServiceType && (parsed.step === 1 || parsed.step === 2 || parsed.step === 3)) {
-            setStep(parsed.step);
+          // Garderie : heure de reprise gardée avec les horaires (sauf dates vidées).
+          if (
+            source &&
+            !firstDatePassed &&
+            !serviceChangedByQuery &&
+            effectiveServiceType === "DAY_CARE" &&
+            parsed.dayCarePickup &&
+            Object.keys(parsed.dayCarePickup).length > 0
+          ) {
+            restoredDayCarePickupRef.current = parsed.dayCarePickup;
           }
-        }
+          const resumeStep = resolveResumeStep({
+            storedStep: parsed.step,
+            firstDatePassed,
+            addressMissing,
+            serviceType: effectiveServiceType,
+          });
+          if (!queryServiceType && (resumeStep === 1 || resumeStep === 2 || resumeStep === 3)) {
+            setStep(resumeStep);
+          }
       } else if (queryServiceType) {
         const defaults = serviceDefaultTimes[queryServiceType] || {
           startTime: "18:00",
@@ -1076,26 +1135,29 @@ export default function BookingPage() {
     setDraftHydrated(true);
   }, []);
 
-  // Save booking draft to sessionStorage whenever fields change
+  // Enregistre la simulation à chaque changement : l'onglet toujours, la
+  // copie de 7 jours seulement avec une date, sans adresse ni instructions.
   useEffect(() => {
     if (!draftHydrated) return;
-    try {
-      const payload = {
-        simCounts,
-        isSimulationManual,
-        serviceType: formData.serviceType,
-        startDate: formData.startDate,
-        endDate: formData.endDate,
-        startTime: formData.startTime,
-        endTime: formData.endTime,
-        visitSlots,
-        serviceAddress: formData.serviceAddress,
-        promoCode: formData.promoCode,
-        notes: formData.notes,
-        step,
-      };
-      window.sessionStorage.setItem(BOOKING_DRAFT_STORAGE_KEY, JSON.stringify(payload));
-    } catch {}
+    saveBookingDraft(getBrowserStorage("session"), getBrowserStorage("local"), {
+      simCounts,
+      isSimulationManual,
+      serviceType: formData.serviceType,
+      startDate: formData.startDate,
+      endDate: formData.endDate,
+      startTime: formData.startTime,
+      endTime: formData.endTime,
+      visitSlots,
+      dayCarePickup: Object.fromEntries(
+        Object.entries(dayCarePickup).filter((entry): entry is [string, DayCarePickupChoice] => Boolean(entry[1]))
+      ),
+      serviceAddress: formData.serviceAddress,
+      promoCode: formData.promoCode,
+      notes: formData.notes,
+      step,
+      addressEntered: Boolean(formData.serviceAddress.trim()) || addressNotRestored,
+      notesEntered: Boolean(formData.notes.trim()) || notesNotRestored,
+    }, Date.now());
   }, [
     draftHydrated,
     simCounts,
@@ -1106,10 +1168,13 @@ export default function BookingPage() {
     formData.startTime,
     formData.endTime,
     visitSlots,
+    dayCarePickup,
     formData.serviceAddress,
     formData.promoCode,
     formData.notes,
     step,
+    addressNotRestored,
+    notesNotRestored,
   ]);
 
   // Initialize pet configs when pets change
@@ -1295,6 +1360,47 @@ export default function BookingPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePetIdsKey, formData.serviceType, isSimulationMode]);
+
+  const hasChosenDate = hasSimulationDate({ serviceType: formData.serviceType, startDate: formData.startDate, visitSlots });
+  useEffect(() => {
+    if (hasChosenDate) setPastDatesNotice(false);
+  }, [hasChosenDate]);
+  useEffect(() => {
+    if (step > 1) setMissingSimulationNotice(false);
+  }, [step]);
+
+  // Code promo repris de la simulation : jamais appliqué tel quel. Une fois
+  // connecté et le prix recalculé, il est revalidé par le serveur (même appel
+  // que « OK ») ; refusé, il reste dans le champ avec la raison, sans remise.
+  useEffect(() => {
+    const code = restoredPromoCodeRef.current;
+    // Rendu de la reprise elle-même : le champ n'est pas encore rempli.
+    if (!draftHydrated) return;
+    if (!code || status !== "authenticated" || couponStatus.applied || couponStatus.loading) return;
+    if (formData.promoCode !== code) {
+      restoredPromoCodeRef.current = "";
+      return;
+    }
+    if (calculateTotalPrice() <= 0) return;
+    restoredPromoCodeRef.current = "";
+    void validateCoupon(code);
+    // Suit les entrées du prix, comme la validation du coupon automatique.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    draftHydrated,
+    status,
+    couponStatus.applied,
+    couponStatus.loading,
+    formData.promoCode,
+    formData.serviceType,
+    formData.startDate,
+    formData.endDate,
+    formData.startTime,
+    formData.endTime,
+    activePetIdsKey,
+    visitSlots,
+    dayCarePickup,
+  ]);
 
   // Check Availability
   useEffect(() => {
@@ -2604,6 +2710,11 @@ export default function BookingPage() {
       <div className="container mx-auto px-4 sm:px-6 pt-28 sm:pt-32 max-w-4xl overflow-hidden">
         <BookingHeader t={t} locale={locale} />
 
+        {/* Arrivée par le lien d'activation sans simulation (autre appareil ou navigateur). */}
+        {missingSimulationNotice && step === 1 && (
+          <RetourNotice className="-mt-2 mb-6 sm:mb-8">{RETOUR_TEXTS.T5}</RetourNotice>
+        )}
+
         {/* Explicit 3-Card Stepper */}
         <nav aria-label="Étapes de réservation" className="grid grid-cols-3 gap-2 sm:gap-4 mb-8 sm:mb-10">
           {stickySteps.map((item) => {
@@ -2995,6 +3106,7 @@ export default function BookingPage() {
                  <div className="flex justify-between items-center">
                     <h2 className="text-2xl font-bold text-gray-900">3. Quand ? 📅</h2>
                  </div>
+                 {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
 
                  <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" || isHourlyService(formData.serviceType) ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
                      {useSameDates ? (
@@ -3034,6 +3146,9 @@ export default function BookingPage() {
 
                      {isHourlyService(formData.serviceType) && (
                        <div className="space-y-2">
+                         {addressNotRestored && !formData.serviceAddress.trim() && (
+                           <RetourNotice className="mb-3">{RETOUR_TEXTS.T6a}</RetourNotice>
+                         )}
                          <Label htmlFor="service-address">Adresse de la prestation</Label>
                          <Input
                            id="service-address"
@@ -3501,6 +3616,9 @@ export default function BookingPage() {
                     </div>
 
                     <div>
+                      {notesNotRestored && !formData.notes.trim() && (
+                        <RetourNotice className="mb-3">{RETOUR_TEXTS.T6b}</RetourNotice>
+                      )}
                       <Label>Instructions spéciales</Label>
                       <textarea className="w-full p-4 bg-gray-50 border-gray-200 rounded-2xl h-32 mt-2" placeholder="Allergies, habitudes..." value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} />
                     </div>
@@ -3516,7 +3634,7 @@ export default function BookingPage() {
                             Créez votre compte gratuit en 1 minute pour enregistrer votre compagnon et confirmer ces dates
                           </h4>
                           <p className="mt-2 text-sm leading-6 text-gray-600">
-                            Votre simulation (dates, horaires, service et tarif estimé) est sauvegardée automatiquement : vous la retrouverez immédiatement après votre connexion.
+                            {RETOUR_TEXTS.T4}
                           </p>
                           <div className="mt-5 flex flex-col sm:flex-row gap-3">
                             <AuthLink

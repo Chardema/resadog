@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { returnKeyFromCallbackUrl } from "@/lib/auth/return-key";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -8,15 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { NETWORK_ERROR, SIGNUP_GENERIC_ERROR, parseApiResponse } from "@/lib/auth/api-error";
+import { safeSitePath } from "@/lib/safe-path";
 
 function SignUpContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawCallbackUrl = searchParams.get("callbackUrl");
-  const callbackUrl =
-    rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
-      ? rawCallbackUrl
-      : "/dashboard";
+  const callbackUrl = safeSitePath(searchParams.get("callbackUrl"));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
@@ -38,7 +36,8 @@ function SignUpContent() {
         response = await fetch("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
+          // Clé de retour du lien d'activation, déduite du callbackUrl.
+          body: JSON.stringify({ ...formData, retour: returnKeyFromCallbackUrl(callbackUrl) ?? undefined }),
         });
       } catch {
         setError(NETWORK_ERROR);

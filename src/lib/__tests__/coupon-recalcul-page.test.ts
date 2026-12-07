@@ -164,7 +164,7 @@ describe("4. code tapé non validé", () => {
   it("la page n'envoie que le code validé à /api/bookings et /api/stripe/checkout", () => {
     // Seul le brouillon (sessionStorage) garde le texte tapé.
     expect(page.match(/promoCode: formData\.promoCode/g)).toHaveLength(1);
-    expect(page).toContain("promoCode: formData.promoCode,\n        notes: formData.notes,\n        step,");
+    expect(page).toMatch(/promoCode: formData\.promoCode,\s+notes: formData\.notes,\s+step,/);
     expect(page).toContain("...getCouponSubmission({ appliedCode: appliedCouponCode, displayedTotal: price })");
     expect(page).toContain("promoCode: appliedCouponCode ?? undefined,\n              legalAccepted: true");
   });
