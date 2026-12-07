@@ -276,7 +276,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: "Poids", value: pet.weight ? formatPetWeight(pet.weight, locale) : null, noTranslate: true, icon: "⚖️", color: "bg-blue-50 text-blue-700" },
-                  { label: "Âge", value: pet.age === undefined || pet.age === null ? null : formatPetAge(pet.age), icon: "🎂", color: "bg-purple-50 text-purple-700" },
+                  { label: "Âge", value: pet.age === undefined || pet.age === null ? null : formatPetAge(pet.age, locale), noTranslate: true, icon: "🎂", color: "bg-purple-50 text-purple-700" },
                   { label: "Stérilisé", value: pet.spayedNeutered ? "Oui ✓" : "Non", icon: "✂️", color: pet.spayedNeutered ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700" },
                   { label: "Vaccins", value: `${vaccines.length}`, icon: "💉", color: expiredVaccines.length > 0 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700" },
                 ].map((stat, i) => (

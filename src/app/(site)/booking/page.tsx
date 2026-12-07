@@ -2394,7 +2394,7 @@ export default function BookingPage() {
                             <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${isSelected ? "bg-orange-100" : "bg-gray-100"}`}>{isSelected ? "✅" : canBook ? "🐾" : "🔒"}</div>
                             <span className={`font-bold text-sm ${isSelected ? "text-gray-900" : "text-gray-500"}`}>{pet.name}</span>
                             <span className="text-xs text-gray-500 leading-tight">
-                              {pet.breed || "Race inconnue"} · {formatPetAge(pet.age)}
+                              {pet.breed || "Race inconnue"} · <span data-no-translate>{formatPetAge(pet.age, locale)}</span>
                             </span>
                             {!canBook && (
                               <>

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { translateFrenchText, type Locale } from "@/lib/i18n";
 import { formatPetWeight } from "@/lib/pet-health-record";
+import { formatPetAge } from "@/lib/pets";
 
 // Carnet de santé (src/app/(site)/pets/[id]/health/page.tsx) dans les 4 langues :
 // valeurs vides, textes traduits, valeurs écrites dans la langue de la page.
@@ -68,5 +69,41 @@ describe("poids dans la langue de la page", () => {
     expect(page).not.toContain("${pet.weight} kg");
     expect(page).toContain("formatPetWeight(pet.weight, locale)");
     expect(page).toContain("data-no-translate={stat.noTranslate || undefined}");
+  });
+});
+
+describe("âge dans la langue de la page (formatPetAge)", () => {
+  const cases: Array<[number | null, Record<Locale, string>]> = [
+    [1, { fr: "1 an", de: "1 Jahr", en: "1 year", es: "1 año" }],
+    [4, { fr: "4 ans", de: "4 Jahre", en: "4 years", es: "4 años" }],
+    [1 / 12, { fr: "1 mois", de: "1 Monat", en: "1 month", es: "1 mes" }],
+    [7 / 12, { fr: "7 mois", de: "7 Monate", en: "7 months", es: "7 meses" }],
+    [4.25, { fr: "4 ans 3 mois", de: "4 Jahre und 3 Monate", en: "4 years 3 months", es: "4 años y 3 meses" }],
+    [1 + 1 / 12, { fr: "1 an 1 mois", de: "1 Jahr und 1 Monat", en: "1 year 1 month", es: "1 año y 1 mes" }],
+    [null, { fr: "Âge inconnu", de: "Alter unbekannt", en: "Age unknown", es: "Edad desconocida" }],
+  ];
+
+  it.each(cases)("âge %s", (age, byLocale) => {
+    for (const locale of ["fr", "de", "en", "es"] as const) expect(formatPetAge(age, locale)).toBe(byLocale[locale]);
+  });
+
+  it("français par défaut, inchangé pour les autres appelants", () => {
+    expect(formatPetAge(4.25)).toBe("4 ans 3 mois");
+    expect(formatPetAge(undefined)).toBe("Âge inconnu");
+  });
+
+  it("« ans » jamais hors du français", () => {
+    for (const locale of ["de", "en", "es"] as const) {
+      for (const [age] of cases) expect(formatPetAge(age, locale)).not.toMatch(/\bans\b|\bmois\b/);
+    }
+  });
+
+  it("la page, /pets et /booking passent la langue et protègent la valeur de la traduction automatique", () => {
+    expect(page).toContain("formatPetAge(pet.age, locale), noTranslate: true");
+    const pets = readFileSync("src/app/(site)/pets/page.tsx", "utf8");
+    expect(pets).toContain("formatPetAge(pet.age, locale)");
+    expect(pets).toContain("data-no-translate={noTranslate || undefined}");
+    const booking = readFileSync("src/app/(site)/booking/page.tsx", "utf8");
+    expect(booking).toContain("<span data-no-translate>{formatPetAge(pet.age, locale)}</span>");
   });
 });
