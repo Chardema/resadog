@@ -64,10 +64,12 @@ export function keepPlaceNamesTogether(text: string) {
 // mesure 10,7 em en Geist gras ; la taille suit la largeur de l'écran (marges
 // déduites) pour qu'il tienne sur une ligne dès 320 px, puis reste à la
 // taille d'origine : h1 2.25rem (text-4xl) dès 440 px, h2 1.875rem
-// (text-3xl) dès 375 px, h2 de l'encadré « Réserver » (marges px-6 + p-6)
-// 1.5rem (text-2xl) dès 340 px. Vérifié par npm run check:public-width.
+// (text-3xl) dès 417 px, h2 de l'encadré « Réserver » (marges px-6 + p-6)
+// 1.5rem (text-2xl) dès 340 px. Le h2 reste toujours au moins 2,5 px sous le
+// h1 (22 px contre 24,9 px à 320, 26,6 contre 30 à 375) ; l'encadré, plafonné
+// à 24 px, aussi. Vérifié par npm run check:public-width.
 export const PLACE_NAME_TITLE_SIZE = "text-[length:min(2.25rem,calc(9.2vw_-_4.5px))]";
-export const PLACE_NAME_H2_SIZE = "text-[length:min(1.875rem,calc(9.2vw_-_4.5px))]";
+export const PLACE_NAME_H2_SIZE = "text-[length:min(1.875rem,calc(8.2vw_-_4.2px))]";
 export const PLACE_NAME_BOX_H2_SIZE = "text-[length:min(1.5rem,calc(9.2vw_-_7px))]";
 
 export function hasPlaceName(text: string) {
