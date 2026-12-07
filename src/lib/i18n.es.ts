@@ -567,6 +567,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
   // Nom accessible du bouton de suppression d'un vaccin.
   "Supprimer ce vaccin": "Eliminar esta vacuna",
+  "Supprimer ce vaccin ?": "¿Eliminar esta vacuna?",
   "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "No especificado. Añada los datos de contacto del veterinario en la ficha de su animal.",
   // Libellés de l'onglet médical et de la carte Identification : le catalogue
   // généré les écrivait en minuscule, « historial medico » sans accent.

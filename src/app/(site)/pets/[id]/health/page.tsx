@@ -52,7 +52,7 @@ interface Vaccine {
 export default function PetHealthPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { status } = useSession();
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const router = useRouter();
 
   const [pet, setPet] = useState<Pet | null>(null);
@@ -131,7 +131,8 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
   };
 
   const handleDeleteVaccine = async (vaccineId: string) => {
-    if (!confirm("Supprimer ce vaccin ?")) return;
+    // Boîte native hors du DOM : traduite ici avec la langue de la page.
+    if (!confirm(t("Supprimer ce vaccin ?"))) return;
     try {
       await fetch(`/api/pets/${id}/vaccines?vaccineId=${vaccineId}`, { method: "DELETE" });
       setVaccines(vaccines.filter((v) => v.id !== vaccineId));
