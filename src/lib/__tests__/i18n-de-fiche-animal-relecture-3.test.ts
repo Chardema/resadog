@@ -84,6 +84,8 @@ const GERMAN: Array<[string, string]> = [
   ["Les informations sur les repas sont requises", "Bitte machen Sie Angaben zur Fütterung."],
   ["Un contact d'urgence est requis", "Bitte geben Sie einen Notfallkontakt an."],
   ["La race est requise", "Bitte geben Sie die Rasse an."],
+  ["Indiquez si l'animal est stérilisé ou castré", "Bitte geben Sie an, ob das Tier kastriert oder sterilisiert ist."],
+  ["Le sexe est requis", "Bitte wählen Sie das Geschlecht."],
   // Déjà bons dans le catalogue généré, doublés à la main
   ["Type d'animal", "Tierart"],
   ["Mâle", "Männlich"],
@@ -160,6 +162,8 @@ const ENGLISH_SPANISH: Array<["en" | "es", string, string]> = [
   ["en", "Image ou PDF · 4 Mo maximum", "Image or PDF · 4 MB max"],
   ["es", "Image ou PDF · 4 Mo maximum", "Imagen o PDF · máximo 4 MB"],
   ["en", "La race est requise", "Breed is required"],
+  ["en", "Un contact d'urgence est requis", "An emergency contact is required"],
+  ["es", "Un contact d'urgence est requis", "Se requiere un contacto de emergencia"],
 ];
 // Catalogues EN et ES non exportés : l'entrée écrite à la main est lue dans le fichier.
 const curatedFor = { en: readSource("src/lib/i18n.en.ts"), es: readSource("src/lib/i18n.es.ts") };
@@ -292,6 +296,7 @@ describe("anciens textes refusés", () => {
     ["de", "Kostenvoranschlag"],
     ["de", "Gesundheitsnotizbuch"],
     ["de", "Rennen"],
+    ["de", "kastriert oder kastriert"],
     ["en", "His little name"],
     ["es", "su pequeño nombre"],
     ["es", "Criar"],

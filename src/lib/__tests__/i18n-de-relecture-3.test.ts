@@ -13,7 +13,8 @@ import { getSiteChromeSources, translateSiteChrome } from "@/lib/site-chrome-i18
 // /concept, badges de l'accueil, note « 5,0 / 5 », photos de /concept et pied
 // de page. Chaque clé est le texte français exact du code. Le titre de
 // /tarifs et la ligne « ✓ Attestation… · ✓ Bussy-Saint-Georges… » sont écrits
-// par la PR #59, le carnet de santé par la PR #62 : testés là-bas.
+// par la PR #59, le carnet de santé par la PR #62 : testés là-bas ; la ligne
+// ACACED, corrigée à la validation du 7/12/2026, est testée plus bas.
 
 const de = (value: string) => translateFrenchText(value, "de");
 const readSource = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
@@ -53,7 +54,8 @@ describe("1 : corrections du rapport, clé = texte français du code", () => {
   });
 
   it("« Pattes gagnées » : « Gesammelte Treuepunkte » sur les deux cartes", () => {
-    expect(readSource(CONCEPT).match(/<span>Pattes gagnées<\/span>/g)).toHaveLength(2);
+    // Carte Premium : libellé dans <span className={PREMIUM_LABEL}> depuis main.
+    expect(readSource(CONCEPT).match(/<span(?: className=\{PREMIUM_LABEL\})?>Pattes gagnées<\/span>/g)).toHaveLength(2);
   });
 
   it("ACACED : « ACACED-Sachkundenachweis » partout, y compris pages locales et pied de page", () => {
@@ -61,6 +63,27 @@ describe("1 : corrections du rapport, clé = texte français du code", () => {
     expect(de("Diplômée ACACED")).toBe("ACACED-Sachkundenachweis");
     expect(de("Service indépendant de garde d'animaux par une pet-sitter titulaire de l'attestation de connaissances ACACED, non affilié à Disneyland Paris.")).toContain("Tiersitterin mit ACACED-Sachkundenachweis");
     expect(translateSiteChrome("Attestation de connaissances ACACED Chien & Chat n°", "de")).toContain("Sachkundenachweis");
+  });
+});
+
+describe("validation du 7/12/2026 (#64 et #66) : ACACED, même terme partout", () => {
+  it("ligne de la page Disney « ✓ Attestation… · ✓ Bussy-Saint-Georges… » (texte du relecteur, unités insécables)", () => {
+    const source = "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)";
+    expect(readSource("src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx")).toContain(source);
+    expect(de(source)).toBe(`✓ ACACED-Sachkundenachweis · ✓ Bussy-Saint-Georges (RER A: 8${NBSP}Min. / A4, Ausfahrt 12: 10${NBSP}Min.)`);
+  });
+
+  it("nom de l'attestation (données structurées)", () => {
+    const source = "Attestation de connaissances pour les animaux de compagnie d'espèces domestiques (ACACED), catégories chien et chat";
+    expect(readSource("src/lib/seo.ts")).toContain(`name: ${JSON.stringify(source)},`);
+    expect(de(source)).toBe("Sachkundenachweis für Heimtiere (ACACED), Kategorien Hund und Katze");
+  });
+
+  it("plus de « Kenntniszertifikat » ni de « Kenntnisnachweis » pour l'ACACED", () => {
+    const offenders = Object.keys(deDictionary)
+      .filter((source) => source.includes("ACACED"))
+      .filter((source) => /Kenntniszertifikat|Kenntnisnachweis/.test(de(source)));
+    expect(offenders).toEqual([]);
   });
 });
 
