@@ -235,8 +235,11 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           </motion.div>
         )}
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-8 bg-white rounded-full p-1.5 shadow-sm border border-gray-100 w-fit">
+        {/* Tabs : sous 640 px, trois colonnes égales (l'onglet actif n'élargit pas
+            la sienne), icône au-dessus du libellé, libellé sur plusieurs lignes,
+            coupé seulement aux points de word-breaks.ts. La rangée de pilules
+            d'origine ne tient qu'à partir de 614 px en allemand. */}
+        <div className="grid grid-cols-3 gap-1 sm:flex sm:gap-2 mb-8 bg-white rounded-3xl sm:rounded-full p-1.5 shadow-sm border border-gray-100 sm:w-fit">
           {[
             { key: "overview" as const, label: "Vue d'ensemble", icon: "📋" },
             { key: "vaccines" as const, label: "Vaccins", icon: "💉" },
@@ -245,13 +248,13 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`px-5 py-2.5 rounded-full text-sm font-bold transition-all ${
+              className={`min-w-0 px-5 py-2.5 rounded-full text-sm font-bold hyphens-manual transition-all max-sm:min-h-11 max-sm:px-1 max-sm:py-2 max-sm:rounded-2xl max-sm:text-[13px] max-sm:leading-tight ${
                 activeTab === tab.key
                   ? "bg-gray-900 text-white shadow-md"
                   : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
               }`}
             >
-              {tab.icon} {tab.label}
+              <span className="max-sm:block">{tab.icon}</span> <BreakableText>{tab.label}</BreakableText>
             </button>
           ))}
         </div>

@@ -23,6 +23,8 @@ export const BREAK_POINTS = [
   "Beloh|nungen",
   "Automa|tische",
   "Gesundheits|akte",
+  "Medizi|nische",
+  "Informa|tionen",
   // Français, anglais, espagnol
   "récom|penses",
   "automatique|ment",
@@ -34,6 +36,7 @@ export const BREAK_POINTS = [
   "environ|ment",
   "segui|miento",
   "persona|lizado",
+  "Infor|mación",
 ];
 
 export function withWordBreaks(text: string) {
