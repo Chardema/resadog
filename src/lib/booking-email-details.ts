@@ -2,6 +2,7 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 import { extractServiceDetails } from "@/lib/booking-details";
 import { isDropOffService } from "@/lib/booking-attendance";
 import { getServiceLabel } from "@/lib/services";
+import { formatLetterDate } from "@/lib/booking-locale-format";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import type { DiscountSource } from "@/lib/offers";
 
@@ -23,9 +24,9 @@ type BookingForEmail = {
 };
 
 const formatDate = (date: Date) =>
-  date.toLocaleDateString("fr-FR", {
+  formatLetterDate(date, "fr-FR", {
     timeZone: "UTC",
-    day: "2-digit",
+    day: "numeric",
     month: "long",
     year: "numeric",
   });
@@ -35,8 +36,8 @@ const formatShortDate = (date: Date) => date.toLocaleDateString("fr-FR", { timeZ
 type ServicePeriodInput = Pick<BookingForEmail, "startDate" | "endDate" | "startTime" | "endTime">;
 
 // Période de la prestation pour les factures et le Checkout Stripe, avec une
-// seule mention du fuseau : « du 04 janvier 2027 à 18:00 au 07 janvier 2027
-// à 10:00 (heure de Paris) », ou « le 04 janvier 2027 de 09:00 à 18:00
+// seule mention du fuseau : « du 4 janvier 2027 à 18:00 au 7 janvier 2027
+// à 10:00 (heure de Paris) », ou « le 4 janvier 2027 de 09:00 à 18:00
 // (heure de Paris) » pour une prestation sur un seul jour.
 export function formatServicePeriod(booking: ServicePeriodInput, dateStyle: "long" | "short" = "long") {
   const format = dateStyle === "long" ? formatDate : formatShortDate;

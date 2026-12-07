@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getServiceLabel } from "@/lib/services";
 import { DayCareHoursTodo } from "@/components/admin/DayCareHoursTodo";
+import { formatLetterDate } from "@/lib/booking-locale-format";
 
 interface Stats {
   totalBookings: number;
@@ -54,8 +55,8 @@ const formatMoney = (amount: number) =>
   });
 
 const formatDate = (value: Date | string) =>
-  new Date(value).toLocaleDateString("fr-FR", {
-    day: "2-digit",
+  formatLetterDate(new Date(value), "fr-FR", {
+    day: "numeric",
     month: "short",
   });
 

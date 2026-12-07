@@ -1,4 +1,4 @@
-import { dateKeyToLocalDate } from "@/lib/booking-dates";
+import { dateKeyToLocalDate, localDateToDateKey } from "@/lib/booking-dates";
 import type { Locale } from "@/lib/i18n-core";
 
 // Formats d'affichage du tunnel de réservation selon la langue : point
@@ -8,16 +8,27 @@ import type { Locale } from "@/lib/i18n-core";
 
 export const BOOKING_DATE_LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE" } as const satisfies Record<Locale, string>;
 
+// Date écrite comme toLocaleDateString, avec « 1er » pour le premier du mois
+// en français quand le mois est en lettres : « 1er janv. », « samedi 1er
+// février ». Seule la partie « jour » est remplacée (jamais le « 1 » de « 10 »
+// ou d'une année). Dates en chiffres (« 01/03 ») et autres langues inchangées.
+export function formatLetterDate(date: Date, localeTag: string, options: Intl.DateTimeFormatOptions) {
+  const ordinal = localeTag.startsWith("fr") && (options.month === "long" || options.month === "short");
+  return new Intl.DateTimeFormat(localeTag, options)
+    .formatToParts(date)
+    .map((part) => (ordinal && part.type === "day" && part.value === "1" ? "1er" : part.value))
+    .join("");
+}
+
 // Signe de multiplication entouré d'espaces insécables, dans toutes les
 // langues : « 2 visites × 24 € », « 2 × 1 h ».
 export const MULTIPLICATION_SIGN = "\u00a0×\u00a0";
 
-// Date courte d'un seul tenant : « 13 déc. », « 13 Dec », « 13 dic »
-// (espace insécable entre le jour et le mois).
+// Date courte d'un seul tenant : « 13 déc. », « 5 déc. », « 1er déc. »,
+// « 13 Dec », « 13 dic » (jour sans zéro, espace insécable entre le jour et
+// le mois).
 export function formatShortBookingDate(dateKey: string, localeCode: (typeof BOOKING_DATE_LOCALES)[Locale]) {
-  return dateKeyToLocalDate(dateKey)
-    .toLocaleDateString(localeCode, { day: "2-digit", month: "short" })
-    .replace(/[ \u202f]/g, "\u00a0");
+  return formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, { day: "numeric", month: "short" }).replace(/[ \u202f]/g, "\u00a0");
 }
 
 export function formatBookingPrice(value: number | undefined | null, locale: Locale) {
@@ -105,13 +116,79 @@ export function formatGermanDateRange(startDate: string | Date, endDate: string 
   return full(end);
 }
 
+// Dates d'une réservation dans la langue affichée, comme le reste du
+// récapitulatif : « 12 déc. au 13 déc. », « 12 Dec to 13 Dec », « 12 dic al
+// 13 dic » (formatShortBookingDate : jour sans zéro, chaque date d'un seul
+// tenant) ; en allemand « 12.–13. Dez. 2026 » (formatGermanDateRange). Une
+// seule date si tout tombe le même jour. `dateKeys` (AAAA-MM-JJ) : début et
+// fin d'un séjour, ou les dates des visites ; seules la première et la
+// dernière comptent. "" si aucune date.
+const DATE_RANGE_WORDS = { fr: "au", en: "to", es: "al", de: "bis" } as const satisfies Record<Locale, string>;
+
+export function formatBookingDateSpan(dateKeys: string[], locale: Locale) {
+  const sorted = [...new Set(dateKeys.filter(Boolean))].sort();
+  if (sorted.length === 0) return "";
+  const first = dateKeyToLocalDate(sorted[0]);
+  const last = dateKeyToLocalDate(sorted[sorted.length - 1]);
+  if (locale === "de") return formatGermanDateRange(first, last, true);
+  const short = (date: Date) => formatShortBookingDate(localDateToDateKey(date), BOOKING_DATE_LOCALES[locale]);
+  return sorted.length === 1 ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
+}
+
+// Dates concernées par une ligne du détail du prix, jours consécutifs
+// regroupés : « 12 déc. au 13 déc., 20 déc. », « 12 Dec to 13 Dec », « 12 dic
+// al 13 dic » ; en allemand « 12.–13. Dez., 20. Dez. » (formatGermanDateRange,
+// sans l'année, déjà donnée plus haut dans le récapitulatif).
+export function formatBookingDateRanges(dateKeys: string[] | undefined, locale: Locale) {
+  const sortedKeys = [...new Set(dateKeys || [])].sort();
+  if (sortedKeys.length === 0) return "";
+  const short = (dateKey: string) => formatShortBookingDate(dateKey, BOOKING_DATE_LOCALES[locale]);
+  const formatRange = (first: string, last: string) => {
+    if (locale === "de") return formatGermanDateRange(dateKeyToLocalDate(first), dateKeyToLocalDate(last), false);
+    return first === last ? short(first) : `${short(first)} ${DATE_RANGE_WORDS[locale]} ${short(last)}`;
+  };
+
+  const ranges: string[] = [];
+  let start = sortedKeys[0];
+  let previous = sortedKeys[0];
+  for (const key of sortedKeys.slice(1)) {
+    const expectedNext = dateKeyToLocalDate(previous);
+    expectedNext.setDate(expectedNext.getDate() + 1);
+    if (key !== localDateToDateKey(expectedNext)) {
+      ranges.push(formatRange(start, previous));
+      start = key;
+    }
+    previous = key;
+  }
+  ranges.push(formatRange(start, previous));
+  return ranges.join(", ");
+}
+
+// Horaires d'une journée : « 08:00–13:00 », « 08:00–13:00 Uhr » en allemand
+// (espace insécable comme formatClockTime, gluon U+2060 après le tiret : la
+// plage ne se coupe pas en « 08:00– / 13:00 Uhr »). `startTime`, `endTime` : HH:mm.
+export function formatTimeRange(startTime: string, endTime: string, locale: Locale) {
+  return locale === "de" ? `${startTime}–\u2060${endTime}\u00a0Uhr` : `${startTime}–${endTime}`;
+}
+
+// Libellé français affiché après un nombre de Pattes de fidélité (« Pattes »,
+// « Pattes avant », « Pattes sur cette réservation »), que le traducteur du
+// DOM passe ensuite dans la langue du visiteur. L'allemand accorde au
+// singulier pour 1 : clés « Patte… » de i18n.de.ts (« 1 Treuepunkt », « 0 /
+// 2 Treuepunkte »). Le français, l'anglais et l'espagnol gardent « Pattes ».
+// Le nombre lui-même est affiché à part (séparateur de milliers : PR #52).
+export function pawsLabel(count: number, locale: Locale, label = "Pattes") {
+  return locale === "de" && count === 1 ? label.replace(/^Pattes\b/, "Patte") : label;
+}
+
 // Date longue dans la langue affichée : « samedi 12 décembre », « Saturday 12
 // December », « sábado, 12 de diciembre », « Samstag, 12. Dezember » (espace
-// insécable après « 12. »). Le français garde « 05 » (affichage d'origine).
+// insécable après « 12. »). Jour sans zéro : « samedi 5 décembre », « samedi
+// 1er février ».
 export function formatLongBookingDate(date: string | Date, locale: Locale) {
-  const text = new Date(date).toLocaleDateString(BOOKING_DATE_LOCALES[locale], {
+  const text = formatLetterDate(new Date(date), BOOKING_DATE_LOCALES[locale], {
     weekday: "long",
-    day: locale === "fr" ? "2-digit" : "numeric",
+    day: "numeric",
     month: "long",
   });
   return locale === "de" ? text.replace(/(\d)\. /, "$1. ") : text;
@@ -132,7 +209,7 @@ export function bookingDateCaseClass(locale: Locale) {
 
 // « Freitag, 15. Januar um 18:00 » ; `at` est le mot « à » traduit.
 export function formatStayMoment(dateKey: string, time: string, locale: Locale, at: string) {
-  const date = dateKeyToLocalDate(dateKey).toLocaleDateString(BOOKING_DATE_LOCALES[locale], { weekday: "long", day: "numeric", month: "long" });
+  const date = formatLetterDate(dateKeyToLocalDate(dateKey), BOOKING_DATE_LOCALES[locale], { weekday: "long", day: "numeric", month: "long" });
   return `${date} ${at} ${time}`;
 }
 

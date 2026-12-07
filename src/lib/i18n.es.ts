@@ -106,6 +106,11 @@ const curatedEsCatalogue: Record<string, string> = {
   "Exemple de dépassement : samedi 18 h 01 démarre une deuxième période de 24 h.": "Ejemplo de exceso: el sábado a las 18:01 comienza un segundo periodo de 24 h.",
   "période de 24 h": "periodo de 24 h",
   "périodes de 24 h": "periodos de 24 h",
+  // Unités après un nombre (récapitulatif, simulateur) : le catalogue généré
+  // donnait « conducir » pour « promenade » et n'avait ni « promenades » ni « chats ».
+  "promenade": "paseo",
+  "promenades": "paseos",
+  "chats": "gatos",
   "périodes de 24 h et +": "periodos de 24 h o más",
   "période de 24 h facturée": "periodo de 24 h facturado",
   "périodes de 24 h facturées": "periodos de 24 h facturados",

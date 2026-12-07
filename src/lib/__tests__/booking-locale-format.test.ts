@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBookingAmount, formatBookingPrice, formatEuroAmount, formatEuroPrice, formatGermanDateRange, formatLongBookingDate, formatPawCount, MINUS_SIGN } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatBookingDateRanges, formatBookingDateSpan, formatBookingPrice, formatEuroAmount, formatEuroPrice, formatGermanDateRange, formatLongBookingDate, formatPawCount, formatShortBookingDate, MINUS_SIGN } from "@/lib/booking-locale-format";
 
 // Montants français : espace insécable avant « € », virgule décimale et vrai
 // signe moins ; aucun prix ne change, seulement l'écriture.
@@ -146,6 +146,56 @@ describe("plages de dates allemandes", () => {
   });
 });
 
+// Dates du récapitulatif du tunnel et de la fenêtre « tarif incorrect » :
+// plus de « 2026-12-12 bis 2026-12-13 » affiché au visiteur.
+describe("dates d’une réservation dans la langue affichée", () => {
+  const span = (dateKeys: string[], locale: "fr" | "en" | "es" | "de") =>
+    formatBookingDateSpan(dateKeys, locale).replace(/\u00a0/g, " ").replace(/\u2060/g, "");
+
+  it("un jour", () => {
+    expect(span(["2026-12-12", "2026-12-12"], "fr")).toBe("12 déc.");
+    expect(span(["2026-12-12", "2026-12-12"], "en")).toBe("12 Dec");
+    expect(span(["2026-12-12", "2026-12-12"], "es")).toBe("12 dic");
+    expect(span(["2026-12-12", "2026-12-12"], "de")).toBe("12. Dez. 2026");
+  });
+
+  it("deux jours", () => {
+    expect(span(["2026-12-12", "2026-12-13"], "fr")).toBe("12 déc. au 13 déc.");
+    expect(span(["2026-12-12", "2026-12-13"], "en")).toBe("12 Dec to 13 Dec");
+    expect(span(["2026-12-12", "2026-12-13"], "es")).toBe("12 dic al 13 dic");
+    expect(span(["2026-12-12", "2026-12-13"], "de")).toBe("12.–13. Dez. 2026");
+  });
+
+  it("mois et années différents", () => {
+    expect(span(["2026-11-30", "2026-12-02"], "fr")).toBe("30 nov. au 2 déc.");
+    expect(span(["2026-11-30", "2026-12-02"], "en")).toBe("30 Nov to 2 Dec");
+    expect(span(["2026-11-30", "2026-12-02"], "es")).toBe("30 nov al 2 dic");
+    expect(span(["2026-11-30", "2026-12-02"], "de")).toBe("30. Nov. – 2. Dez. 2026");
+    expect(span(["2026-12-28", "2027-01-02"], "fr")).toBe("28 déc. au 2 janv.");
+    expect(span(["2026-12-28", "2027-01-02"], "en")).toBe("28 Dec to 2 Jan");
+    expect(span(["2026-12-28", "2027-01-02"], "es")).toBe("28 dic al 2 ene");
+    expect(span(["2026-12-28", "2027-01-02"], "de")).toBe("28. Dez. 2026 – 2. Jan. 2027");
+  });
+
+  it("visites horaires : de la première à la dernière date, dans le désordre et en double", () => {
+    const visits = ["2026-12-14", "2026-12-12", "2026-12-14", "2026-12-13"];
+    expect(span(visits, "fr")).toBe("12 déc. au 14 déc.");
+    expect(span(visits, "en")).toBe("12 Dec to 14 Dec");
+    expect(span(visits, "es")).toBe("12 dic al 14 dic");
+    expect(span(visits, "de")).toBe("12.–14. Dez. 2026");
+    expect(span(["2026-12-05", "2026-12-05"], "de")).toBe("5. Dez. 2026");
+    expect(span(["2026-12-05"], "fr")).toBe("5 déc.");
+  });
+
+  it("aucune date : chaîne vide, jamais d’AAAA-MM-JJ", () => {
+    for (const locale of ["fr", "en", "es", "de"] as const) {
+      expect(formatBookingDateSpan([], locale)).toBe("");
+      expect(formatBookingDateSpan(["", ""], locale)).toBe("");
+      expect(formatBookingDateSpan(["2026-12-12", "2026-12-13"], locale)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    }
+  });
+});
+
 describe("date longue de la carte « Prochaine réservation »", () => {
   it("chaque langue, espace insécable après « 12. » en allemand", () => {
     const date = new Date("2026-12-12T12:00:00");
@@ -153,7 +203,7 @@ describe("date longue de la carte « Prochaine réservation »", () => {
     expect(formatLongBookingDate(date, "fr")).toBe("samedi 12 décembre");
     expect(formatLongBookingDate(date, "en")).toBe("Saturday 12 December");
     expect(formatLongBookingDate(date, "es")).toBe("sábado, 12 de diciembre");
-    expect(formatLongBookingDate(new Date("2026-12-05T12:00:00"), "fr")).toBe("samedi 05 décembre");
+    expect(formatLongBookingDate(new Date("2026-12-05T12:00:00"), "fr")).toBe("samedi 5 décembre");
   });
 });
 
@@ -188,5 +238,29 @@ describe("nombre de Pattes", () => {
       expect(formatPawCount(300, locale)).toBe("300");
       expect(formatPawCount(0, locale)).toBe("0");
     }
+  });
+});
+
+// Date courte de main (#52) avec la règle des dates de #56 : jour sans zéro,
+// « 1er » en français, espace insécable entre le jour et le mois.
+describe("date courte d'un seul tenant", () => {
+  it("jour à un chiffre sans zéro devant", () => {
+    expect(formatShortBookingDate("2026-12-05", "fr-FR")).toBe("5\u00a0déc.");
+    expect(formatShortBookingDate("2026-12-05", "en-GB")).toBe("5\u00a0Dec");
+    expect(formatShortBookingDate("2026-12-05", "es-ES")).toBe("5\u00a0dic");
+    expect(formatShortBookingDate("2026-12-05", "de-DE")).toBe("5.\u00a0Dez.");
+  });
+
+  it("« 1er » en français seulement", () => {
+    expect(formatShortBookingDate("2026-12-01", "fr-FR")).toBe("1er\u00a0déc.");
+    expect(formatShortBookingDate("2026-12-01", "en-GB")).toBe("1\u00a0Dec");
+    expect(formatShortBookingDate("2026-12-01", "es-ES")).toBe("1\u00a0dic");
+    expect(formatShortBookingDate("2026-12-01", "de-DE")).toBe("1.\u00a0Dez.");
+    expect(formatShortBookingDate("2026-12-10", "fr-FR")).toBe("10\u00a0déc.");
+  });
+
+  it("plages du récapitulatif : chaque date d'un seul tenant", () => {
+    expect(formatBookingDateSpan(["2026-11-30", "2026-12-01"], "fr")).toBe("30\u00a0nov. au 1er\u00a0déc.");
+    expect(formatBookingDateRanges(["2026-12-05", "2026-12-06", "2026-12-09"], "en")).toBe("5\u00a0Dec to 6\u00a0Dec, 9\u00a0Dec");
   });
 });

@@ -38,7 +38,7 @@ describe("signe de multiplication", () => {
   it("« × » entouré d'espaces insécables dans le récapitulatif", () => {
     expect(MULTIPLICATION_SIGN).toBe(" × ");
     expect(booking).not.toMatch(/\} x \{|\} x \$\{|`\$\{count\} x /);
-    expect(booking).toContain("{details.breakdown}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}");
+    expect(booking).toContain("{countUnit(details.breakdown, line.quantity || 1)}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}");
     expect(booking).toContain('{t(selectedSlots.length > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedHourlyUnitPrice)}');
     expect(booking).toContain("`${count}${MULTIPLICATION_SIGN}${formatVisitDuration(Number(duration))}`");
   });

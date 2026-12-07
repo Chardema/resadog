@@ -13,21 +13,21 @@ describe("formatServicePeriod", () => {
 
   it("séjour multi-jours, heures différentes à l'arrivée et au départ", () => {
     const label = formatServicePeriod(stay);
-    expect(label).toBe("du 04 janvier 2027 à 18:00 au 07 janvier 2027 à 10:30 (heure de Paris)");
+    expect(label).toBe("du 4 janvier 2027 à 18:00 au 7 janvier 2027 à 10:30 (heure de Paris)");
     expect(label.match(/18:00/g)).toHaveLength(1);
     expect(label.match(/Paris/g)).toHaveLength(1);
   });
 
   it("prestation sur un seul jour", () => {
     const sameDay = { ...stay, endDate: stay.startDate, startTime: "09:00", endTime: "18:00" };
-    expect(formatServicePeriod(sameDay)).toBe("le 04 janvier 2027 de 09:00 à 18:00 (heure de Paris)");
-    expect(formatServicePeriod({ ...sameDay, endTime: null })).toBe("le 04 janvier 2027 à 09:00 (heure de Paris)");
-    expect(formatServicePeriod({ ...sameDay, startTime: null, endTime: null })).toBe("le 04 janvier 2027");
+    expect(formatServicePeriod(sameDay)).toBe("le 4 janvier 2027 de 09:00 à 18:00 (heure de Paris)");
+    expect(formatServicePeriod({ ...sameDay, endTime: null })).toBe("le 4 janvier 2027 à 09:00 (heure de Paris)");
+    expect(formatServicePeriod({ ...sameDay, startTime: null, endTime: null })).toBe("le 4 janvier 2027");
   });
 
   it("heures absentes ou partielles", () => {
-    expect(formatServicePeriod({ ...stay, startTime: null, endTime: null })).toBe("du 04 janvier 2027 au 07 janvier 2027");
-    expect(formatServicePeriod({ ...stay, endTime: "" })).toBe("du 04 janvier 2027 à 18:00 au 07 janvier 2027 (heure de Paris)");
+    expect(formatServicePeriod({ ...stay, startTime: null, endTime: null })).toBe("du 4 janvier 2027 au 7 janvier 2027");
+    expect(formatServicePeriod({ ...stay, endTime: "" })).toBe("du 4 janvier 2027 à 18:00 au 7 janvier 2027 (heure de Paris)");
   });
 
   it("format court pour la description du Checkout Stripe", () => {

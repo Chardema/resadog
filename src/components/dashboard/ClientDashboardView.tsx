@@ -23,7 +23,7 @@ import { HoursProposalBanner, type HoursProposalBannerItem } from "@/components/
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { getServiceLabel } from "@/lib/services";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
-import { formatBookingAmount, formatGermanDateRange, formatLongBookingDate, formatPawCount } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatGermanDateRange, formatLongBookingDate, formatPawCount, pawsLabel } from "@/lib/booking-locale-format";
 import type { Locale } from "@/lib/i18n-core";
 
 // Accueil de l’espace client (/dashboard), sans chargement de données : la
@@ -403,7 +403,7 @@ export function ClientDashboardView({
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-sm font-bold uppercase tracking-wide text-orange-700">Fidélité</p>
-                  <h2 className="mt-2 text-3xl font-extrabold text-gray-950">{formatPawCount(data?.loyalty.paws || 0, locale)} Pattes</h2>
+                  <h2 className="mt-2 text-3xl font-extrabold text-gray-950">{formatPawCount(data?.loyalty.paws || 0, locale)} {pawsLabel(data?.loyalty.paws || 0, locale)}</h2>
                   {/* Allemand : « Niveau Or » d’un bloc (« Stufe Gold »), le mot « Or » seul étant ambigu. */}
                   <p className="mt-1 text-sm text-gray-600">{de ? `Niveau ${tierName}` : <>Niveau {tierName}</>}</p>
                 </div>
@@ -427,7 +427,7 @@ export function ClientDashboardView({
                 <p className="mt-2 text-sm text-gray-600">
                   {data?.loyalty.nextReward
                     ? de
-                      ? <><Keep>{formatPawCount(data.loyalty.pawsToNextReward, locale)}</Keep> Pattes avant {data.loyalty.nextReward.label}.</>
+                      ? <><Keep>{formatPawCount(data.loyalty.pawsToNextReward, locale)}</Keep> {pawsLabel(data.loyalty.pawsToNextReward, locale, "Pattes avant")} {data.loyalty.nextReward.label}.</>
                       : `${formatPawCount(data.loyalty.pawsToNextReward, locale)} Pattes avant ${data.loyalty.nextReward.label}.`
                     : "Vous avez atteint le dernier palier fidélité."}
                 </p>

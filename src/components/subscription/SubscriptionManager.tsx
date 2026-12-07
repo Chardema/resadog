@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { formatPawCount } from "@/lib/booking-locale-format";
+import { formatPawCount, pawsLabel } from "@/lib/booking-locale-format";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 
 type Invoice = {
@@ -243,7 +243,7 @@ export function SubscriptionManager() {
               <div>
                 <div className="mb-2 flex justify-between gap-3 text-xs font-semibold text-gray-600">
                   <span>{data?.loyalty.nextReward ? `Prochaine récompense : ${data.loyalty.nextReward.label}` : "Toutes les récompenses visibles sont atteintes"}</span>
-                  <span>{formatPawCount(data?.loyalty.pawsToNextReward ?? 0, locale)} Pattes</span>
+                  <span>{formatPawCount(data?.loyalty.pawsToNextReward ?? 0, locale)} {pawsLabel(data?.loyalty.pawsToNextReward ?? 0, locale)}</span>
                 </div>
                 <ProgressBar value={data?.loyalty.nextRewardProgress ?? 0} />
               </div>
@@ -251,7 +251,7 @@ export function SubscriptionManager() {
               <div>
                 <div className="mb-2 flex justify-between gap-3 text-xs font-semibold text-gray-600">
                   <span>{data?.loyalty.nextTier ? `Prochain niveau : ${data.loyalty.nextTier.name}` : "Niveau maximum"}</span>
-                  <span>{formatPawCount(data?.loyalty.pawsToNextTier ?? 0, locale)} Pattes</span>
+                  <span>{formatPawCount(data?.loyalty.pawsToNextTier ?? 0, locale)} {pawsLabel(data?.loyalty.pawsToNextTier ?? 0, locale)}</span>
                 </div>
                 <ProgressBar value={data?.loyalty.nextTierProgress ?? 100} className="bg-gray-950" />
               </div>

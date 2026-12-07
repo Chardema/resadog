@@ -19,6 +19,8 @@
     "check:payments": "tsx scripts/check-payment-invariants.ts",
     "check:finance": "tsx scripts/check-finance.ts",
     "check:translations": "node scripts/generate-translations.mjs --check",
+    "check:public-width": "node scripts/check-public-width.mjs",
+    "check:home-width": "npm run check:public-width",
     "check:payment-bar": "node scripts/check-payment-bar-layout.mjs",
     "check:tunnel-amounts": "node scripts/check-tunnel-amounts.mjs",
     "check:types": "tsc --noEmit",

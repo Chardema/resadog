@@ -26,6 +26,7 @@ import { useLanguage } from "@/components/providers/LanguageProvider";
 import type { Locale } from "@/lib/i18n-core";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
+import { countUnit } from "@/lib/count-units";
 import {
   BEST_ADVANTAGE_NOTICE,
   COUPON_NOT_USED_NOTICE,
@@ -73,7 +74,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatDailyDuration, formatEuroAmount, formatEuroPrice, formatPawCount, formatShortBookingDate, formatStayMoment, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatEuroPrice, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -111,7 +112,6 @@ import {
   getNextWeekendRange,
   getTodayDateKey,
   isPositiveSameDayTimeRange,
-  localDateToDateKey,
 } from "@/lib/booking-dates";
 
 // Rappel du barème dans la case CGV : celui du paiement en deux fois quand la
@@ -262,8 +262,6 @@ const formatPeriodDate = (dateKey: string, localeCode: LocaleCode) =>
     month: "2-digit",
   });
 
-// « 13 déc. au 15 déc. » : le mot du milieu suit la langue de l'interface.
-const dateRangeWords: Record<LocaleCode, string> = { "fr-FR": "au", "en-GB": "to", "es-ES": "al", "de-DE": "bis" };
 // « 13/01/2027 à 09:00 ».
 const timeWords: Record<LocaleCode, string> = { "fr-FR": "à", "en-GB": "at", "es-ES": "a las", "de-DE": "um" };
 
@@ -279,36 +277,6 @@ const formatElapsedDuration = (durationMinutes: number) => {
   const minutes = durationMinutes % 60;
   if (hours === 0) return `${minutes} min`;
   return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
-};
-
-const formatDateKeyRanges = (dateKeys: string[] | undefined, localeCode: LocaleCode) => {
-  const sortedKeys = [...new Set(dateKeys || [])].sort();
-  if (sortedKeys.length === 0) return "";
-  const formatRange = (first: string, last: string) =>
-    first === last
-      ? formatShortBookingDate(first, localeCode)
-      : `${formatShortBookingDate(first, localeCode)} ${dateRangeWords[localeCode]} ${formatShortBookingDate(last, localeCode)}`;
-
-  const ranges: string[] = [];
-  let start = sortedKeys[0];
-  let previous = sortedKeys[0];
-
-  sortedKeys.slice(1).forEach((key) => {
-    const expectedNext = new Date(dateKeyToLocalDate(previous));
-    expectedNext.setDate(expectedNext.getDate() + 1);
-
-    if (key === localDateToDateKey(expectedNext)) {
-      previous = key;
-      return;
-    }
-
-    ranges.push(formatRange(start, previous));
-    start = key;
-    previous = key;
-  });
-
-  ranges.push(formatRange(start, previous));
-  return ranges.join(", ");
 };
 
 const ResidentCatsNotice = ({ compact = false }: { compact?: boolean }) => {
@@ -1714,18 +1682,26 @@ export default function BookingPage() {
         .join(" · ");
   };
 
-  // `to` : « au » dans le signalement envoyé à l'équipe, mot de la langue du
-  // visiteur dans la fenêtre affichée.
-  const getBookingDateSummary = (to = "au") => {
+  // Signalement envoyé à l'équipe (en français, lu dans l'admin) : dates
+  // AAAA-MM-JJ, comme les passages listés dans le même message.
+  const getBookingDateSummary = () => {
       if (isHourlyService(formData.serviceType)) {
           const dates = getUniqueVisitDates(visitSlots);
           if (dates.length === 0) return "Dates non renseignées";
-          return dates.length === 1 ? dates[0] : `${dates[0]} ${to} ${dates[dates.length - 1]}`;
+          return dates.length === 1 ? dates[0] : `${dates[0]} au ${dates[dates.length - 1]}`;
       }
 
       if (!formData.startDate || !formData.endDate) return "Dates non renseignées";
       if (formData.startDate === formData.endDate) return formData.startDate;
-      return `${formData.startDate} ${to} ${formData.endDate}`;
+      return `${formData.startDate} au ${formData.endDate}`;
+  };
+
+  // Mêmes dates, affichées au visiteur dans sa langue (« 12.–13. Dez. 2026 »).
+  const getBookingDateDisplay = () => {
+      const dateKeys = isHourlyService(formData.serviceType)
+        ? getUniqueVisitDates(visitSlots)
+        : formData.startDate && formData.endDate ? [formData.startDate, formData.endDate] : [];
+      return formatBookingDateSpan(dateKeys, locale) || t("Dates non renseignées");
   };
 
   const buildPriceIssueDescription = () => {
@@ -2533,9 +2509,13 @@ export default function BookingPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-4">
-                    <Button type="button" variant="ghost" onClick={() => router.push(status === "authenticated" ? "/dashboard" : "/")} className="flex-1 h-14 rounded-xl text-gray-500">Annuler</Button>
-                    <Button type="button" onClick={goNext} disabled={!step1CanContinue} className="flex-[2] h-14 rounded-xl text-lg bg-gray-900 hover:bg-orange-800">Continuer vers les dates</Button>
+                {/* Sous 480 px : bouton principal en pleine largeur sur une ligne, « Annuler » dessous
+                    (44 px de haut), libellé en 16 px (222 px de bouton à 320 px). À côté de « Annuler »,
+                    « Weiter zu den Terminen » passait sur 3 lignes à 320 px. Au-dessus, libellé sur deux
+                    lignes plutôt que hors de l'écran. */}
+                <div className="flex gap-4 max-[479px]:flex-col-reverse max-[479px]:gap-2">
+                    <Button type="button" variant="ghost" onClick={() => router.push(status === "authenticated" ? "/dashboard" : "/")} className="flex-1 h-14 rounded-xl text-gray-500 max-[479px]:flex-none max-[479px]:h-11">Annuler</Button>
+                    <Button type="button" onClick={goNext} disabled={!step1CanContinue} className="flex-[2] min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl text-lg bg-gray-900 hover:bg-orange-800 max-[479px]:flex-none max-[479px]:w-full max-[479px]:whitespace-nowrap max-[479px]:text-base">Continuer vers les dates</Button>
                 </div>
               </motion.div>
             )}
@@ -2730,8 +2710,8 @@ export default function BookingPage() {
                           if (!durationTier) return null;
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">Horaires quotidiens : </span>{formData.startTime}–{formData.endTime} · {formatElapsedDuration(durationMinutes)} · <span data-no-translate>{t(durationTier.label)}</span></p>
+                              <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
+                              <p className="mt-1"><span className="font-bold text-gray-900">Horaires quotidiens : </span>{formatTimeRange(formData.startTime, formData.endTime, locale)} · {formatDailyDuration(durationMinutes, locale)} · <span data-no-translate>{t(durationTier.label)}</span></p>
                               <p className="mt-1 text-xs text-gray-500">Aucune nuitée incluse.</p>
                             </div>
                           );
@@ -2742,8 +2722,8 @@ export default function BookingPage() {
                           if (!isValidDayCareSchedule(formData)) return null;
                           return (
                             <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formData.startDate}{dayCount > 1 ? ` ${dateRangeWords[localeCode]} ${formData.endDate}` : ""}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formData.startTime}–{formData.endTime} · {formatDailyDuration(durationMinutes, locale)}</p>
+                              <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
+                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formatTimeRange(formData.startTime, formData.endTime, locale)} · {formatDailyDuration(durationMinutes, locale)}</p>
                               {isExtendedDayCareDuration(durationMinutes) && <p className="mt-1 text-xs font-semibold text-amber-800">{t(EXTENDED_DAY_CARE_NOTICE)}</p>}
                               <p className="mt-1 text-xs text-gray-500">{t("Aucune nuitée incluse.")}</p>
                             </div>
@@ -2781,7 +2761,7 @@ export default function BookingPage() {
                                   ? details.total / selectedSlots.length
                                   : 0;
                                 const mergedHourlyDateSummary = uniformVisitDuration
-                                  ? formatDateKeyRanges(selectedSlots.map((slot) => slot.date), localeCode)
+                                  ? formatBookingDateRanges(selectedSlots.map((slot) => slot.date), locale)
                                   : "";
 
                                 return (
@@ -2817,13 +2797,13 @@ export default function BookingPage() {
                                               <span className="shrink-0 font-semibold text-gray-900">{formatAmount(details.total)}</span>
                                             </div>
                                           ) : rateLines.map((line, idx) => {
-                                            const dateSummary = formatDateKeyRanges(line.dateKeys, localeCode);
+                                            const dateSummary = formatBookingDateRanges(line.dateKeys, locale);
                                             return (
                                               <div key={`${line.label}-${idx}`} className="flex items-start justify-between gap-4 text-xs text-gray-700">
                                                 <div className="min-w-0">
                                                   <p className="font-semibold text-gray-900">{line.label}</p>
                                                   <p className="mt-0.5 text-gray-500">
-                                                    {line.quantity || 1} {details.breakdown}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}
+                                                    {line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}
                                                   </p>
                                                   {dateSummary && (
                                                     <p className="mt-0.5 text-orange-700">
@@ -2967,7 +2947,7 @@ export default function BookingPage() {
                                           {isPremium ? "Premium actif" : "Fidélité & Premium"}
                                         </p>
                                         <p className="mt-1 text-lg font-extrabold text-gray-950">
-                                          {formatPawCount(estimatedPaws, locale)} Pattes sur cette réservation
+                                          {formatPawCount(estimatedPaws, locale)} {pawsLabel(estimatedPaws, locale, "Pattes sur cette réservation")}
                                         </p>
                                         <p className="mt-1 text-xs leading-5 text-gray-600">
                                             {isPremium
@@ -2993,7 +2973,7 @@ export default function BookingPage() {
                                   <div className="p-4">
                                     <p className="font-bold text-gray-500">Sans Premium</p>
                                     <p className="mt-1 text-base font-extrabold text-gray-950">{formatAmount(standardPricing.finalAmount + lastMinuteTotal)}</p>
-                                    <p className="mt-1 text-gray-600">{formatPawCount(standardPaws, locale)} Pattes</p>
+                                    <p className="mt-1 text-gray-600">{formatPawCount(standardPaws, locale)} {pawsLabel(standardPaws, locale)}</p>
                                   </div>
                                   <div className="border-t border-amber-200/70 p-4 sm:border-l sm:border-t-0">
                                     <p className="font-bold text-orange-700">Avec Premium</p>
@@ -3009,7 +2989,7 @@ export default function BookingPage() {
                                         </>
                                       )}
                                     </p>
-                                    <p className="mt-1 text-gray-600">{formatPawCount(premiumPreviewPaws, locale)} Pattes</p>
+                                    <p className="mt-1 text-gray-600">{formatPawCount(premiumPreviewPaws, locale)} {pawsLabel(premiumPreviewPaws, locale)}</p>
                                   </div>
                                 </div>
                             </div>
@@ -3374,7 +3354,7 @@ export default function BookingPage() {
                     </div>
                     <div className="mt-2 flex justify-between gap-3">
                       <span>Dates</span>
-                      <strong className="text-right text-gray-950">{t(getBookingDateSummary(dateRangeWords[localeCode]))}</strong>
+                      <strong className="text-right text-gray-950">{getBookingDateDisplay()}</strong>
                     </div>
                     <div className="mt-2 flex justify-between gap-3">
                       <span>Total affiché</span>

@@ -48,7 +48,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Jour de garderie": "Tag der Tagesbetreuung",
   "Choisir le jour de garderie": "Tag der Tagesbetreuung wählen",
   "Hébergement": "Übernachtung bei der Tiersitterin",
-  "Hébergement familial": "Familiäre Übernachtung ohne Zwinger",
+  "Hébergement familial": "Familiäre Übernachtung ohne Zwinger,",
   "Hébergement Familial": "Familiäre Übernachtung ohne Zwinger",
   "Hébergement familial (24 h)": "Familiäre Übernachtung ohne Zwinger (24 Std.)",
   "Hébergement familial 24 h": "Familiäre Übernachtung ohne Zwinger, 24 Std.",
@@ -59,6 +59,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Promenade": "Gassirunde",
   "Promenades": "Gassirunden",
   "promenade": "Gassirunde",
+  // Unité après un nombre dans le récapitulatif (« 2 promenades × 15 € »).
+  "promenades": "Gassirunden",
   "Promenade chien": "Gassirunde",
   "Promenade 30 min": "Gassirunde 30 Min.",
   "Visite à votre domicile": "Hausbesuch bei Ihnen",
@@ -72,12 +74,16 @@ export const curatedDeCatalogue: Record<string, string> = {
   "autre": "weiterer",
   "autres": "weitere",
   "Plein tarif": "Voller Preis",
-  "Dates concernées :": "Betreffende Termine:",
+  // Relecture (PR #56) : « Termine: 12.–13. Dez. » dans le détail du prix.
+  "Dates concernées :": "Termine:",
   "Visite chien": "Hausbesuch für Hunde",
   "Visite chat": "Hausbesuch für Katzen",
   "Visite 30 min": "Hausbesuch 30 Min.",
   "Garde à votre domicile": "Betreuung bei Ihnen zu Hause",
-  "période de 24 h": "24-Std.-Zeitraum",
+  // Relecture (PR #56) : « 1 Tag à 24 Std. × 45 € », « 25 Tage à 24 Std. × 45 € »
+  // dans le détail du prix (countUnit), au lieu de « 25 24-Stunden-Zeiträume ».
+  "période de 24 h": "Tag à 24 Std.",
+  "périodes de 24 h": "Tage à 24 Std.",
   "jour": "Tag",
   "garde": "Betreuung",
 
@@ -415,6 +421,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Fidélité": "Treueprogramm",
   // « Pattes » : « Treuepunkte » partout (décision ; « Pfotenpunkte » était inventé).
   "Pattes": "Treuepunkte",
+  // Singulier pour 1 (pawsLabel) : « 1 Treuepunkt », « 1 Treuepunkt bis zur Prämie: … ».
+  "Patte": "Treuepunkt",
+  "Patte avant": "Treuepunkt bis zur Prämie:",
+  "Patte sur cette réservation": "Treuepunkt für diese Buchung",
   "Niveau Bronze": "Stufe Bronze",
   "Niveau Argent": "Stufe Silber",
   "Niveau Or": "Stufe Gold",
@@ -678,6 +688,15 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Faut-il créer un profil animal ?": "Muss ich ein Tierprofil anlegen?",
   "Puis-je donner des consignes précises pour mon chat ?": "Kann ich genaue Anweisungen für meine Katze geben?",
   "Hébergement familial 100 % sans box ni cage, garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.": "Familiäre Übernachtung 100 % ohne Box oder Käfig, Tagesbetreuung, Hausbesuche und Spaziergänge in Seine-et-Marne (77). Reisen Sie beruhigt ab, mit Fotos und Nachrichten jeden Tag.",
+  // Relecture d'allemand (PR #56) : titre et texte du haut de l'accueil, tels
+  // que le code les découpe. Le texte s'affiche « Familiäre Übernachtung ohne
+  // Zwinger, 100 % ohne Box oder Käfig, Tagesbetreuung, … » (virgule du
+  // relecteur, plus de tiret demi-cadratin).
+  "Garde familiale de chiens & chats près de Disneyland Paris,": "Familiäre Betreuung für Hunde & Katzen in der Nähe von Disneyland Paris,",
+  "Garde familiale chien · À 10 min de Disneyland Paris": "Familiäre Hundebetreuung · 10 Min. von Disneyland Paris",
+  "Garde familiale de chiens & chats à Bussy-Saint-Georges, sans box ni chenil": "Familiäre Betreuung für Hunde & Katzen in Bussy-Saint-Georges, ohne Box oder Zwinger",
+  "100 % sans box ni cage": "100 % ohne Box oder Käfig",
+  ", garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.": ", Tagesbetreuung, Hausbesuche und Gassirunden in Seine-et-Marne (77). Gehen Sie beruhigt: Sie erhalten täglich Fotos und Nachrichten.",
   "Hébergement familial pour les absences, week-ends et vacances.": "Familiäre Übernachtung bei Abwesenheit, am Wochenende und im Urlaub.",
   "Hébergement familial sans box, visites à domicile et promenades, tout près de Disneyland Paris. Partez l'esprit tranquille, on s'occupe du reste.": "Familiäre Übernachtung ohne Box, Hausbesuche und Spaziergänge, ganz nah bei Disneyland Paris. Reisen Sie beruhigt ab, wir kümmern uns um den Rest.",
   "Hébergement familial, garderie, promenades et visites : choisissez la formule qui respecte le mieux le rythme de votre chien.": "Familiäre Übernachtung, Tagesbetreuung, Spaziergänge und Besuche: Wählen Sie das Angebot, das am besten zum Rhythmus Ihres Hundes passt.",
@@ -850,6 +869,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Libellés de prix construits dans src/lib/pricing.ts (« Tarif chien » / « Tarif chat »)
   "Tarif chien": "Preis Hund",
   "Tarif chat": "Preis Katze",
+  // Relecteur d'allemand : « 10 Std. » et « 24‑Std.‑Tarif » jamais coupés
+  // (espace insécable, traits d'union insécables U+2011).
+  "journée de plus de 10 h, tarif 24 h": "Tag mit mehr als 10\u00a0Std., 24\u2011Std.\u2011Tarif",
+  "Plus de 10 h le même jour : tarif 24 h": "Mehr als 10\u00a0Std. am selben Tag: 24\u2011Std.\u2011Tarif",
   // Pied de page et connexion : « Cookies » devenait « Kekse », l'exemple d'adresse restait en français
   "Cookies": "Cookies",
   "vous@exemple.com": "name@beispiel.de",
@@ -944,11 +967,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "En hébergement, le compteur démarre à l’heure de dépôt : chaque période de 24 h commencée est facturée (": "Bei der Übernachtung startet der Zähler zur Abgabezeit: Jeder angefangene 24-Stunden-Zeitraum wird berechnet (",
   "En journée : garderie chez nous jusqu'à 10 h, promenades de 30 minutes à 2 heures, visites et garde à votre domicile. Pour les nuits, consultez la page pension chien.": "Tagsüber: Tagesbetreuung bei uns bis 10 Std., Spaziergänge von 30 Minuten bis 2 Stunden, Besuche und Betreuung bei Ihnen zu Hause. Für Nächte lesen Sie die Seite zur Hundebetreuung mit Übernachtung.",
   "Enregistrez vos codes de récupération": "Speichern Sie Ihre Wiederherstellungscodes",
-  "Erreur connexion": "Anmeldefehler",
-  "Erreur de connexion": "Anmeldefehler",
+  // Relecture (PR #56) : erreurs réseau ou serveur, pas d'identification.
+  "Erreur connexion": "Verbindungsfehler",
+  "Erreur de connexion": "Verbindungsfehler",
   "Erreur de connexion à votre compte La Patte Dorée.": "Fehler bei der Anmeldung in Ihrem Konto bei La Patte Dorée.",
-  "Erreur de connexion.": "Anmeldefehler.",
-  "Erreur de connexion. Réessayez dans quelques instants.": "Anmeldefehler. Bitte versuchen Sie es gleich noch einmal.",
+  "Erreur de connexion.": "Verbindungsfehler.",
+  "Erreur de connexion. Réessayez dans quelques instants.": "Verbindungsfehler. Bitte versuchen Sie es gleich noch einmal.",
   "Erreur lors de la création de la réservation:": "Fehler beim Erstellen der Buchung:",
   "Erreur lors de la récupération des réservations:": "Fehler beim Abrufen der Buchungen:",
   "Erreur pré-vérification connexion:": "Fehler bei der Vorprüfung der Anmeldung:",

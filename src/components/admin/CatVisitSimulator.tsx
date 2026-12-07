@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { CatVisitQuoteDocument } from "@/components/admin/CatVisitQuoteDocument";
 import { CatVisitQuoteEmail } from "@/components/admin/CatVisitQuoteEmail";
 import { getTodayDateKey } from "@/lib/booking-dates";
+import { countUnit } from "@/lib/count-units";
 import { CAT_VISIT_PRICING_DESCRIPTION, getServiceDisplayPrice } from "@/lib/pricing";
 import {
   buildCatVisitQuoteText, calculateCatVisitQuote, CAT_VISIT_DURATIONS,
@@ -145,7 +146,7 @@ export function CatVisitSimulator() {
           {quote ? <>
             <p className="text-sm font-bold text-emerald-300">Total estimé pour tous les chats</p>
             <p className="mt-4 text-5xl font-extrabold tracking-tight">{formatQuoteAmount(quote.total)}</p>
-            <p className="mt-3 text-sm leading-6 text-gray-300">{quote.catCount} chat{quote.catCount > 1 ? "s" : ""} · {quote.quantity} visite{quote.quantity > 1 ? "s" : ""} de {quote.durationMinutes} min</p>
+            <p className="mt-3 text-sm leading-6 text-gray-300">{quote.catCount} {countUnit("chats", quote.catCount)} · {quote.quantity} {countUnit("visites", quote.quantity)} de {quote.durationMinutes} min</p>
             <dl className="mt-6 space-y-3 border-t border-white/10 pt-5 text-sm">
               <div className="flex justify-between gap-4"><dt className="text-gray-400">Jours sélectionnés</dt><dd>{quote.dates.length}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-gray-400">Visites par jour</dt><dd>{quote.visitsPerDay}</dd></div>
