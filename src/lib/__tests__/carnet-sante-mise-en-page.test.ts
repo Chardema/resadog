@@ -47,7 +47,7 @@ describe("onglets du carnet de santé", () => {
   });
 
   it("libellés longs coupés aux points de word-breaks.ts (DE, ES)", () => {
-    expect(withWordBreaks(translateFrenchText("Infos médicales", "de"))).toBe("Medizi\u00adnische Informa\u00adtionen");
+    expect(withWordBreaks(translateFrenchText("Infos médicales", "de"))).toBe("Medizi\u00adnische Angaben");
     expect(withWordBreaks(translateFrenchText("Infos médicales", "es"))).toBe("Infor\u00admación médica");
   });
 });

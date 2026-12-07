@@ -7,8 +7,10 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { use } from "react";
-import { formatPetAge } from "@/lib/pets";
+import { formatPetAge, getPetBreedOrSpecies } from "@/lib/pets";
 import { BreakableText } from "@/components/ui/BreakableText";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { formatShortDateWithYear } from "@/lib/booking-locale-format";
 
 interface Pet {
   id: string;
@@ -45,6 +47,7 @@ const COMMON_VACCINES_CAT = ["Rage", "Typhus (Panleucopénie)", "Coryza", "Leuco
 export default function PetHealthPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { status } = useSession();
+  const { locale } = useLanguage();
   const router = useRouter();
 
   const [pet, setPet] = useState<Pet | null>(null);
@@ -185,6 +188,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
 
   const expiredVaccines = vaccines.filter((v) => getVaccineStatus(v) === "expired");
   const expiringVaccines = vaccines.filter((v) => getVaccineStatus(v) === "expiring");
+  const breedOrSpecies = getPetBreedOrSpecies(pet);
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] pb-24">
@@ -207,7 +211,9 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
             <h1 className="text-[28px] leading-[1.2] min-[400px]:text-3xl font-extrabold text-gray-900 hyphens-manual [overflow-wrap:anywhere]">
               <BreakableText>Carnet de santé</BreakableText>
             </h1>
-            <p className="text-gray-500 text-lg">{pet.name} — {pet.breed || pet.species === "DOG" ? "Chien" : "Chat"}</p>
+            <p className="text-gray-500 text-lg">
+              {pet.name} · {breedOrSpecies.isBreed ? <span data-no-translate>{breedOrSpecies.label}</span> : breedOrSpecies.label}
+            </p>
           </div>
         </motion.div>
 
@@ -301,7 +307,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     <div className="flex justify-between">
                       <span className="text-gray-500">Dernière visite véto</span>
                       <span className="font-bold text-gray-900">
-                        {pet.lastVetVisit ? new Date(pet.lastVetVisit).toLocaleDateString("fr-FR") : "Non renseigné"}
+                        {pet.lastVetVisit ? formatShortDateWithYear(pet.lastVetVisit, locale) : "Non renseigné"}
                       </span>
                     </div>
                   </div>
@@ -338,7 +344,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                             }`} />
                             <span className="font-medium text-gray-900">{v.name}</span>
                           </div>
-                          <span className="text-sm text-gray-500">{new Date(v.dateGiven).toLocaleDateString("fr-FR")}</span>
+                          <span className="text-sm text-gray-500">{formatShortDateWithYear(v.dateGiven, locale)}</span>
                         </div>
                       );
                     })}
@@ -501,8 +507,8 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                             <div>
                               <p className="font-bold text-gray-900">{v.name}</p>
                               <p className="text-sm text-gray-500">
-                                Fait le {new Date(v.dateGiven).toLocaleDateString("fr-FR")}
-                                {v.expiryDate && ` — Rappel le ${new Date(v.expiryDate).toLocaleDateString("fr-FR")}`}
+                                Fait le {formatShortDateWithYear(v.dateGiven, locale)}
+                                {v.expiryDate && ` — Rappel le ${formatShortDateWithYear(v.expiryDate, locale)}`}
                               </p>
                               {v.vetName && <p className="text-xs text-gray-400 mt-0.5">Dr. {v.vetName}</p>}
                             </div>
@@ -573,7 +579,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     ) : (
                       <p className={`text-gray-900 font-medium ${field.mono ? "font-mono" : ""} ${!medicalForm[field.key] ? "text-gray-300 italic" : ""}`}>
                         {field.key === "lastVetVisit" && medicalForm[field.key]
-                          ? new Date(medicalForm[field.key]).toLocaleDateString("fr-FR")
+                          ? formatShortDateWithYear(medicalForm[field.key], locale)
                           : medicalForm[field.key] || "Non renseigné"}
                       </p>
                     )}
