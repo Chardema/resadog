@@ -22,7 +22,7 @@ describe("« 1er » pour le premier du mois, en français seulement", () => {
   it("1er janvier, 1er février un samedi", () => {
     expect(formatBookingDateSpan(["2027-01-01"], "fr")).toBe("1er\u00a0janv.");
     expect(formatLongBookingDate(new Date("2025-02-01T12:00:00"), "fr")).toBe("samedi 1er février");
-    expect(formatStayMoment("2025-02-01", "18:00", "fr", "à")).toBe("samedi 1er février à 18:00");
+    expect(formatStayMoment("2025-02-01", "18:00", "fr")).toBe("samedi 1er février à\u00a018\u00a0h");
     expect(dateLabel("2027-01-01")).toBe("1er janvier 2027");
   });
 

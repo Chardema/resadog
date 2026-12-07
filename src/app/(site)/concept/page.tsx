@@ -38,6 +38,11 @@ const CONCEPT_PHOTOS = [
   },
 ] as const;
 
+// Lignes de la carte Premium : côte à côte au-dessus de 480 px, libellé au-dessus de la valeur en dessous.
+const PREMIUM_ROW = "flex justify-between gap-4 max-[479px]:flex-col max-[479px]:gap-0.5";
+const PREMIUM_LABEL = "max-[479px]:text-sm";
+const PREMIUM_VALUE = "font-bold text-right max-[479px]:text-left";
+
 export default function ConceptPage() {
   // Prix mensuel Premium : « 9.99 € » en anglais, « 9,99 € » ailleurs.
   const { locale, t } = useLanguage();
@@ -199,20 +204,30 @@ export default function ConceptPage() {
                 </div>
               </div>
 
-              <div className="bg-gradient-to-b from-orange-500 to-amber-600 rounded-3xl p-8 shadow-2xl transform md:scale-105 border border-orange-400 relative">
-                <div className="absolute top-4 right-4 bg-white text-orange-600 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+              {/* Fond orange-700 → amber-700 (bouton principal et titre de l'accueil) : 5,2:1 et
+                  5,0:1 avec le blanc (ancien dégradé orange-500 → amber-600 : 2,9:1 et 3,2:1, libellés
+                  orange-100 à 2,5:1 mesurés). Textes en blanc plein (orange-100 : 4,4:1 sur amber-700),
+                  badge en orange-700 sur blanc (orange-600 : 3,6:1).
+                  Sous 480 px : marge de 16 px comme la carte gratuite, badge sur sa propre ligne
+                  au-dessus du titre (il recouvrait « Premium La Patte Dorée »), libellé de 14 px
+                  au-dessus de la valeur de 16 px en gras, sur toute la largeur, 12 px entre deux
+                  lignes (« Vorrangig, bis spätestens 24 Std. vorher » passait sur 5 lignes). Sous 360 px,
+                  marge latérale de 12 px : « Vorrangig, bis spätestens » (199 px) tient sur la première
+                  ligne et la valeur sur 2 lignes au lieu de 3 (198 px de texte avec 16 px). */}
+              <div className="bg-gradient-to-b from-orange-700 to-amber-700 rounded-3xl p-8 max-[479px]:p-4 max-[359px]:px-3 shadow-2xl transform md:scale-105 border border-orange-600 relative">
+                <div className="absolute top-4 right-4 max-[479px]:static max-[479px]:w-fit max-[479px]:mb-2 bg-white text-orange-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                   Premium
                 </div>
                 <h3 className="text-xl font-bold text-white mb-6">{PREMIUM_SUBSCRIPTION.name}</h3>
-                <div className="space-y-4 mb-8 text-orange-100">
-                  <div className="flex justify-between gap-4"><span>Remise</span><span className="font-bold">-10% jusqu’à 20 €</span></div>
-                  <div className="flex justify-between gap-4"><span>Pattes gagnées</span><span className="font-bold">1 euro = 2 Pattes</span></div>
-                  <div className="flex justify-between gap-4"><span>Priorité vacances</span><span>Incluse</span></div>
-                  <div className="flex justify-between gap-4"><span>Report</span><span>Prioritaire au moins 24h avant</span></div>
+                <div className="space-y-4 max-[479px]:space-y-3 mb-8 text-white">
+                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Remise</span><span className={PREMIUM_VALUE}>-10% jusqu’à 20 €</span></div>
+                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Pattes gagnées</span><span className={PREMIUM_VALUE}>1 euro = 2 Pattes</span></div>
+                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Priorité vacances</span><span className={PREMIUM_VALUE}>Incluse</span></div>
+                  <div className={PREMIUM_ROW}><span className={PREMIUM_LABEL}>Report</span><span className={PREMIUM_VALUE}>Prioritaire au moins 24h avant</span></div>
                 </div>
                 <div className="pt-6 border-t border-white/20">
                   <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1">
-                    <span className="text-orange-100">Prix mensuel</span>
+                    <span className="text-white">Prix mensuel</span>
                     <span className="text-3xl font-extrabold">{formatBookingAmount(PREMIUM_SUBSCRIPTION.monthlyPrice, locale === "en" ? "en" : "fr")}</span>
                   </div>
                 </div>

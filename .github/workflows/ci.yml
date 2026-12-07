@@ -144,6 +144,20 @@ jobs:
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3107/ && break; sleep 1; done
           npm run check:visite-320 || { tail -n 80 /tmp/next-visite-320.log; exit 1; }
 
+      # next start sur 3105 en arrière-plan ; un compte client fictif et des
+      # codes fictifs créés puis supprimés par le test ; écritures vers
+      # /api/bookings et /api/stripe interceptées (réponses simulées : 409,
+      # 400), 429, 5xx et panne réseau simulés pour la validation du code.
+      - name: Coupon recalculation (M-A to M-F, FR and DE, 390 px)
+        env:
+          NEXTAUTH_URL: http://localhost:3105
+          COUPON_RECALC_BASE_URL: http://localhost:3105
+          COUPON_RECALC_LOCALES: fr,de
+        run: |
+          npx next start -p 3105 > /tmp/next-coupon-recalcul.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3105/ && break; sleep 1; done
+          npm run check:coupon-recalcul || { tail -n 80 /tmp/next-coupon-recalcul.log; exit 1; }
+
   migrations:
     name: Prisma schema and migrations
     runs-on: ubuntu-latest

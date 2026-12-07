@@ -494,6 +494,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vérification des disponibilités…": "Comprobando disponibilidad…",
   "Certaines dates sont indisponibles": "Algunas fechas no están disponibles",
   "Dates concernées": "Fechas afectadas",
+  // Dates d'une ligne du détail du prix dans le récapitulatif (« Fechas: 19 feb
+  // al 20 feb ») ; la traduction générée « Fechas en cuestión: » était lourde.
+  "Dates concernées :": "Fechas:",
   "Sélectionnez vos dates": "Seleccione sus fechas",
   "Vos animaux": "Sus mascotas",
   "Choisissez le service": "Elija un servicio",
