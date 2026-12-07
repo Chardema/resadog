@@ -6,6 +6,7 @@ import { getServiceDisplayPrice } from "@/lib/pricing";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import type { BookingPricingSummary } from "@/lib/booking-pricing-summary";
+import { getCouponDiscountLabel } from "@/lib/offers";
 import { translateFrenchText } from "@/lib/i18n";
 import {
   AUTHORIZATION_EXPIRED_SUBJECT,
@@ -356,7 +357,9 @@ function pricingSummaryRows(summary: BookingPricingSummary | null | undefined, l
     },
     ...(summary.discountLabel && summary.discountAmount > 0
       ? [{
-          label: locale === "fr" ? summary.discountLabel : translateFrenchText(summary.discountLabel, "en"),
+          label: summary.couponCode
+            ? getCouponDiscountLabel(summary.couponCode, locale)
+            : locale === "fr" ? summary.discountLabel : translateFrenchText(summary.discountLabel, "en"),
           value: `-${amount(summary.discountAmount)}`,
         }]
       : []),

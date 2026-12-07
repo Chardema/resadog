@@ -46,7 +46,7 @@ describe("récapitulatif du tunnel (ligne « 1 jour x 45 € »)", () => {
       fr: ["période de 24 h", "périodes de 24 h"],
       en: ["24-hour period", "24-hour periods"],
       es: ["periodo de 24\u00a0h", "periodos de 24\u00a0h"],
-      de: ["Tag à 24 Std.", "Tage à 24 Std."],
+      de: ["Tag à 24\u00a0Std.", "Tage à 24\u00a0Std."],
     });
   });
 

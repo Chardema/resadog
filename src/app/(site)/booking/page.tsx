@@ -8,8 +8,11 @@ import AuthLink from "@/components/auth/AuthLink";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
+  AlertTriangle,
   CalendarDays,
+  Check,
   CheckCircle2,
+  Info,
   LoaderCircle,
   MessageCircleQuestion,
   MoonStar,
@@ -19,6 +22,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { BreakableText } from "@/components/ui/BreakableText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,11 +33,11 @@ import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/li
 import { countUnit } from "@/lib/count-units";
 import {
   BEST_ADVANTAGE_NOTICE,
-  COUPON_NOT_USED_NOTICE,
   DAY_PACK_DAYS,
   DAY_PACK_OFFER_NOTICE,
   FIRST_BOOKING_OFFER_SERVICES,
   FIRST_BOOKING_VISITOR_NOTICE,
+  getCouponDiscountLabel,
   getDiscountSourceLabel,
   isOfferLive,
   NO_OFFERS,
@@ -74,11 +78,30 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, bookingDateCaseClass, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatEuroPrice, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatLetterDate, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, formatTunnelDate, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
 import { syncPetConfigs } from "@/lib/booking-pet-configs";
+import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE, type CouponQuote, type CouponValidateSuccess } from "@/lib/coupon-codes";
+import {
+  getCouponReasonText,
+  getCouponSuccessText,
+  getCouponTexts,
+  getPriceChangedText,
+  getPriceUpdatedText,
+  type PriceUpdateVariant,
+} from "@/lib/coupon-messages";
+import {
+  createCouponRevalidator,
+  getCouponRefusal,
+  getCouponSubmission,
+  getPriceUpdateVariant,
+  hasUnvalidatedCode,
+  pickBarBanner,
+  type CouponPriceSnapshot,
+  type CouponRefusalInfo,
+} from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import {
   formatGermanLegalVersion,
@@ -281,13 +304,6 @@ const formatVisitDuration = (duration: number) => {
   return `${duration} min`;
 };
 
-const formatElapsedDuration = (durationMinutes: number) => {
-  const hours = Math.floor(durationMinutes / 60);
-  const minutes = durationMinutes % 60;
-  if (hours === 0) return `${minutes} min`;
-  return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
-};
-
 const ResidentCatsNotice = ({ compact = false }: { compact?: boolean }) => {
   const { t } = useLanguage();
 
@@ -332,7 +348,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
   const [batchTimes, setBatchTimes] = useState<string[]>([defaultVisitTime, "13:00", "18:00"]);
 
   const formatDate = (dateKey: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
-    dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, options);
+    formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, options);
 
   const shortcutClass = (selected: boolean) =>
     `min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${selected
@@ -515,7 +531,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               {Object.entries(groupedSlots).map(([date, items]) => (
                 <div key={date} className="rounded-xl border border-gray-200 bg-gray-50 p-3">
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <p className={`font-bold ${bookingDateCaseClass(locale)} text-gray-950`}>{formatDate(date, { weekday: "long", day: "numeric", month: "long" })}</p>
+                    <p data-no-translate className="font-bold text-gray-950">{formatTunnelDate(date, locale)}</p>
                     <Button type="button" variant="ghost" size="sm" onClick={() => addSingleSlot(date)} aria-label={t("Ajouter un passage ce jour")}><Plus className="size-4" /></Button>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -622,9 +638,9 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-center gap-2"><CheckCircle2 className="size-4 shrink-0" /><strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
-              <span className="font-semibold">{formatElapsedDuration(dailyDurationMinutes)} {t("par jour")} · {t(durationTier.label)}</span>
+              <span className="font-semibold">{formatDailyDuration(dailyDurationMinutes, locale)} {t("par jour")} · {t(durationTier.label)}</span>
             </div>
-            <p className={`mt-2 ${bookingDateCaseClass(locale)}`}>{formatDate(config.startDate, { weekday: "long", day: "numeric", month: "long" })}{dayCount > 1 ? ` → ${formatDate(config.endDate, { weekday: "long", day: "numeric", month: "long" })}` : ""} · {config.startTime}–{config.endTime}</p>
+            <p data-no-translate className="mt-2"><span className="inline-block">{formatTunnelDate(config.startDate, locale)}{dayCount > 1 ? "\u00a0→" : ""}</span>{dayCount > 1 ? <> <span className="inline-block">{formatTunnelDate(config.endDate, locale)}</span></> : null} · {config.startTime}–{config.endTime}</p>
           </div>
         ) : (config.startDate || config.endDate) && !timeRangeValid ? (
           <div className="flex gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{t("La fin doit être après le début le même jour. Les créneaux de nuit ne sont pas acceptés.")}</span></div>
@@ -768,8 +784,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
       {stayValid && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950">
           <div className="flex items-center gap-2 text-sm font-bold"><CheckCircle2 className="size-4" />{stayPeriods} {t(stayPeriods > 1 ? "périodes de 24 h facturées" : "période de 24 h facturée")}</div>
-          <p className={`mt-1 text-sm ${bookingDateCaseClass(locale)}`}>{formatStayMoment(config.startDate, config.startTime, locale, t("à"))} → {formatStayMoment(config.endDate, config.endTime, locale, t("à"))}</p>
-          <p className="mt-1 text-xs text-emerald-800">{formatElapsedDuration(stayDurationMinutes)} · {hasPartialPeriod ? t("La dernière période est entamée et facturée en entier.") : t("Durée exacte, sans dépassement.")}</p>
+          <p data-no-translate className="mt-1 text-sm"><span className="inline-block">{formatStayMoment(config.startDate, config.startTime, locale)}{"\u00a0→"}</span> <span className="inline-block">{formatStayMoment(config.endDate, config.endTime, locale)}</span></p>
+          <p className="mt-1 text-xs text-emerald-800">{formatDailyDuration(stayDurationMinutes, locale)} · {hasPartialPeriod ? t("La dernière période est entamée et facturée en entier.") : t("Durée exacte, sans dépassement.")}</p>
         </div>
       )}
     </div>
@@ -847,7 +863,7 @@ function BookingHeader({ t, locale }: { t: (value: string) => string; locale: Lo
         <span>✨</span>
         <span>Simulation &amp; disponibilités en accès libre</span>
       </div>
-      <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Nouvelle Réservation ✨</h1>
+      <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2"><BreakableText>Nouvelle Réservation ✨</BreakableText></h1>
       <p className="text-gray-500">Quelques étapes pour des vacances de rêve.</p>
       <p data-no-translate className="mt-3 text-sm leading-6 text-gray-600">{t(LAST_MINUTE_DESCRIPTION)}</p>
       {locale === "de" && (
@@ -1210,23 +1226,13 @@ export default function BookingPage() {
     if (session?.user) fetchPremiumStatus();
   }, [session]);
 
-  // Coupons
+  // Coupons. `data` : dernière validation acceptée du code appliqué ;
+  // `error` : message local du champ (clic sur « OK »).
   const [couponStatus, setCouponStatus] = useState<{
     applied: boolean;
     loading: boolean;
     isAuto: boolean;
-    data: null | {
-      coupon: {
-        code: string;
-        description?: string | null;
-        discountType: "PERCENTAGE" | "FIXED_AMOUNT" | "CUSTOM_TOTAL";
-        discountValue: number;
-      };
-      discountAmount: number;
-      finalAmount: number;
-      capped?: boolean;
-      message: string;
-    };
+    data: CouponValidateSuccess | null;
     error: string;
   }>({
     applied: false,
@@ -1235,15 +1241,57 @@ export default function BookingPage() {
     data: null,
     error: "",
   });
-  const autoCouponAppliedRef = useRef("");
+  // Refus du serveur pour le code du champ : M-B si le code était appliqué
+  // (`wasApplied`), sinon la raison seule sous le champ.
+  const [couponRefusal, setCouponRefusal] = useState<(CouponRefusalInfo & { code: string; wasApplied: boolean }) | null>(null);
+  // Recalcul du code appliqué après un changement du devis : M-E pendant
+  // l'attente et l'appel, M-F s'il échoue (ancien total grisé, code gardé).
+  const [couponRecalc, setCouponRecalc] = useState<
+    { kind: "idle" } | { kind: "pending" } | { kind: "failed"; previousTotal: number | null }
+  >({ kind: "idle" });
+  // M-A : la croix ferme le bandeau, l'ancien total barré reste jusqu'au
+  // prochain changement du devis.
+  const [couponPriceUpdate, setCouponPriceUpdate] = useState<{
+    before: number;
+    after: number;
+    code: string;
+    variant: PriceUpdateVariant;
+    bannerOpen: boolean;
+  } | null>(null);
+  // M-D : code tapé, jamais validé (champ quitté ou clic sur « Payer »).
+  const [couponHint, setCouponHint] = useState(false);
+  // Refus 409 de /api/bookings (M-C ou offre 1re réservation) ; le bouton de
+  // paiement devient « Voir le nouveau total » jusqu'au premier appui.
+  const [bookingConflict, setBookingConflict] = useState<
+    { code: typeof PRICE_CHANGED_CODE; newTotal: number } | { code: typeof FIRST_BOOKING_OFFER_CHANGED_CODE; message: string } | null
+  >(null);
+  const [reviewTotalPending, setReviewTotalPending] = useState(false);
+  // Coupon offert au compte : jamais écrit dans le champ avant d'être appliqué.
+  const [autoCouponCode, setAutoCouponCode] = useState<string | null>(null);
+  const [petsLoaded, setPetsLoaded] = useState(false);
+  // Code automatique déjà essayé : « CODE » après un succès ou un refus,
+  // « CODE|devis » après une erreur (nouvel essai au prochain changement).
+  const autoCouponTriedRef = useRef("");
+  // Jeton de la dernière validation acceptée (revalidation non comptée dans
+  // la limite de 20 par heure), lié à un code.
+  const acceptedTokenRef = useRef<{ code: string; token: string } | null>(null);
+  const [couponRevalidator] = useState(() => createCouponRevalidator());
+  // Dernier total stable affiché, et celui d'avant la série de changements (M-A).
+  const couponStableRef = useRef<CouponPriceSnapshot | null>(null);
+  const couponBeforeRef = useRef<CouponPriceSnapshot | null>(null);
+  const couponRevalidatedRef = useRef(false);
+  const promoInputRef = useRef<HTMLInputElement | null>(null);
+  const recapTitleRef = useRef<HTMLHeadingElement | null>(null);
 
   // --- LOGIQUE ---
 
   useEffect(() => {
     const fetchPets = async () => {
-      const res = await fetch("/api/pets");
-      if (res.ok) {
-        const data = await res.json();
+      const res = await fetch("/api/pets").catch(() => null);
+      const data = res?.ok ? await res.json().catch(() => null) : null;
+      // Animaux connus : le coupon automatique peut être essayé (15.3).
+      setPetsLoaded(true);
+      if (data) {
         const loadedPets: Pet[] = data.pets || [];
         setPets(loadedPets);
         const verified = loadedPets.filter(
@@ -1265,10 +1313,10 @@ export default function BookingPage() {
         const res = await fetch("/api/coupons/auto");
         if (!res.ok) return;
         const data = await res.json();
-        if (!data.autoCoupon?.code) return;
-
-        setFormData((prev) => prev.promoCode ? prev : { ...prev, promoCode: data.autoCoupon.code });
-        setCouponStatus((prev) => ({ ...prev, isAuto: true }));
+        // Aucun coupon (reasonCode pour l'équipe, jamais affiché) : rien,
+        // champ vide (15.3).
+        if (typeof data.autoCoupon?.code !== "string" || !data.autoCoupon.code) return;
+        setAutoCouponCode(data.autoCoupon.code.trim().toUpperCase());
       } catch {}
     };
 
@@ -1753,17 +1801,8 @@ export default function BookingPage() {
   // « 1.121,50 € » en allemand, « 1,121.50 € » en anglais, « 1121.50 € » en
   // espagnol.
   const formatAmount = (value: number | undefined | null) => formatEuroAmount(value, locale);
-  // Message du code promo écrit ici avec formatAmount : le message du serveur
-  // est en français sans séparateur des milliers (« 1121,50 € », même en anglais).
-  // Mêmes phrases que le serveur (src/app/api/coupons/validate/route.ts),
-  // déjà traduites.
-  const getCouponMessage = (data: NonNullable<typeof couponStatus.data>) => {
-    if (data.coupon.discountType === "CUSTOM_TOTAL") return `Tarif personnalisé appliqué : ${formatAmount(data.finalAmount)}`;
-    if (data.capped) return `Réduction plafonnée à ${formatAmount(data.discountAmount)}`;
-    return data.coupon.discountType === "PERCENTAGE"
-      ? `Réduction de ${data.coupon.discountValue}% appliquée`
-      : `Réduction de ${formatEuroPrice(data.discountAmount, locale)}\u00a0€ appliquée`;
-  };
+  // Textes du code promo dans la langue de la page (coupon-messages.ts).
+  const couponTexts = getCouponTexts(locale);
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
@@ -1816,7 +1855,6 @@ export default function BookingPage() {
         .filter((pet) => activePetIds.includes(pet.id))
         .map((pet) => `${pet.name} (${pet.species === "CAT" ? "chat" : "chien"})`)
         .join(", ") || "Aucun animal sélectionné";
-      const total = couponStatus.applied && couponStatus.data ? couponStatus.data.finalAmount : calculateTotalPrice();
       const slotSummary = isHourlyService(formData.serviceType)
         ? `\nPassages: ${getValidVisitSlots(visitSlots).map((slot) => `${slot.date} ${slot.startTime} ${slot.duration}min`).join(", ")}`
         : "";
@@ -1826,8 +1864,9 @@ export default function BookingPage() {
         `Service: ${selectedService?.name || formData.serviceType}`,
         `Animaux: ${selectedPets}`,
         `Dates: ${getBookingDateSummary()}`,
-        `Total affiché: ${formatEuroAmount(total, "fr")}`,
-        couponStatus.applied && couponStatus.data ? `Code promo: ${couponStatus.data.coupon.code}` : "Code promo: aucun",
+        // Total de la barre et du récapitulatif ; jamais un montant périmé.
+        `Total affiché: ${couponPriceStale ? "en cours de calcul" : formatEuroAmount(finalDisplayedTotal, "fr")}`,
+        appliedCouponCode ? `Code promo: ${appliedCouponCode}` : "Code promo: aucun",
         slotSummary.trim(),
         priceIssueDescription.trim() ? `Message client: ${priceIssueDescription.trim()}` : "Message client: non renseigné",
       ].filter(Boolean).join("\n");
@@ -1879,73 +1918,227 @@ export default function BookingPage() {
       });
   };
 
+  // Devis envoyé à /api/coupons/validate : mêmes champs que /api/bookings
+  // (dates communes), le serveur recalcule quantité et prix avant remises.
+  // Simulation (animaux fictifs) : ancienne forme seule (total et durée).
+  const buildCouponQuote = (): CouponQuote | undefined => {
+      if (isSimulationMode) return undefined;
+      const hourly = isHourlyService(formData.serviceType);
+      const visitDates = hourly ? getUniqueVisitDates(visitSlots) : [];
+      return {
+        petIds: activePetIds,
+        startDate: visitDates[0] ?? formData.startDate,
+        endDate: visitDates[visitDates.length - 1] ?? formData.endDate,
+        startTime: formData.startTime,
+        endTime: formData.endTime,
+        ...(hourly ? { visitSlots: getValidVisitSlots(visitSlots) } : {}),
+      };
+  };
+
+  const postCouponValidation = (code: string, signal?: AbortSignal) => fetch("/api/coupons/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      body: JSON.stringify({
+        code,
+        serviceType: formData.serviceType,
+        quote: buildCouponQuote(),
+        totalAmount: calculateTotalBeforeDiscounts(),
+        duration: calculateMaxDuration(),
+        ...(acceptedTokenRef.current?.code === code ? { acceptedToken: acceptedTokenRef.current.token } : {}),
+      }),
+  });
+
+  const rememberAcceptedToken = (code: string, data: CouponValidateSuccess) => {
+      if (data.acceptedToken) acceptedTokenRef.current = { code, token: data.acceptedToken };
+  };
+
+  // Clic sur « OK » (ou coupon automatique, `isAuto`, toujours silencieux en
+  // cas de refus : 15.3).
   const validateCoupon = async (codeOverride?: string, isAuto = false) => {
       const price = calculateTotalBeforeDiscounts();
 
       if (!useSameDates) {
-          setCouponStatus(p => ({ ...p, error: "Un code promo nécessite des dates communes à tous les animaux" }));
+          setCouponStatus(p => ({ ...p, error: getCouponReasonText(locale, "COUPON_COMMON_DATES_REQUIRED", undefined, "").text }));
           return;
       }
 
       const codeToValidate = (codeOverride || formData.promoCode).trim().toUpperCase();
 
       if (!codeToValidate) {
-          setCouponStatus(p => ({ ...p, error: "Code requis" }));
+          setCouponStatus(p => ({ ...p, error: couponTexts.codeRequired }));
           return;
       }
 
       if (price === 0) {
-          setCouponStatus(p => ({ ...p, error: "Sélectionnez vos dates d'abord" }));
+          setCouponStatus(p => ({ ...p, error: couponTexts.selectDatesFirst }));
           return;
       }
 
+      // Le clic sur « OK » remplace toute revalidation en attente ou en cours.
+      const wasApplied = couponStatus.applied && couponStatus.data?.coupon.code === codeToValidate;
+      couponRevalidator.cancel();
+      couponBeforeRef.current = null;
+      setCouponRecalc({ kind: "idle" });
+      setCouponHint(false);
       setCouponStatus(p => ({ ...p, loading: true, error: "" }));
-      const duration = calculateMaxDuration();
 
       try {
-        const res = await fetch("/api/coupons/validate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code: codeToValidate, totalAmount: price, serviceType: formData.serviceType, duration }),
-        });
-        const data = await res.json();
+        const res = await postCouponValidation(codeToValidate);
+        const data = await res.json().catch(() => null);
 
-        if (res.ok) {
-            setFormData((prev) => ({ ...prev, promoCode: codeToValidate }));
-            setCouponStatus({ applied: true, loading: false, isAuto, data: data, error: "" });
+        if (res.ok && data?.success) {
+            rememberAcceptedToken(codeToValidate, data);
+            if (isAuto) autoCouponTriedRef.current = codeToValidate;
+            setFormData((prev) => ({ ...prev, promoCode: data.coupon.code }));
+            setCouponStatus({ applied: true, loading: false, isAuto, data, error: "" });
+            setCouponRefusal(null);
+            setCouponPriceUpdate(null);
+            return;
+        }
+
+        const refusal = getCouponRefusal(res.status, data);
+        if (isAuto) {
+            // Jamais appliqué : aucun message, champ vide ; refus définitif,
+            // autre erreur essayée de nouveau au prochain changement du devis.
+            if (refusal) autoCouponTriedRef.current = codeToValidate;
+            setCouponStatus(p => ({ ...p, loading: false }));
+            return;
+        }
+        if (refusal) {
+            setCouponStatus({ applied: false, loading: false, isAuto: false, data: null, error: "" });
+            setCouponRefusal({ ...refusal, code: codeToValidate, wasApplied });
+            setCouponPriceUpdate(null);
         } else {
-            setCouponStatus({ applied: false, loading: false, isAuto: false, data: null, error: data.error || "Code invalide" });
+            // 401, 429, 5xx : code gardé, jamais désappliqué (15.4).
+            const fallback = res.status < 500 ? couponTexts.invalidCode : couponTexts.connectionError;
+            setCouponStatus(p => ({ ...p, loading: false, error: typeof data?.error === "string" && data.error ? data.error : fallback }));
         }
       } catch {
-          setCouponStatus(p => ({ ...p, loading: false, error: "Erreur de connexion" }));
+          setCouponStatus(p => ({ ...p, loading: false, error: isAuto ? "" : couponTexts.connectionError }));
       }
   };
 
-  useEffect(() => {
-    if (!couponStatus.isAuto || couponStatus.applied || couponStatus.loading || !formData.promoCode) return;
-    if (autoCouponAppliedRef.current === formData.promoCode) return;
-    if (calculateTotalPrice() <= 0) return;
+  // Revalidation du code appliqué (A) : seule la dernière demande compte.
+  // Refus (reasonCode) : M-B, code gardé ; autre erreur : M-F sans désappliquer.
+  const scheduleCouponRevalidation = (code: string, delay?: number) => {
+      couponRevalidator.schedule(async (isLatest, signal) => {
+        try {
+          const res = await postCouponValidation(code, signal);
+          const data = await res.json().catch(() => null);
+          if (!isLatest()) return;
+          if (res.ok && data?.success) {
+            rememberAcceptedToken(code, data);
+            couponRevalidatedRef.current = true;
+            setCouponStatus(p => ({ ...p, applied: true, loading: false, data, error: "" }));
+            setCouponRecalc({ kind: "idle" });
+            return;
+          }
+          const refusal = getCouponRefusal(res.status, data);
+          if (refusal) {
+            couponBeforeRef.current = null;
+            setCouponStatus(p => ({ applied: false, loading: false, isAuto: p.isAuto, data: null, error: "" }));
+            setCouponRefusal({ ...refusal, code, wasApplied: true });
+            setCouponRecalc({ kind: "idle" });
+            return;
+          }
+          setCouponRecalc({ kind: "failed", previousTotal: couponBeforeRef.current?.total ?? null });
+        } catch {
+          if (signal.aborted || !isLatest()) return;
+          setCouponRecalc({ kind: "failed", previousTotal: couponBeforeRef.current?.total ?? null });
+        }
+      }, delay);
+  };
 
-    autoCouponAppliedRef.current = formData.promoCode;
-    void validateCoupon(formData.promoCode, true);
-    // The dependency list intentionally follows only inputs that change the coupon price.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    couponStatus.applied,
-    couponStatus.isAuto,
-    couponStatus.loading,
-    formData.promoCode,
+  // M-F « Réessayer », et recalcul après un 409 avant de payer de nouveau.
+  const retryCouponRevalidation = () => {
+      if (!couponStatus.applied || !couponStatus.data) return;
+      couponBeforeRef.current ??= couponStableRef.current;
+      setCouponRecalc({ kind: "pending" });
+      scheduleCouponRevalidation(couponStatus.data.coupon.code, 0);
+  };
+
+  // Déclencheurs : service, dates, horaires, animaux, passages.
+  const couponQuoteKey = JSON.stringify([
     formData.serviceType,
     formData.startDate,
     formData.endDate,
     formData.startTime,
     formData.endTime,
-    formData.petIds,
-    visitSlots,
+    activePetIdsKey,
+    isHourlyService(formData.serviceType) ? getValidVisitSlots(visitSlots) : [],
   ]);
+  const lastCouponQuoteKeyRef = useRef(couponQuoteKey);
+
+  useEffect(() => {
+    if (lastCouponQuoteKeyRef.current === couponQuoteKey) return;
+    lastCouponQuoteKeyRef.current = couponQuoteKey;
+    // Toute modification ferme M-A (et l'ancien total barré), M-C et le
+    // message de l'offre 1re réservation.
+    setCouponPriceUpdate(null);
+    setBookingConflict(null);
+    setReviewTotalPending(false);
+    if (!couponStatus.applied || !couponStatus.data) return;
+    couponBeforeRef.current ??= couponStableRef.current;
+    if (calculateTotalBeforeDiscounts() <= 0 || selectedServiceOverPetLimit) {
+      // Dates effacées : coupon en attente, sans message, repris à la saisie.
+      couponRevalidator.cancel();
+      setCouponRecalc({ kind: "idle" });
+      return;
+    }
+    setCouponRecalc({ kind: "pending" });
+    scheduleCouponRevalidation(couponStatus.data.coupon.code);
+    // Seul le devis déclenche la revalidation (400 ms sans nouveau changement).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [couponQuoteKey]);
+
+  useEffect(() => () => couponRevalidator.cancel(), [couponRevalidator]);
+
+  // Coupon automatique : essayé une fois les animaux connus, champ vide,
+  // jamais de nouvel essai après un refus ou un M-B (15.3).
+  useEffect(() => {
+    if (!autoCouponCode || !petsLoaded || couponStatus.applied || couponStatus.loading) return;
+    if (formData.promoCode && formData.promoCode !== autoCouponCode) return;
+    if (autoCouponTriedRef.current === autoCouponCode || autoCouponTriedRef.current === `${autoCouponCode}|${couponQuoteKey}`) return;
+    if (calculateTotalPrice() <= 0 || selectedServiceOverPetLimit) return;
+
+    autoCouponTriedRef.current = `${autoCouponCode}|${couponQuoteKey}`;
+    void validateCoupon(autoCouponCode, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoCouponCode, petsLoaded, couponStatus.applied, couponStatus.loading, formData.promoCode, couponQuoteKey]);
+
+  // « Voir le nouveau total » : remonte au récapitulatif (focus sur son
+  // titre), puis le bouton redevient « Payer & confirmer ».
+  const showNewTotal = () => {
+    setReviewTotalPending(false);
+    const title = recapTitleRef.current;
+    if (!title) return;
+    title.scrollIntoView({ behavior: "smooth", block: "center" });
+    title.focus({ preventScroll: true });
+  };
+
+  // « Voir la raison » et M-D : focus dans le champ du code.
+  const focusPromoInput = () => {
+    const input = promoInputRef.current;
+    if (!input?.isConnected) return;
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus({ preventScroll: true });
+  };
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (reviewTotalPending) {
+      showNewTotal();
+      return;
+    }
+    // Prix en calcul (M-E) ou à vérifier (M-F) : bouton grisé, rien n'est créé.
+    if (couponPriceStale) return;
+    // Code tapé sans « OK » : jamais envoyé ni perdu en silence (M-D).
+    if (hasUnvalidatedCode({ fieldCode: formData.promoCode, appliedCode: appliedCouponCode, refusedCode: couponRefusal?.code ?? null })) {
+      setCouponHint(true);
+      focusPromoInput();
+      return;
+    }
     if (!legalAccepted) {
       setError("Vous devez accepter les conditions contractuelles avant de continuer.");
       return;
@@ -1982,7 +2175,8 @@ export default function BookingPage() {
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,
-            promoCode: formData.promoCode,
+            // Code validé seulement, et total affiché (409 PRICE_CHANGED s'il diffère).
+            ...getCouponSubmission({ appliedCode: appliedCouponCode, displayedTotal: price }),
             serviceDetails: isHourlyService(formData.serviceType)
               ? { visitSlots: getValidVisitSlots(visitSlots), serviceAddress: formData.serviceAddress }
               : undefined,
@@ -2019,7 +2213,7 @@ export default function BookingPage() {
                 totalPrice: finalPrice,
                 depositAmount: finalPrice,
                 notes: formData.notes,
-                promoCode: formData.promoCode,
+                promoCode: appliedCouponCode ?? undefined,
                 serviceDetails: isHourlyService(formData.serviceType)
                   ? { visitSlots: getValidVisitSlots(config.visitSlots), serviceAddress: formData.serviceAddress }
                   : undefined,
@@ -2036,9 +2230,29 @@ export default function BookingPage() {
                 body: JSON.stringify(bookingData),
              });
              const data = await res.json();
-             if (!res.ok && data.code === "FIRST_BOOKING_OFFER_CHANGED") {
-               // Le serveur fait foi : le récapitulatif affiche le nouveau total.
-               setFirstBookingEligible(data.firstBookingEligible === true);
+             if (!res.ok && (data.code === PRICE_CHANGED_CODE || data.code === FIRST_BOOKING_OFFER_CHANGED_CODE)) {
+               // Rien n'est créé. Le serveur fait foi : le récapitulatif est
+               // recalculé, un seul message (collé à la barre) et le bouton
+               // devient « Voir le nouveau total ».
+               if (data.code === PRICE_CHANGED_CODE) {
+                 setBookingConflict({ code: PRICE_CHANGED_CODE, newTotal: Number(data.newTotal) || 0 });
+                 retryCouponRevalidation();
+               } else {
+                 setFirstBookingEligible(data.firstBookingEligible === true);
+                 setBookingConflict({ code: FIRST_BOOKING_OFFER_CHANGED_CODE, message: typeof data.error === "string" ? data.error : "" });
+               }
+               setReviewTotalPending(true);
+               setPricingNow(new Date());
+               setIsLoading(false);
+               return;
+             }
+             const refusal = !res.ok && appliedCouponCode ? getCouponRefusal(res.status, data) : null;
+             if (refusal && appliedCouponCode) {
+               // Coupon refusé à la création : M-B, code gardé, prix sans le code.
+               setCouponStatus(p => ({ applied: false, loading: false, isAuto: p.isAuto, data: null, error: "" }));
+               setCouponRefusal({ ...refusal, code: appliedCouponCode, wasApplied: true });
+               setIsLoading(false);
+               return;
              }
              if (!res.ok) throw new Error(data.error);
              createdBookingIds.push(data.booking.id);
@@ -2049,7 +2263,7 @@ export default function BookingPage() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               bookingIds: createdBookingIds,
-              promoCode: formData.promoCode || undefined,
+              promoCode: appliedCouponCode ?? undefined,
               legalAccepted: true,
               legalVersion: getLegalDocumentVersion(),
               ...(depositTerms ? {
@@ -2094,23 +2308,10 @@ export default function BookingPage() {
     }
   };
 
-  // Rendu serveur / premier rendu client : l'en-tête est déjà affiché, seul le
-  // formulaire attend la restauration du brouillon. La structure main > div >
-  // BookingHeader est identique au rendu complet pour que React conserve les
-  // mêmes nœuds DOM (pas de nouveau candidat LCP après hydratation).
-  if (status === "loading" && !draftHydrated) {
-    return (
-      <main className="min-h-screen bg-[#FDFbf7] pb-28 md:pb-24">
-        <div className="container mx-auto px-4 sm:px-6 pt-28 sm:pt-32 max-w-4xl overflow-hidden">
-          <BookingHeader t={t} locale={locale} />
-          <div role="status" aria-label="Chargement du formulaire de réservation" className="flex justify-center py-16 text-6xl animate-bounce">
-            <span aria-hidden="true">🐾</span>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
+  const appliedCouponCode = couponStatus.applied && couponStatus.data ? couponStatus.data.coupon.code : null;
+  // M-E ou M-F : aucun montant périmé n'est publié (total, signalement,
+  // Pattes, aperçu acompte) et le paiement est grisé.
+  const couponPriceStale = couponRecalc.kind !== "idle";
   const originalDisplayedTotal = calculateTotalBeforeDiscounts();
   const automaticDisplayedTotal = calculateTotalPrice();
   // Un tarif personnalisé (CUSTOM_TOTAL) est comparé comme les autres codes.
@@ -2152,7 +2353,11 @@ export default function BookingPage() {
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
   const couponIsSelected = selectedPricing.source === "COUPON";
   const customTotalKeptWithPremium = hasCustomTotalCoupon && premiumPreviewPricing.source === "COUPON";
-  const selectedDiscountLabel = getDiscountSourceLabel(selectedPricing.source, couponStatus.data?.coupon.code);
+  const selectedCouponCode = couponIsSelected ? couponStatus.data?.coupon.code : null;
+  // Code promo : libellé écrit dans la langue, code jamais traduit.
+  const selectedDiscountLabel = selectedCouponCode
+    ? <span data-no-translate>{getCouponDiscountLabel(selectedCouponCode, locale)}</span>
+    : getDiscountSourceLabel(selectedPricing.source);
   const lastMinuteTotal = calculateLastMinuteTotal();
   const finalDisplayedTotal = selectedPricing.finalAmount + lastMinuteTotal;
   const estimatedPaws = calculatePawsEarned(finalDisplayedTotal, isPremium);
@@ -2189,7 +2394,8 @@ export default function BookingPage() {
   const depositPreviewStartDate = isHourlyService(formData.serviceType)
     ? getUniqueVisitDates(visitSlots)[0] || formData.startDate
     : formData.startDate;
-  const previewDepositPlan = paymentPlanEnabled && depositPreviewStartDate
+  // Pendant le calcul, l'aperçu acompte n'affiche aucun montant périmé.
+  const previewDepositPlan = paymentPlanEnabled && depositPreviewStartDate && !couponPriceStale
     ? resolveCheckoutDepositPlan(
         { totalPrice: finalDisplayedTotal, serviceType: formData.serviceType, startDate: depositPreviewStartDate },
         pricingNow,
@@ -2221,11 +2427,264 @@ export default function BookingPage() {
   const canConfirmAndPay =
     status === "authenticated" && !isSimulationMode && formData.petIds.length > 0;
   const currentServicePreview = getServicePreviewForSelection(formData.serviceType);
+
+  // Après chaque revalidation réussie : M-A selon le total et l'état du code
+  // avant la série de changements et après (15.1). Le total stable n'est
+  // retenu qu'en dehors du calcul et avec des dates (total non nul).
+  useEffect(() => {
+    if (couponRecalc.kind !== "idle") return;
+    const snapshot: CouponPriceSnapshot = {
+      total: finalDisplayedTotal,
+      couponApplied: couponStatus.applied,
+      couponNotUsed: selectedPricing.couponNotUsed,
+    };
+    if (couponRevalidatedRef.current) {
+      couponRevalidatedRef.current = false;
+      const before = couponBeforeRef.current;
+      couponBeforeRef.current = null;
+      const variant = before ? getPriceUpdateVariant(before, snapshot) : null;
+      if (before && variant && couponStatus.data) {
+        setCouponPriceUpdate({ before: before.total, after: snapshot.total, code: couponStatus.data.coupon.code, variant, bannerOpen: true });
+      }
+    }
+    if (snapshot.total > 0) couponStableRef.current = snapshot;
+  }, [couponRecalc.kind, finalDisplayedTotal, couponStatus.applied, couponStatus.data, selectedPricing.couponNotUsed]);
+
+  // Un seul bandeau collé à la barre, dans l'ordre M-C, offre 1re
+  // réservation, M-B, M-F, M-A ; jamais à l'étape 1 (ni champ ni total).
+  const couponRemoved = couponRefusal?.wasApplied ? couponRefusal : null;
+  const barBanner = step === 1 ? null : pickBarBanner({
+    PRICE_CHANGED: bookingConflict?.code === PRICE_CHANGED_CODE,
+    FIRST_BOOKING_OFFER_CHANGED: bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE,
+    COUPON_REMOVED: Boolean(couponRemoved),
+    RECALC_FAILED: couponRecalc.kind === "failed",
+    PRICE_UPDATED: Boolean(couponPriceUpdate?.bannerOpen),
+  });
+  const couponRecalcFailedTotal = couponRecalc.kind === "failed" ? couponRecalc.previousTotal ?? finalDisplayedTotal : null;
+  // Paiement grisé (aria-disabled) pendant le calcul ou si le prix est à
+  // vérifier ; « Voir le nouveau total » reste actif.
+  const payBlocked = couponPriceStale && !reviewTotalPending;
+  // Annonce polie (zone présente dès le chargement) : M-E, M-C, offre, M-F, M-A.
+  const couponAnnouncement = couponRecalc.kind === "pending"
+    ? couponTexts.calculating
+    : barBanner === "PRICE_CHANGED" && bookingConflict?.code === PRICE_CHANGED_CODE
+      ? getPriceChangedText(locale, bookingConflict.newTotal)
+      : barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE
+        ? t(bookingConflict.message)
+        : barBanner === "RECALC_FAILED"
+          ? couponTexts.recalcFailed
+          : barBanner === "PRICE_UPDATED" && couponPriceUpdate
+            ? getPriceUpdatedText(locale, couponPriceUpdate.before, couponPriceUpdate.after, couponPriceUpdate.code, couponPriceUpdate.variant)
+            : "";
+
+  // Rendu serveur / premier rendu client : l'en-tête est déjà affiché, seul le
+  // formulaire attend la restauration du brouillon. La structure main > div >
+  // BookingHeader est identique au rendu complet pour que React conserve les
+  // mêmes nœuds DOM (pas de nouveau candidat LCP après hydratation).
+  if (status === "loading" && !draftHydrated) {
+    return (
+      <main className="min-h-screen bg-[#FDFbf7] pb-28 md:pb-24">
+        <div className="container mx-auto px-4 sm:px-6 pt-28 sm:pt-32 max-w-4xl overflow-hidden">
+          <BookingHeader t={t} locale={locale} />
+          <div role="status" aria-label="Chargement du formulaire de réservation" className="flex justify-center py-16 text-6xl animate-bounce">
+            <span aria-hidden="true">🐾</span>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   const stickySteps = [
     { id: 1, title: "1. Compagnon & Service", shortTitle: "1. Service" },
     { id: 2, title: "2. Dates & Disponibilités", shortTitle: "2. Dates" },
     { id: 3, title: "3. Récapitulatif", shortTitle: "3. Récap." },
   ] as const;
+
+  // Champ du code promo : étape 2 (bloc sombre du total) et étape 3 (au-dessus
+  // du récapitulatif, là où se trouve le bouton de paiement). Messages sous le
+  // champ : succès, refus (M-B complet en `role="alert"`), M-D, erreurs locales.
+  const renderCouponField = (variant: "dark" | "light") => {
+    const dark = variant === "dark";
+    const refusal = couponRefusal && couponRefusal.code === formData.promoCode.trim().toUpperCase() ? couponRefusal : null;
+    const refusalText = refusal ? getCouponReasonText(locale, refusal.reasonCode, refusal.reasonParams, refusal.error) : null;
+    const showHint = couponHint && hasUnvalidatedCode({ fieldCode: formData.promoCode, appliedCode: appliedCouponCode, refusedCode: couponRefusal?.code ?? null });
+    const success = couponStatus.applied && couponStatus.data && !couponPriceStale
+      ? getCouponSuccessText(locale, couponStatus.data.messageCode, couponStatus.data.messageParams, couponStatus.data.message)
+      : null;
+    const messageId = `promo-code-message-${variant}`;
+    return (
+      <div className={dark ? "flex flex-col items-start sm:items-end gap-1.5" : "space-y-2"}>
+        {dark ? (
+          <p className="max-w-xs sm:max-w-56 text-left sm:text-right text-[11px] leading-4 text-orange-200">
+            Les remises ne se cumulent pas : la plus avantageuse est retenue.
+          </p>
+        ) : (
+          <label htmlFor="promo-code-light" data-no-translate className="block text-sm font-bold text-gray-900">{couponTexts.promoCodeLabel}</label>
+        )}
+        <div className={dark ? "flex gap-2" : "flex gap-2"}>
+          <Input
+            id={`promo-code-${variant}`}
+            ref={(element) => { if (element) promoInputRef.current = element; }}
+            placeholder="PROMO"
+            aria-label={dark ? couponTexts.promoCodeLabel : undefined}
+            aria-invalid={refusal ? true : undefined}
+            aria-describedby={messageId}
+            className={dark
+              ? `w-24 bg-white/10 border-none text-white placeholder:text-gray-500 uppercase ${refusal?.wasApplied ? "ring-2 ring-red-400" : ""}`
+              : `h-11 flex-1 uppercase ${refusal?.wasApplied ? "border-red-600 ring-1 ring-red-600" : ""}`}
+            value={formData.promoCode}
+            onChange={(e) => {
+              const value = e.target.value.toUpperCase();
+              setFormData((prev) => ({ ...prev, promoCode: value }));
+              // Nouveau code : rien n'est appliqué, aucun recalcul en cours.
+              couponRevalidator.cancel();
+              couponBeforeRef.current = null;
+              if (acceptedTokenRef.current?.code !== value.trim()) acceptedTokenRef.current = null;
+              setCouponStatus({ applied: false, loading: false, isAuto: false, data: null, error: "" });
+              setCouponRecalc({ kind: "idle" });
+              setCouponRefusal(null);
+              setCouponHint(false);
+              setCouponPriceUpdate(null);
+            }}
+            onBlur={(e) => {
+              // M-D au départ du champ (pas à chaque frappe), sauf vers « OK ».
+              if ((e.relatedTarget as HTMLElement | null)?.dataset?.couponOk) return;
+              if (hasUnvalidatedCode({ fieldCode: formData.promoCode, appliedCode: appliedCouponCode, refusedCode: couponRefusal?.code ?? null })) setCouponHint(true);
+            }}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void validateCoupon(); } }}
+          />
+          <button
+            type="button"
+            data-coupon-ok="true"
+            onClick={(e) => { e.preventDefault(); void validateCoupon(); }}
+            className={dark
+              ? "bg-white/20 text-white hover:bg-white/30 cursor-pointer z-50 relative h-10 px-4 rounded-md font-bold text-sm border border-white/10"
+              : "h-11 min-w-11 rounded-md bg-orange-700 px-4 text-sm font-bold text-white hover:bg-orange-800"}
+          >
+            {couponStatus.loading ? "..." : "OK"}
+          </button>
+        </div>
+        <div id={messageId} className="space-y-1.5">
+          {success && (
+            couponIsSelected ? (
+              <p data-no-translate className={`text-xs font-bold ${dark ? "text-green-400" : "text-green-700"}`}>{success.text}</p>
+            ) : (
+              <p className={`text-xs font-bold ${dark ? "text-green-400" : "text-green-700"}`}>Code valide, mais une remise plus avantageuse est conservée.</p>
+            )
+          )}
+          {couponStatus.error && (
+            <p className={`text-xs font-bold ${dark ? "text-red-400" : "text-red-700"}`}>{couponStatus.error}</p>
+          )}
+          {refusal && refusalText && (
+            <div role="alert" data-no-translate={refusalText.translated ? true : undefined} className="flex max-w-xs items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-left text-xs font-medium leading-5 text-red-800 sm:max-w-sm">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{refusal.wasApplied ? couponTexts.noLongerApplies(refusal.code, refusalText.text) : refusalText.text}</span>
+            </div>
+          )}
+          {showHint && (
+            <div data-no-translate className="flex max-w-xs items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-left text-xs font-medium leading-5 text-amber-900 sm:max-w-sm">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{couponTexts.clickOkToApply}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Bandeau collé à la barre du bas (téléphone) ou au-dessus du bouton de
+  // paiement (ordinateur). Les annonces passent par la zone polie de la page.
+  const renderCouponBanner = (placement: "bar" | "inline") => {
+    if (!barBanner) return null;
+    const bar = placement === "bar";
+    const frame = (tone: "red" | "amber" | "green" | "blue", icon: React.ReactNode, body: React.ReactNode, action?: React.ReactNode) => {
+      const tones = {
+        red: "bg-red-50 text-red-800 border-red-200",
+        amber: "bg-amber-50 text-amber-900 border-amber-200",
+        green: "bg-emerald-50 text-emerald-900 border-emerald-200",
+        blue: "bg-blue-50 text-blue-900 border-blue-200",
+      };
+      return (
+        <div
+          data-coupon-banner={barBanner}
+          className={`flex items-start gap-2 text-sm leading-5 ${tones[tone]} ${bar ? "-mx-4 -mt-3 mb-3 border-b px-4 py-2.5" : "rounded-xl border px-4 py-3"}`}
+        >
+          <span className="mt-0.5 shrink-0" aria-hidden="true">{icon}</span>
+          <div className="min-w-0 flex-1">{body}</div>
+          {action}
+        </div>
+      );
+    };
+    const link = (label: string, onClick: () => void, tone: string) => (
+      <button type="button" onClick={onClick} className={`-my-3 inline-flex min-h-11 items-center font-bold underline underline-offset-2 ${tone}`}>
+        <span data-no-translate>{label}</span>
+      </button>
+    );
+    const warning = <AlertTriangle className="size-4" />;
+
+    if (barBanner === "PRICE_CHANGED" && bookingConflict?.code === PRICE_CHANGED_CODE) {
+      return frame("red", warning, <div data-no-translate>{getPriceChangedText(locale, bookingConflict.newTotal)}</div>);
+    }
+    if (barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE) {
+      return frame("red", warning, <div>{bookingConflict.message}</div>);
+    }
+    if (barBanner === "COUPON_REMOVED" && couponRemoved) {
+      // Version courte de M-B : non annoncée (le message complet l'est déjà).
+      return frame("red", warning, (
+        <>
+          <div data-no-translate aria-hidden="true">{couponTexts.notAppliedShort(couponRemoved.code)}</div>
+          {link(couponTexts.seeReason, focusPromoInput, "text-red-800")}
+        </>
+      ));
+    }
+    if (barBanner === "RECALC_FAILED") {
+      return frame("amber", warning, (
+        <>
+          <div data-no-translate>{couponTexts.recalcFailed}</div>
+          {link(couponTexts.retry, retryCouponRevalidation, "text-amber-900")}
+        </>
+      ));
+    }
+    if (barBanner === "PRICE_UPDATED" && couponPriceUpdate) {
+      return frame(
+        couponPriceUpdate.variant === "A2" ? "blue" : "green",
+        couponPriceUpdate.variant === "A2" ? <Info className="size-4" /> : <Check className="size-4" />,
+        <div data-no-translate>{getPriceUpdatedText(locale, couponPriceUpdate.before, couponPriceUpdate.after, couponPriceUpdate.code, couponPriceUpdate.variant)}</div>,
+        <button
+          type="button"
+          aria-label={couponTexts.close}
+          onClick={() => setCouponPriceUpdate((current) => current && { ...current, bannerOpen: false })}
+          className="-my-2.5 -mr-2.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </button>,
+      );
+    }
+    return null;
+  };
+
+  // Total pendant le recalcul : « Calcul du prix… » (M-E) ou ancien total
+  // grisé + « Prix à vérifier » (M-F). `id` : description des boutons grisés.
+  const renderStaleTotal = (id: string, size: "bar" | "box" | "recap") => {
+    if (couponRecalc.kind === "pending") {
+      return (
+        <p id={id} data-no-translate className={size === "bar" ? "text-base font-extrabold leading-tight text-gray-500" : size === "box" ? "text-2xl font-bold text-gray-400" : "text-xl font-bold text-gray-500"}>
+          {couponTexts.calculating}
+        </p>
+      );
+    }
+    return (
+      <span id={id} className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span data-no-translate className={size === "bar" ? "text-lg font-extrabold text-gray-400" : size === "box" ? "text-3xl font-bold text-gray-500" : "text-xl font-bold text-gray-400"}>
+          {formatAmount(couponRecalcFailedTotal)}
+        </span>
+        <span data-no-translate className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+          <AlertTriangle className="size-3" aria-hidden="true" />
+          {couponTexts.priceToCheck}
+        </span>
+      </span>
+    );
+  };
 
   // Animation variants
   const variants = {
@@ -2730,8 +3189,23 @@ export default function BookingPage() {
                      <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-5 sm:p-6 rounded-3xl grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
                          <div>
                              <p className="text-gray-400 text-sm">Total estimé</p>
-                             <div className="flex items-baseline gap-3">
-                                {selectedPricing.discountAmount > 0 ? (
+                             {couponPriceStale ? renderStaleTotal("coupon-price-status-box", "box") : (
+                             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                {couponPriceUpdate ? (
+                                  <>
+                                    {/* M-A : ancien total barré, nouveau total, « Mis à jour ». */}
+                                    <span data-no-translate className="text-lg text-gray-500 line-through decoration-2">
+                                      {formatAmount(couponPriceUpdate.before)}
+                                    </span>
+                                    <span className="text-3xl font-bold text-green-400">
+                                      {formatAmount(finalDisplayedTotal)}
+                                    </span>
+                                    <span data-no-translate className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
+                                      <Check className="size-3" aria-hidden="true" />
+                                      {couponTexts.updatedBadge}
+                                    </span>
+                                  </>
+                                ) : selectedPricing.discountAmount > 0 ? (
                                   <>
                                     <span className="text-lg text-gray-500 line-through decoration-red-500/50 decoration-2">
                                       {formatAmount(originalDisplayedTotal + lastMinuteTotal)}
@@ -2744,6 +3218,7 @@ export default function BookingPage() {
                                   <div className="text-3xl font-bold">{formatAmount(finalDisplayedTotal)}</div>
                                 )}
                              </div>
+                             )}
                              {showFirstBookingVisitorNotice && (
                                <div className="mt-2 text-xs leading-5 text-emerald-200">
                                  <p className="font-semibold">{FIRST_BOOKING_VISITOR_NOTICE}</p>
@@ -2753,42 +3228,15 @@ export default function BookingPage() {
                                </div>
                              )}
                          </div>
-                             <div className="flex flex-col items-start sm:items-end gap-1.5">
-                                 <p className="max-w-xs sm:max-w-56 text-left sm:text-right text-[11px] leading-4 text-orange-200">
-                                   Les remises ne se cumulent pas : la plus avantageuse est retenue.
-                                 </p>
-                                 <div className="flex gap-2">
-                                     <Input
-                                        placeholder="PROMO"
-                                        className="w-24 bg-white/10 border-none text-white placeholder:text-gray-500 uppercase"
-                                        value={formData.promoCode}
-                                        onChange={(e) => {
-                                          setFormData({...formData, promoCode: e.target.value.toUpperCase()});
-                                          setCouponStatus({ applied: false, loading: false, isAuto: false, data: null, error: "" });
-                                        }}
-                                        onKeyDown={(e) => { if(e.key === 'Enter') { e.preventDefault(); validateCoupon(); } }}
-                                     />
-                                     <button
-                                        type="button"
-                                        onClick={(e) => { e.preventDefault(); validateCoupon(); }}
-                                        className="bg-white/20 text-white hover:bg-white/30 cursor-pointer z-50 relative h-10 px-4 rounded-md font-bold text-sm border border-white/10"
-                                     >
-                                        {couponStatus.loading ? "..." : "OK"}
-                                     </button>
-                                 </div>
-                                 {couponStatus.applied && couponStatus.data && (
-                                   <p className="text-green-400 text-xs font-bold">
-                                     {couponIsSelected
-                                       ? getCouponMessage(couponStatus.data)
-                                       : "Code valide, mais une remise plus avantageuse est conservée."}
-                                   </p>
-                                 )}
-                                 {couponStatus.error && (
-                                    <p className="text-red-400 text-xs font-bold">{couponStatus.error}</p>
-                                 )}
-                             </div>
+                             {renderCouponField("dark")}
                      </div>
                  )}
+
+                 {/* Ordinateur : 32 px entre le bandeau et les boutons, donnés par le
+                     space-y-8 du parent ; une marge sur ce conteneur (mb-3) la
+                     remplacerait (space-y passe par :where) et la réduirait à 12 px.
+                     Vide : display none, aucun espace. */}
+                 <div className="hidden md:block empty:hidden">{renderCouponBanner("inline")}</div>
 
                  <div className="flex gap-4">
                   <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl">Retour</Button>
@@ -2810,8 +3258,10 @@ export default function BookingPage() {
                 className="space-y-6"
               >
                     <h2 className="text-2xl font-bold text-gray-900">Derniers détails 📝</h2>
-                    <div className="bg-orange-50 p-6 rounded-3xl border border-orange-100">
-                        <h3 className="font-bold text-orange-900 mb-4">Récapitulatif</h3>
+                    {canConfirmAndPay && renderCouponField("light")}
+                    {/* Refus 409 : récapitulatif à jour, entouré en doré. */}
+                    <div className={`bg-orange-50 p-6 rounded-3xl border ${bookingConflict ? "border-amber-500 ring-2 ring-amber-400" : "border-orange-100"}`}>
+                        <h3 ref={recapTitleRef} tabIndex={-1} className="font-bold text-orange-900 mb-4 scroll-mt-32 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Récapitulatif</h3>
                         {isHourlyService(formData.serviceType) && (
                           <div className="mb-4 rounded-xl border border-orange-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
                             <span className="font-bold text-gray-900">Adresse : </span>
@@ -2849,7 +3299,7 @@ export default function BookingPage() {
                             <ResidentCatsNotice compact />
                           </div>
                         )}
-                        <div className="space-y-4 text-sm text-gray-700">
+                        <div aria-busy={couponRecalc.kind === "pending" || undefined} className={`space-y-4 text-sm text-gray-700 ${couponPriceStale ? "[&_.text-gray-900]:text-gray-500 [&_.text-green-600]:text-gray-500" : ""}`}>
                             {activePetIds.map(id => {
                                 const pet = activePets.find(p => p.id === id);
                                 const config = useSameDates
@@ -3025,9 +3475,12 @@ export default function BookingPage() {
 
                             {selectedDiscountLabel && selectedPricing.discountAmount > 0 && (
                                 <div className={`flex justify-between font-bold ${premiumPricing ? "text-orange-700" : "text-green-600"}`}>
-                                    <span>{selectedDiscountLabel}</span>
-                                    {/* Remise : vrai signe moins dans toutes les langues (« −9 € »). */}
-                                    <span>{MINUS_SIGN}{formatAmount(selectedPricing.discountAmount)}</span>
+                                    <span data-discount-label>{selectedDiscountLabel}</span>
+                                    {/* Remise : vrai signe moins dans toutes les langues (« −9 € »).
+                                        Pendant le recalcul, aucun montant périmé : ligne grisée. */}
+                                    {couponPriceStale
+                                      ? <span aria-hidden="true" className="mt-1 inline-block h-3.5 w-12 rounded-full bg-gray-200" />
+                                      : <span>{MINUS_SIGN}{formatAmount(selectedPricing.discountAmount)}</span>}
                                 </div>
                             )}
 
@@ -3042,18 +3495,32 @@ export default function BookingPage() {
                                 </div>
                             )}
 
-                            {couponStatus.applied && couponStatus.data && selectedPricing.couponNotUsed && (
-                                <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
-                                  Le code {couponStatus.data.coupon.code} {COUPON_NOT_USED_NOTICE}.
+                            {appliedCouponCode && selectedPricing.couponNotUsed && !couponPriceStale && (
+                                <p data-no-translate className="flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
+                                  <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                  <span>{couponTexts.couponNotUsed(appliedCouponCode)}</span>
                                 </p>
                             )}
 
                             <p data-no-translate className="text-xs leading-5 text-gray-600">{t(LAST_MINUTE_DESCRIPTION)} {t("Le supplément de dernière minute est ajouté après les remises.")}</p>
 
-                            <div className="flex justify-between pt-2 border-t border-orange-200 mt-2">
+                            <div id="recap-total" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-2 border-t border-orange-200 mt-2 scroll-mt-32">
                                 <span className="font-bold text-xl text-gray-900">Total à payer</span>
-                                <strong className="text-xl text-green-600">{formatAmount(finalDisplayedTotal)}</strong>
+                                {couponPriceStale ? renderStaleTotal("coupon-price-status-recap", "recap") : couponPriceUpdate ? (
+                                  <span className="inline-flex items-baseline gap-2">
+                                    <s data-no-translate className="text-base font-semibold text-gray-500">{formatAmount(couponPriceUpdate.before)}</s>
+                                    <strong className="text-xl text-green-600">{formatAmount(finalDisplayedTotal)}</strong>
+                                  </span>
+                                ) : (
+                                  <strong className="text-xl text-green-600">{formatAmount(finalDisplayedTotal)}</strong>
+                                )}
                             </div>
+                            {couponPriceUpdate && !couponPriceStale && (
+                                <span data-no-translate className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                                  <Check className="size-3" aria-hidden="true" />
+                                  {couponTexts.updatedBadge}
+                                </span>
+                            )}
 
                             <div className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-white via-orange-50 to-amber-50 text-sm text-gray-800 shadow-sm">
                                 <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -3061,6 +3528,12 @@ export default function BookingPage() {
                                         <p className="text-xs font-bold uppercase tracking-wide text-orange-700">
                                           {isPremium ? "Premium actif" : "Fidélité & Premium"}
                                         </p>
+                                        {couponPriceStale ? (
+                                          <p data-no-translate className="mt-1 text-lg font-extrabold text-gray-500">
+                                            {couponRecalc.kind === "pending" ? couponTexts.calculating : couponTexts.priceToCheck}
+                                          </p>
+                                        ) : (
+                                        <>
                                         <p className="mt-1 text-lg font-extrabold text-gray-950">
                                           {formatPawCount(estimatedPaws, locale)} {pawsLabel(estimatedPaws, locale, "Pattes sur cette réservation")}
                                         </p>
@@ -3075,6 +3548,8 @@ export default function BookingPage() {
                                                   ? `Avec Premium : ${formatAmount(premiumPreviewSavings)} économisés et ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`
                                                   : `Avec Premium : la meilleure remise reste inchangée et vous gagnez ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`}
                                         </p>
+                                        </>
+                                        )}
                                     </div>
 
                                     {!isPremium && (
@@ -3084,6 +3559,7 @@ export default function BookingPage() {
                                     )}
                                 </div>
 
+                                {!couponPriceStale && (
                                 <div className="grid border-t border-amber-200/70 bg-white/70 text-xs sm:grid-cols-2">
                                   <div className="p-4">
                                     <p className="font-bold text-gray-500">Sans Premium</p>
@@ -3107,6 +3583,7 @@ export default function BookingPage() {
                                     <p className="mt-1 text-gray-600">{formatPawCount(premiumPreviewPaws, locale)} {pawsLabel(premiumPreviewPaws, locale)}</p>
                                   </div>
                                 </div>
+                                )}
                             </div>
 
                             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
@@ -3300,12 +3777,21 @@ export default function BookingPage() {
                         {/* Téléphone : boutons l'un sous l'autre (paiement en haut), sur
                             toute la largeur du cadre ; le libellé peut passer à la ligne.
                             Côte à côte, ils sortaient du cadre de 320 à 390 px. */}
+                        {/* Ordinateur : 24 px avant les boutons, donnés par le space-y-6 du
+                            parent (voir l'étape 2) ; vide : display none, aucun espace. */}
+                        <div className="hidden md:block empty:hidden">{renderCouponBanner("inline")}</div>
                         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
                           <Button type="button" variant="outline" onClick={goBack} className="h-14 rounded-xl sm:flex-1">Retour</Button>
-                          <Button type="submit" disabled={isLoading || !legalAccepted || balanceMandateMissing} className="h-auto min-h-14 whitespace-normal rounded-xl bg-green-700 py-2 text-center leading-tight text-white shadow-lg hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none sm:flex-1">
+                          <Button
+                            type="submit"
+                            disabled={isLoading || !legalAccepted || balanceMandateMissing}
+                            aria-disabled={payBlocked || undefined}
+                            aria-describedby={payBlocked ? "coupon-price-status-recap" : undefined}
+                            className={`h-auto min-h-14 whitespace-normal rounded-xl bg-green-700 py-2 text-center leading-tight text-white shadow-lg hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none sm:flex-1 ${payBlocked ? "cursor-not-allowed bg-green-100 text-green-800 shadow-none hover:bg-green-100" : ""}`}
+                          >
                               {/* DE « Zahlungspflichtig buchen 💳 » : à faire valider par un
                                   juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
-                              {isLoading ? "Chargement..." : "Payer & confirmer 💳"}
+                              {isLoading ? "Chargement..." : reviewTotalPending ? <span data-no-translate>{couponTexts.checkNewTotal}</span> : "Payer & confirmer 💳"}
                           </Button>
                         </div>
                       </>
@@ -3318,8 +3804,14 @@ export default function BookingPage() {
         </motion.div>
       </div>
 
+      {/* Annonces du recalcul (M-E, M-C, offre, M-F, M-A) : zone présente dès le chargement. */}
+      <div aria-live="polite" data-no-translate className="sr-only">{couponAnnouncement}</div>
+      {/* Téléphone : la page garde sous le contenu la hauteur du bandeau collé à la barre. */}
+      {barBanner && <div aria-hidden="true" inert className="invisible px-4 pt-3 md:hidden">{renderCouponBanner("bar")}</div>}
+
       {/* Sticky Mobile Bottom Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-orange-200/80 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_25px_rgba(31,41,51,0.08)] backdrop-blur-md md:hidden">
+        {renderCouponBanner("bar")}
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
           {/* Libellé, puis montant et badge sur une même ligne : le badge passe
               sous le montant s'il manque de place (flex-wrap), sans jamais
@@ -3328,6 +3820,9 @@ export default function BookingPage() {
             <span className="block text-[11px] font-bold uppercase leading-tight tracking-wide text-gray-500">
               Total estimé
             </span>
+            {couponPriceStale && finalDisplayedTotal > 0 && !dayCarePickupMissing ? (
+              <div className="flex flex-wrap items-center gap-x-2">{renderStaleTotal("coupon-price-status-bar", "bar")}</div>
+            ) : (
             <div className="flex flex-wrap items-center gap-x-2">
               <p data-no-translate className="min-w-0 truncate text-lg font-extrabold text-gray-950">
                 {finalDisplayedTotal > 0 && !dayCarePickupMissing
@@ -3356,6 +3851,7 @@ export default function BookingPage() {
                 </span>
               )}
             </div>
+            )}
           </div>
 
           <div className="shrink-0">
@@ -3385,11 +3881,13 @@ export default function BookingPage() {
                   type="button"
                   onClick={() => void handleSubmit()}
                   disabled={isLoading || !legalAccepted || balanceMandateMissing}
-                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-700 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100"
+                  aria-disabled={payBlocked || undefined}
+                  aria-describedby={payBlocked ? "coupon-price-status-bar" : undefined}
+                  className={`h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-700 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 ${payBlocked ? "cursor-not-allowed bg-green-100 text-green-800 hover:bg-green-100" : ""}`}
                 >
                   {/* DE « Zahlungspflichtig buchen » : libellé à faire valider
                       par un juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
-                  {isLoading ? "Chargement..." : "Payer & confirmer"}
+                  {isLoading ? "Chargement..." : reviewTotalPending ? <span data-no-translate>{couponTexts.checkNewTotal}</span> : "Payer & confirmer"}
                 </Button>
               ) : status !== "authenticated" ? (
                 <AuthLink
@@ -3477,7 +3975,9 @@ export default function BookingPage() {
                     <div className="mt-2 flex justify-between gap-3">
                       <span>Total affiché</span>
                       <strong className="text-right text-green-700">
-                        {formatAmount(couponStatus.applied && couponStatus.data ? couponStatus.data.finalAmount : calculateTotalPrice())}
+                        {couponPriceStale
+                          ? <span data-no-translate>{couponRecalc.kind === "pending" ? couponTexts.calculating : couponTexts.priceToCheck}</span>
+                          : formatAmount(finalDisplayedTotal)}
                       </strong>
                     </div>
                   </div>

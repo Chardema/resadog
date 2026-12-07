@@ -66,10 +66,10 @@ describe("2 : « 25 Tage à 24 Std. × 45 € » dans le détail du prix", () =>
     `${count} ${translateFrenchText(countUnit("périodes de 24 h", count), locale)}${MULTIPLICATION_SIGN}${formatBookingAmount(45, locale)}`;
 
   it("singulier et pluriel, écrits à la main", () => {
-    expect(curatedDeCatalogue["période de 24 h"]).toBe("Tag à 24 Std.");
-    expect(curatedDeCatalogue["périodes de 24 h"]).toBe("Tage à 24 Std.");
-    expect(shown(1, "de")).toBe("1 Tag à 24 Std.\u00a0×\u00a045\u00a0€");
-    expect(shown(25, "de")).toBe("25 Tage à 24 Std.\u00a0×\u00a045\u00a0€");
+    expect(curatedDeCatalogue["période de 24 h"]).toBe("Tag à 24\u00a0Std.");
+    expect(curatedDeCatalogue["périodes de 24 h"]).toBe("Tage à 24\u00a0Std.");
+    expect(shown(1, "de")).toBe("1 Tag à 24\u00a0Std.\u00a0×\u00a045\u00a0€");
+    expect(shown(25, "de")).toBe("25 Tage à 24\u00a0Std.\u00a0×\u00a045\u00a0€");
   });
 
   it("clés françaises exactes du code", () => {

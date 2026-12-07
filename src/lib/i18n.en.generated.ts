@@ -2828,5 +2828,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
   "Me connecter (nouvel onglet)": "Sign in (new tab)",
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
-  "Chargement...": "Loading..."
+  "Chargement...": "Loading...",
+  "Le prix a changé : le total est maintenant de": "The price has changed: the total is now"
 };
