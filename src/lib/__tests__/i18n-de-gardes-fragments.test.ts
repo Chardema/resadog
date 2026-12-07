@@ -117,7 +117,7 @@ describe("« Betreuungsangebote » dans un titre de 30 px à 320 px", () => {
   it("point de coupe « Betreuungs|angebote », titre des services passé par BreakableText", () => {
     expect(BREAK_POINTS).toContain("Betreuungs|angebote");
     expect(withWordBreaks(translateFrenchText("Les gardes proposées dans le secteur de Marne-la-Vallée", "de"))).toBe(
-      "Betreuungs­angebote im Raum Marne-la-Vallée",
+      "Betreuungs­angebote im Raum Marne\u2060-\u2060la\u2060-\u2060Vallée",
     );
     const localSeoPage = readFileSync("src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx", "utf8");
     expect(localSeoPage).toMatch(/hyphens-manual">\s*<BreakableText>\{page\.headings\.services\}<\/BreakableText>/);
