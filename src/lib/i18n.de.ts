@@ -1326,6 +1326,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Placeholders de l'onglet médical : attribut placeholder traduit par la page.
   "Poulet, acariens...": "Huhn, Milben\u00a0…",
   "Antiparasitaire mensuel...": "Monatliches Floh- und Zeckenmittel\u00a0…",
+  // Assurance : texte d'aide entier dans le champ à 320 px (Design 2, relecteur).
+  "Assureur, n° de contrat…": "Versicherer, Vertragsnr.\u00a0…",
   "Rappels à faire dans moins de 30 jours": "Auffrischungen in den nächsten 30 Tagen fällig",
   "N° de puce électronique": "Mikrochip-Nummer",
   "Modifier la fiche →": "Im Tierprofil bearbeiten →",

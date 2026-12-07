@@ -584,7 +584,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                   { key: "allergies" as const, label: "Allergies connues", icon: "🚫", placeholder: "Poulet, acariens...", textarea: true },
                   { key: "medications" as const, label: "Traitements en cours", icon: "💊", placeholder: "Antiparasitaire mensuel...", textarea: true },
                   { key: "medicalInfo" as const, label: "Antécédents médicaux", icon: "📄", placeholder: "Opérations, maladies passées...", textarea: true },
-                  { key: "insuranceInfo" as const, label: "Assurance santé", icon: "🛡️", placeholder: "Nom de l'assurance, n° de contrat..." },
+                  { key: "insuranceInfo" as const, label: "Assurance santé", icon: "🛡️", placeholder: "Assureur, n° de contrat…" },
                 ].map((field) => (
                   <div key={field.key} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
                     <label className="text-sm text-gray-500 font-medium flex items-center gap-2 mb-2">

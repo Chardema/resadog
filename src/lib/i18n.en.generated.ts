@@ -1408,7 +1408,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Nom": "Name",
   "Nom commercial": "Business name",
   "Nom complet": "Full name",
-  "Nom de l'assurance, n° de contrat...": "Name of insurance, contract number...",
   "Nom du vaccin *": "Vaccine name *",
   "Nom, clinique, téléphone": "Name, clinic, telephone",
   "nom, prénom, adresse électronique, téléphone, adresse de facturation, identifiants techniques et informations nécessaires à la sécurisation du compte.": "name, first name, email address, telephone number, billing address, technical identifiers and information necessary to secure the account.",

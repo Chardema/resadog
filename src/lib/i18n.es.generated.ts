@@ -1408,7 +1408,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Nom": "Nombre",
   "Nom commercial": "Nombre comercial",
   "Nom complet": "nombre completo",
-  "Nom de l'assurance, n° de contrat...": "Nombre del seguro, número de contrato...",
   "Nom du vaccin *": "Nombre de la vacuna *",
   "Nom, clinique, téléphone": "Nombre, clínica, teléfono.",
   "nom, prénom, adresse électronique, téléphone, adresse de facturation, identifiants techniques et informations nécessaires à la sécurisation du compte.": "nombre, nombre, dirección de correo electrónico, número de teléfono, dirección de facturación, identificadores técnicos e información necesaria para proteger la cuenta.",

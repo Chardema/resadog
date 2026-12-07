@@ -563,6 +563,8 @@ const curatedEsCatalogue: Record<string, string> = {
   // Placeholders de l'onglet médical (attribut traduit par la page).
   "Poulet, acariens...": "Pollo, ácaros…",
   "Antiparasitaire mensuel...": "Antiparasitario mensual…",
+  // Assurance : texte d'aide entier dans le champ à 320 px.
+  "Assureur, n° de contrat…": "Aseguradora, n.º de póliza…",
   "Modifier la fiche →": "Editar la ficha del animal →",
   "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
   // Nom accessible du bouton de suppression d'un vaccin.

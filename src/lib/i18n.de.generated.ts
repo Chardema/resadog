@@ -1271,7 +1271,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Nom": "Name",
   "Nom commercial": "Firmenname",
   "Nom complet": "Vollständiger Name",
-  "Nom de l'assurance, n° de contrat...": "Name der Versicherung, Vertragsnummer...",
   "Nom du vaccin *": "Impfstoffname *",
   "Nom, clinique, téléphone": "Name, Klinik, Telefon",
   "nom, prénom, adresse électronique, téléphone, adresse de facturation, identifiants techniques et informations nécessaires à la sécurisation du compte.": "Name, Vorname, E-Mail-Adresse, Telefonnummer, Rechnungsadresse, technische Kennungen und Informationen, die zur Sicherung des Kontos erforderlich sind.",
