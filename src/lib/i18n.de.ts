@@ -1318,6 +1318,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Espace insécable avant « … » : jamais seul en début de ligne.
   "Sauvegarde...": "Wird gespeichert\u00a0…",
   "Enregistrement...": "Wird gespeichert\u00a0…",
+  // Placeholders de l'onglet médical : attribut placeholder traduit par la page.
+  "Poulet, acariens...": "Huhn, Milben\u00a0…",
+  "Antiparasitaire mensuel...": "Monatliches Floh- und Zeckenmittel\u00a0…",
   "Rappels à faire dans moins de 30 jours": "Auffrischungen in den nächsten 30 Tagen fällig",
   "N° de puce électronique": "Mikrochip-Nummer",
   "Modifier la fiche →": "Im Tierprofil bearbeiten →",

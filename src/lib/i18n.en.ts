@@ -545,6 +545,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Sauvegarder ✓": "Save ✓",
   "Sauvegarde...": "Saving…",
   "Enregistrement...": "Saving…",
+  // Placeholders de l'onglet médical (attribut traduit par la page).
+  "Poulet, acariens...": "Chicken, dust mites…",
+  "Antiparasitaire mensuel...": "Monthly flea and tick treatment…",
   "Modifier la fiche →": "Edit pet profile →",
   "Rappels à faire dans moins de 30 jours": "Boosters due within 30 days",
   // Nom accessible du bouton de suppression d'un vaccin.
