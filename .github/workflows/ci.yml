@@ -133,6 +133,17 @@ jobs:
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3104/ && break; sleep 1; done
           npm run check:tunnel-amounts || { tail -n 80 /tmp/next-tunnel-amounts.log; exit 1; }
 
+      # next start sur 3107 en arrière-plan, sans compte ; les écritures vers
+      # /api/bookings et /api/stripe sont interceptées par le navigateur.
+      - name: Visit planning (FR and DE, 320 and 390 px)
+        env:
+          NEXTAUTH_URL: http://localhost:3107
+          BASE_URL: http://localhost:3107
+        run: |
+          npx next start -p 3107 > /tmp/next-visite-320.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3107/ && break; sleep 1; done
+          npm run check:visite-320 || { tail -n 80 /tmp/next-visite-320.log; exit 1; }
+
   migrations:
     name: Prisma schema and migrations
     runs-on: ubuntu-latest
