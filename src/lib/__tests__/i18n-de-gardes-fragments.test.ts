@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { translateFrenchText } from "@/lib/i18n";
 import { curatedDeCatalogue, deDictionary } from "@/lib/i18n.de";
+import { getPricingSentence } from "@/lib/tarifs-sentences";
 import { BREAK_POINTS, withWordBreaks } from "@/lib/word-breaks";
 
 // Catalogue allemand hors carnet de santé : « gardes » (relecteur), anciennes
@@ -106,10 +107,10 @@ describe("anciennes clés de fragment allemandes", () => {
 });
 
 describe("« Ab 24 Std. 01 Min. » d'un seul tenant", () => {
-  it("espaces insécables, mots inchangés", () => {
-    const value = translateFrenchText(". À 24 h 01, une deuxième période commence, soit", "de");
-    expect(value).toBe(". Ab\u00a024\u00a0Std.\u00a001\u00a0Min. beginnt ein zweiter Zeitraum, also");
-    expect(code).toContain("À 24 h 01, une deuxième période commence, soit");
+  it("espaces insécables, mots inchangés (phrase de /tarifs, tarifs-sentences.ts depuis #60)", () => {
+    const value = getPricingSentence("dogDayCare", "de").text;
+    expect(value).toContain(" Ab\u00a024\u00a0Std.\u00a001\u00a0Min. beginnt ein zweiter Zeitraum: insgesamt");
+    expect(code).toContain("Ab ${secondPeriodStart} beginnt ein zweiter Zeitraum");
   });
 });
 
@@ -120,6 +121,8 @@ describe("« Betreuungsangebote » dans un titre de 30 px à 320 px", () => {
       "Betreuungs­angebote im Raum Marne\u2060-\u2060la\u2060-\u2060Vallée",
     );
     const localSeoPage = readFileSync("src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx", "utf8");
-    expect(localSeoPage).toMatch(/hyphens-manual">\s*<BreakableText>\{page\.headings\.services\}<\/BreakableText>/);
+    expect(localSeoPage).toMatch(
+      /\$\{h2Size\(page\.headings\.services\)\} font-bold text-gray-950 hyphens-manual`\}>\s*<BreakableText>\{page\.headings\.services\}<\/BreakableText>/,
+    );
   });
 });
