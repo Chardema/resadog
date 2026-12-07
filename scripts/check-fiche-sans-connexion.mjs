@@ -54,7 +54,7 @@ const TEXTS = {
     fr: "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.",
     en: "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
     es: "Ya no tiene la sesión iniciada. Lo que ha escrito sigue en esta página, manténgala abierta. Inicie sesión en una pestaña nueva y vuelva aquí para validar.",
-    de: "Sie sind nicht mehr angemeldet. Ihre Eingaben bleiben auf dieser Seite, lassen Sie sie geöffnet. Melden Sie sich in einem neuen Tab an und bestätigen Sie dann hier.",
+    de: "Sie sind nicht mehr angemeldet. Lassen Sie diese Seite geöffnet, dann bleiben Ihre Eingaben erhalten. Melden Sie sich in einem neuen Tab an und speichern Sie anschließend hier.",
   },
   T3: {
     fr: "Me connecter (nouvel onglet)",

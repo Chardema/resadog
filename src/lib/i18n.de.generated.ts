@@ -2882,7 +2882,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "prélevé automatiquement le": "wird automatisch abgebucht am",
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane hat Ihre Anfrage angenommen. Die Zahlung wird bestätigt.",
   "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Melden Sie sich an oder erstellen Sie ein Konto, um das Profil Ihres Tieres auszufüllen.",
-  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Sie sind nicht mehr angemeldet. Ihre Eingaben bleiben auf dieser Seite, lassen Sie sie geöffnet. Melden Sie sich in einem neuen Tab an und bestätigen Sie dann hier.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Sie sind nicht mehr angemeldet. Lassen Sie diese Seite geöffnet, dann bleiben Ihre Eingaben erhalten. Melden Sie sich in einem neuen Tab an und speichern Sie anschließend hier.",
   "Me connecter (nouvel onglet)": "Anmelden (neuer Tab)",
   "Impossible d'ouvrir cette fiche.": "Dieses Profil kann nicht geöffnet werden.",
   "Chargement...": "Wird geladen …"
