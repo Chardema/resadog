@@ -188,6 +188,15 @@ jobs:
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3106/ && break; sleep 1; done
           npm run check:tunnel-etapes || { tail -n 80 /tmp/next-tunnel-etapes.log; exit 1; }
 
+      # Le script lance lui-même next start sur 3108 puis l'arrête (3107 reste
+      # occupé par le serveur de check:visite-320) ; parcours en visiteur, sans
+      # compte ; écritures vers /api/bookings et /api/stripe interceptées.
+      - name: Booking duration buttons (FR, EN, ES, DE, 320 to 1024 px)
+        env:
+          PORT: "3108"
+          NEXTAUTH_URL: http://localhost:3108
+        run: npm run check:boutons-duree
+
   migrations:
     name: Prisma schema and migrations
     runs-on: ubuntu-latest

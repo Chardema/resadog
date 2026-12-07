@@ -16,10 +16,12 @@ describe("garde à domicile inchangée", () => {
   // une span inline-block (jamais coupée en deux), la flèche accrochée à la
   // fin de la 1re date ; horaires et prix inchangés. Puis la durée par jour
   // écrite par formatDailyDuration (« 10 Std. pro Tag » en allemand, plus
-  // « 10 h ») : seul le formateur change.
-  it("garde exactement le bloc d'origine du tunnel (empreinte, dates sans capitalize)", () => {
-    expect(houseSittingBlock.length).toBe(6659);
-    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("0854e1335c13991b8903d5fab30c04a39eaed4840a7bdf265a2615a3a4b27c66");
+  // « 10 h ») : seul le formateur change. Enfin la mise en page sous 640 px
+  // (marges de la garderie, boutons de durée, horaires pratiques) : classes
+  // et rendu des boutons de durée seulement.
+  it("garde exactement le bloc du tunnel (empreinte, dates sans capitalize, boutons de durée)", () => {
+    expect(houseSittingBlock.length).toBe(6792);
+    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("105283307d48597ec0357f6cd7be1253e0d528ba82024156f686da9cb13ef657");
     expect(houseSittingBlock).not.toMatch(/DayCarePickup|park-hours|PARK_/);
     expect(houseSittingBlock).toContain('{formatDailyDuration(dailyDurationMinutes, locale)} {t("par jour")} · {t(durationTier.label)}');
   });

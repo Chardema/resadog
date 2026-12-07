@@ -39,6 +39,7 @@
     "check:carnet-sante-width": "node scripts/check-carnet-sante-width.mjs",
     "check:barre-actions-mobile": "node scripts/check-barre-actions-mobile.mjs",
     "check:visite-320": "node scripts/check-visite-320.mjs",
+    "check:boutons-duree": "node scripts/check-boutons-duree.mjs",
     "check:fiche-sans-connexion": "node scripts/check-fiche-sans-connexion.mjs"
   },
   "dependencies": {

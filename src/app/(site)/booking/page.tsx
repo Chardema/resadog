@@ -33,6 +33,7 @@ import { getMergedVisitLine, getPetSubtotalBeforeDiscounts } from "@/lib/booking
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import { countUnit } from "@/lib/count-units";
+import { cn } from "@/lib/utils";
 import {
   BEST_ADVANTAGE_NOTICE,
   DAY_PACK_DAYS,
@@ -357,6 +358,20 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
       ? "border-orange-500 bg-orange-50 text-orange-900 shadow-sm"
       : "border-gray-200 bg-white text-gray-700 hover:border-orange-300 hover:bg-orange-50/50"}`;
 
+  // Boutons de durée : nombre au-dessus de l'unité, l'unité passe à la ligne
+  // dans le bouton. L'espace entre les deux garde le nom lu « 2 journées ».
+  const durationClass = (selected: boolean) =>
+    cn(shortcutClass(selected), "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center");
+  const renderDuration = (count: number, unit: string) => (
+    <>
+      <span className="text-base font-bold leading-none">{count}</span>{" "}
+      <span className="block text-xs font-semibold leading-tight">
+        {/* « 24 h », « 24 Std. », « 24-hour » d'un seul tenant. */}
+        {unit.split(/(24[\s-]\S+)/).map((part, index) => index % 2 ? <span key={index} className="whitespace-nowrap">{part}</span> : part)}
+      </span>
+    </>
+  );
+
   const renderDateShortcuts = (selectedDate: string, setDate: (date: string) => void, setWeekendRange?: () => void) => (
     // Sous 640 px, les boutons passent à la ligne au lieu de rogner « Aujourd’hui » ou « Dieses Wochenende ».
     <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-3 [&>button]:grow" aria-label={t("Dates rapides")}>
@@ -541,7 +556,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                     {items.map(({ slot, index }) => (
                       <div key={`${slot.date}-${slot.startTime}-${index}`} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 sm:grid-cols-[1fr_1fr_40px]">
                         {/* Sous 640 px : heure puis durée l'une sous l'autre, bouton à droite de l'heure. */}
-                        <Input type="time" aria-label={t("Heure du passage")} className="w-full min-w-0 bg-white sm:min-w-auto" value={slot.startTime} onChange={(event) => updateVisitSlot(index, { startTime: event.target.value })} />
+                        <Input type="time" aria-label={t("Heure du passage")} className="w-full min-w-0 bg-white px-2 sm:min-w-auto" value={slot.startTime} onChange={(event) => updateVisitSlot(index, { startTime: event.target.value })} />
                         <select aria-label={t("Durée du passage")} className="col-span-2 row-start-2 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-2 text-sm sm:col-span-1 sm:row-start-auto sm:w-auto sm:min-w-auto" value={slot.duration} onChange={(event) => updateVisitSlot(index, { duration: Number(event.target.value) })}>
                           <option value={30}>30 min</option><option value={60}>1 h</option><option value={90}>1 h 30</option><option value={120}>2 h</option>
                         </select>
@@ -583,7 +598,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
 
     return (
       <div data-no-translate className="space-y-5">
-        <section className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+        {/* Petit écran : pas de cadre ni de marge propre, comme la garderie. */}
+        <section className="sm:rounded-2xl sm:border sm:border-orange-100 sm:bg-white sm:p-5 sm:shadow-sm">
           <div className="mb-5 flex gap-3 border-b border-gray-100 pb-4">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700"><CalendarDays className="size-5" /></div>
             <div>
@@ -601,8 +617,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               <Label className="mb-2 block">{t("Nombre de journées")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {[1, 2, 3].map((days) => (
-                  <button key={days} type="button" className={shortcutClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setHouseDayCount(days)}>
-                    {days} {t(days > 1 ? "journées" : "journée")}
+                  <button key={days} type="button" className={durationClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setHouseDayCount(days)}>
+                    {renderDuration(days, t(days > 1 ? "journées" : "journée"))}
                   </button>
                 ))}
               </div>
@@ -623,7 +639,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                 {schedulePresets.map((preset) => {
                   const selected = config.startTime === preset.startTime && config.endTime === preset.endTime;
                   return (
-                    <button key={preset.label} type="button" aria-pressed={selected} className={shortcutClass(selected)} onClick={() => onChange({ ...config, startTime: preset.startTime, endTime: preset.endTime })}>
+                    <button key={preset.label} type="button" aria-pressed={selected} className={`${shortcutClass(selected)} min-w-0 break-words`} onClick={() => onChange({ ...config, startTime: preset.startTime, endTime: preset.endTime })}>
                       <span className="block">{t(preset.label)}</span>
                       <span className="block text-xs font-normal text-gray-500">{preset.helper}</span>
                     </button>
@@ -691,8 +707,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               <Label className="mb-2 block">{t("Nombre de journées")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {[1, 2, 3].map((days) => (
-                  <button key={days} type="button" className={shortcutClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setDayCareDayCount(days)}>
-                    {days} {t(days > 1 ? "journées" : "journée")}
+                  <button key={days} type="button" className={durationClass(dayCount === days)} aria-pressed={dayCount === days} onClick={() => setDayCareDayCount(days)}>
+                    {renderDuration(days, t(days > 1 ? "journées" : "journée"))}
                   </button>
                 ))}
               </div>
@@ -756,7 +772,8 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
   };
   return (
     <div data-no-translate className="space-y-5">
-      <section className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+      {/* Petit écran : pas de cadre ni de marge propre, comme la garderie. */}
+      <section className="sm:rounded-2xl sm:border sm:border-orange-100 sm:bg-white sm:p-5 sm:shadow-sm">
         <div className="mb-5 flex gap-3 border-b border-gray-100 pb-4">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700"><MoonStar className="size-5" /></div>
           <div><h3 className="font-bold text-gray-950">{t("Planifier le séjour")}</h3><p className="mt-1 text-sm text-gray-500">{t("Choisissez l’arrivée et le départ. Le tarif est calculé depuis l’heure d’arrivée, par période de 24 h commencée.")}</p></div>
@@ -766,7 +783,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
           <div>
             <Label className="mb-2 block">{t("Durée du séjour")}</Label>
             <div className="grid grid-cols-3 gap-2">
-              {[1, 2, 7].map((periods) => <button key={periods} type="button" className={shortcutClass(stayPeriods === periods && !hasPartialPeriod)} aria-pressed={stayPeriods === periods && !hasPartialPeriod} onClick={() => setStayLength(periods)}>{periods} {t(periods > 1 ? "périodes de 24 h" : "période de 24 h")}</button>)}
+              {[1, 2, 7].map((periods) => <button key={periods} type="button" className={durationClass(stayPeriods === periods && !hasPartialPeriod)} aria-pressed={stayPeriods === periods && !hasPartialPeriod} onClick={() => setStayLength(periods)}>{renderDuration(periods, t(periods > 1 ? "périodes de 24 h" : "période de 24 h"))}</button>)}
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -2440,8 +2457,9 @@ export default function BookingPage() {
     calculateTotalPrice() > 0 &&
     (!isHourlyService(formData.serviceType) || formData.serviceAddress.trim().length >= 8) &&
     !dayCarePickupMissing;
-  // Petit écran, garderie : le contenu de l'étape 2 reprend la largeur de l'écran.
-  const compactDayCareStep = step === 2 && formData.serviceType === "DAY_CARE";
+  // Petit écran, garderie, hébergement et garde à domicile : le contenu de
+  // l'étape 2 reprend la largeur de l'écran.
+  const compactDateStep = step === 2 && !isHourlyService(formData.serviceType);
   const canConfirmAndPay =
     status === "authenticated" && !isSimulationMode && formData.petIds.length > 0;
   const currentServicePreview = getServicePreviewForSelection(formData.serviceType);
@@ -2794,7 +2812,7 @@ export default function BookingPage() {
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`relative md:p-12 ${compactDayCareStep
+            className={`relative md:p-12 ${compactDateStep
               ? "py-2 sm:rounded-[2.5rem] sm:border sm:border-gray-100 sm:bg-white sm:p-8 sm:shadow-xl sm:shadow-gray-200/50"
               : "bg-white rounded-[2.5rem] shadow-xl shadow-gray-200/50 border border-gray-100 p-8"}`}
         >
@@ -3123,7 +3141,7 @@ export default function BookingPage() {
                  </div>
                  {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
 
-                 <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" || isHourlyService(formData.serviceType) ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
+                 <div className="space-y-6 sm:rounded-3xl sm:bg-gray-50 sm:p-6">
                      {useSameDates ? (
                          <DateSelector
                             config={{ startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }}
