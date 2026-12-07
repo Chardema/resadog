@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { distributedRateLimit } from "@/lib/rate-limit";
-import { calculateCouponDiscount, getCouponRefusal } from "@/lib/coupon-pricing";
+import { calculateCouponDiscount, getCouponRefusal, getCouponSuccessMessageCode } from "@/lib/coupon-pricing";
 import type { CouponReasonCode, CouponRefusal } from "@/lib/coupon-codes";
 import { formatBookingAmount, formatBookingPrice } from "@/lib/booking-locale-format";
 
@@ -103,6 +103,14 @@ export async function POST(request: NextRequest) {
       quantity: duration,
     });
 
+    const messageInput = {
+      discountType: coupon.discountType,
+      discountValue: coupon.discountValue,
+      discountAmount,
+      finalAmount,
+      capped,
+    };
+
     return NextResponse.json({
       success: true,
       coupon: {
@@ -115,13 +123,9 @@ export async function POST(request: NextRequest) {
       discountAmount: discountAmount,
       finalAmount: finalAmount,
       capped,
-      message: getCouponSuccessMessage({
-        discountType: coupon.discountType,
-        discountValue: coupon.discountValue,
-        discountAmount,
-        finalAmount,
-        capped,
-      }),
+      // Texte français en repli ; la page affiche le texte de messageCode.
+      message: getCouponSuccessMessage(messageInput),
+      ...getCouponSuccessMessageCode(messageInput),
     });
   } catch (error) {
     console.error("Erreur lors de la validation du coupon:", error);
