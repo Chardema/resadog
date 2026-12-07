@@ -309,6 +309,50 @@ async function capture(page, state, locale, { width = 390, scrollTo = null, name
   if (width !== 390) await page.setViewportSize({ width: 390, height: 844 });
 }
 
+// Ordinateur (1280 × 900) : bandeau au-dessus de la rangée Retour / Payer, au
+// moins 12 px entre les deux, bandeau et boutons visibles ensemble (revue
+// Design de bc559ad). Captures coupon-<état>-etape<n>-<langue>-1280.png.
+const BANNER_SLOT = "div.md\\:block.empty\\:hidden";
+async function desktopGap(page, state, step, locale) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(400);
+  await page.evaluate((slot) => {
+    const filled = [...document.querySelectorAll(slot)].find((element) => element.querySelector("[data-coupon-banner]"));
+    filled?.scrollIntoView({ block: "center" });
+  }, BANNER_SLOT);
+  await page.waitForTimeout(250);
+  const result = await page.evaluate((slot) => {
+    const filled = [...document.querySelectorAll(slot)].find((element) => element.querySelector("[data-coupon-banner]"));
+    if (!filled?.nextElementSibling) return null;
+    const banner = filled.querySelector("[data-coupon-banner]").getBoundingClientRect();
+    const row = filled.nextElementSibling.getBoundingClientRect();
+    return { gap: Math.round((row.top - banner.bottom) * 10) / 10, visible: banner.top >= 0 && row.bottom <= window.innerHeight };
+  }, BANNER_SLOT);
+  const label = `${locale} ${state} étape ${step} 1280 px`;
+  check(result !== null, `${label} : bandeau au-dessus de la rangée de boutons`);
+  if (result) {
+    check(result.gap >= 12, `${label} : écart bandeau / boutons ${result.gap} px ≥ 12`, `${result.gap} px`);
+    check(result.visible, `${label} : bandeau et boutons visibles ensemble`);
+  }
+  if (capturesDir) {
+    const file = `coupon-${state}-etape${step}-${locale}-1280.png`;
+    await page.screenshot({ path: path.join(capturesDir, file) });
+    measurements.push({ file, ...result });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+}
+
+// Sans bandeau, le conteneur ne prend aucune place (aucun espace vide).
+async function desktopNoBanner(page, step, locale) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(400);
+  const hidden = await page.evaluate((slot) => [...document.querySelectorAll(slot)].every((element) => element.childElementCount > 0 || getComputedStyle(element).display === "none"), BANNER_SLOT);
+  check(hidden, `${locale} étape ${step} 1280 px : sans bandeau, aucun espace vide au-dessus des boutons`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+}
+
 // --- Scénarios -------------------------------------------------------------
 
 async function scenarioPriceUpdated(browser, client, codes, locale) {
@@ -334,6 +378,7 @@ async function scenarioPriceUpdated(browser, client, codes, locale) {
     check(ctl.validateCalls === callsBefore + 1, `${locale} : dix changements rapides, un seul appel`, String(ctl.validateCalls - callsBefore));
     check(plain(await bannerText(page)) === plain(t.a1(euro(81), euro(162), codes.pct10.code)), `${locale} : M-A1`, await bannerText(page));
     check(plain(await barAmount(page)) === plain(euro(162)), `${locale} : barre au nouveau total ${euro(162)}`);
+    await desktopGap(page, "MA1", 2, locale);
     // Récapitulatif : ancien total barré et « Mis à jour ».
     await gotoStep(page, 3);
     check(plain(await page.locator("s").filter({ hasText: "€" }).first().textContent()) === plain(euro(81)), `${locale} : ancien total barré dans le récapitulatif`);
@@ -345,6 +390,7 @@ async function scenarioPriceUpdated(browser, client, codes, locale) {
     // La croix ferme le bandeau ; l'ancien total barré reste.
     await page.locator(`${BAR} [data-coupon-banner] button[aria-label]`).click();
     check(await bannerKind(page) === null, `${locale} : la croix ferme M-A`);
+    await desktopNoBanner(page, 3, locale);
     check(await page.locator("s").filter({ hasText: "€" }).count() >= 1, `${locale} : ancien total barré gardé après la croix`);
     // Paiement : code validé et total affiché envoyés.
     await page.locator(BAR_BUTTON).click();
@@ -393,6 +439,7 @@ async function scenarioCouponRemoved(browser, client, codes, locale) {
   await gotoStep(page, 3);
   await acceptConditions(page);
   check(await page.locator(PROMO_LIGHT).inputValue() === codes.min.code, `${locale} : code gardé à l'étape 3`);
+  await desktopGap(page, "MB", 3, locale);
   await capture(page, "MB-complet", locale, { scrollTo: PROMO_LIGHT });
   await capture(page, "MB-court", locale, { scrollTo: "#recap-total" });
   if (locale === "de") for (const width of [320, 360, 375, 390]) await capture(page, "MB-court", locale, { width, name: `coupon-barre-MB-court-de-${width}.png` });
@@ -436,6 +483,7 @@ async function scenarioConflicts(browser, client, codes, locale) {
       check(plain(await bannerText(page)) === plain(t.mc(euro(81))), `${locale} : texte de M-C`, await bannerText(page));
       check(await page.locator(".ring-amber-400").count() === 1, `${locale} : récapitulatif entouré en doré`);
       await capture(page, "MC", locale, { scrollTo: "#recap-total" });
+      await desktopGap(page, "MC", 3, locale);
       if (locale === "de") for (const width of [320, 360, 375, 390]) await capture(page, "MC", locale, { width, name: `coupon-barre-MC-de-${width}.png` });
     }
     check(plain(await page.locator(BAR_BUTTON).textContent()) === plain(t.checkNewTotal), `${locale} ${conflict} : bouton « ${t.checkNewTotal} »`);

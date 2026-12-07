@@ -3118,6 +3118,10 @@ export default function BookingPage() {
                      </div>
                  )}
 
+                 {/* Ordinateur : 32 px entre le bandeau et les boutons, donnés par le
+                     space-y-8 du parent ; une marge sur ce conteneur (mb-3) la
+                     remplacerait (space-y passe par :where) et la réduirait à 12 px.
+                     Vide : display none, aucun espace. */}
                  <div className="hidden md:block empty:hidden">{renderCouponBanner("inline")}</div>
 
                  <div className="flex gap-4">
@@ -3656,6 +3660,8 @@ export default function BookingPage() {
                         {/* Téléphone : boutons l'un sous l'autre (paiement en haut), sur
                             toute la largeur du cadre ; le libellé peut passer à la ligne.
                             Côte à côte, ils sortaient du cadre de 320 à 390 px. */}
+                        {/* Ordinateur : 24 px avant les boutons, donnés par le space-y-6 du
+                            parent (voir l'étape 2) ; vide : display none, aucun espace. */}
                         <div className="hidden md:block empty:hidden">{renderCouponBanner("inline")}</div>
                         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
                           <Button type="button" variant="outline" onClick={goBack} className="h-14 rounded-xl sm:flex-1">Retour</Button>
