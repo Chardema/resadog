@@ -612,7 +612,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                 {schedulePresets.map((preset) => {
                   const selected = config.startTime === preset.startTime && config.endTime === preset.endTime;
                   return (
-                    <button key={preset.label} type="button" aria-pressed={selected} className={shortcutClass(selected)} onClick={() => onChange({ ...config, startTime: preset.startTime, endTime: preset.endTime })}>
+                    <button key={preset.label} type="button" aria-pressed={selected} className={`${shortcutClass(selected)} min-w-0 break-words`} onClick={() => onChange({ ...config, startTime: preset.startTime, endTime: preset.endTime })}>
                       <span className="block">{t(preset.label)}</span>
                       <span className="block text-xs font-normal text-gray-500">{preset.helper}</span>
                     </button>
