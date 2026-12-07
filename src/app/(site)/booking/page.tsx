@@ -529,7 +529,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
                     {items.map(({ slot, index }) => (
                       <div key={`${slot.date}-${slot.startTime}-${index}`} className="grid grid-cols-[minmax(0,1fr)_40px] gap-2 sm:grid-cols-[1fr_1fr_40px]">
                         {/* Sous 640 px : heure puis durée l'une sous l'autre, bouton à droite de l'heure. */}
-                        <Input type="time" aria-label={t("Heure du passage")} className="w-full min-w-0 bg-white sm:min-w-auto" value={slot.startTime} onChange={(event) => updateVisitSlot(index, { startTime: event.target.value })} />
+                        <Input type="time" aria-label={t("Heure du passage")} className="w-full min-w-0 bg-white px-2 sm:min-w-auto" value={slot.startTime} onChange={(event) => updateVisitSlot(index, { startTime: event.target.value })} />
                         <select aria-label={t("Durée du passage")} className="col-span-2 row-start-2 h-10 w-full min-w-0 rounded-md border border-gray-200 bg-white px-2 text-sm sm:col-span-1 sm:row-start-auto sm:w-auto sm:min-w-auto" value={slot.duration} onChange={(event) => updateVisitSlot(index, { duration: Number(event.target.value) })}>
                           <option value={30}>30 min</option><option value={60}>1 h</option><option value={90}>1 h 30</option><option value={120}>2 h</option>
                         </select>
