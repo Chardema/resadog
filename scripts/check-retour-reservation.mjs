@@ -747,7 +747,8 @@ try {
     await settle(page);
     check(14, new URL(page.url()).searchParams.get("verification") === "invalid" && await has(page, TEXTS.fr.T7), "lien expiré : message rouge et T7");
     await signIn(page, email, "Mauvais-Mot-2026");
-    await page.waitForSelector("p[role=alert]");
+    // Le message rouge du lien expiré est déjà là : attendre la réponse de la connexion elle-même.
+    await page.getByText("Identifiants incorrects.").waitFor({ timeout: 15_000 }).catch(() => {});
     await page.waitForTimeout(300);
     check(16, await has(page, "Identifiants incorrects.") && (await page.getByRole("button", { name: TEXTS.fr.resend }).count()) === 0, "mauvais mot de passe : « Identifiants incorrects. », pas de bouton");
     await signIn(page, newEmail("inconnue"));
