@@ -28,7 +28,7 @@ const relecture: Array<[string, string]> = [
   ["Infos médicales", "Medizinische Angaben"],
   ["Informations médicales", "Medizinische Angaben"],
   [
-    "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal",
+    "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.",
     "Nicht angegeben – bitte tragen Sie die Kontaktdaten im Tierprofil ein",
   ],
   ["Non renseigné", "Nicht angegeben"],

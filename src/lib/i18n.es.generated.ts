@@ -15,7 +15,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "-10% jusqu’à 20 € par réservation": "−10 % hasta 20 € por reserva",
   "-10% plafonné": "-10% limitado",
   "-10% sur chaque réservation": "-10% en cada reserva",
-  "— dans moins de 30 jours": "— en menos de 30 días",
   ", des Pattes doublées et une priorité pendant les vacances.": ", puntos Patita dobles y prioridad durante las vacaciones.",
   ", entreprise individuelle immatriculée au RNE sous le SIREN": ", empresa individual registrada en el RNE bajo la SIREN",
   ", et je reconnais avoir pris connaissance de la": ", y reconozco haber leído el",
@@ -1427,7 +1426,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Non connecté": "No conectado",
   "Non présentation :": "No presentarse:",
   "Non renseigné": "No especificado",
-  "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal": "No especificado: añade los datos de contacto en la ficha del animal.",
   "Non-présentation :": "No presentarse:",
   "Non. La Patte Dorée est un service indépendant de garde d'animaux déclaré en Seine-et-Marne (77), assuré par une pet-sitter titulaire de l'attestation de connaissances ACACED, sans aucune affiliation commerciale avec Disneyland Paris / Euro Disney.": "No. La Patte Dorée es un servicio independiente de cuidado de mascotas declarado en Seine-et-Marne (77), a cargo de una cuidadora titular del certificado de conocimientos ACACED, sin ninguna afiliación comercial con Disneyland Paris / Euro Disney.",
   "Non. La Patte Dorée est un service indépendant de garde d'animaux situé sur le secteur, sans affiliation avec Disneyland Paris.": "No. La Patte Dorée es un servicio de cuidado de mascotas independiente ubicado en la zona, sin afiliación a Disneyland París.",
@@ -1755,7 +1753,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Race inconnue": "Raza desconocida",
   "Race non renseignée": "Raza no especificada",
   "Raison sociale": "Nombre de empresa",
-  "Rappels bientôt": "Recordatorios pronto",
   "Réaction, remarques...": "Reacciones, comentarios...",
   "Réactiver Premium": "Reactivar prima",
   "Récapitulatif": "Resumen",
@@ -2812,5 +2809,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Annuler la réservation": "Cancelar la reserva",
   "Dernière minute :": "Última hora:",
   "prélevé automatiquement le": "cobrado automáticamente el",
-  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago."
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago.",
+  "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "No especificado. Añada los datos de contacto del veterinario en la ficha de su animal."
 };

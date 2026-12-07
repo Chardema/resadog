@@ -222,3 +222,28 @@ describe("nom du vétérinaire d'un vaccin", () => {
     expect(page).toContain('<p className="text-xs text-gray-400 mt-0.5" data-no-translate>{v.vetName}</p>');
   });
 });
+
+describe("tirets longs de la page (T12, T15)", () => {
+  const alert = "Rappels à faire dans moins de 30 jours";
+  const vet = "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.";
+
+  it("alerte : titre « Rappels à faire dans moins de 30 jours », puis les noms seuls", () => {
+    expect(page).toContain(`<p className="font-bold text-amber-800">${alert}</p>`);
+    expect(page).toContain('<p className="text-sm text-amber-600" data-no-translate>{vaccineNames(expiringVaccines)}</p>');
+    expect(t(alert, "en")).toBe("Boosters due within 30 days");
+    expect(t(alert, "es")).toBe("Refuerzos en los próximos 30 días");
+    expect(t(alert, "de")).toBe("Auffrischungen in den nächsten 30 Tagen fällig");
+  });
+
+  it("vétérinaire absent : nouvelle phrase, valeur allemande du relecteur reportée telle quelle", () => {
+    expect(page).toContain(`"${vet}"`);
+    expect(t(vet, "de")).toBe("Nicht angegeben\u00a0– bitte tragen Sie die Kontaktdaten im Tierprofil ein");
+    expect(t(vet, "en")).toBe("Not specified. Add your vet's contact details to your pet's profile.");
+    expect(t(vet, "es")).toBe("No especificado. Añada los datos de contacto del veterinario en la ficha de su animal.");
+  });
+
+  it("plus de « Rappels bientôt » ni de « — dans moins de 30 jours »", () => {
+    expect(page).not.toContain("Rappels bientôt");
+    expect(page).not.toContain("\u2014");
+  });
+});

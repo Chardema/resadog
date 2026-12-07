@@ -7,7 +7,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "-10 % jusqu'à 20 € par réservation, sans cumul avec une autre remise": "-10 % bis zu 20 € pro Reservierung, ohne Kumulation mit einem anderen Rabatt",
   "-10 % sur votre 1re réservation, sous conditions. Connectez-vous pour savoir si vous y avez droit.": "-10 % auf Ihre erste Reservierung, vorbehaltlich bestimmter Bedingungen. Melden Sie sich an, um herauszufinden, ob Sie berechtigt sind.",
   "-10% jusqu’à 20 €": "-10 % bis zu 20 €",
-  "— dans moins de 30 jours": "– in weniger als 30 Tagen",
   ", afin de prélever le solde à la date convenue.": ", um den Restbetrag zum vereinbarten Termin einzuziehen.",
   ", entreprise individuelle immatriculée au RNE sous le SIREN": ", Einzelunternehmen, registriert bei der RNE unter der SIREN",
   ", et je reconnais avoir pris connaissance de la": ", und ich bestätige, dass ich das gelesen habe",
@@ -1292,7 +1291,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Non autorisé": "Nicht erlaubt",
   "Non connecté": "Nicht verbunden",
   "Non renseigné": "Nicht angegeben",
-  "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal": "Nicht angegeben – fügen Sie die Kontaktdaten in der Tierakte hinzu",
   "Non-présentation :": "No-Show:",
   "Non, la visite à domicile est facturée au tarif affiché. Seuls des frais exceptionnels (parking payant, par exemple) peuvent s'ajouter, et uniquement après information et accord préalable.": "Nein, der Hausbesuch wird zum angezeigten Tarif abgerechnet. Nur außergewöhnliche Kosten (z. B. gebührenpflichtiges Parken) können hinzugerechnet werden, und zwar nur nach vorheriger Information und Vereinbarung.",
   "Non. La Patte Dorée est un service indépendant de garde d'animaux déclaré en Seine-et-Marne (77), assuré par une pet-sitter titulaire de l'attestation de connaissances ACACED, sans aucune affiliation commerciale avec Disneyland Paris / Euro Disney.": "Nein.",
@@ -1609,7 +1607,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Race": "Züchten",
   "Race inconnue": "Unbekannte Rasse",
   "Race non renseignée": "Rasse nicht angegeben",
-  "Rappels bientôt": "Erinnerungen bald",
   "Réaction, remarques...": "Reaktion, Kommentare...",
   "Réactiver Premium": "Premium reaktivieren",
   "Récapitulatif": "Zusammenfassung",
@@ -2878,5 +2875,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Annuler la réservation": "Stornieren",
   "Dernière minute :": "Last-Minute-Zuschlag:",
   "prélevé automatiquement le": "wird automatisch abgebucht am",
-  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane hat Ihre Anfrage angenommen. Die Zahlung wird bestätigt."
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane hat Ihre Anfrage angenommen. Die Zahlung wird bestätigt.",
+  "Rappels à faire dans moins de 30 jours": "Auffrischungen in den nächsten 30 Tagen fällig",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Nicht angegeben – bitte tragen Sie die Kontaktdaten im Tierprofil ein"
 };

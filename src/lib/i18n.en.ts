@@ -545,6 +545,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Sauvegarder ✓": "Save ✓",
   "Sauvegarde...": "Saving…",
   "Modifier la fiche →": "Edit pet profile →",
+  "Rappels à faire dans moins de 30 jours": "Boosters due within 30 days",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Not specified. Add your vet's contact details to your pet's profile.",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Customer reviews",
   "Ils nous font confiance ❤️": "Trusted by pet owners ❤️",

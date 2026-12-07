@@ -15,7 +15,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "-10% jusqu’à 20 € par réservation": "−10% up to 20 € per reservation",
   "-10% plafonné": "-10% capped",
   "-10% sur chaque réservation": "-10% on each reservation",
-  "— dans moins de 30 jours": "— in less than 30 days",
   ", des Pattes doublées et une priorité pendant les vacances.": ", double Paw points and priority during the holidays.",
   ", entreprise individuelle immatriculée au RNE sous le SIREN": ", individual company registered with the RNE under the SIREN",
   ", et je reconnais avoir pris connaissance de la": ", and I acknowledge having read the",
@@ -1427,7 +1426,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Non connecté": "Not connected",
   "Non présentation :": "No show:",
   "Non renseigné": "Not specified",
-  "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal": "Not specified — add the contact details in the animal's file",
   "Non-présentation :": "No-show:",
   "Non. La Patte Dorée est un service indépendant de garde d'animaux déclaré en Seine-et-Marne (77), assuré par une pet-sitter titulaire de l'attestation de connaissances ACACED, sans aucune affiliation commerciale avec Disneyland Paris / Euro Disney.": "No. La Patte Dorée is an independent, registered pet sitting service in Seine-et-Marne (77), run by a pet sitter holding the ACACED certificate of knowledge, with no commercial affiliation with Disneyland Paris / Euro Disney.",
   "Non. La Patte Dorée est un service indépendant de garde d'animaux situé sur le secteur, sans affiliation avec Disneyland Paris.": "No. La Patte Dorée is an independent pet sitting service located in the area, without affiliation with Disneyland Paris.",
@@ -1755,7 +1753,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Race inconnue": "Unknown breed",
   "Race non renseignée": "Race not specified",
   "Raison sociale": "Company name",
-  "Rappels bientôt": "Reminders soon",
   "Réaction, remarques...": "Reaction, comments...",
   "Réactiver Premium": "Reactivate Premium",
   "Récapitulatif": "Summary",
@@ -2812,5 +2809,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Annuler la réservation": "Cancel booking",
   "Dernière minute :": "Last minute:",
   "prélevé automatiquement le": "automatically charged on",
-  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed."
+  "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed.",
+  "Rappels à faire dans moins de 30 jours": "Boosters due within 30 days",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Not specified. Add your vet's contact details to your pet's profile."
 };

@@ -239,8 +239,8 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3">
                 <span className="text-2xl">⚠️</span>
                 <div>
-                  <p className="font-bold text-amber-800">Rappels bientôt</p>
-                  <p className="text-sm text-amber-600"><span data-no-translate>{vaccineNames(expiringVaccines)}</span> — dans moins de 30 jours</p>
+                  <p className="font-bold text-amber-800">Rappels à faire dans moins de 30 jours</p>
+                  <p className="text-sm text-amber-600" data-no-translate>{vaccineNames(expiringVaccines)}</p>
                 </div>
               </div>
             )}
@@ -603,7 +603,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
               {/* Vétérinaire */}
               <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 border border-blue-100">
                 <h3 className="font-bold text-gray-900 mb-3 flex items-center gap-2">🩺 Vétérinaire traitant</h3>
-                <p className="text-gray-700 whitespace-pre-line">{pet.vetInfo || "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal"}</p>
+                <p className="text-gray-700 whitespace-pre-line">{pet.vetInfo || "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal."}</p>
                 <Link href={`/pets/${id}/edit`} className="text-sm text-blue-600 font-bold mt-2 inline-block hover:text-blue-700">
                   Modifier la fiche →
                 </Link>

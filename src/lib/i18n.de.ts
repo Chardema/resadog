@@ -1323,7 +1323,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Puce électronique": "Mikrochip",
   "Infos médicales": "Medizinische Angaben",
   "Informations médicales": "Medizinische Angaben",
-  "Non renseigné — ajoutez les coordonnées dans la fiche de l'animal": "Nicht angegeben\u00a0– bitte tragen Sie die Kontaktdaten im Tierprofil ein",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Nicht angegeben\u00a0– bitte tragen Sie die Kontaktdaten im Tierprofil ein",
   "Non renseigné": "Nicht angegeben",
   // Relecteur : le catalogue généré donnait « Zu ändern », « Bearbeiten Sie die Datei → ».
   "Aucune allergie connue": "Keine bekannten Allergien",

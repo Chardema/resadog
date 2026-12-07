@@ -556,6 +556,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "Sauvegarder ✓": "Guardar ✓",
   "Sauvegarde...": "Guardando…",
   "Modifier la fiche →": "Editar la ficha del animal →",
+  "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "No especificado. Añada los datos de contacto del veterinario en la ficha de su animal.",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Opiniones de clientes",
   "Ils nous font confiance ❤️": "Propietarios que confían en nosotros ❤️",
