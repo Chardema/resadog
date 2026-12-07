@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
+import { signInPathFor } from "@/lib/pet-form-session";
 import { use } from "react";
 import { getPetBreedOrSpecies } from "@/lib/pets";
 import { BreakableText } from "@/components/ui/BreakableText";
@@ -71,7 +72,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/auth/signin");
+      router.replace(signInPathFor(window.location.pathname + window.location.search));
       return;
     }
     if (status !== "authenticated") return;

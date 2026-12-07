@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
+import { signInPathFor } from "@/lib/pet-form-session";
 import {
   Cat,
   Dog,
@@ -50,7 +51,7 @@ export default function PetsPage() {
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/auth/signin");
+      router.replace(signInPathFor(window.location.pathname + window.location.search));
     } else if (status === "authenticated") {
       fetchPets();
     }

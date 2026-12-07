@@ -278,6 +278,16 @@ const curatedEnCatalogue: Record<string, string> = {
   "Mot de passe oublié ?": "Forgot your password?",
   "Oublié ?": "Forgot it?",
   "Se connecter": "Sign in",
+  // Retour vers la réservation après inscription (textes T1 à T9, écrits à la main).
+  "Ouvrez le lien sur cet appareil, avec ce navigateur, pour retrouver votre simulation.": "Open the link on this device, in this browser, to find your quote again.",
+  "Connectez-vous pour reprendre votre réservation.": "Sign in to continue your booking.",
+  "Les dates de votre simulation sont passées. Choisissez-en de nouvelles.": "The dates in your quote have passed. Please choose new ones.",
+  "Votre simulation est enregistrée 7 jours sur cet appareil. Gardez le même navigateur pour la retrouver.": "Your quote is saved for 7 days on this device. Use the same browser to find it again.",
+  "Nous n'avons pas retrouvé votre simulation. Elle n'est gardée que 7 jours, sur l'appareil et le navigateur où vous l'avez faite. Vous pouvez la refaire ici.": "We couldn't find your quote. It is only kept for 7 days, on the device and browser where you made it. You can start it again here.",
+  "Votre adresse n'a pas été conservée. Saisissez-la à nouveau.": "Your address was not saved. Please enter it again.",
+  "Vos instructions spéciales n'ont pas été conservées. Saisissez-les à nouveau si besoin.": "Your special instructions were not saved. Please enter them again if needed.",
+  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Sign in. If your email address is not confirmed yet, you will be able to get a new email.",
+  "Seul le dernier lien reçu fonctionne. Il expire dans 24 heures. Pensez aux courriers indésirables.": "Only the latest link works. It expires in 24 hours. Check your spam folder.",
   "Pas encore de compte ?": "Don't have an account yet?",
   "Retour à l'accueil": "Back to home",
   "Bienvenue !": "Welcome!",
@@ -290,6 +300,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Choisissez au moins 8 caractères.": "Choose at least 8 characters.",
   "Saisissez l'adresse email de votre compte. Le lien reçu sera valable une heure.": "Enter your account email address. The link you receive will be valid for one hour.",
   "Retour à la connexion": "Back to sign in",
+  // « Vérifiez votre boîte mail » (auth/verify-email/sent) : texte après l'adresse, il commence par le point.
+  ". Il expire dans 24 heures.": ". It expires in 24 hours.",
   // Booking flow
   "Hébergement": "Boarding",
   "Garderie Jour": "Day care",
@@ -1001,6 +1013,11 @@ const curatedEnCatalogue: Record<string, string> = {
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Zero cages or kennels: your dogs and cats enjoy the family living room and real daily walks in Bussy-Saint-Georges (77).",
   // Ligne sous la pastille « Validation en cours » de l’historique (écrite à la main).
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed.",
+  // Fiche animal sans connexion (fiche-animal-sans-connexion.md, textes T1 à T4, écrits à la main).
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Sign in or create an account to fill in your companion's profile.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
+  "Me connecter (nouvel onglet)": "Sign in (new tab)",
+  "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
