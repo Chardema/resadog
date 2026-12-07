@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import type { Locale } from "@/lib/i18n-core";
 import { revealStepTitle } from "@/lib/booking-step-focus";
+import { getMergedVisitLine, getPetSubtotalBeforeDiscounts } from "@/lib/booking-recap-lines";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import { countUnit } from "@/lib/count-units";
@@ -3217,13 +3218,16 @@ export default function BookingPage() {
                                 ) || [];
                                 // Sous-total avant remise : la remise unique et la dernière minute
                                 // apparaissent une seule fois, dans le total.
-                                const petSubtotalBeforeDiscounts = details.total - details.surchargeTotal + details.discountTotal;
-                                const uniformVisitDuration = isHourlyService(formData.serviceType) && selectedSlots.length > 0
-                                  ? selectedSlots.every((slot) => slot.duration === selectedSlots[0].duration)
-                                  : false;
-                                const mergedHourlyUnitPrice = uniformVisitDuration
-                                  ? details.total / selectedSlots.length
-                                  : 0;
+                                const petSubtotalBeforeDiscounts = getPetSubtotalBeforeDiscounts(details);
+                                // Même durée : une ligne « n × prix unitaire », hors dernière minute et remises.
+                                const mergedVisitLine = isHourlyService(formData.serviceType)
+                                  ? getMergedVisitLine({
+                                      priceLines: details.priceLines,
+                                      durationExtraTotal,
+                                      slotDurations: selectedSlots.map((slot) => slot.duration),
+                                    })
+                                  : null;
+                                const uniformVisitDuration = mergedVisitLine !== null;
                                 const mergedHourlyDateSummary = uniformVisitDuration
                                   ? formatBookingDateRanges(selectedSlots.map((slot) => slot.date), locale)
                                   : "";
@@ -3243,14 +3247,14 @@ export default function BookingPage() {
                                             )}
                                           </div>
 
-                                          {uniformVisitDuration ? (
+                                          {mergedVisitLine ? (
                                             <div className="flex items-start justify-between gap-4 text-xs text-gray-700">
                                               <div className="min-w-0">
                                                 <p className="font-semibold text-gray-900">
                                                   {t(pet.species === "CAT" ? "Visite chat de" : "Visite chien de")} {formatVisitDuration(selectedSlots[0].duration)}
                                                 </p>
                                                 <p className="mt-0.5 text-gray-500">
-                                                  {selectedSlots.length} {t(selectedSlots.length > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedHourlyUnitPrice)}
+                                                  {mergedVisitLine.quantity} {t(mergedVisitLine.quantity > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedVisitLine.unitPrice)}
                                                 </p>
                                                 {mergedHourlyDateSummary && (
                                                   <p className="mt-0.5 text-orange-700">
@@ -3258,7 +3262,7 @@ export default function BookingPage() {
                                                   </p>
                                                 )}
                                               </div>
-                                              <span className="shrink-0 font-semibold text-gray-900">{formatAmount(details.total)}</span>
+                                              <span className="shrink-0 font-semibold text-gray-900">{formatAmount(mergedVisitLine.total)}</span>
                                             </div>
                                           ) : rateLines.map((line, idx) => {
                                             const dateSummary = formatBookingDateRanges(line.dateKeys, locale);
