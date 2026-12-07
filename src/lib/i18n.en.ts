@@ -947,6 +947,15 @@ const curatedEnCatalogue: Record<string, string> = {
   // Fiche de l'animal (/pets/new, /pets/[id]/edit) : le catalogue généré
   // donnait « His little name ».
   "Son petit nom": "Name",
+  // Relecture 3 : « mash », « Understanding with… » et « Race is required »
+  // (course) dans le catalogue généré ; textes du bouton d'envoi et
+  // placeholder chat restés en français.
+  "Quantité, fréquence, croquettes, pâtée...": "Amount, frequency, dry food, wet food…",
+  "Entente avec les animaux, enfants, peurs, habitudes...": "How they get on with animals and children, fears, habits…",
+  "La race est requise": "Breed is required",
+  "Siamois": "Siamese",
+  "Image JPG, PNG ou WebP": "JPG, PNG or WebP image",
+  "Image ou PDF · 4 Mo maximum": "Image or PDF · 4 MB max",
   "Golden Retriever en promenade au soleil": "Golden Retriever on a sunny walk",
   "Habitués du club": "Club regulars",
   "L’esprit La Patte Dorée · Accueil familial": "The La Patte Dorée spirit · Family home care",

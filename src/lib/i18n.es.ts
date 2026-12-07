@@ -961,6 +961,15 @@ const curatedEsCatalogue: Record<string, string> = {
   "Race": "Raza",
   "race": "raza",
   "Même une estimation aide à adapter la prestation.": "Incluso una estimación ayuda a adaptar el servicio.",
+  // Relecture 3 : « hombre o mujer » (des personnes), « croquetas, puré » et
+  // « Entendimiento con… » dans le catalogue généré ; textes du bouton
+  // d'envoi et placeholder chat restés en français.
+  "Choisissez mâle ou femelle.": "Elige macho o hembra.",
+  "Quantité, fréquence, croquettes, pâtée...": "Cantidad, frecuencia, pienso, comida húmeda…",
+  "Entente avec les animaux, enfants, peurs, habitudes...": "Convivencia con animales y niños, miedos, costumbres…",
+  "Siamois": "Siamés",
+  "Image JPG, PNG ou WebP": "Imagen JPG, PNG o WebP",
+  "Image ou PDF · 4 Mo maximum": "Imagen o PDF · máximo 4 MB",
   "Golden Retriever en promenade au soleil": "Golden Retriever paseando al sol",
   "Habitués du club": "Habituales del club",
   "L’esprit La Patte Dorée · Accueil familial": "El espíritu La Patte Dorée · Acogida familiar",

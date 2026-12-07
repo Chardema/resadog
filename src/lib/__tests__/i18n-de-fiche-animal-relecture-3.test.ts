@@ -79,6 +79,11 @@ const GERMAN: Array<[string, string]> = [
   ["Image ou PDF · 4 Mo maximum", `Bild oder PDF · maximal 4${NBSP}MB`],
   ["Siamois", "Siamkatze"],
   ["Le justificatif de naissance est requis", "Bitte fügen Sie einen Nachweis des Geburtsdatums hinzu."],
+  // Validation 7/12/2026 : alerte de la photo et messages de l'API
+  ["Erreur upload", "Fehler beim Hochladen des Fotos"],
+  ["Les informations sur les repas sont requises", "Bitte machen Sie Angaben zur Fütterung."],
+  ["Un contact d'urgence est requis", "Bitte geben Sie einen Notfallkontakt an."],
+  ["La race est requise", "Bitte geben Sie die Rasse an."],
   // Déjà bons dans le catalogue généré, doublés à la main
   ["Type d'animal", "Tierart"],
   ["Mâle", "Männlich"],
@@ -137,6 +142,32 @@ describe("fiche de l'animal : anglais et espagnol", () => {
     ["es", "Même une estimation aide à adapter la prestation.", "Incluso una estimación ayuda a adaptar el servicio."],
     ["en", "Race", "Breed"],
   ] as const)("%s : « %s »", (locale, source, expected) => {
+    expect(translateFrenchText(source, locale)).toBe(expected);
+  });
+});
+
+// Validation EN/ES et Design (7/12/2026) : textes exacts, écrits à la main.
+const ENGLISH_SPANISH: Array<["en" | "es", string, string]> = [
+  ["en", "Quantité, fréquence, croquettes, pâtée...", "Amount, frequency, dry food, wet food…"],
+  ["es", "Quantité, fréquence, croquettes, pâtée...", "Cantidad, frecuencia, pienso, comida húmeda…"],
+  ["en", "Entente avec les animaux, enfants, peurs, habitudes...", "How they get on with animals and children, fears, habits…"],
+  ["es", "Entente avec les animaux, enfants, peurs, habitudes...", "Convivencia con animales y niños, miedos, costumbres…"],
+  ["es", "Choisissez mâle ou femelle.", "Elige macho o hembra."],
+  ["en", "Siamois", "Siamese"],
+  ["es", "Siamois", "Siamés"],
+  ["en", "Image JPG, PNG ou WebP", "JPG, PNG or WebP image"],
+  ["es", "Image JPG, PNG ou WebP", "Imagen JPG, PNG o WebP"],
+  ["en", "Image ou PDF · 4 Mo maximum", "Image or PDF · 4 MB max"],
+  ["es", "Image ou PDF · 4 Mo maximum", "Imagen o PDF · máximo 4 MB"],
+  ["en", "La race est requise", "Breed is required"],
+];
+// Catalogues EN et ES non exportés : l'entrée écrite à la main est lue dans le fichier.
+const curatedFor = { en: readSource("src/lib/i18n.en.ts"), es: readSource("src/lib/i18n.es.ts") };
+
+describe("fiche de l'animal : anglais et espagnol du relecteur, clé = texte français du code", () => {
+  it.each(ENGLISH_SPANISH)("%s : « %s »", (locale, source, expected) => {
+    expect(inCode(source), `clé absente du code : ${source}`).toBe(true);
+    expect(curatedFor[locale]).toContain(`  ${JSON.stringify(source)}: ${JSON.stringify(expected)},\n`);
     expect(translateFrenchText(source, locale)).toBe(expected);
   });
 });
@@ -209,7 +240,7 @@ describe("D3 : alert() dans la langue de la page (t(), comme le confirm() du car
     ["fr", "Erreur upload", "Erreur lors de l’envoi du justificatif"],
     ["en", "Upload error", "Error sending proof"],
     ["es", "Error al subir", "Error al enviar prueba"],
-    ["de", "Fehler beim Hochladen", "Fehler beim Hochladen des Nachweises"],
+    ["de", "Fehler beim Hochladen des Fotos", "Fehler beim Hochladen des Nachweises"],
   ] as const)("%s", (locale, photo, proof) => {
     expect(translateFrenchText("Erreur upload", locale)).toBe(photo);
     expect(translateFrenchText("Erreur lors de l’envoi du justificatif", locale)).toBe(proof);
@@ -242,7 +273,9 @@ describe("anciens textes refusés", () => {
     ...new Set([
       ...[...screens.matchAll(/"([^"\n]{2,})"/g)].map((match) => match[1]),
       ...[...screens.matchAll(/>\s*([^<>{}\n]*\p{L}[^<>{}\n]*?)\s*</gu)].map((match) => match[1].replace(/&amp;/g, "&")),
+      ...[...code.matchAll(/"([^"\n]{2,})"/g)].map((match) => match[1]),
       ...GERMAN.map(([source]) => source),
+      ...ENGLISH_SPANISH.map(([, source]) => source),
     ]),
   ];
   const all = getPetProfileCompletion({}, { requireBirthDateProof: true }).missingFields;
@@ -258,11 +291,22 @@ describe("anciens textes refusés", () => {
     ["de", "Maische"],
     ["de", "Kostenvoranschlag"],
     ["de", "Gesundheitsnotizbuch"],
+    ["de", "Rennen"],
     ["en", "His little name"],
     ["es", "su pequeño nombre"],
     ["es", "Criar"],
     ["es", "criar"],
     ["es", "presupuesto"],
+    ["es", "hombre o mujer"],
+    ["en", "mash"],
+    ["en", "Understanding with"],
+    ["en", "Race is required"],
+    ["es", "croquetas"],
+    ["es", "puré"],
+    ["es", "Entendimiento con"],
+    ["en", "Siamois"],
+    ["es", "Siamois"],
+    ["de", "Siamois"],
   ] as const)("%s : « %s »", (locale, old) => {
     expect(sources.filter((source) => translateFrenchText(source, locale).includes(old))).toEqual([]);
   });

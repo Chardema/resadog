@@ -1295,6 +1295,13 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Image ou PDF · 4 Mo maximum": "Bild oder PDF · maximal 4 MB",
   "Siamois": "Siamkatze",
   "Le justificatif de naissance est requis": "Bitte fügen Sie einen Nachweis des Geburtsdatums hinzu.",
+  // Alerte d'envoi de la photo et messages de validation de l'API
+  // (src/app/api/pets), affichés tels quels puis traduits par la page. Le
+  // catalogue généré donnait « Rennen » (course) pour la race.
+  "Erreur upload": "Fehler beim Hochladen des Fotos",
+  "Les informations sur les repas sont requises": "Bitte machen Sie Angaben zur Fütterung.",
+  "Un contact d'urgence est requis": "Bitte geben Sie einen Notfallkontakt an.",
+  "La race est requise": "Bitte geben Sie die Rasse an.",
   // Déjà justes dans le catalogue généré, écrits ici à la main.
   "Type d'animal": "Tierart",
   "Mâle": "Männlich",
