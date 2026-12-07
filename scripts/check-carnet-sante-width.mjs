@@ -19,7 +19,17 @@
 //   sous-lignes des alertes et les libellés 12 px des tuiles ;
 // - onglet médical en mode édition (sans enregistrer) : placeholders traduits ;
 //   boîte de confirmation de suppression (refusée, rien n'est supprimé) dans
-//   la langue de la page.
+//   la langue de la page ;
+// - numéro de puce (Identification) sur une seule ligne, jamais coupé : à côté
+//   du libellé ou entier en dessous ;
+// - texte d'aide des champs d'une ligne (onglet médical en édition, formulaire
+//   d'un vaccin, fiche de l'animal) entier : scrollWidth ≤ clientWidth du champ
+//   rempli de son texte d'aide, le temps de la mesure ;
+// - boutons à fond plein de la page, dont « Sauvegarder ✓ » : 4,5:1 au moins,
+//   état normal et survol (hover émulé) ;
+// - aucun texte refusé dans les placeholders (« Wut », « Bsp.: », « CHPL »,
+//   « Dr.... ») ; formulaire d'un vaccin ouvert, jamais envoyé, et fiche de
+//   l'animal (/pets/[id]/edit) relevés à la plus petite largeur.
 //
 // Prérequis : npm run build, une base migrée (DATABASE_URL), Chromium de Playwright.
 //
@@ -36,7 +46,11 @@
 // Parties : LOCALES=de,fr  WIDTHS=320,390
 // Captures pleine page : CAPTURE_DIR=/dossier CAPTURE_SUFFIX=apres
 //   → sante-<chat|chien>-<apercu|vaccins|medical>-<langue>-<largeur>-<suffixe>.png
-//   à 320 et 390 px, et releve-<suffixe>.json (textes visibles et mesures).
+//   à 320 et 390 px, et releve-<suffixe>.json (textes visibles et mesures) ;
+//   à 320 px : sante-chat-medical-edition-<langue>-320-<suffixe>.png (champs
+//   vidés dans le navigateur, bouton Sauvegarder visible),
+//   sante-chat-vaccin-formulaire-<langue>-320-<suffixe>.png et
+//   fiche-chat-edition-<langue>-320-<suffixe>.png (nom), fiche-chat-edition-poids-<langue>-320-<suffixe>.png.
 // Toute requête hors localhost est bloquée, toute requête vers /api/bookings
 // et /api/stripe aussi, et toute écriture vers /api/pets (le mode édition
 // n'est jamais enregistré, la suppression d'un vaccin est refusée).
@@ -71,6 +85,8 @@ const REFUSED_OUTSIDE_FRENCH = [
 ];
 // Placeholders de l'onglet médical et boîte de confirmation, par langue.
 const FRENCH_PLACEHOLDERS = ["Poulet, acariens...", "Antiparasitaire mensuel..."];
+// Placeholders refusés dans toutes les langues (traduction automatique).
+const REFUSED_PLACEHOLDERS = [/\bWut\b/, /Bsp\.:/, /\bCHPL\b/, /Dr\.{3,}/, /Dr\.\.\./];
 const CONFIRM_TEXT = {
   fr: "Supprimer ce vaccin ?",
   de: "Diese Impfung löschen?",
@@ -198,12 +214,16 @@ async function sessionCookies(browser, email, password) {
   return cookies;
 }
 
-async function openHealthPage(browser, { width, locale, petId, cookies }) {
+async function openProfileForm(browser, options) {
+  return openHealthPage(browser, { ...options, pathname: `/pets/${options.petId}/edit`, ready: "main input" });
+}
+
+async function openHealthPage(browser, { width, locale, petId, cookies, pathname = `/pets/${petId}/health`, ready = "main h1", mobile = true }) {
   const context = await browser.newContext({
     viewport: { width, height: 667 },
     deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
+    isMobile: mobile,
+    hasTouch: mobile,
   });
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -218,8 +238,8 @@ async function openHealthPage(browser, { width, locale, petId, cookies }) {
   }, locale);
   await context.addCookies([{ name: "site-locale", value: locale, url: baseUrl }, ...cookies]);
   const page = await context.newPage();
-  await page.goto(`${baseUrl}/pets/${petId}/health`, { waitUntil: "networkidle" });
-  await page.waitForFunction((lang) => document.documentElement.lang === lang && document.querySelector("main h1"), locale, { timeout: 20_000 });
+  await page.goto(`${baseUrl}${pathname}`, { waitUntil: "networkidle" });
+  await page.waitForFunction(([lang, selector]) => document.documentElement.lang === lang && document.querySelector(selector), [locale, ready], { timeout: 20_000 });
   await page.evaluate(() => document.fonts.ready);
   await settle(page);
   return { context, page };
@@ -369,7 +389,29 @@ function measureLayout(page) {
       ...[...main.querySelectorAll(".bg-red-50 p.text-sm, .bg-amber-50 p.text-sm")].map((element) => contrast(element, "alerte")),
       ...tiles.map((tile) => contrast(tile.lastElementChild, "tuile")),
     ];
-    return { pairs, trash, age, labels, contrasts };
+    // Numéro de puce : lignes du texte et place par rapport au libellé.
+    let chip = null;
+    const chipRow = main.querySelector(".space-y-3.text-sm > .flex-wrap");
+    const chipValue = chipRow?.children[1];
+    if (chipValue?.classList.contains("font-mono")) {
+      const tops = new Set(textRects(chipValue).map((rect) => Math.round(rect.top)));
+      const label = chipRow.children[0].getBoundingClientRect();
+      const value = chipValue.getBoundingClientRect();
+      chip = {
+        label: short(chipRow.children[0]),
+        text: chipValue.textContent,
+        lines: tops.size,
+        below: value.top >= label.bottom - 1,
+        width: Math.round(value.width),
+        rowWidth: Math.round(chipRow.getBoundingClientRect().width),
+      };
+    }
+    // Boutons à fond plein (vert compris) : texte sur leur fond réel.
+    const buttons = [...main.querySelectorAll("button")]
+      .map((button, index) => [button, index])
+      .filter(([button]) => rgba(getComputedStyle(button).backgroundColor)[3] === 1 && button.innerText.trim())
+      .map(([button, index]) => ({ ...contrast(button, "bouton"), index }));
+    return { pairs, trash, age, labels, contrasts, chip, buttons };
   });
 }
 
@@ -394,10 +436,69 @@ function layoutFailures(layout, width) {
   for (const row of rows.values()) {
     if (new Set(row.map((label) => label.bottom)).size > 1) found.push(`libellés non alignés (${row.map((label) => `${label.text} ${label.bottom}`).join(", ")})`);
   }
-  for (const item of layout.contrasts) {
+  for (const item of [...layout.contrasts, ...layout.buttons]) {
     if (item.ratio < MIN_CONTRAST) found.push(`contraste ${item.ratio}:1 « ${item.text} » (${item.rendered} sur ${item.background})`);
   }
+  if (layout.chip && layout.chip.lines !== 1) found.push(`numéro de puce coupé sur ${layout.chip.lines} lignes (« ${layout.chip.text} »)`);
   return found;
+}
+
+// Champs d'une ligne : placeholder entier ? Le champ reçoit son texte d'aide
+// comme valeur le temps de la mesure (sans événement, rien n'est enregistré),
+// puis reprend sa valeur.
+function measureFields(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("main [placeholder]")].map((field) => {
+      const placeholder = field.getAttribute("placeholder");
+      const entry = { tag: field.tagName.toLowerCase(), placeholder };
+      if (field.tagName === "INPUT") {
+        const value = field.value;
+        field.value = placeholder;
+        entry.scrollWidth = field.scrollWidth;
+        entry.clientWidth = field.clientWidth;
+        field.value = value;
+      }
+      return entry;
+    }),
+  );
+}
+
+function fieldFailures(fields, label) {
+  const found = [];
+  for (const field of fields) {
+    if (field.scrollWidth > field.clientWidth) found.push(`${label} : texte d'aide coupé « ${field.placeholder} » (${field.scrollWidth}/${field.clientWidth} px)`);
+    for (const pattern of REFUSED_PLACEHOLDERS) if (pattern.test(field.placeholder)) found.push(`${label} : placeholder refusé ${pattern} « ${field.placeholder} »`);
+  }
+  return found;
+}
+
+// Survol : la page mobile n'a pas de survol ((hover: none), les classes hover:
+// de Tailwind ne s'y appliquent pas). Même onglet ouvert dans une fenêtre de
+// bureau de même largeur, mode édition (jamais enregistré), souris au centre
+// de chaque bouton à fond plein.
+async function hoverContrasts(browser, options) {
+  const { context, page } = await openHealthPage(browser, { ...options, mobile: false });
+  await page.locator("main .grid-cols-3 > button").nth(TABS.indexOf("medical")).click();
+  await settle(page);
+  await page.locator("main .flex-wrap.justify-between > button").click();
+  await settle(page);
+  const results = [];
+  for (const { index } of (await measureLayout(page)).buttons) {
+    // Bouton au milieu de l'écran (loin de la barre du bas).
+    const center = await page.evaluate((nth) => {
+      const button = document.querySelectorAll("main button")[nth];
+      button.scrollIntoView({ block: "center" });
+      const box = button.getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    }, index);
+    await page.mouse.move(center.x, center.y);
+    await page.waitForTimeout(400);
+    const hovered = await page.evaluate((nth) => document.querySelectorAll("main button")[nth].matches(":hover"), index);
+    const after = (await measureLayout(page)).buttons.find((item) => item.index === index);
+    results.push({ ...(after ?? { index, text: "", ratio: null }), what: "bouton (survol)", hovered });
+  }
+  await context.close();
+  return results;
 }
 
 const failures = [];
@@ -431,6 +532,7 @@ try {
           const cutTabs = measures.tabs.filter((item) => item.scrollWidth > item.clientWidth || item.right > width);
           const text = await page.evaluate(() => document.querySelector("main").innerText);
           const refused = [...REFUSED, ...(locale === "fr" ? [] : REFUSED_OUTSIDE_FRENCH)].filter((pattern) => pattern.test(text));
+          await page.mouse.move(1, 1);
           const layout = await measureLayout(page);
           const layoutProblems = layoutFailures(layout, width);
           const ok = measures.scrollWidth <= width && !scan.overflow && !spills.length && !shortCuts.length && !cutTabs.length && measures.tabs.length === 3 && !refused.length && !layoutProblems.length;
@@ -450,6 +552,7 @@ try {
             console.log(`       ${problem}`);
           }
           if (layout.age) console.log(`       âge : ${layout.age.lines.length} ligne(s) « ${layout.age.lines.join(" / ")} »`);
+          if (layout.chip) console.log(`       puce : « ${layout.chip.text} » ${layout.chip.lines} ligne(s), ${layout.chip.below ? "sous" : "à côté de"} « ${layout.chip.label} »`);
           const extra = {};
           const shot = `sante-${animal}-${tab}-${locale}-${width}-${captureSuffix}.png`;
           if (captureDir && CAPTURE_WIDTHS.includes(width) && (locale !== "fr" || width === 390)) {
@@ -468,6 +571,25 @@ try {
             console.log(`       confirmation : « ${extra.confirm} »`);
             if (extra.confirm !== CONFIRM_TEXT[locale]) failures.push(`${label} : confirmation « ${extra.confirm} »`);
           }
+          // Formulaire d'un vaccin ouvert (jamais envoyé) : textes d'aide entiers.
+          if (tab === "vaccins" && animal === "chat" && width === WIDTHS[0]) {
+            await page.locator("main .flex-wrap.justify-between > button").first().click();
+            await settle(page);
+            extra.vaccineFields = await measureFields(page);
+            console.log(`       formulaire vaccin : ${extra.vaccineFields.map((field) => `${field.placeholder} ${field.scrollWidth}/${field.clientWidth}`).join(" | ")}`);
+            for (const problem of fieldFailures(extra.vaccineFields, `${label} formulaire vaccin`)) failures.push(problem);
+            await page.mouse.move(1, 1);
+            extra.vaccineButtons = (await measureLayout(page)).buttons;
+            for (const item of extra.vaccineButtons) {
+              console.log(`       ${item.what} « ${item.text} » ${item.color} sur ${item.background} : ${item.ratio}:1`);
+              if (item.ratio < MIN_CONTRAST) failures.push(`${label} : contraste ${item.ratio}:1 bouton « ${item.text} »`);
+            }
+            if (captureDir && width === 320) {
+              // En haut de page : l'en-tête fixe reste à sa place sur la capture.
+              await page.evaluate(() => window.scrollTo(0, 0));
+              await page.screenshot({ path: path.join(captureDir, `sante-chat-vaccin-formulaire-${locale}-${width}-${captureSuffix}.png`), fullPage: true });
+            }
+          }
           // Mode édition de l'onglet médical (jamais enregistré) : placeholders.
           if (tab === "medical" && animal === "chat" && width === WIDTHS[0]) {
             await page.locator("main .flex-wrap.justify-between > button").click();
@@ -476,7 +598,36 @@ try {
             console.log(`       placeholders : ${extra.placeholders.join(" | ")}`);
             const french = locale === "fr" ? [] : extra.placeholders.filter((value) => FRENCH_PLACEHOLDERS.includes(value));
             for (const value of french) failures.push(`${label} : placeholder non traduit « ${value} »`);
-            if (captureDir && locale !== "fr" && width === 320) {
+            await page.mouse.move(1, 1);
+            extra.fields = await measureFields(page);
+            console.log(`       champs : ${extra.fields.filter((field) => field.tag === "input").map((field) => `${field.placeholder} ${field.scrollWidth}/${field.clientWidth}`).join(" | ")}`);
+            for (const problem of fieldFailures(extra.fields, `${label} édition`)) failures.push(problem);
+            extra.buttons = (await measureLayout(page)).buttons;
+            extra.buttonsHover = await hoverContrasts(browser, { width, locale, petId, cookies });
+            // Repère avant / après : verts du thème, texte blanc, calculés par Chromium.
+            extra.greens = await page.evaluate(() =>
+              ["green-600", "green-700", "green-800"].map((name) => {
+                const probe = document.createElement("div");
+                probe.style.backgroundColor = `var(--color-${name})`;
+                document.body.append(probe);
+                const canvas = document.createElement("canvas");
+                canvas.width = canvas.height = 1;
+                const context = canvas.getContext("2d", { willReadFrequently: true });
+                context.fillStyle = getComputedStyle(probe).backgroundColor;
+                probe.remove();
+                context.fillRect(0, 0, 1, 1);
+                const rgb = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+                const lum = rgb.map((value) => value / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+                return { name, rgb: `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`, ratio: Math.round((1.05 / (lum + 0.05)) * 100) / 100 };
+              }),
+            );
+            console.log(`       verts (texte blanc) : ${extra.greens.map((item) => `${item.name} ${item.rgb} ${item.ratio}:1`).join(", ")}`);
+            for (const item of [...extra.buttons, ...extra.buttonsHover]) {
+              console.log(`       ${item.what} « ${item.text} » ${item.color} sur ${item.background} : ${item.ratio}:1`);
+              if (item.ratio !== null && item.ratio < MIN_CONTRAST) failures.push(`${label} : contraste ${item.ratio}:1 ${item.what} « ${item.text} »`);
+              if (item.hovered === false) failures.push(`${label} : survol non obtenu sur « ${item.text} »`);
+            }
+            if (captureDir && width === 320) {
               // Champs vidés dans le navigateur seulement (jamais enregistrés) :
               // la capture montre les placeholders.
               for (const field of await page.locator('main textarea, main input[placeholder]:not([type="date"])').all()) await field.fill("");
@@ -488,6 +639,32 @@ try {
           if (captureDir) report.push({ capture: CAPTURE_WIDTHS.includes(width) ? shot : null, locale, animal, tab, width, scrollWidth: measures.scrollWidth, tabs: measures.tabs, layout, ...extra, text });
         }
         await context.close();
+        // Fiche de l'animal (PetProfileForm, /pets/[id]/edit), jamais enregistrée.
+        if (animal === "chat" && width === WIDTHS[0]) {
+          const profile = await openProfileForm(browser, { width, locale, petId, cookies });
+          const fields = await measureFields(profile.page);
+          const label = `${locale} fiche chat ${width} px`;
+          console.log(`${label} : ${fields.filter((field) => field.tag === "input").map((field) => `${field.placeholder} ${field.scrollWidth}/${field.clientWidth}`).join(" | ")}`);
+          for (const problem of fieldFailures(fields, label)) failures.push(problem);
+          if (captureDir && width === 320) {
+            for (const field of await profile.page.locator('main input[placeholder]:not([type="date"]):not([type="file"]), main textarea').all()) await field.fill("");
+            await settle(profile.page);
+            // Écran seul (la barre d'actions fixe se répète sur une capture
+            // pleine page) : nom, race et poids avec leurs textes d'aide.
+            await profile.page.evaluate(() => {
+              const name = document.querySelector("main input[placeholder]");
+              window.scrollTo(0, name.getBoundingClientRect().top + window.scrollY - 120);
+            });
+            await profile.page.screenshot({ path: path.join(captureDir, `fiche-chat-edition-${locale}-${width}-${captureSuffix}.png`) });
+            await profile.page.evaluate(() => {
+              const weight = document.querySelector('main input[type="number"][placeholder]');
+              window.scrollTo(0, weight.getBoundingClientRect().top + window.scrollY - 200);
+            });
+            await profile.page.screenshot({ path: path.join(captureDir, `fiche-chat-edition-poids-${locale}-${width}-${captureSuffix}.png`) });
+          }
+          if (captureDir) report.push({ capture: null, locale, animal, tab: "fiche", width, fields });
+          await profile.context.close();
+        }
       }
     }
   }
