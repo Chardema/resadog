@@ -44,6 +44,7 @@ import { buildMetadata } from "@/lib/seo";
 import { isOfferLive } from "@/lib/offers";
 import { OffersBlock } from "@/components/offers/OffersBlock";
 import { BreakableText } from "@/components/ui/BreakableText";
+import { Price } from "./Price";
 
 // Page publique statique, régénérée au plus toutes les heures (ISR).
 export const revalidate = 3600;
@@ -109,13 +110,6 @@ const RELATED_LOCAL_PAGES = [
   { href: "/pension-chien-77", label: "Pension chien familiale dans le 77" },
   { href: "/garde-chat-77", label: "Garde et visite de chat dans le 77" },
 ] as const;
-
-const formatPrice = (amount: number) =>
-  amount.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
-function Price({ amount }: { amount: number }) {
-  return <span data-no-translate>{formatPrice(amount)} €</span>;
-}
 
 function PriceRow({
   label,
