@@ -9,7 +9,7 @@ export const size = {
 export const contentType = "image/png";
 
 export const alt =
-  "La Patte Dorée — Garde familiale de chiens & chats près de Disneyland Paris";
+  "La Patte Dorée : garde familiale de chiens et chats près de Disneyland Paris";
 
 export default function OpenGraphImage() {
   return new ImageResponse(

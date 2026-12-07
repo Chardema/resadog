@@ -33,7 +33,6 @@ const curatedEnCatalogue: Record<string, string> = {
   "Photos après passage": "Photos after each visit",
   "La Patte Dorée | Pet-sitter près de Disneyland Paris": "La Patte Dorée | Pet sitter near Disneyland Paris",
   "même quand vous êtes loin.": "even when you are away.",
-  "Hébergement familial sans box, visites à domicile et promenades, tout près de Disneyland Paris. Partez l'esprit tranquille, on s'occupe du reste.": "Cage-free family boarding, home visits and walks near Disneyland Paris. Relax and enjoy your time away — we will take care of everything.",
   "Services": "Services",
   "Près de chez vous": "Near you",
   "Autour de Disneyland Paris": "Around Disneyland Paris",

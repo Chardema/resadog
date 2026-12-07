@@ -676,7 +676,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Attestation de connaissances ACACED Chien & Chat n° 2026/f9c3-6ee5": "ACACED-Sachkundenachweis Hund & Katze Nr. 2026/f9c3-6ee5",
   "Attestation n°": "Nachweis Nr.",
   "Garde familiale de chiens et chats chez La Patte Dorée": "Familiäre Betreuung von Hunden und Katzen bei La Patte Dorée",
-  "La Patte Dorée — Garde familiale de chiens et chats près de Disneyland Paris": "La Patte Dorée – Familiäre Hunde- und Katzenbetreuung nahe Disneyland Paris",
   "La Patte Dorée | Pet-sitter près de Disneyland Paris": "La Patte Dorée | Tiersitterin nahe Disneyland Paris",
   "Garde chien Disneyland Paris | Petsitter ACACED 77": "Hundebetreuung Disneyland Paris | Tiersitterin mit ACACED 77",
   "Garde chien Disneyland Paris | Petsitter familial 77": "Hundebetreuung Disneyland Paris | Familiäre Tiersitterin 77",

@@ -1096,7 +1096,7 @@ export function getPublicPostalAddress() {
 export function getAcacedCredentialJsonLd() {
   return {
     "@type": "EducationalOccupationalCredential",
-    name: "Attestation de connaissances pour les animaux de compagnie d'espèces domestiques (ACACED) — chien et chat",
+    name: "Attestation de connaissances pour les animaux de compagnie d'espèces domestiques (ACACED), catégories chien et chat",
     credentialCategory: "Attestation de connaissances",
     identifier: LEGAL_INFORMATION.acaced.number,
   };
