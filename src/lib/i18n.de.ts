@@ -1276,7 +1276,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Carte Premium de /concept : « Report » au sens de report de date (le
   // catalogue généré donnait « Bericht »).
   "Report": "Verschiebung",
-  "Prioritaire au moins 24h avant": "Vorrangig, bis spätestens 24 Std. vorher",
+  "Prioritaire au moins 24h avant": "Vorrangig, bis spätestens 24\u00a0Std. vorher",
   "calendrier des vacances pas encore publié": "Ferienkalender noch nicht veröffentlicht",
   "Garde chien 77 · Journée et sorties": "Hundebetreuung 77 · Tagesbetreuung und Auslauf",
   "La prestation a déjà commencé": "Die Betreuung hat bereits begonnen",
