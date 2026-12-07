@@ -6,7 +6,9 @@
 // - document.documentElement.scrollWidth ≤ largeur ;
 // - chaque onglet : scrollWidth ≤ clientWidth (libellé non coupé) ;
 // - aucune boîte ni aucun texte au-delà du bord droit, aucun texte hors de son
-//   cadre, aucun mot coupé à moins de 4 lettres (scanPage de check-public-width).
+//   cadre, aucun mot coupé à moins de 4 lettres (scanPage de check-public-width) ;
+// - aucun texte refusé dans le texte affiché (REFUSED : traductions morceau par
+//   morceau, « Dr. Dr », « kilos », tiret long, français restant hors du français).
 //
 // Prérequis : npm run build, une base migrée (DATABASE_URL), Chromium de Playwright.
 //
@@ -47,6 +49,13 @@ const baseUrl = externalBaseUrl || `http://localhost:${PORT}`;
 const captureDir = process.env.CAPTURE_DIR;
 const captureSuffix = process.env.CAPTURE_SUFFIX || "apres";
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Textes refusés dans <main>, toutes langues puis hors du français.
+const REFUSED = [/Mach es|Do it|Hazlo/, /Dr\. Dr/, /kilos/, /\u2014/];
+const REFUSED_OUTSIDE_FRENCH = [
+  /\b\d+ ans\b/, /Login/, /Iniciar sesión/, /Vue d'ensemble/, /\bVaccins\b/, /Non renseigné/,
+  /Zu ändern/, /Bearbeiten Sie die Datei/, /Aucune allergie connue/, /Rappels à faire/,
+];
 
 // Chromium attendu par playwright-core, sinon le plus récent du cache.
 function chromiumPath() {
@@ -255,7 +264,9 @@ try {
           const spills = scan.spills.filter((item) => !item.known);
           const shortCuts = scan.shortCuts.filter((cut) => !cut.known);
           const cutTabs = measures.tabs.filter((item) => item.scrollWidth > item.clientWidth || item.right > width);
-          const ok = measures.scrollWidth <= width && !scan.overflow && !spills.length && !shortCuts.length && !cutTabs.length && measures.tabs.length === 3;
+          const text = await page.evaluate(() => document.querySelector("main").innerText);
+          const refused = [...REFUSED, ...(locale === "fr" ? [] : REFUSED_OUTSIDE_FRENCH)].filter((pattern) => pattern.test(text));
+          const ok = measures.scrollWidth <= width && !scan.overflow && !spills.length && !shortCuts.length && !cutTabs.length && measures.tabs.length === 3 && !refused.length;
           const tabsText = measures.tabs.map((item) => `${item.text} ${item.clientWidth}/${item.scrollWidth}`).join(" | ");
           console.log(`${ok ? "OK  " : "FAIL"} ${label}  scrollWidth ${measures.scrollWidth}  onglets : ${tabsText}`);
           if (measures.scrollWidth > width || scan.overflow) {
@@ -266,10 +277,10 @@ try {
           for (const item of cutTabs) failures.push(`${label} : onglet « ${item.text} » coupé (${item.clientWidth}/${item.scrollWidth} px, bord ${item.right} px)`);
           for (const item of spills) failures.push(`${label} : texte hors de son cadre « ${item.text} »`);
           for (const cut of shortCuts) failures.push(`${label} : mot coupé « ${cut.at} »`);
+          for (const pattern of refused) failures.push(`${label} : texte refusé ${pattern}`);
           if (captureDir && CAPTURE_WIDTHS.includes(width)) {
             const name = `sante-${animal}-${tab}-${locale}-${width}-${captureSuffix}.png`;
             await page.screenshot({ path: path.join(captureDir, name), fullPage: true });
-            const text = await page.evaluate(() => document.querySelector("main").innerText);
             report.push({ capture: name, scrollWidth: measures.scrollWidth, tabs: measures.tabs, text });
           }
         }
