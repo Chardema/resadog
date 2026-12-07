@@ -1190,8 +1190,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "sur l’hébergement, pour un compte avec une adresse e-mail vérifiée et sans réservation antérieure. Nous le vérifions après connexion.": "auf die Übernachtung, für ein Konto mit bestätigter E-Mail-Adresse und ohne frühere Buchung. Wir prüfen das nach der Anmeldung.",
   "tarif garde chat 77": "Preis Katzenbetreuung 77",
   "Tarif par jour, selon la durée quotidienne choisie. La présence comprend la compagnie, les repas, les sorties et le respect de la routine habituelle.": "Preis pro Tag, je nach gewählter Tagesdauer. Die Anwesenheit umfasst Gesellschaft, Fütterung, Auslauf und den gewohnten Tagesablauf.",
-  // Relecture d'allemand (rapport du 7/12/2026) : montants lus dans la grille.
-  [PRICING_PAGE_DESCRIPTION]: `Klare Tarife für die Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77), in der Nähe von Disneyland Paris: Übernachtung (24 Std.: ${DOG_24_HOUR_RATE} €), Tagesbetreuung (${DOG_DAY_CARE_RATE} €), Besuche (ab ${PRICING_PAGE_VISIT_FROM} €).`,
+  "Tarifs clairs de garde chien et chat à Bussy-Saint-Georges (77), près de Disneyland Paris : hébergement 24 h (45 €), garderie (35 €), visites (dès 15 €).": "Klare Preise für Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77), nahe Disneyland Paris: Übernachtung 24 Std. (45 €), Tagesbetreuung (35 €), Besuche (ab 15 €).",
   "Toutes vos réservations": "Alle Ihre Buchungen",
   "Un passage utile, pas seulement un bol rempli": "Ein Besuch mit Sinn, nicht nur ein gefüllter Napf",
   "Un supplément accepté est réglé au moyen d’un lien de paiement sécurisé envoyé au client. La carte enregistrée pour le solde d’une réservation payée en deux fois n’est jamais débitée d’un supplément.": "Die Zahlung eines akzeptierten Zuschlags erfolgt über einen sicheren Zahlungslink, der dem Kunden zugesandt wird. Die für den Restbetrag einer in zwei Raten bezahlten Buchung registrierte Karte wird niemals mit einem Zuschlag belastet.",
@@ -1215,6 +1214,40 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vos questions sur la pension chien": "Ihre Fragen zur Hundebetreuung mit Übernachtung",
   "Vos réservations, vos Pattes et les actions utiles au même endroit.": "Ihre Buchungen, Ihre Treuepunkte und nützliche Aktionen an einem Ort.",
   "Votre adresse sera vérifiée avant la première connexion.": "Ihre Adresse wird vor der ersten Anmeldung bestätigt.",
+  // Relecture d'allemand 3 (7/12/2026). Bloc à part : les clés que les PR
+  // ouvertes écrivent déjà (titre de /tarifs, ligne « ✓ Attestation… · ✓
+  // Bussy-Saint-Georges… » : #59 ; onglets du carnet de santé : #62) n'y sont pas.
+  // Méta-description de /tarifs : montants lus dans la grille ; cette entrée
+  // remplace la ligne alphabétique plus haut (même clé, définie après elle).
+  [PRICING_PAGE_DESCRIPTION]: `Klare Tarife für die Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77), in der Nähe von Disneyland Paris: Übernachtung (24 Std.: ${DOG_24_HOUR_RATE} €), Tagesbetreuung (${DOG_DAY_CARE_RATE} €), Besuche (ab ${PRICING_PAGE_VISIT_FROM} €).`,
+  // /concept et badges de l'accueil. Les autres textes « Attestation de
+  // connaissances ACACED » disent tous « ACACED-Sachkundenachweis ».
+  "faciles à suivre.": "leicht nachvollziehbar.",
+  "Récompenses": "Prämien",
+  "Fidélité gratuite": "Kostenloses Treueprogramm",
+  "Niveaux": "Stufen",
+  "Pattes gagnées": "Gesammelte Treuepunkte",
+  "Le programme fidélité reste inclus pour tous les clients.": "Das Treueprogramm gilt weiterhin für alle Kunden.",
+  "Suivi quotidien": "Täglich auf dem Laufenden",
+  "Photos & nouvelles": "Fotos & Nachrichten",
+  "Attestation de connaissances ACACED": "ACACED-Sachkundenachweis",
+  "Attestation de connaissances ACACED Chien & Chat": "ACACED-Sachkundenachweis Hund & Katze",
+  "Attestation de connaissances ACACED Chien & Chat n°": "ACACED-Sachkundenachweis Hund & Katze Nr.",
+  "Attestation de connaissances ACACED chien et chat": "ACACED-Sachkundenachweis Hund und Katze",
+  "Diplômée ACACED": "ACACED-Sachkundenachweis",
+  "Pet-sitter titulaire de l'attestation de connaissances ACACED · Réservation en ligne sécurisée": "Tiersitterin mit ACACED-Sachkundenachweis · Sichere Online-Buchung",
+  "Service indépendant de garde d'animaux par une pet-sitter titulaire de l'attestation de connaissances ACACED, non affilié à Disneyland Paris.": "Unabhängige Tierbetreuung durch eine Tiersitterin mit ACACED-Sachkundenachweis, nicht mit Disneyland Paris verbunden.",
+  "Non. La Patte Dorée est un service indépendant de garde d'animaux déclaré en Seine-et-Marne (77), assuré par une pet-sitter titulaire de l'attestation de connaissances ACACED, sans aucune affiliation commerciale avec Disneyland Paris / Euro Disney.": "Nein. La Patte Dorée ist eine unabhängige, angemeldete Tierbetreuung in Seine-et-Marne (77), geführt von einer Tiersitterin mit ACACED-Sachkundenachweis, ohne jede geschäftliche Verbindung zu Disneyland Paris / Euro Disney.",
+  "La Patte Dorée est l'activité de pet-sitting de Mégane, entreprise individuelle déclarée à Bussy-Saint-Georges, titulaire de l'attestation de connaissances ACACED pour les chiens et les chats. Voici la vue d'ensemble des gardes proposées dans le 77.": "La Patte Dorée ist die Tierbetreuung von Mégane, Einzelunternehmen mit Sitz in Bussy-Saint-Georges, Inhaberin des ACACED-Sachkundenachweises für Hunde und Katzen. Hier finden Sie alle Betreuungsangebote im Département 77.",
+  // /concept : badges posés sur les photos, légende et texte alternatif (lu
+  // par les lecteurs d'écran).
+  "Cadre familial · Zéro box": "Familiäres Umfeld · Ohne Box",
+  "Cohabitation sereine": "Friedliches Miteinander",
+  "Repos sans cage": "Ruhe ohne Käfig",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil au salon": "Cavalier King Charles schläft friedlich in einem Sessel im Wohnzimmer",
+  "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à Bussy-Saint-Georges": "Cavalier King Charles schläft friedlich in einem Sessel bei La Patte Dorée in Bussy-Saint-Georges",
+  "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée": "Hund und Katze leben friedlich zusammen im Wohnzimmer bei La Patte Dorée",
+  "Chien se reposant au calme à l’intérieur de notre appartement, sans box": "Hund ruht sich in unserer Wohnung aus, ohne Box",
   "Votre compagnon est notre seul pensionnaire de la nuit, dans notre appartement de 45 m² : sorties, présence rassurante jour et nuit et photos chaque jour.": "Ihr Tier ist in der Nacht unser einziger Gast, in unserer 45-m²-Wohnung: Auslauf, beruhigende Gesellschaft Tag und Nacht und jeden Tag Fotos.",
   "Votre compagnon vit avec nous dans notre appartement, à son rythme, avec sorties et moments de jeu adaptés.": "Ihr Tier lebt bei uns in unserer Wohnung, in seinem eigenen Rhythmus, mit passendem Auslauf und Spielzeiten.",
   "Votre demande de réservation a bien été enregistrée.": "Ihre Buchungsanfrage wurde erfasst.",
@@ -1306,37 +1339,6 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vérifier mes dates & simuler mon tarif": "Termine prüfen & Preis berechnen",
   "Choisissez les dates, le nombre de passages par jour et leur durée. Le planning apparaîtra juste en dessous.": "Wählen Sie die Termine, die Anzahl der Besuche pro Tag und ihre Dauer. Der Zeitplan erscheint direkt darunter.",
   "La prestation est proposée autour de Disneyland Paris et reste indépendante. Chaque demande est confirmée selon le lieu exact, les dates et le profil de l'animal.": "Die Leistung wird rund um Disneyland Paris angeboten und ist unabhängig. Jede Anfrage wird nach genauem Ort, Terminen und Profil des Tieres bestätigt.",
-  // Relecture d'allemand du 7/12/2026 (rapport sur la PR #56) : /tarifs,
-  // /concept et badges de l'accueil. Les autres textes « Attestation de
-  // connaissances ACACED » disent tous « ACACED-Sachkundenachweis ».
-  "Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)": "Tarife für die Betreuung von Hunden und Katzen in Bussy-Saint-Georges (77)",
-  "faciles à suivre.": "leicht nachvollziehbar.",
-  "Récompenses": "Prämien",
-  "Fidélité gratuite": "Kostenloses Treueprogramm",
-  "Niveaux": "Stufen",
-  "Pattes gagnées": "Gesammelte Treuepunkte",
-  "Le programme fidélité reste inclus pour tous les clients.": "Das Treueprogramm gilt weiterhin für alle Kunden.",
-  "Suivi quotidien": "Täglich auf dem Laufenden",
-  "Photos & nouvelles": "Fotos & Nachrichten",
-  "Attestation de connaissances ACACED": "ACACED-Sachkundenachweis",
-  "Attestation de connaissances ACACED Chien & Chat": "ACACED-Sachkundenachweis Hund & Katze",
-  "Attestation de connaissances ACACED Chien & Chat n°": "ACACED-Sachkundenachweis Hund & Katze Nr.",
-  "Attestation de connaissances ACACED chien et chat": "ACACED-Sachkundenachweis Hund und Katze",
-  "Diplômée ACACED": "ACACED-Sachkundenachweis",
-  "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)": "✓ ACACED-Sachkundenachweis · ✓ Bussy-Saint-Georges (RER A 8 Min. / A4 Ausfahrt 12 10 Min.)",
-  "Pet-sitter titulaire de l'attestation de connaissances ACACED · Réservation en ligne sécurisée": "Tiersitterin mit ACACED-Sachkundenachweis · Sichere Online-Buchung",
-  "Service indépendant de garde d'animaux par une pet-sitter titulaire de l'attestation de connaissances ACACED, non affilié à Disneyland Paris.": "Unabhängige Tierbetreuung durch eine Tiersitterin mit ACACED-Sachkundenachweis, nicht mit Disneyland Paris verbunden.",
-  "Non. La Patte Dorée est un service indépendant de garde d'animaux déclaré en Seine-et-Marne (77), assuré par une pet-sitter titulaire de l'attestation de connaissances ACACED, sans aucune affiliation commerciale avec Disneyland Paris / Euro Disney.": "Nein. La Patte Dorée ist eine unabhängige, angemeldete Tierbetreuung in Seine-et-Marne (77), geführt von einer Tiersitterin mit ACACED-Sachkundenachweis, ohne jede geschäftliche Verbindung zu Disneyland Paris / Euro Disney.",
-  "La Patte Dorée est l'activité de pet-sitting de Mégane, entreprise individuelle déclarée à Bussy-Saint-Georges, titulaire de l'attestation de connaissances ACACED pour les chiens et les chats. Voici la vue d'ensemble des gardes proposées dans le 77.": "La Patte Dorée ist die Tierbetreuung von Mégane, Einzelunternehmen mit Sitz in Bussy-Saint-Georges, Inhaberin des ACACED-Sachkundenachweises für Hunde und Katzen. Hier finden Sie alle Betreuungsangebote im Département 77.",
-  // /concept : badges posés sur les photos, légende et texte alternatif (lu
-  // par les lecteurs d'écran).
-  "Cadre familial · Zéro box": "Familiäres Umfeld · Ohne Box",
-  "Cohabitation sereine": "Friedliches Miteinander",
-  "Repos sans cage": "Ruhe ohne Käfig",
-  "Cavalier King Charles endormi paisiblement dans un fauteuil au salon": "Cavalier King Charles schläft friedlich in einem Sessel im Wohnzimmer",
-  "Cavalier King Charles endormi paisiblement dans un fauteuil chez La Patte Dorée à Bussy-Saint-Georges": "Cavalier King Charles schläft friedlich in einem Sessel bei La Patte Dorée in Bussy-Saint-Georges",
-  "Chien et chat cohabitant paisiblement au salon chez La Patte Dorée": "Hund und Katze leben friedlich zusammen im Wohnzimmer bei La Patte Dorée",
-  "Chien se reposant au calme à l’intérieur de notre appartement, sans box": "Hund ruht sich in unserer Wohnung aus, ohne Box",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

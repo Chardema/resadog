@@ -10,8 +10,10 @@ import { formatRating, formatRatingOutOfFive } from "@/lib/rating-format";
 import { getSiteChromeSources, translateSiteChrome } from "@/lib/site-chrome-i18n";
 
 // Relecture d'allemand du 7/12/2026 (rapport sur la PR #56) : /tarifs,
-// /concept, badges de l'accueil, note « 5,0 / 5 », photos de /concept, pied
-// de page et carnet de santé. Chaque clé est le texte français exact du code.
+// /concept, badges de l'accueil, note « 5,0 / 5 », photos de /concept et pied
+// de page. Chaque clé est le texte français exact du code. Le titre de
+// /tarifs et la ligne « ✓ Attestation… · ✓ Bussy-Saint-Georges… » sont écrits
+// par la PR #59, le carnet de santé par la PR #62 : testés là-bas.
 
 const de = (value: string) => translateFrenchText(value, "de");
 const readSource = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
@@ -22,11 +24,10 @@ const TARIFS = "src/app/(site)/tarifs/page.tsx";
 const CONCEPT = "src/app/(site)/concept/page.tsx";
 const HOME = "src/components/home/HomePageClient.tsx";
 const REVIEWS = "src/components/home/ReviewsSection.tsx";
-const HEALTH = "src/app/(site)/pets/[id]/health/page.tsx";
 
-// Texte français du code → allemand du rapport (corrections 1 et 3 à 10).
+// Texte français du code → allemand du rapport (corrections 3 à 10 ; la 1,
+// titre de /tarifs, est dans la PR #59).
 const REPORT_CORRECTIONS: Array<[file: string, source: string, german: string]> = [
-  [TARIFS, "Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)", "Tarife für die Betreuung von Hunden und Katzen in Bussy-Saint-Georges (77)"],
   [CONCEPT, "faciles à suivre.", "leicht nachvollziehbar."],
   [CONCEPT, "Récompenses", "Prämien"],
   [CONCEPT, "Fidélité gratuite", "Kostenloses Treueprogramm"],
@@ -58,7 +59,6 @@ describe("1 : corrections du rapport, clé = texte français du code", () => {
   it("ACACED : « ACACED-Sachkundenachweis » partout, y compris pages locales et pied de page", () => {
     expect(de("Attestation de connaissances ACACED Chien & Chat n°")).toBe("ACACED-Sachkundenachweis Hund & Katze Nr.");
     expect(de("Diplômée ACACED")).toBe("ACACED-Sachkundenachweis");
-    expect(de("✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)")).toContain("✓ ACACED-Sachkundenachweis ·");
     expect(de("Service indépendant de garde d'animaux par une pet-sitter titulaire de l'attestation de connaissances ACACED, non affilié à Disneyland Paris.")).toContain("Tiersitterin mit ACACED-Sachkundenachweis");
     expect(translateSiteChrome("Attestation de connaissances ACACED Chien & Chat n°", "de")).toContain("Sachkundenachweis");
   });
@@ -85,6 +85,14 @@ describe("2 : méta-description de /tarifs, montants lus dans la grille", () => 
     expect(plain(de(PRICING_PAGE_DESCRIPTION))).toBe(
       "Klare Tarife für die Hunde- und Katzenbetreuung in Bussy-Saint-Georges (77), in der Nähe von Disneyland Paris: Übernachtung (24 Std.: 45 €), Tagesbetreuung (35 €), Besuche (ab 15 €).",
     );
+    // « 24 Std. » insécable, comme le veut la PR #59 pour toute valeur allemande.
+    expect(de(PRICING_PAGE_DESCRIPTION)).toContain("(24\u00a0Std.:");
+  });
+
+  it("l'entrée relue prime sur l'ancienne ligne alphabétique (même clé, laissée en place)", () => {
+    const source = readSource("src/lib/i18n.de.ts");
+    expect(source.indexOf("[PRICING_PAGE_DESCRIPTION]:")).toBeGreaterThan(source.indexOf(`  ${JSON.stringify(PRICING_PAGE_DESCRIPTION)}:`));
+    expect(source.indexOf(`  ${JSON.stringify(PRICING_PAGE_DESCRIPTION)}:`)).toBeGreaterThan(0);
   });
 });
 
@@ -162,25 +170,6 @@ describe("pied de page allemand : plus de « (FR) »", () => {
   });
 });
 
-describe("carnet de santé : onglets et « Identification » de l'animal", () => {
-  it("les clés sont celles de la page", () => {
-    const page = readSource(HEALTH);
-    expect(page).toContain('label: "Vue d\'ensemble"');
-    expect(page).toContain('label: "Vaccins"');
-    expect(page).toContain("🏷️ Identification</h3>");
-  });
-
-  it.each([
-    ["de", "Übersicht", "Impfungen", "🏷️ Kennzeichnung"],
-    ["en", "Overview", "Vaccinations", "🏷️ Identification"],
-    ["es", "Resumen", "Vacunas", "🏷️ Identificación"],
-  ] as const)("%s", (locale, overview, vaccines, identification) => {
-    expect(translateFrenchText("Vue d'ensemble", locale)).toBe(overview);
-    expect(translateFrenchText("Vaccins", locale)).toBe(vaccines);
-    expect(translateFrenchText("🏷️ Identification", locale)).toBe(identification);
-  });
-});
-
 describe("anciens textes allemands refusés", () => {
   const OLD_GERMAN = [
     "Hundebetreuung und Katzen",
@@ -209,11 +198,6 @@ describe("anciens textes allemands refusés", () => {
 
   it("aucun texte du dictionnaire allemand ne dit plus « Wissenszertifikat »", () => {
     const offenders = Object.keys(deDictionary).filter((source) => de(source).includes("Wissenszertifikat"));
-    expect(offenders).toEqual([]);
-  });
-
-  it("« Identification » n'est plus traduit « Anmelden »", () => {
-    const offenders = Object.keys(deDictionary).filter((source) => /Identification/.test(source) && de(source).includes("Anmelden"));
     expect(offenders).toEqual([]);
   });
 
