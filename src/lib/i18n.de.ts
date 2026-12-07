@@ -89,11 +89,11 @@ export const curatedDeCatalogue: Record<string, string> = {
 
   // Règles de prix affichées dans le tunnel (montants repris de src/lib/pricing.ts)
   [LAST_MINUTE_LABEL]: "Zuschlag für Last-Minute-Buchung",
-  [LAST_MINUTE_DESCRIPTION]: `Alle Leistungen: einmaliger Zuschlag von ${LAST_MINUTE_FEE} € pro Buchung, die weniger als 24 Std. vor Beginn angefragt wird, unabhängig von der Anzahl der Tiere oder Besuche. Bei Anfragen mindestens 24 Std. vor Beginn fällt kein Zuschlag an. Maßgeblich ist die Pariser Zeit; je nach Verfügbarkeit.`,
+  [LAST_MINUTE_DESCRIPTION]: `Alle Leistungen: einmaliger Zuschlag von ${LAST_MINUTE_FEE} € pro Buchung, die weniger als 24\u00a0Std. vor Beginn angefragt wird, unabhängig von der Anzahl der Tiere oder Besuche. Bei Anfragen mindestens 24\u00a0Std. vor Beginn fällt kein Zuschlag an. Maßgeblich ist die Pariser Zeit; je nach Verfügbarkeit.`,
   [YOUNG_ANIMAL_AGE_LABEL]: "Unter 1 Jahr",
   [PUPPY_AGE_LABEL]: `Unter 1 Jahr (+${YOUNG_ANIMAL_SURCHARGE} € bei Tagesbetreuung und Übernachtung)`,
   [PUPPY_SURCHARGE_NOTICE]: `Welpenzuschlag (unter einem Jahr): +${YOUNG_ANIMAL_SURCHARGE} € bei Tagesbetreuung und Übernachtung.`,
-  [EXTENDED_DAY_CARE_NOTICE]: `Bei mehr als 10 Std. am selben Tag wird der Tag zum 24-Std.-Tarif berechnet: ${DOG_24_HOUR_RATE} € für einen Hund, ${CAT_24_HOUR_RATE} € für eine Katze.`,
+  [EXTENDED_DAY_CARE_NOTICE]: `Bei mehr als 10\u00a0Std. am selben Tag wird der Tag zum 24-Std.-Tarif berechnet: ${DOG_24_HOUR_RATE} € für einen Hund, ${CAT_24_HOUR_RATE} € für eine Katze.`,
   "Le supplément de dernière minute est ajouté après les remises.": "Der Last-Minute-Zuschlag wird nach den Rabatten hinzugefügt.",
 
   // Tunnel de réservation
@@ -877,8 +877,8 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Cookies": "Cookies",
   "vous@exemple.com": "name@beispiel.de",
   // Durées des visites et promenades (résumé de l'étape 3, src/app/(site)/booking/page.tsx)
-  [`${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`]: `${EXTRA_DURATION.DROP_IN.baseDuration} Min. zum Grundpreis, danach +${EXTRA_DURATION.DROP_IN.extraRate} € je weitere angefangene ${EXTRA_DURATION.DROP_IN.increment} Min.`,
-  [`${EXTRA_DURATION.DOG_WALKING.baseDuration} min inclus, +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ par ${EXTRA_DURATION.DOG_WALKING.increment} min supplémentaire`]: `${EXTRA_DURATION.DOG_WALKING.baseDuration} Min. inklusive, danach +${EXTRA_DURATION.DOG_WALKING.extraRate} € je weitere angefangene ${EXTRA_DURATION.DOG_WALKING.increment} Min.`,
+  [`${EXTRA_DURATION.DROP_IN.baseDuration} min au tarif de base, puis +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ par tranche de ${EXTRA_DURATION.DROP_IN.increment} min supplémentaire`]: `${EXTRA_DURATION.DROP_IN.baseDuration}\u00a0Min. zum Grundpreis, danach +${EXTRA_DURATION.DROP_IN.extraRate}\u00a0€ je weitere angefangene ${EXTRA_DURATION.DROP_IN.increment}\u00a0Min.`,
+  [`${EXTRA_DURATION.DOG_WALKING.baseDuration} min inclus, +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ par ${EXTRA_DURATION.DOG_WALKING.increment} min supplémentaire`]: `${EXTRA_DURATION.DOG_WALKING.baseDuration}\u00a0Min. inklusive, danach +${EXTRA_DURATION.DOG_WALKING.extraRate}\u00a0€ je weitere angefangene ${EXTRA_DURATION.DOG_WALKING.increment}\u00a0Min.`,
   // §0 Règles générales appliquées aux autres textes du catalogue : Buchung,
   // Besuch, Betreuung, Tagesbetreuung, Übernachtung, Abholung, Tier, Anmeldung,
   // Std. pour les durées, AGB, Premium, Département 77, Sie.
