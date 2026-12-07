@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Button } from "@/components/ui/button";
 import { trackBookingConversion } from "@/lib/google-analytics";
+import { clearBookingDrafts } from "@/lib/booking-draft";
 
 function BookingSuccessContent() {
   const router = useRouter();
@@ -16,6 +17,8 @@ function BookingSuccessContent() {
 
   useEffect(() => {
     if (!bookingId) return;
+    // Réservation réussie : la simulation (onglet et copie) est effacée.
+    clearBookingDrafts();
     // Consentement déjà accordé : envoi après vérification serveur (valeur
     // issue de la base, pas de l'URL). Sinon la conversion est mise en
     // attente et partira dès « Tout accepter », même après la redirection.

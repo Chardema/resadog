@@ -572,6 +572,17 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Le paiement de cette réservation est déjà autorisé et attend la validation de l'équipe.": "Die Zahlung für diese Buchung ist bereits autorisiert und wartet auf unsere Bestätigung.",
   // §5 Connexion et création de compte
   "Se connecter": "Anmelden",
+  // Retour vers la réservation après inscription (textes T1 à T9, écrits à la main).
+  "Ouvrez le lien sur cet appareil, avec ce navigateur, pour retrouver votre simulation.": "Öffnen Sie den Link auf diesem Gerät und in diesem Browser, um Ihre Simulation wiederzufinden.",
+  "Connectez-vous pour reprendre votre réservation.": "Melden Sie sich an, um Ihre Buchung fortzusetzen.",
+  "Les dates de votre simulation sont passées. Choisissez-en de nouvelles.": "Die Termine Ihrer Simulation sind vorbei. Bitte wählen Sie neue.",
+  "Votre simulation est enregistrée 7 jours sur cet appareil. Gardez le même navigateur pour la retrouver.": "Ihre Simulation wird 7 Tage auf diesem Gerät gespeichert. Nutzen Sie denselben Browser, um sie wiederzufinden.",
+  "Nous n'avons pas retrouvé votre simulation. Elle n'est gardée que 7 jours, sur l'appareil et le navigateur où vous l'avez faite. Vous pouvez la refaire ici.": "Wir haben Ihre Simulation nicht gefunden. Sie wird nur 7 Tage auf dem Gerät und in dem Browser gespeichert, mit denen Sie sie erstellt haben. Sie können sie hier neu erstellen.",
+  "Votre adresse n'a pas été conservée. Saisissez-la à nouveau.": "Ihre Adresse wurde nicht gespeichert. Bitte geben Sie sie erneut ein.",
+  "Vos instructions spéciales n'ont pas été conservées. Saisissez-les à nouveau si besoin.": "Ihre besonderen Hinweise wurden nicht gespeichert. Bitte geben Sie sie bei Bedarf erneut ein.",
+  // T7 : « E\u2011Mail » insécable, jamais coupé « E- / Mail » à 320 px.
+  "Connectez-vous. Si votre adresse n'est pas encore confirmée, vous pourrez recevoir un nouvel e-mail.": "Melden Sie sich an. Wenn Ihre E\u2011Mail\u2011Adresse noch nicht bestätigt ist, können Sie eine neue E\u2011Mail anfordern.",
+  "Seul le dernier lien reçu fonctionne. Il expire dans 24 heures. Pensez aux courriers indésirables.": "Nur der zuletzt erhaltene Link funktioniert. Er läuft nach 24 Stunden ab. Prüfen Sie auch Ihren Spam-Ordner.",
   "Identifiants ou code de sécurité incorrects.": "E-Mail, Passwort oder Sicherheitscode falsch.",
   "Identifiants incorrects.": "E-Mail-Adresse oder Passwort falsch.",
   "Identifiants invalides.": "E-Mail-Adresse oder Passwort falsch.",
@@ -599,6 +610,10 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Bonjour": "Hallo",
   "même quand vous êtes loin.": "auch wenn Sie weit weg sind.",
   "Vous contacter pour la validation des gardes ou en cas d'urgence.": "Um Sie zur Bestätigung von Betreuungen oder im Notfall zu kontaktieren.",
+  // « Vérifiez votre boîte mail » (auth/verify-email/sent) : avant et après l'adresse
+  // (le catalogue généré donnait « Aktivierungslink an gesendet »).
+  "Nous avons envoyé un lien d'activation à": "Wir haben einen Aktivierungslink gesendet an",
+  ". Il expire dans 24 heures.": ". Er läuft nach 24 Stunden ab.",
   // §6 Prix, annulation, Premium
   "€ au-delà de 6h et jusqu’à 10h, puis": "€ über 6 bis 10\u00a0Std., danach",
   "€ jusqu’à 6h,": "€ bis 6\u00a0Std.,",
@@ -1311,6 +1326,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vérifier mes dates & simuler mon tarif": "Termine prüfen & Preis berechnen",
   "Choisissez les dates, le nombre de passages par jour et leur durée. Le planning apparaîtra juste en dessous.": "Wählen Sie die Termine, die Anzahl der Besuche pro Tag und ihre Dauer. Der Zeitplan erscheint direkt darunter.",
   "La prestation est proposée autour de Disneyland Paris et reste indépendante. Chaque demande est confirmée selon le lieu exact, les dates et le profil de l'animal.": "Die Leistung wird rund um Disneyland Paris angeboten und ist unabhängig. Jede Anfrage wird nach genauem Ort, Terminen und Profil des Tieres bestätigt.",
+  // Fiche animal sans connexion (fiche-animal-sans-connexion.md, textes T1 à T4, écrits à la main).
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Melden Sie sich an oder erstellen Sie ein Konto, um das Profil Ihres Tieres auszufüllen.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Sie sind nicht mehr angemeldet. Lassen Sie diese Seite geöffnet, dann bleiben Ihre Eingaben erhalten. Melden Sie sich in einem neuen Tab an und speichern Sie anschließend hier.",
+  "Me connecter (nouvel onglet)": "Anmelden (neuer Tab)",
+  "Impossible d'ouvrir cette fiche.": "Dieses Profil kann nicht geöffnet werden.",
 
   // Catalogue généré, même texte avec l'unité insécable (« 120 Min. »,
   // « 2 Std. ») : le fichier généré n'est pas modifié à la main.
