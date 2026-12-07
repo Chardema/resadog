@@ -33,7 +33,6 @@ const curatedEnCatalogue: Record<string, string> = {
   "Photos après passage": "Photos after each visit",
   "La Patte Dorée | Pet-sitter près de Disneyland Paris": "La Patte Dorée | Pet sitter near Disneyland Paris",
   "même quand vous êtes loin.": "even when you are away.",
-  "Hébergement familial sans box, visites à domicile et promenades, tout près de Disneyland Paris. Partez l'esprit tranquille, on s'occupe du reste.": "Cage-free family boarding, home visits and walks near Disneyland Paris. Relax and enjoy your time away — we will take care of everything.",
   "Services": "Services",
   "Près de chez vous": "Near you",
   "Autour de Disneyland Paris": "Around Disneyland Paris",
@@ -720,13 +719,20 @@ const curatedEnCatalogue: Record<string, string> = {
   "Vous visitez Disneyland Paris pour la journée ou séjournez dans un hôtel à Val d'Europe ? Offrez à votre chien de vraies vacances pendant que vous profitez des attractions. Située à Bussy-Saint-Georges (à 2 stations de RER A ou 10 minutes en voiture des parcs), La Patte Dorée accueille votre compagnon dans notre appartement familial de 45 m² (un seul animal par nuit), sans box ni cage, avec promenades incluses et photos envoyées dans la journée.": "Visiting Disneyland Paris for the day or staying at a hotel in Val d'Europe? Give your dog a real holiday while you enjoy the attractions. Located in Bussy-Saint-Georges (just 2 RER A stops or a 10-minute drive from the parks), La Patte Dorée welcomes your dog into our 45 m² family apartment (one pet per night), 100% cage-free and kennel-free, with walks included and photo updates sent throughout the day.",
   "Que vous veniez pour une journée aux parcs ou pour un séjour de plusieurs nuits dans un hôtel Disney, Val d'Europe ou Villages Nature, notre tarification s'adapte à vos horaires réels (le passage de minuit ne déclenche jamais une seconde journée facturée).": "Whether you are visiting the parks for a single day or staying several nights at a Disney, Val d'Europe or Villages Nature hotel, our pricing adapts to your actual schedule (crossing midnight never triggers an extra billed day).",
   "Vérifier les disponibilités & réserver": "Check availability & book",
-  "Appartement familial · 1 animal par nuit — 100 % sans box ni cage": "Family apartment · 1 pet per night — 100% cage-free and kennel-free",
+  // Textes sans tiret long ni demi-cadratin (classement du 7/12), regroupés ici.
+  // Page Disney FR (src/lib/seo.ts, garde-chien-disneyland-paris).
+  "Appartement familial 100 % sans box ni cage · 1 animal par nuit": "100% cage-free family apartment · 1 pet per night",
+  "Garderie de jour : 35 € (jusqu'à 10 h)": "Day care: 35 € (up to 10 hours)",
+  "Hébergement familial : 45 € les 24 h": "Family boarding: 45 € per 24 hours",
+  // Tunnel, étape 1 : bandeau du mode simulation et cartes des animaux bloqués (booking/page.tsx).
+  "Profil compagnon en attente : mode simulation actif": "Pet profile pending: simulation mode active",
+  "% complété, réservation bloquée": "% complete, booking blocked",
+  "Réservation bloquée : validation de l’âge en attente": "Booking blocked: age verification pending",
+  // Fin des textes sans tiret long.
   "À 10 min de Disneyland Paris (A4 sortie 12 / RER A Bussy-St-Georges)": "10 min from Disneyland Paris (A4 exit 12 / RER A Bussy-St-Georges)",
   "Promenades incluses & photos envoyées pendant votre journée au parc": "Walks included & photo updates sent during your day at the park",
   "Pet-sitter titulaire de l'attestation de connaissances ACACED · Réservation en ligne sécurisée": "Pet sitter holding the ACACED certificate of knowledge · Secure online booking",
-  "Garderie de jour — 35 € (jusqu'à 10 h)": "Day care — 35 € (up to 10 hours)",
   "Idéal pour une journée au parc Disneyland ou Walt Disney Studios. Déposez votre chien le matin avant l'ouverture, profitez des attractions l'esprit léger et récupérez-le après sa journée de jeux, de balades et de repos au calme.": "Ideal for a day at Disneyland Park or Walt Disney Studios. Drop your dog off in the morning before park opening, enjoy the rides with peace of mind, and pick them up after a day of play, walks, and quiet rest.",
-  "Hébergement familial 24 h — 45 € / 24 h": "24-hour family boarding — 45 € / 24h",
   "La formule préférée des visiteurs qui restent pour le spectacle nocturne ou dorment à l'hôtel. Le tarif est calculé par période glissante de 24 h à partir de l'heure de dépôt (ex. : arrivée à 9 h le samedi → départ jusqu'à 9 h le dimanche = 45 €).": "The favourite option for visitors staying for the evening fireworks show or sleeping at a hotel. Pricing is calculated per rolling 24-hour period from drop-off time (e.g. Saturday 9 am arrival → Sunday up to 9 am pick-up = 45 €).",
   "Séjour multi-jours & week-end Disney": "Multi-day stay & Disney weekend",
   "Vous logez dans un hôtel de Marne-la-Vallée qui n'accepte pas les animaux ? Votre chien séjourne avec nous comme chez vous (canapé, sorties régulières et suivi quotidien).": "Staying at a hotel in Marne-la-Vallée that doesn't allow pets? Your dog stays with us just like at home (sofa, regular walks, and daily photo updates).",
@@ -826,7 +832,6 @@ const curatedEnCatalogue: Record<string, string> = {
   "Simuler un tarif rapide": "Quick price simulator",
   "Payer & confirmer": "Pay & confirm",
   "Prêt à planifier le séjour de votre compagnon ?": "Ready to plan your pet's stay?",
-  "Profil compagnon en attente — mode simulation actif": "Pet profile pending — simulation mode active",
   "promenade de 30 min": "30-min walk",
   "visite de 30 min": "30-min visit",
   "Retour à ma simulation": "Back to my quote",
@@ -965,6 +970,11 @@ const curatedEnCatalogue: Record<string, string> = {
   "Zéro cage ni chenil : vos chiens et chats profitent du salon familial et de vraies sorties quotidiennes à Bussy-Saint-Georges (77).": "Zero cages or kennels: your dogs and cats enjoy the family living room and real daily walks in Bussy-Saint-Georges (77).",
   // Ligne sous la pastille « Validation en cours » de l’historique (écrite à la main).
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane has accepted your request. Your payment is being confirmed.",
+  // Fiche animal sans connexion (fiche-animal-sans-connexion.md, textes T1 à T4, écrits à la main).
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Sign in or create an account to fill in your companion's profile.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
+  "Me connecter (nouvel onglet)": "Sign in (new tab)",
+  "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # Base jetable pour le test de l'en-tête mobile (compte client fictif).
+    # Base jetable pour les tests (comptes clients fictifs).
     services:
       postgres:
         image: postgres:17
@@ -91,14 +91,17 @@ jobs:
           npm run check:two-factor
           npm run check:quote-email
 
+      # Avant les tests : le test de liaison des comptes utilise cette base.
+      - name: Apply migrations (CI database)
+        run: npx prisma migrate deploy
+
       - name: Tests
+        env:
+          AUTH_DB_TESTS: "1"
         run: npm test
 
       - name: Build
         run: npm run build
-
-      - name: Apply migrations (CI database)
-        run: npx prisma migrate deploy
 
       - name: Install Chromium (Playwright)
         run: npx playwright install --with-deps chromium
@@ -117,6 +120,15 @@ jobs:
           PORT: "3105"
           NEXTAUTH_URL: http://localhost:3105
         run: npm run check:barre-actions-mobile
+
+      # next start sur 3106, trois comptes clients fictifs créés puis supprimés
+      # par le test avec leurs animaux ; écritures vers /api/bookings et
+      # /api/stripe factices, /api/uploadthing simulé, rien hors localhost.
+      - name: Pet profile without session (FR, EN, ES, DE, 320 and 390 px)
+        env:
+          PORT: "3106"
+          NEXTAUTH_URL: http://localhost:3106
+        run: npm run check:fiche-sans-connexion
 
       # next start sur 3104 en arrière-plan ; deux comptes clients fictifs
       # créés puis supprimés par le test, aucune écriture vers /api/bookings

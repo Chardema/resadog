@@ -2383,7 +2383,7 @@ export default function BookingPage() {
                             className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
                           >
                             <p className="font-bold">
-                              Profil compagnon en attente — mode simulation actif
+                              Profil compagnon en attente : mode simulation actif
                             </p>
                             <p className="mt-1">
                               Vous pouvez simuler votre tarif et vérifier nos disponibilités dès maintenant. Pour confirmer le paiement à l&apos;étape 3, votre compagnon devra avoir un profil complet et validé.
@@ -2511,8 +2511,8 @@ export default function BookingPage() {
                               <>
                                 <span className="text-xs font-bold text-amber-800">
                                   {!completion.isComplete
-                                    ? `${completion.percentage} % complété — réservation bloquée`
-                                    : "Réservation bloquée — validation de l’âge en attente"}
+                                    ? `${completion.percentage} % complété, réservation bloquée`
+                                    : "Réservation bloquée : validation de l’âge en attente"}
                                 </span>
                                 <Link
                                   href={`/pets/${pet.id}/edit`}

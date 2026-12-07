@@ -215,14 +215,14 @@ export function BookingHistoryView({
                       <div>
                         <p className="font-bold text-gray-900">{booking.pets.length > 0 ? <Keep>{petNames}</Keep> : petNames}</p>
                         {de ? (
-                          // « Übernachtung bei der Tiersitterin — 12.–15. Dez. 2026 »
+                          // « Übernachtung bei der Tiersitterin · 12.–15. Dez. 2026 »
                           <p className="text-sm text-gray-500">
-                            {SERVICE_LABELS[booking.serviceType] || booking.serviceType}{" — "}
+                            {SERVICE_LABELS[booking.serviceType] || booking.serviceType}{" · "}
                             <Keep>{formatGermanDateRange(booking.startDate, booking.endDate, true)}</Keep>
                           </p>
                         ) : (
                           <p className="text-sm text-gray-500">
-                            {SERVICE_LABELS[booking.serviceType] || booking.serviceType} — {" "}
+                            {SERVICE_LABELS[booking.serviceType] || booking.serviceType} · {" "}
                             {new Date(booking.startDate).toLocaleDateString("fr-FR")} au{" "}
                             {new Date(booking.endDate).toLocaleDateString("fr-FR")}
                           </p>

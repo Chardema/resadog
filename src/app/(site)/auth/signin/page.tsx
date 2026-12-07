@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { NETWORK_ERROR, SIGNIN_GENERIC_ERROR, parseApiResponse } from "@/lib/auth/api-error";
 import { safeSitePath } from "@/lib/safe-path";
+import { PET_SIGN_IN_MOTIF } from "@/lib/pet-form-session";
 
 function SignInContent() {
   const router = useRouter();
@@ -21,6 +22,8 @@ function SignInContent() {
   // Lien d'un e-mail de modification d'horaires (maquette H1-F) : adresse
   // préremplie, puis arrivée sur la fiche de la garde (callbackUrl).
   const forHoursChange = searchParams.get("motif") === "modification";
+  // Arrivée depuis une fiche animal sans session (fiche-animal-sans-connexion.md, T1).
+  const forPetProfile = searchParams.get("motif") === PET_SIGN_IN_MOTIF;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
@@ -43,6 +46,8 @@ function SignInContent() {
   // sous-titre T2 pour un retour vers la réservation.
   const afterVerificationLink = searchParams.has("verification");
   const resumingBooking = afterVerificationLink && returnKeyFromCallbackUrl(callbackUrl) === "reservation";
+  // Lien d'activation et motif=animal ensemble : le lien prime (dernière action
+  // du client, compte déjà créé), donc jamais T1 de la fiche animal après le lien.
 
   const successMessage =
     searchParams.get("verification") === "success"
@@ -153,7 +158,13 @@ function SignInContent() {
             🐾
           </Link>
           <h1 className="text-3xl font-extrabold text-gray-950">
-            {needsTwoFactor ? "Vérification de sécurité" : forHoursChange ? "Connectez-vous pour voir la modification" : afterVerificationLink ? "Se connecter" : "Bon retour !"}
+            {needsTwoFactor
+              ? "Vérification de sécurité"
+              : forHoursChange
+                ? "Connectez-vous pour voir la modification"
+                : afterVerificationLink || forPetProfile
+                  ? "Se connecter"
+                  : "Bon retour !"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
             {needsTwoFactor
@@ -162,6 +173,8 @@ function SignInContent() {
                 ? "Pour votre sécurité, l’écart se paie depuis votre espace client."
                 : resumingBooking
                   ? RETOUR_TEXTS.T2
+                  : forPetProfile && !afterVerificationLink
+                    ? "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon."
                   : "Connectez-vous pour gérer vos gardes."}
           </p>
         </div>
