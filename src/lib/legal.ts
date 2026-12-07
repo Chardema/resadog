@@ -74,16 +74,21 @@ export const BOOKING_INVOICE_VERSION = "2026-09-06";
 
 export type BusinessTaxStatus = "FRANCHISE_BASE" | "VAT_SUBJECT";
 
+// Pied de facture en quatre lignes par thème : identité ; SIREN et SIRET ;
+// adresse ; mentions et contact. Dans une ligne, les éléments sont joints par « · ».
 export function getInvoiceLegalFooter() {
   return [
-    `${LEGAL_INFORMATION.commercialName} – ${LEGAL_INFORMATION.brandName}`,
-    `${LEGAL_INFORMATION.ownerName}, entrepreneur individuel`,
-    `SIREN ${LEGAL_INFORMATION.siren} – SIRET ${LEGAL_INFORMATION.siret}`,
-    LEGAL_INFORMATION.address,
-    LEGAL_INFORMATION.vatMention,
-    "Paiement par carte encaissé à la confirmation de la réservation",
-    `${LEGAL_INFORMATION.contactEmail} – ${LEGAL_INFORMATION.phone}`,
+    [LEGAL_INFORMATION.commercialName, LEGAL_INFORMATION.brandName, `${LEGAL_INFORMATION.ownerName}, entrepreneur individuel`],
+    [`SIREN ${LEGAL_INFORMATION.siren}`, `SIRET ${LEGAL_INFORMATION.siret}`],
+    [LEGAL_INFORMATION.address],
+    [
+      LEGAL_INFORMATION.vatMention,
+      "Paiement par carte encaissé à la confirmation de la réservation",
+      LEGAL_INFORMATION.contactEmail,
+      LEGAL_INFORMATION.phone,
+    ],
   ]
+    .map((line) => line.filter(Boolean).join(" · "))
     .filter(Boolean)
-    .join(" · ");
+    .join("\n");
 }

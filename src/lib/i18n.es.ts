@@ -721,13 +721,20 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vous visitez Disneyland Paris pour la journée ou séjournez dans un hôtel à Val d'Europe ? Offrez à votre chien de vraies vacances pendant que vous profitez des attractions. Située à Bussy-Saint-Georges (à 2 stations de RER A ou 10 minutes en voiture des parcs), La Patte Dorée accueille votre compagnon dans notre appartement familial de 45 m² (un seul animal par nuit), sans box ni cage, avec promenades incluses et photos envoyées dans la journée.": "¿Visita Disneyland Paris por el día o se aloja en un hotel en Val d'Europe? Ofrezca a su perro unas verdaderas vacaciones mientras disfruta de las atracciones. Situada en Bussy-Saint-Georges (a 2 paradas de RER A o 10 minutos en coche de los parques), La Patte Dorée acoge a su compañero en nuestro apartamento familiar de 45 m² (un solo animal por noche), sin jaulas ni perreras, con paseos incluidos y fotos enviadas durante el día.",
   "Que vous veniez pour une journée aux parcs ou pour un séjour de plusieurs nuits dans un hôtel Disney, Val d'Europe ou Villages Nature, notre tarification s'adapte à vos horaires réels (le passage de minuit ne déclenche jamais une seconde journée facturée).": "Tanto si viene a pasar el día en los parques como si se aloja varias noches en un hotel Disney, Val d'Europe o Villages Nature, nuestra tarifa se adapta a sus horarios reales (el paso de la medianoche nunca genera un segundo día facturado).",
   "Vérifier les disponibilités & réserver": "Comprobar disponibilidad y reservar",
-  "Appartement familial · 1 animal par nuit — 100 % sans box ni cage": "Apartamento familiar · 1 animal por noche — 100 % sin jaulas ni perreras",
+  // Textes sans tiret long ni demi-cadratin (classement du 7/12), regroupés ici.
+  // Page Disney FR (src/lib/seo.ts, garde-chien-disneyland-paris).
+  "Appartement familial 100 % sans box ni cage · 1 animal par nuit": "Apartamento familiar 100 % sin jaulas · 1 animal por noche",
+  "Garderie de jour : 35 € (jusqu'à 10 h)": "Guardería de día: 35 € (hasta 10 h)",
+  "Hébergement familial : 45 € les 24 h": "Alojamiento familiar: 45 € cada 24 h",
+  // Tunnel, étape 1 : bandeau du mode simulation et cartes des animaux bloqués (booking/page.tsx).
+  "Profil compagnon en attente : mode simulation actif": "Perfil de mascota pendiente: modo simulación activo",
+  "% complété, réservation bloquée": "% completado, reserva bloqueada",
+  "Réservation bloquée : validation de l’âge en attente": "Reserva bloqueada: verificación de la edad pendiente",
+  // Fin des textes sans tiret long.
   "À 10 min de Disneyland Paris (A4 sortie 12 / RER A Bussy-St-Georges)": "A 10 min de Disneyland Paris (A4 salida 12 / RER A Bussy-St-Georges)",
   "Promenades incluses & photos envoyées pendant votre journée au parc": "Paseos incluidos y fotos enviadas durante su día en el parque",
   "Pet-sitter titulaire de l'attestation de connaissances ACACED · Réservation en ligne sécurisée": "Cuidadora titular del certificado de conocimientos ACACED · Reserva online segura",
-  "Garderie de jour — 35 € (jusqu'à 10 h)": "Guardería de día — 35 € (hasta 10 h)",
   "Idéal pour une journée au parc Disneyland ou Walt Disney Studios. Déposez votre chien le matin avant l'ouverture, profitez des attractions l'esprit léger et récupérez-le après sa journée de jeux, de balades et de repos au calme.": "Ideal para pasar el día en Disneyland Park o Walt Disney Studios. Deje a su perro por la mañana antes de la apertura, disfrute de las atracciones con tranquilidad y recójalo después de su día de juegos, paseos y descanso.",
-  "Hébergement familial 24 h — 45 € / 24 h": "Alojamiento familiar 24 h — 45 € / 24 h",
   "La formule préférée des visiteurs qui restent pour le spectacle nocturne ou dorment à l'hôtel. Le tarif est calculé par période glissante de 24 h à partir de l'heure de dépôt (ex. : arrivée à 9 h le samedi → départ jusqu'à 9 h le dimanche = 45 €).": "La opción preferida de los visitantes que se quedan para el espectáculo nocturno o duermen en el hotel. La tarifa se calcula por periodo continuo de 24 h desde la hora de entrega (ej.: llegada el sábado a las 9 h → salida hasta el domingo a las 9 h = 45 €).",
   "Séjour multi-jours & week-end Disney": "Estancia de varios días y fin de semana en Disney",
   "Vous logez dans un hôtel de Marne-la-Vallée qui n'accepte pas les animaux ? Votre chien séjourne avec nous comme chez vous (canapé, sorties régulières et suivi quotidien).": "¿Se aloja en un hotel de Marne-la-Vallée que no admite mascotas? Su perro se queda con nosotros como en su propio hogar (sofá, salidas regulares y seguimiento diario).",
@@ -827,7 +834,6 @@ const curatedEsCatalogue: Record<string, string> = {
   "Simuler un tarif rapide": "Simular tarifa rápida",
   "Payer & confirmer": "Pagar y confirmar",
   "Prêt à planifier le séjour de votre compagnon ?": "¿Listo para planificar la estancia de tu mascota?",
-  "Profil compagnon en attente — mode simulation actif": "Perfil de mascota pendiente — modo simulación activo",
   "promenade de 30 min": "paseo de 30 min",
   "visite de 30 min": "visita de 30 min",
   "Retour à ma simulation": "Volver a mi simulación",

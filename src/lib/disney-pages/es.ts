@@ -95,11 +95,11 @@ export const spanishDisneyPage: DisneyPageContent = {
     text: "Tanto si visita Disneyland Park y Walt Disney Studios durante un día como si pasa una semana en un hotel de Val d'Europe o de Disney que no admite mascotas, nos adaptamos a sus horarios para que no tenga que volver a mitad del día.",
     items: [
       {
-        title: "Guardería de día — 35 € (hasta 10 h)",
+        title: "Guardería de día: 35 € (hasta 10 h)",
         text: "Deje a su perro por la mañana antes de la apertura y recójalo por la tarde (hasta 10 horas en total). Incluye paseos, juegos, descanso en casa y fotos.",
       },
       {
-        title: "Alojamiento familiar 24 h — 45 € (de 10 a 24 h, noche incluida)",
+        title: "Alojamiento familiar 24 h: 45 € (de 10 a 24 h, noche incluida)",
         text: "¿Se queda a los fuegos artificiales o duerme en un hotel cercano? Por 45 € cada periodo de 24 h, su perro disfruta de un día completo de cuidados y de una noche tranquila en casa con nosotros.",
       },
       {

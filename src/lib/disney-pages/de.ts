@@ -22,7 +22,7 @@ export const germanDisneyPage: DisneyPageContent = {
     credentialBadge: "Französischer Sachkundenachweis ACACED",
     locationBadge: "Bussy-Saint-Georges · RER A (8 Min.) · A4 Ausfahrt 12 (10 Min.)",
     eyebrow: "Hundebetreuung & Hundepension · 10 Min. von Disneyland Paris",
-    title: "Familiäre Hundebetreuung & Hundepension nahe Disneyland Paris – ohne Zwinger",
+    title: "Familiäre Hundebetreuung & Hundepension ohne Zwinger nahe Disneyland Paris",
     lead: [
       "Sie besuchen Disneyland Paris für einen Tag oder wohnen in einem Hotel in der Nähe? Während Sie die Parks genießen, verbringt Ihr Hund eine entspannte Zeit in einem echten Familienzuhause. Wir sind in ",
       { strong: "Bussy-Saint-Georges" },
@@ -42,7 +42,7 @@ export const germanDisneyPage: DisneyPageContent = {
       "Unabhängiger Betreuungsservice einer Inhaberin des französischen Sachkundenachweises ACACED. Nicht mit Disneyland Paris verbunden.",
     photo: {
       badge: "Echtes Familienzuhause · Kein Zwinger",
-      caption: "Ruhige Pause im Wohnzimmer einer Familie – 10 Min. von Disneyland Paris",
+      caption: "Ruhige Pause im Wohnzimmer einer Familie, 10 Min. von Disneyland Paris",
       alt: "Cavalier King Charles Spaniel schläft entspannt in einem Sessel bei La Patte Dorée nahe Disneyland Paris",
     },
     photoLocation: "Bussy-Saint-Georges (77600)",
@@ -60,7 +60,7 @@ export const germanDisneyPage: DisneyPageContent = {
     ],
     clockTitle: "Faire 24-Stunden-Abrechnung:",
     clockText:
-      "Bei Übernachtung beginnt der 24-Stunden-Zeitraum mit der Abgabe – Mitternacht löst nie einen zusätzlichen Tag aus. Der Endpreis wird vor Ihrer Bestätigung online berechnet.",
+      "Bei Übernachtung beginnt der 24-Stunden-Zeitraum mit der Abgabe: Mitternacht löst nie einen zusätzlichen Tag aus. Der Endpreis wird vor Ihrer Bestätigung online berechnet.",
     ratesLink: "Alle Preise & Bedingungen",
   },
   proofPoints: [
@@ -86,7 +86,7 @@ export const germanDisneyPage: DisneyPageContent = {
       },
       {
         badge: "Zuhause ohne Zwinger",
-        caption: "Ruhige Pause drinnen – nie in einer Box oder einem Zwinger",
+        caption: "Ruhige Pause drinnen, nie in einer Box oder einem Zwinger",
         alt: "Hund ruht entspannt in einem Familienzuhause ohne Zwinger bei La Patte Dorée",
       },
     ],
@@ -97,16 +97,16 @@ export const germanDisneyPage: DisneyPageContent = {
     text: "Ob Sie Disneyland Park und Walt Disney Studios an einem Tag besuchen oder eine Woche in einem Hotel in Val d'Europe oder einem Disney-Hotel ohne Haustiere verbringen: Wir richten uns nach Ihrem Zeitplan, damit Sie mittags nicht zurückfahren müssen.",
     items: [
       {
-        title: "Tagesbetreuung – 35 € (bis 10 Std.)",
+        title: "Tagesbetreuung: 35 € (bis 10 Std.)",
         text: "Bringen Sie Ihren Hund morgens vor Parköffnung und holen Sie ihn abends wieder ab (insgesamt bis zu 10 Stunden). Mit Gassirunden, Spielen, Ruhepausen im Haus und Fotos.",
       },
       {
-        title: "24-Std.-Familienbetreuung – 45 € (10 bis 24 Std., Nacht inklusive)",
+        title: "24-Std.-Familienbetreuung: 45 € (10 bis 24 Std., Nacht inklusive)",
         text: "Sie bleiben zum Abendfeuerwerk oder übernachten im Hotel? Für 45 € pro 24-Stunden-Zeitraum genießt Ihr Hund einen ganzen Betreuungstag und eine ruhige Nacht bei uns.",
       },
       {
         title: "Mehrtägige Urlaubsbetreuung",
-        text: "Sie reisen aus Deutschland, Österreich oder der Schweiz an? Ihr Hund verbringt Ihren gesamten Disney-Urlaub in familiärer Umgebung – Fütterung und gewohnte Abläufe werden genau eingehalten.",
+        text: "Sie reisen aus Deutschland, Österreich oder der Schweiz an? Ihr Hund verbringt Ihren gesamten Disney-Urlaub in familiärer Umgebung. Fütterung und gewohnte Abläufe werden genau eingehalten.",
       },
       {
         title: "Besuche & Gassirunden in Ihrer Ferienwohnung",
@@ -118,7 +118,7 @@ export const germanDisneyPage: DisneyPageContent = {
   sections: [
     {
       title: "Warum Familienbetreuung statt der Hundepension im Park?",
-      body: "Viele Besucher erfahren erst vor Ort, dass das Animal Care Center von Disneyland Paris eine klassische Hundepension ist: Die Hunde bleiben in Einzelboxen, und das Personal geht nicht mit ihnen Gassi – die Besitzer müssen den Park tagsüber verlassen, um selbst mit ihrem Hund rauszugehen. Bei La Patte Dorée bleibt Ihr Hund in einem ruhigen Zuhause ohne Zwinger, und wir übernehmen alle Gassirunden.",
+      body: "Viele Besucher erfahren erst vor Ort, dass das Animal Care Center von Disneyland Paris eine klassische Hundepension ist: Die Hunde bleiben in Einzelboxen, und das Personal geht nicht mit ihnen Gassi. Die Besitzer müssen den Park tagsüber verlassen, um selbst mit ihrem Hund rauszugehen. Bei La Patte Dorée bleibt Ihr Hund in einem ruhigen Zuhause ohne Zwinger, und wir übernehmen alle Gassirunden.",
       bullets: [
         "Kein Zwinger, keine Box: Ihr Hund entspannt auf dem Sofa unserer Wohnung und geht richtig spazieren",
         "Gassirunden inklusive: Sie bleiben den ganzen Tag in den Parks, ohne mittags hinauszumüssen",
@@ -165,7 +165,7 @@ export const germanDisneyPage: DisneyPageContent = {
       {
         question: "Tagesbetreuung (35 €) oder 24-Std.-Betreuung (45 €) für einen ganzen Parktag?",
         answer:
-          "Die Tagesbetreuung deckt bis zu 10 Stunden am selben Tag ab. Wenn Sie bis zum Abendfeuerwerk bleiben (oft gegen 22 oder 23 Uhr), wählen Sie die 24-Std.-Betreuung: Ihr Hund verbringt eine ruhige Nacht bei uns, und Sie holen ihn am nächsten Morgen ab – ab 6:30 Uhr oder zur bei der Buchung vereinbarten Zeit.",
+          "Die Tagesbetreuung deckt bis zu 10 Stunden am selben Tag ab. Wenn Sie bis zum Abendfeuerwerk bleiben (oft gegen 22 oder 23 Uhr), wählen Sie die 24-Std.-Betreuung: Ihr Hund verbringt eine ruhige Nacht bei uns, und Sie holen ihn am nächsten Morgen ab 6:30 Uhr oder zur bei der Buchung vereinbarten Zeit ab.",
       },
       {
         question: "Wie weit ist es bis Disneyland Paris und wie komme ich zu Ihnen?",
