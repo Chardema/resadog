@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "crypto";
 import { prisma } from "@/lib/db/prisma";
 import { sendEmailVerificationEmail } from "@/lib/email";
 import { normalizeEmail } from "@/lib/auth/password";
+import { parseReturnKey, type ReturnKey } from "@/lib/auth/return-key";
 
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -13,11 +14,15 @@ export async function issueEmailVerification({
   userId,
   email,
   name,
+  returnKey = null,
 }: {
   userId: string;
   email: string;
   name: string | null;
+  // Clé de retour (liste fermée, revérifiée ici) : jamais une adresse.
+  returnKey?: ReturnKey | null;
 }) {
+  const safeReturnKey = parseReturnKey(returnKey);
   const rawToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(rawToken).digest("hex");
   const identifier = verificationIdentifier(email);
@@ -38,6 +43,7 @@ export async function issueEmailVerification({
   const verificationUrl = new URL("/api/auth/verify-email", siteUrl);
   verificationUrl.searchParams.set("email", normalizeEmail(email));
   verificationUrl.searchParams.set("token", rawToken);
+  if (safeReturnKey) verificationUrl.searchParams.set("retour", safeReturnKey);
 
   await sendEmailVerificationEmail(
     email,

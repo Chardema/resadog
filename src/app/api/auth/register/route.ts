@@ -6,6 +6,7 @@ import { distributedRateLimit } from "@/lib/rate-limit";
 import { issueEmailVerification } from "@/lib/auth/email-verification";
 import { getClientIp, normalizeEmail } from "@/lib/auth/password";
 import { registerSchema } from "@/lib/auth/register-schema";
+import { parseReturnKey } from "@/lib/auth/return-key";
 
 export async function POST(request: Request) {
   try {
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
 
     // Validation des données
     const validatedData = registerSchema.parse(body);
+    // Clé de retour du lien (« reservation »…) : liste fermée, sinon ignorée.
+    const returnKey = parseReturnKey(body?.retour);
 
     const normalizedEmail = normalizeEmail(validatedData.email);
 
@@ -59,6 +62,7 @@ export async function POST(request: Request) {
         userId: user.id,
         email: user.email,
         name: user.name,
+        returnKey,
       });
     } catch (error) {
       verificationEmailSent = false;
