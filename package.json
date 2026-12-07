@@ -34,7 +34,8 @@
     "check:two-factor": "tsx scripts/check-two-factor.ts",
     "check:entete-mobile": "node scripts/check-entete-mobile.mjs",
     "check:barre-actions-mobile": "node scripts/check-barre-actions-mobile.mjs",
-    "check:visite-320": "node scripts/check-visite-320.mjs"
+    "check:visite-320": "node scripts/check-visite-320.mjs",
+    "check:boutons-duree": "node scripts/check-boutons-duree.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
