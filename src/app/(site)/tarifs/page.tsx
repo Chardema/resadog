@@ -427,10 +427,11 @@ export default function PricingPage() {
         )}
 
         <section className="container mx-auto grid gap-6 px-6 py-14 lg:grid-cols-2">
-          <article className="rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 p-7 text-white sm:p-8">
-            <Percent className="h-7 w-7 text-orange-100" aria-hidden="true" />
+          {/* Fond orange-700 vers amber-700, texte blanc plein : au moins 5:1, comme la carte Premium de /concept (#57). */}
+          <article className="rounded-2xl bg-gradient-to-br from-orange-700 to-amber-700 p-7 text-white sm:p-8">
+            <Percent className="h-7 w-7 text-white" aria-hidden="true" />
             <h2 className="mt-4 text-2xl font-bold">Offres et Premium</h2>
-            <ul className="mt-5 space-y-3 text-sm leading-6 text-orange-50">
+            <ul className="mt-5 space-y-3 text-sm leading-6 text-white">
               <li data-no-translate><PricingSentence name="premium" /></li>
               <li>Les remises ne sont pas cumulables. Le système compare votre avantage fidélité ou Premium et les remises automatiques, puis conserve l’avantage le plus favorable.</li>
             </ul>
