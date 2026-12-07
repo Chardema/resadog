@@ -31,6 +31,19 @@ export function formatShortBookingDate(dateKey: string, localeCode: (typeof BOOK
   return formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, { day: "numeric", month: "short" }).replace(/[ \u202f]/g, "\u00a0");
 }
 
+// Date courte avec l'année, d'un seul tenant, dans la langue affichée :
+// « 3 févr. 2026 », « 1er févr. 2026 », « 3 Feb 2026 », « 3 feb 2026 »,
+// « 3. Feb. 2026 ». `date` : AAAA-MM-JJ ou date ISO ; seul le jour écrit
+// compte (« 2026-02-03T00:00:00.000Z » reste le 3 février dans tout fuseau).
+export function formatShortDateWithYear(date: string, locale: Locale) {
+  const [year, month, day] = date.slice(0, 10).split("-").map(Number);
+  return formatLetterDate(new Date(year, month - 1, day, 12), BOOKING_DATE_LOCALES[locale], {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).replace(/[  ]/g, " ");
+}
+
 export function formatBookingPrice(value: number | undefined | null, locale: Locale) {
   if (value === undefined || value === null || isNaN(value)) return "0";
   if (locale === "de" || locale === "es") return formatIntlNumber(value, locale);
