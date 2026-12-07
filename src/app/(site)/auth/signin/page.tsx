@@ -10,18 +10,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { NETWORK_ERROR, SIGNIN_GENERIC_ERROR, parseApiResponse } from "@/lib/auth/api-error";
+import { safeSitePath } from "@/lib/safe-path";
+import { PET_SIGN_IN_MOTIF } from "@/lib/pet-form-session";
 
 function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawCallbackUrl = searchParams.get("callbackUrl");
-  const callbackUrl =
-    rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
-      ? rawCallbackUrl
-      : "/dashboard";
+  const callbackUrl = safeSitePath(searchParams.get("callbackUrl"));
   // Lien d'un e-mail de modification d'horaires (maquette H1-F) : adresse
   // préremplie, puis arrivée sur la fiche de la garde (callbackUrl).
   const forHoursChange = searchParams.get("motif") === "modification";
+  // Arrivée depuis une fiche animal sans session (fiche-animal-sans-connexion.md, T1).
+  const forPetProfile = searchParams.get("motif") === PET_SIGN_IN_MOTIF;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
@@ -110,14 +110,22 @@ function SignInContent() {
             🐾
           </Link>
           <h1 className="text-3xl font-extrabold text-gray-950">
-            {needsTwoFactor ? "Vérification de sécurité" : forHoursChange ? "Connectez-vous pour voir la modification" : "Bon retour !"}
+            {needsTwoFactor
+              ? "Vérification de sécurité"
+              : forHoursChange
+                ? "Connectez-vous pour voir la modification"
+                : forPetProfile
+                  ? "Se connecter"
+                  : "Bon retour !"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
             {needsTwoFactor
               ? "Saisissez le code de votre application d'authentification."
               : forHoursChange
                 ? "Pour votre sécurité, l’écart se paie depuis votre espace client."
-                : "Connectez-vous pour gérer vos gardes."}
+                : forPetProfile
+                  ? "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon."
+                  : "Connectez-vous pour gérer vos gardes."}
           </p>
         </div>
 

@@ -2815,5 +2815,10 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Dernière minute :": "Última hora:",
   "prélevé automatiquement le": "cobrado automáticamente el",
   "Mégane a accepté votre demande. Le paiement est en cours de confirmation.": "Mégane ha aceptado su solicitud. Se está confirmando el pago.",
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Inicie sesión o cree una cuenta para rellenar la ficha de su compañero.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Ya no tiene la sesión iniciada. Lo que ha escrito sigue en esta página, manténgala abierta. Inicie sesión en una pestaña nueva y vuelva aquí para validar.",
+  "Me connecter (nouvel onglet)": "Iniciar sesión (pestaña nueva)",
+  "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
+  "Chargement...": "Cargando...",
   "Le prix a changé : le total est maintenant de": "El precio ha cambiado: el total es ahora de"
 };

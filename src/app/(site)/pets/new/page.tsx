@@ -5,11 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
-import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { STICKY_ACTIONS_BOTTOM } from "@/components/layout/sticky-actions";
 import { cn } from "@/lib/utils";
+import { safeSitePath } from "@/lib/safe-path";
 import { getPetProfileCompletion, isPetBirthDateProofRequired } from "@/lib/pets";
+import { PetFormLoading, SessionLostNotice } from "@/components/pets/PetFormStates";
+import { usePetFormSession } from "@/components/pets/usePetFormSession";
+import { submitPetForm } from "@/lib/pet-form-session";
 import {
   emptyPetFormData,
   PetProfileForm,
@@ -20,34 +23,53 @@ import {
 function NewPetContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawReturnTo = searchParams.get("returnTo");
-  const returnTo =
-    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
-      ? rawReturnTo
-      : "/pets";
-  const { data: session } = useSession();
+  const returnTo = safeSitePath(searchParams.get("returnTo"), "/pets");
+  const { owner, sessionLost, noticeRef, readSession, showSessionLost, handleUploadError } = usePetFormSession({ formReady: true });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState<PetFormData>(emptyPetFormData);
-  const birthDateProofRequired = isPetBirthDateProofRequired(session?.user?.role);
+  // Rôle du compte au premier affichage : la règle ne change pas si la session se perd.
+  const birthDateProofRequired = isPetBirthDateProofRequired(owner?.role);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
     const payload = toPetPayload(formData);
-    const completion = getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired });
-    if (!completion.isComplete) {
-      setError(`Profil incomplet : ${completion.missingFields.map((field) => field.label).join(", ")}.`);
-      return;
-    }
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/pets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      if (!owner) return;
+      const outcome = await submitPetForm({
+        ownerId: owner.id,
+        readSessionUserId: readSession,
+        missingFields: () =>
+          getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired }).missingFields.map((field) => field.label),
+        send: () =>
+          fetch("/api/pets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }),
       });
+      if (outcome.kind === "session") {
+        showSessionLost();
+        return;
+      }
+      if (outcome.kind === "unknown") {
+        setError("Une erreur est survenue lors de l'ajout");
+        return;
+      }
+      if (outcome.kind === "incomplete") {
+        setError(`Profil incomplet : ${outcome.missingFields.join(", ")}.`);
+        return;
+      }
+
+      const response = outcome.result;
+      // Session refusée par le serveur (révoquée entre-temps) : T2, pas « Non authentifié ».
+      if (response.status === 401) {
+        showSessionLost();
+        return;
+      }
 
       const data = await response.json();
 
@@ -64,6 +86,9 @@ function NewPetContent() {
       setIsLoading(false);
     }
   };
+
+  // Cas A et B : rien du formulaire avant la vérification de session.
+  if (!owner) return <PetFormLoading />;
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] pb-24">
@@ -108,7 +133,10 @@ function NewPetContent() {
             setFormData={setFormData}
             uploadButtonLabel="Ajouter une photo"
             birthDateProofRequired={birthDateProofRequired}
+            onUploadError={handleUploadError}
           />
+
+          {sessionLost && <SessionLostNotice noticeRef={noticeRef} />}
 
           <div className={cn("sticky z-10 grid gap-3 rounded-lg border border-gray-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:grid-cols-2", STICKY_ACTIONS_BOTTOM)}>
             <Button type="button" variant="outline" onClick={() => router.push(returnTo)} className="h-12 rounded-md border-gray-300">
@@ -126,7 +154,7 @@ function NewPetContent() {
 
 export default function NewPetPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FDFbf7]" />}>
+    <Suspense fallback={<PetFormLoading />}>
       <NewPetContent />
     </Suspense>
   );

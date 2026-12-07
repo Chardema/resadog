@@ -1311,6 +1311,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Vérifier mes dates & simuler mon tarif": "Termine prüfen & Preis berechnen",
   "Choisissez les dates, le nombre de passages par jour et leur durée. Le planning apparaîtra juste en dessous.": "Wählen Sie die Termine, die Anzahl der Besuche pro Tag und ihre Dauer. Der Zeitplan erscheint direkt darunter.",
   "La prestation est proposée autour de Disneyland Paris et reste indépendante. Chaque demande est confirmée selon le lieu exact, les dates et le profil de l'animal.": "Die Leistung wird rund um Disneyland Paris angeboten und ist unabhängig. Jede Anfrage wird nach genauem Ort, Terminen und Profil des Tieres bestätigt.",
+  // Fiche animal sans connexion (fiche-animal-sans-connexion.md, textes T1 à T4, écrits à la main).
+  "Connectez-vous ou créez un compte pour remplir la fiche de votre compagnon.": "Melden Sie sich an oder erstellen Sie ein Konto, um das Profil Ihres Tieres auszufüllen.",
+  "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Sie sind nicht mehr angemeldet. Lassen Sie diese Seite geöffnet, dann bleiben Ihre Eingaben erhalten. Melden Sie sich in einem neuen Tab an und speichern Sie anschließend hier.",
+  "Me connecter (nouvel onglet)": "Anmelden (neuer Tab)",
+  "Impossible d'ouvrir cette fiche.": "Dieses Profil kann nicht geöffnet werden.",
 
   // Catalogue généré, même texte avec l'unité insécable (« 120 Min. »,
   // « 2 Std. ») : le fichier généré n'est pas modifié à la main.
