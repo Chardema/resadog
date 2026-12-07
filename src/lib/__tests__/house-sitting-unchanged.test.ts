@@ -10,9 +10,13 @@ const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
 const houseSittingBlock = page.slice(page.indexOf("  if (isHouseSitting) {"), page.indexOf('  if (serviceType === "DAY_CARE") {'));
 
 describe("garde à domicile inchangée", () => {
-  it("garde exactement le bloc d'origine du tunnel (empreinte d'origin/main fe8535b)", () => {
-    expect(houseSittingBlock.length).toBe(6636);
-    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("e5b0c63f5a3e6d6e71558bf359847a9c2ce8006ac65d4d49f27506f4749bd13b");
+  // Empreinte d'origin/main fe8535b, puis une seule ligne changée : le résumé
+  // des journées écrit ses dates avec formatTunnelDate, sans la classe
+  // capitalize (« jeudi 1er avril → … », dates de Design) ; horaires et prix
+  // inchangés.
+  it("garde exactement le bloc d'origine du tunnel (empreinte, dates sans capitalize)", () => {
+    expect(houseSittingBlock.length).toBe(6544);
+    expect(createHash("sha256").update(houseSittingBlock).digest("hex")).toBe("3c8dc457d51aedfef84d57868d72ec92f0d7c10505a3880b1ea60a79ab21dbb9");
     expect(houseSittingBlock).not.toMatch(/DayCarePickup|park-hours|PARK_/);
   });
 

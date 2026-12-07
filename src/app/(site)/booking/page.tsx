@@ -616,7 +616,7 @@ const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCare
               <span className="flex items-center gap-2"><CheckCircle2 className="size-4 shrink-0" /><strong>{dayCount} {t(dayCount > 1 ? "journées sélectionnées" : "journée sélectionnée")}</strong></span>
               <span className="font-semibold">{formatElapsedDuration(dailyDurationMinutes)} {t("par jour")} · {t(durationTier.label)}</span>
             </div>
-            <p data-no-translate className="mt-2">{formatTunnelDate(config.startDate, locale)}{dayCount > 1 ? ` → ${formatTunnelDate(config.endDate, locale)}` : ""} · {formatTimeRange(config.startTime, config.endTime, locale)}</p>
+            <p data-no-translate className="mt-2">{formatTunnelDate(config.startDate, locale)}{dayCount > 1 ? ` → ${formatTunnelDate(config.endDate, locale)}` : ""} · {config.startTime}–{config.endTime}</p>
           </div>
         ) : (config.startDate || config.endDate) && !timeRangeValid ? (
           <div className="flex gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{t("La fin doit être après le début le même jour. Les créneaux de nuit ne sont pas acceptés.")}</span></div>
