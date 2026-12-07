@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { translateFrenchText, type Locale } from "@/lib/i18n";
-import { formatPetWeight, formatVaccineDates } from "@/lib/pet-health-record";
+import {
+  COMMON_VACCINES_CAT,
+  COMMON_VACCINES_DOG,
+  formatPetWeight,
+  formatVaccineDates,
+  translateVaccineName,
+} from "@/lib/pet-health-record";
 import { formatPetAge } from "@/lib/pets";
 
 // Carnet de santé (src/app/(site)/pets/[id]/health/page.tsx) dans les 4 langues :
@@ -163,5 +169,49 @@ describe("textes du relecteur (DE) et propositions EN, ES", () => {
       expect(t(source, "en")).not.toMatch(/To modify|Edit the file/);
       expect(t(source, "es")).not.toMatch(/para modificar|Editar el archivo/);
     }
+  });
+});
+
+describe("noms des vaccins courants traduits à l'affichage", () => {
+  const relecteur: Array<[string, string]> = [
+    ["Typhus (Panleucopénie)", "Katzenseuche (Panleukopenie)"],
+    ["Rage", "Tollwut"],
+    ["Coryza", "Katzenschnupfen"],
+    ["CHPPIL (Maladie de Carré)", "SHPPiL (Staupe)"],
+    ["Leptospirose", "Leptospirose"],
+    ["Piroplasmose", "Babesiose (Piroplasmose)"],
+    ["Toux du chenil", "Zwingerhusten"],
+    ["Leucose féline (FeLV)", "Feline Leukose (FeLV)"],
+    ["Chlamydiose", "Chlamydiose"],
+  ];
+
+  it.each(relecteur)("DE : « %s » → « %s »", (source, expected) => {
+    expect(translateVaccineName(source, "de")).toBe(expected);
+  });
+
+  it("chaque vaccin courant a un nom EN et ES ; le français reste la clé", () => {
+    const all = [...new Set([...COMMON_VACCINES_DOG, ...COMMON_VACCINES_CAT])];
+    expect(all.sort()).toEqual(relecteur.map(([source]) => source).sort());
+    for (const name of all) {
+      expect(translateVaccineName(name, "fr")).toBe(name);
+      expect(translateVaccineName(name, "en")).not.toBe(name);
+    }
+    expect(translateVaccineName("Rage", "en")).toBe("Rabies");
+    expect(translateVaccineName("Rage", "es")).toBe("Rabia");
+    expect(translateVaccineName("Coryza", "es")).toBe("Coriza felina");
+  });
+
+  it("un nom libre s'affiche tel quel dans toutes les langues", () => {
+    for (const locale of ["fr", "de", "en", "es"] as const) {
+      expect(translateVaccineName("Vaccin Herpès maison", locale)).toBe("Vaccin Herpès maison");
+    }
+  });
+
+  it("le formulaire enregistre le nom français ; chaque nom affiché est en data-no-translate", () => {
+    expect(page).toContain("onClick={() => setVaccineForm({ ...vaccineForm, name })}");
+    expect(page).not.toMatch(/\{v\.name\}/);
+    expect(page.match(/translateVaccineName\(/g)).toHaveLength(4);
+    expect(page).toContain('<span data-no-translate>{translateVaccineName(name, locale)}</span>');
+    expect(page).toContain('data-no-translate>{vaccineNames(expiredVaccines)}');
   });
 });

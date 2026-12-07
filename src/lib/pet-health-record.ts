@@ -26,3 +26,28 @@ export function formatVaccineDates(dateGiven: string, expiryDate: string | null 
   if (!expiryDate) return template.given.replace("{given}", given);
   return template.booster.replace("{given}", given).replace("{booster}", formatShortDateWithYear(expiryDate, locale));
 }
+
+// Vaccins courants proposés dans le formulaire. Le nom enregistré en base
+// reste le nom français ; seul l'affichage est traduit.
+export const COMMON_VACCINES_DOG = ["Rage", "CHPPIL (Maladie de Carré)", "Leptospirose", "Piroplasmose", "Toux du chenil"];
+export const COMMON_VACCINES_CAT = ["Rage", "Typhus (Panleucopénie)", "Coryza", "Leucose féline (FeLV)", "Chlamydiose"];
+
+// DE : relecteur. EN et ES : termes vétérinaires usuels, à relire par Design.
+const VACCINE_NAMES: Record<string, Record<Exclude<Locale, "fr">, string>> = {
+  "Rage": { en: "Rabies", es: "Rabia", de: "Tollwut" },
+  "Typhus (Panleucopénie)": { en: "Feline panleukopenia", es: "Panleucopenia felina", de: "Katzenseuche (Panleukopenie)" },
+  "Coryza": { en: "Cat flu", es: "Coriza felina", de: "Katzenschnupfen" },
+  "Leucose féline (FeLV)": { en: "Feline leukaemia (FeLV)", es: "Leucemia felina (FeLV)", de: "Feline Leukose (FeLV)" },
+  "Chlamydiose": { en: "Chlamydiosis", es: "Clamidiosis", de: "Chlamydiose" },
+  "CHPPIL (Maladie de Carré)": { en: "DHPPiL (distemper)", es: "DHPPiL (moquillo)", de: "SHPPiL (Staupe)" },
+  "Leptospirose": { en: "Leptospirosis", es: "Leptospirosis", de: "Leptospirose" },
+  "Piroplasmose": { en: "Babesiosis (piroplasmosis)", es: "Babesiosis (piroplasmosis)", de: "Babesiose (Piroplasmose)" },
+  "Toux du chenil": { en: "Kennel cough", es: "Tos de las perreras", de: "Zwingerhusten" },
+};
+
+// Nom d'un vaccin dans la langue de la page, à afficher en data-no-translate.
+// Un nom saisi librement (absent de la liste) s'affiche tel quel.
+export function translateVaccineName(name: string, locale: Locale) {
+  if (locale === "fr") return name;
+  return VACCINE_NAMES[name.trim()]?.[locale] ?? name;
+}

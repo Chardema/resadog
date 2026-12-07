@@ -11,7 +11,13 @@ import { formatPetAge, getPetBreedOrSpecies } from "@/lib/pets";
 import { BreakableText } from "@/components/ui/BreakableText";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatShortDateWithYear } from "@/lib/booking-locale-format";
-import { formatPetWeight, formatVaccineDates } from "@/lib/pet-health-record";
+import {
+  COMMON_VACCINES_CAT,
+  COMMON_VACCINES_DOG,
+  formatPetWeight,
+  formatVaccineDates,
+  translateVaccineName,
+} from "@/lib/pet-health-record";
 
 interface Pet {
   id: string;
@@ -41,9 +47,6 @@ interface Vaccine {
   vetName?: string | null;
   notes?: string | null;
 }
-
-const COMMON_VACCINES_DOG = ["Rage", "CHPPIL (Maladie de Carré)", "Leptospirose", "Piroplasmose", "Toux du chenil"];
-const COMMON_VACCINES_CAT = ["Rage", "Typhus (Panleucopénie)", "Coryza", "Leucose féline (FeLV)", "Chlamydiose"];
 
 export default function PetHealthPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -170,6 +173,8 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
   };
 
   const commonVaccines = pet?.species === "CAT" ? COMMON_VACCINES_CAT : COMMON_VACCINES_DOG;
+  // Nom enregistré (français pour un vaccin courant) traduit à l'affichage seulement.
+  const vaccineNames = (list: Vaccine[]) => list.map((v) => translateVaccineName(v.name, locale)).join(", ");
 
   if (status === "loading" || isLoading) {
     return (
@@ -226,7 +231,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 <span className="text-2xl">🚨</span>
                 <div>
                   <p className="font-bold text-red-800">Vaccins expirés</p>
-                  <p className="text-sm text-red-600">{expiredVaccines.map((v) => v.name).join(", ")}</p>
+                  <p className="text-sm text-red-600" data-no-translate>{vaccineNames(expiredVaccines)}</p>
                 </div>
               </div>
             )}
@@ -235,7 +240,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 <span className="text-2xl">⚠️</span>
                 <div>
                   <p className="font-bold text-amber-800">Rappels bientôt</p>
-                  <p className="text-sm text-amber-600">{expiringVaccines.map((v) => v.name).join(", ")} — dans moins de 30 jours</p>
+                  <p className="text-sm text-amber-600"><span data-no-translate>{vaccineNames(expiringVaccines)}</span> — dans moins de 30 jours</p>
                 </div>
               </div>
             )}
@@ -351,7 +356,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                               vaccineStatus === "expired" ? "bg-red-500" :
                               vaccineStatus === "expiring" ? "bg-amber-500" : "bg-green-500"
                             }`} />
-                            <span className="font-medium text-gray-900">{v.name}</span>
+                            <span className="font-medium text-gray-900" data-no-translate>{translateVaccineName(v.name, locale)}</span>
                           </div>
                           <span className="text-sm text-gray-500">{formatShortDateWithYear(v.dateGiven, locale)}</span>
                         </div>
@@ -408,7 +413,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                                 : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                             }`}
                           >
-                            {name}
+                            <span data-no-translate>{translateVaccineName(name, locale)}</span>
                           </button>
                         ))}
                       </div>
@@ -514,7 +519,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                               {vaccineStatus === "expired" ? "❌" : vaccineStatus === "expiring" ? "⚠️" : "✅"}
                             </div>
                             <div>
-                              <p className="font-bold text-gray-900">{v.name}</p>
+                              <p className="font-bold text-gray-900" data-no-translate>{translateVaccineName(v.name, locale)}</p>
                               <p className="text-sm text-gray-500" data-no-translate>
                                 {formatVaccineDates(v.dateGiven, v.expiryDate, locale)}
                               </p>
