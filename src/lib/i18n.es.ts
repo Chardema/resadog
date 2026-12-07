@@ -555,6 +555,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Modifier": "Editar",
   "Sauvegarder ✓": "Guardar ✓",
   "Sauvegarde...": "Guardando…",
+  "Enregistrement...": "Guardando…",
   "Modifier la fiche →": "Editar la ficha del animal →",
   "Rappels à faire dans moins de 30 jours": "Refuerzos en los próximos 30 días",
   // Nom accessible du bouton de suppression d'un vaccin.

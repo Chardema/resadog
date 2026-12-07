@@ -1309,13 +1309,17 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Puce électronique": "Mikrochip",
   "Infos médicales": "Medizinische Angaben",
   "Informations médicales": "Medizinische Angaben",
-  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Nicht angegeben\u00a0– bitte tragen Sie die Kontaktdaten im Tierprofil ein",
+  "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.": "Nicht angegeben. Bitte tragen Sie die Kontaktdaten Ihres Tierarztes im Tierprofil ein.",
   "Non renseigné": "Nicht angegeben",
   // Relecteur : le catalogue généré donnait « Zu ändern », « Bearbeiten Sie die Datei → ».
   "Aucune allergie connue": "Keine bekannten Allergien",
   "Modifier": "Bearbeiten",
   "Sauvegarder ✓": "Speichern ✓",
-  "Sauvegarde...": "Wird gespeichert …",
+  // Espace insécable avant « … » : jamais seul en début de ligne.
+  "Sauvegarde...": "Wird gespeichert\u00a0…",
+  "Enregistrement...": "Wird gespeichert\u00a0…",
+  "Rappels à faire dans moins de 30 jours": "Auffrischungen in den nächsten 30 Tagen fällig",
+  "N° de puce électronique": "Mikrochip-Nummer",
   "Modifier la fiche →": "Im Tierprofil bearbeiten →",
   // « Impfstoff » du catalogue généré remplacé partout.
   "+ Ajouter un vaccin": "+ Impfung hinzufügen",

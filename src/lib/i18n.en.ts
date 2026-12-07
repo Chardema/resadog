@@ -544,6 +544,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Modifier": "Edit",
   "Sauvegarder ✓": "Save ✓",
   "Sauvegarde...": "Saving…",
+  "Enregistrement...": "Saving…",
   "Modifier la fiche →": "Edit pet profile →",
   "Rappels à faire dans moins de 30 jours": "Boosters due within 30 days",
   // Nom accessible du bouton de suppression d'un vaccin.

@@ -154,7 +154,8 @@ describe("textes du relecteur (DE) et propositions EN, ES", () => {
     ["Aucune allergie connue", { de: "Keine bekannten Allergien", en: "No known allergies", es: "Sin alergias conocidas" }],
     ["Modifier", { de: "Bearbeiten", en: "Edit", es: "Editar" }],
     ["Sauvegarder ✓", { de: "Speichern ✓", en: "Save ✓", es: "Guardar ✓" }],
-    ["Sauvegarde...", { de: "Wird gespeichert …", en: "Saving…", es: "Guardando…" }],
+    ["Sauvegarde...", { de: "Wird gespeichert\u00a0…", en: "Saving…", es: "Guardando…" }],
+    ["Enregistrement...", { de: "Wird gespeichert\u00a0…", en: "Saving…", es: "Guardando…" }],
     ["Modifier la fiche →", { de: "Im Tierprofil bearbeiten →", en: "Edit pet profile →", es: "Editar la ficha del animal →" }],
   ];
 
@@ -235,9 +236,9 @@ describe("tirets longs de la page (T12, T15)", () => {
     expect(t(alert, "de")).toBe("Auffrischungen in den nächsten 30 Tagen fällig");
   });
 
-  it("vétérinaire absent : nouvelle phrase, valeur allemande du relecteur reportée telle quelle", () => {
+  it("vétérinaire absent : nouvelle phrase, valeur allemande du relecteur", () => {
     expect(page).toContain(`"${vet}"`);
-    expect(t(vet, "de")).toBe("Nicht angegeben\u00a0– bitte tragen Sie die Kontaktdaten im Tierprofil ein");
+    expect(t(vet, "de")).toBe("Nicht angegeben. Bitte tragen Sie die Kontaktdaten Ihres Tierarztes im Tierprofil ein.");
     expect(t(vet, "en")).toBe("Not specified. Add your vet's contact details to your pet's profile.");
     expect(t(vet, "es")).toBe("No especificado. Añada los datos de contacto del veterinario en la ficha de su animal.");
   });

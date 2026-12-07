@@ -29,9 +29,13 @@ const relecture: Array<[string, string]> = [
   ["Informations médicales", "Medizinische Angaben"],
   [
     "Non renseigné. Ajoutez les coordonnées du vétérinaire dans la fiche de l'animal.",
-    "Nicht angegeben – bitte tragen Sie die Kontaktdaten im Tierprofil ein",
+    "Nicht angegeben. Bitte tragen Sie die Kontaktdaten Ihres Tierarztes im Tierprofil ein.",
   ],
   ["Non renseigné", "Nicht angegeben"],
+  ["Rappels à faire dans moins de 30 jours", "Auffrischungen in den nächsten 30 Tagen fällig"],
+  ["Enregistrement...", "Wird gespeichert\u00a0…"],
+  ["Sauvegarde...", "Wird gespeichert\u00a0…"],
+  ["N° de puce électronique", "Mikrochip-Nummer"],
 ];
 
 describe("carnet de santé : textes allemands du relecteur", () => {
