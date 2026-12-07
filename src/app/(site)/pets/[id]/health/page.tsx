@@ -269,11 +269,13 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
           {/* TAB: Vue d'ensemble */}
           {activeTab === "overview" && (
             <motion.div key="overview" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6">
-              {/* Quick Stats */}
+              {/* Quick Stats : valeur vide (poids, âge) en 14 px, graisse 500,
+                  #4B5563, 2 lignes au plus ; zone de valeur d'au moins 40 px
+                  dans toutes les tuiles pour aligner les libellés. */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
-                  { label: "Poids", value: pet.weight ? `${pet.weight} kg` : "—", icon: "⚖️", color: "bg-blue-50 text-blue-700" },
-                  { label: "Âge", value: pet.age === undefined || pet.age === null ? "—" : formatPetAge(pet.age), icon: "🎂", color: "bg-purple-50 text-purple-700" },
+                  { label: "Poids", value: pet.weight ? `${pet.weight} kg` : null, icon: "⚖️", color: "bg-blue-50 text-blue-700" },
+                  { label: "Âge", value: pet.age === undefined || pet.age === null ? null : formatPetAge(pet.age), icon: "🎂", color: "bg-purple-50 text-purple-700" },
                   { label: "Stérilisé", value: pet.spayedNeutered ? "Oui ✓" : "Non", icon: "✂️", color: pet.spayedNeutered ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700" },
                   { label: "Vaccins", value: `${vaccines.length}`, icon: "💉", color: expiredVaccines.length > 0 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700" },
                 ].map((stat, i) => (
@@ -285,7 +287,13 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     className={`${stat.color} rounded-2xl p-5 text-center`}
                   >
                     <div className="text-2xl mb-2">{stat.icon}</div>
-                    <p className="text-2xl font-extrabold">{stat.value}</p>
+                    <div className="min-h-10 flex items-center justify-center">
+                      {stat.value === null ? (
+                        <p className="text-sm font-medium leading-tight text-[#4B5563] line-clamp-2">Non renseigné</p>
+                      ) : (
+                        <p className="text-2xl font-extrabold">{stat.value}</p>
+                      )}
+                    </div>
                     <p className="text-xs font-medium opacity-70">{stat.label}</p>
                   </motion.div>
                 ))}

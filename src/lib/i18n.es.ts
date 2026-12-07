@@ -543,6 +543,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "Aucun vaccin enregistré": "No hay vacunas registradas",
   "Ajouter un vaccin": "Añadir una vacuna",
   "Enregistrer": "Guardar",
+  // Carnet de santé (src/app/(site)/pets/[id]/health/page.tsx) : valeur vide,
+  // traduction déjà affichée par la page (catalogue généré), écrite ici à la main.
+  "Non renseigné": "No especificado",
   // Reviews, subscriptions and shared UI
   "Avis clients": "Opiniones de clientes",
   "Ils nous font confiance ❤️": "Propietarios que confían en nosotros ❤️",
