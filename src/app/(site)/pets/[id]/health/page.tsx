@@ -315,7 +315,10 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                 <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
                   <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><span aria-hidden="true">🏷️</span>Identification</h3>
                   {/* Libellé et valeur : grille à 2 colonnes, 12 px d'écart au moins,
-                      valeur alignée à droite qui passe à la ligne dans sa colonne. */}
+                      valeur alignée à droite qui passe à la ligne dans sa colonne.
+                      Seule la puce (break-all) peut rétrécir sous son plus long
+                      mot : une date ou « No especificado » reste dans son cadre
+                      et c'est le libellé qui passe à la ligne. */}
                   <div className="space-y-3 text-sm">
                     <div className="grid grid-cols-[auto_1fr] gap-x-3">
                       <span className="text-gray-500">Puce électronique</span>
@@ -323,11 +326,11 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     </div>
                     <div className="grid grid-cols-[auto_1fr] gap-x-3">
                       <span className="text-gray-500">Assurance</span>
-                      <span className="min-w-0 text-right font-bold text-gray-900">{pet.insuranceInfo || "Non renseigné"}</span>
+                      <span className="text-right font-bold text-gray-900">{pet.insuranceInfo || "Non renseigné"}</span>
                     </div>
                     <div className="grid grid-cols-[auto_1fr] gap-x-3">
                       <span className="text-gray-500">Dernière visite véto</span>
-                      <span className="min-w-0 text-right font-bold text-gray-900">
+                      <span className="text-right font-bold text-gray-900">
                         {pet.lastVetVisit ? formatShortDateWithYear(pet.lastVetVisit, locale) : "Non renseigné"}
                       </span>
                     </div>
@@ -357,7 +360,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                     {vaccines.slice(0, 3).map((v) => {
                       const vaccineStatus = getVaccineStatus(v);
                       return (
-                        <div key={v.id} className="flex items-center justify-between gap-3 py-2 border-b border-gray-50 last:border-0">
+                        <div key={v.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 border-b border-gray-50 last:border-0">
                           <div className="flex min-w-0 items-center gap-3">
                             <div className={`w-3 h-3 rounded-full ${
                               vaccineStatus === "expired" ? "bg-red-500" :
@@ -365,7 +368,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                             }`} />
                             <span className="min-w-0 font-medium text-gray-900" data-no-translate>{translateVaccineName(v.name, locale)}</span>
                           </div>
-                          <span className="shrink-0 text-right text-sm text-gray-500">{formatShortDateWithYear(v.dateGiven, locale)}</span>
+                          <span className="ml-auto text-right text-sm text-gray-500">{formatShortDateWithYear(v.dateGiven, locale)}</span>
                         </div>
                       );
                     })}
@@ -533,12 +536,14 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                               {v.vetName && <p className="text-xs text-gray-400 mt-0.5" data-no-translate>{v.vetName}</p>}
                             </div>
                           </div>
-                          {/* Zone de toucher de 44 × 44 px, icône inchangée. */}
+                          {/* Zone de toucher de 44 × 44 px, icône inchangée ; les marges
+                              négatives lui laissent la place de l'icône seule dans la
+                              ligne : l'icône reste à 12 px du texte (gap-3). */}
                           <button
                             type="button"
                             onClick={() => handleDeleteVaccine(v.id)}
                             aria-label="Supprimer ce vaccin"
-                            className="size-11 shrink-0 -mr-2 flex items-center justify-center rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors text-sm"
+                            className="size-11 shrink-0 -m-3 flex items-center justify-center rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors text-sm"
                           >
                             <span aria-hidden="true">🗑️</span>
                           </button>
