@@ -38,7 +38,9 @@ function NewPetContent() {
     setIsLoading(true);
 
     try {
+      if (!owner) return;
       const outcome = await submitPetForm({
+        ownerId: owner.id,
         readSessionUserId: readSession,
         missingFields: () =>
           getPetProfileCompletion(payload, { requireBirthDateProof: birthDateProofRequired }).missingFields.map((field) => field.label),

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { PET_SIGN_IN_MOTIF, readSessionUserId, sessionUserIdOf, signInPathFor } from "@/lib/pet-form-session";
+import { isSessionLost, PET_SIGN_IN_MOTIF, readSessionUserId, sessionUserIdOf, signInPathFor } from "@/lib/pet-form-session";
 
 type PetFormOwner = { id: string; role?: string | null };
 
@@ -12,8 +12,9 @@ type PetFormOwner = { id: string; role?: string | null };
  * - Avant le premier affichage du formulaire : chargement (cas A), ou
  *   connexion avec retour et T1 sans session (cas B, sans entrée d'historique).
  * - Ensuite, `owner` est figé : aucune revérification de session ne repasse
- *   par le chargement ni ne démonte le formulaire. Une session perdue affiche
- *   seulement T2 (cas C), et rien n'est envoyé tout seul au retour.
+ *   par le chargement ni ne démonte le formulaire. Une session perdue, ou
+ *   celle d'un autre compte, affiche seulement T2 (cas C) ; rien n'est
+ *   envoyé tout seul au retour, ni jamais sous un autre compte.
  */
 export function usePetFormSession({ formReady }: { formReady: boolean }) {
   const router = useRouter();
@@ -30,13 +31,13 @@ export function usePetFormSession({ formReady }: { formReady: boolean }) {
     setOwner({ id: sessionUserId, role: session?.user?.role });
   }
 
-  // Changements de session signalés par next-auth (déconnexion dans un autre
-  // onglet) : T2 sans redirection. « loading » est ignoré.
+  // Changements de session signalés par next-auth (déconnexion ou autre
+  // compte dans un autre onglet) : T2 sans redirection. « loading » est ignoré.
   const sessionKey = owner && status !== "loading" ? `${status}:${sessionUserId ?? ""}` : null;
   const [lastSessionKey, setLastSessionKey] = useState<string | null>(null);
   if (sessionKey !== lastSessionKey) {
     setLastSessionKey(sessionKey);
-    if (owner && sessionKey) setSessionLost(!sessionUserId);
+    if (owner && sessionKey) setSessionLost(isSessionLost(owner.id, sessionUserId));
   }
 
   const redirectToSignIn = useCallback(() => {
@@ -56,7 +57,7 @@ export function usePetFormSession({ formReady }: { formReady: boolean }) {
     const recheck = async () => {
       if (document.visibilityState !== "visible") return;
       const userId = await readSessionUserId();
-      if (active && userId !== undefined) setSessionLost(!userId);
+      if (active && userId !== undefined) setSessionLost(isSessionLost(owner.id, userId));
     };
     window.addEventListener("focus", recheck);
     document.addEventListener("visibilitychange", recheck);
@@ -75,30 +76,27 @@ export function usePetFormSession({ formReady }: { formReady: boolean }) {
     noticeRef.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
   }, [scrollRequest]);
 
-  const showSessionLost = useCallback(() => {
+  const showSessionLost = () => {
     setSessionLost(true);
     setScrollRequest((count) => count + 1);
-  }, []);
+  };
 
-  /** Clic ou envoi de fichier : lecture fraîche de la session. */
-  const readSession = useCallback(async () => {
+  /** Clic : lecture fraîche de la session ; T2 disparaît si c'est bien le compte du départ. */
+  const readSession = async () => {
     const userId = await readSessionUserId();
-    if (userId) setSessionLost(false);
+    if (owner && userId !== undefined && !isSessionLost(owner.id, userId)) setSessionLost(false);
     return userId;
-  }, []);
+  };
 
   /**
-   * Envoi de photo ou de justificatif raté : T2 si la session manque, sinon
-   * l'alerte habituelle.
+   * Envoi de photo ou de justificatif raté : T2 si la session manque (ou
+   * appartient à un autre compte), sinon l'alerte habituelle.
    */
-  const handleUploadError = useCallback(
-    async (message: string) => {
-      const userId = await readSessionUserId();
-      if (userId === null) showSessionLost();
-      else alert(message);
-    },
-    [showSessionLost],
-  );
+  const handleUploadError = async (message: string) => {
+    const userId = await readSessionUserId();
+    if (owner && userId !== undefined && isSessionLost(owner.id, userId)) showSessionLost();
+    else alert(message);
+  };
 
   return { owner, status, sessionLost, noticeRef, redirectToSignIn, readSession, showSessionLost, handleUploadError };
 }

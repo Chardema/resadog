@@ -37,6 +37,14 @@ export async function readSessionUserId(fetcher: typeof fetch = fetch): Promise<
   }
 }
 
+/**
+ * T2 : plus de session, ou une session d'un autre compte que celui du premier
+ * affichage du formulaire (connexion sous un autre compte dans un autre onglet).
+ */
+export function isSessionLost(ownerId: string, sessionUserId: string | null): boolean {
+  return sessionUserId !== ownerId;
+}
+
 export type PetSubmitOutcome<T> =
   | { kind: "session" }
   | { kind: "unknown" }
@@ -47,20 +55,24 @@ export type PetSubmitOutcome<T> =
  * Clic sur « Créer le profil » / « Enregistrer » : la session est vérifiée
  * AVANT le contrôle « Profil incomplet ». Sans session : T2 seul (ni
  * « Profil incomplet » ni « Non authentifié »), et rien n'est envoyé.
- * Session illisible (réseau) : rien n'est envoyé non plus.
+ * Session d'un autre compte que `ownerId` : même chose, la saisie n'est
+ * jamais envoyée sous un autre compte. Session illisible (réseau) : rien
+ * n'est envoyé non plus.
  */
 export async function submitPetForm<T>({
+  ownerId,
   readSessionUserId: readUserId,
   missingFields,
   send,
 }: {
+  ownerId: string;
   readSessionUserId: () => Promise<SessionReading>;
   missingFields: () => string[];
   send: () => Promise<T>;
 }): Promise<PetSubmitOutcome<T>> {
   const userId = await readUserId();
   if (userId === undefined) return { kind: "unknown" };
-  if (!userId) return { kind: "session" };
+  if (isSessionLost(ownerId, userId)) return { kind: "session" };
   const missing = missingFields();
   if (missing.length > 0) return { kind: "incomplete", missingFields: missing };
   return { kind: "sent", result: await send() };
