@@ -523,7 +523,7 @@ export default function PetHealthPage({ params }: { params: Promise<{ id: string
                               <p className="text-sm text-gray-500" data-no-translate>
                                 {formatVaccineDates(v.dateGiven, v.expiryDate, locale)}
                               </p>
-                              {v.vetName && <p className="text-xs text-gray-400 mt-0.5">Dr. {v.vetName}</p>}
+                              {v.vetName && <p className="text-xs text-gray-400 mt-0.5" data-no-translate>{v.vetName}</p>}
                             </div>
                           </div>
                           <button

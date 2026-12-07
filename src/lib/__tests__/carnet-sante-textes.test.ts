@@ -215,3 +215,10 @@ describe("noms des vaccins courants traduits à l'affichage", () => {
     expect(page).toContain('data-no-translate>{vaccineNames(expiredVaccines)}');
   });
 });
+
+describe("nom du vétérinaire d'un vaccin", () => {
+  it("affiché tel que saisi, sans « Dr. » ajouté (plus de « Dr. Dr Martin »)", () => {
+    expect(page).not.toMatch(/>Dr\. \{v\.vetName\}/);
+    expect(page).toContain('<p className="text-xs text-gray-400 mt-0.5" data-no-translate>{v.vetName}</p>');
+  });
+});
