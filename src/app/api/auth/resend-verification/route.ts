@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     // est la même, que le compte existe ou non.
     const [ipAndEmail, emailOnly, ipOnly] = await Promise.all([
       distributedRateLimit(`resend-verification:${ip}:${normalizedEmail}`, { maxRequests: 3, windowSeconds: 3600 }),
-      distributedRateLimit(`resend-verification-email:${normalizedEmail}`, { maxRequests: 5, windowSeconds: 86400 }),
+      distributedRateLimit(`resend-verification-address:${normalizedEmail}`, { maxRequests: 5, windowSeconds: 86400 }),
       distributedRateLimit(`resend-verification-ip:${ip}`, { maxRequests: 10, windowSeconds: 3600 }),
     ]);
     if (!emailOnly.success) {

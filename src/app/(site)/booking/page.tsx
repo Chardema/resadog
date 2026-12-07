@@ -115,11 +115,13 @@ import {
 } from "@/lib/booking-dates";
 import {
   getBrowserStorage,
+  hasSimulationDate,
   isFirstDatePassed,
   readBookingDraft,
   resolveResumeStep,
   saveBookingDraft,
 } from "@/lib/booking-draft";
+import { RETOUR_TEXTS, RetourNotice } from "@/components/booking/RetourNotice";
 
 // Rappel du barème dans la case CGV : celui du paiement en deux fois quand la
 // réservation relève du plan acompte + solde (spec 07).
@@ -1309,6 +1311,14 @@ export default function BookingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePetIdsKey, formData.serviceType, isSimulationMode]);
 
+  const hasChosenDate = hasSimulationDate({ serviceType: formData.serviceType, startDate: formData.startDate, visitSlots });
+  useEffect(() => {
+    if (hasChosenDate) setPastDatesNotice(false);
+  }, [hasChosenDate]);
+  useEffect(() => {
+    if (step > 1) setMissingSimulationNotice(false);
+  }, [step]);
+
   // Code promo repris de la simulation : jamais appliqué tel quel. Une fois
   // connecté et le prix recalculé, il est revalidé par le serveur (même appel
   // que « OK ») ; refusé, il reste dans le champ avec la raison, sans remise.
@@ -2236,6 +2246,11 @@ export default function BookingPage() {
       <div className="container mx-auto px-4 sm:px-6 pt-28 sm:pt-32 max-w-4xl overflow-hidden">
         <BookingHeader t={t} locale={locale} />
 
+        {/* Arrivée par le lien d'activation sans simulation (autre appareil ou navigateur). */}
+        {missingSimulationNotice && step === 1 && (
+          <RetourNotice className="-mt-2 mb-6 sm:mb-8">{RETOUR_TEXTS.T5}</RetourNotice>
+        )}
+
         {/* Explicit 3-Card Stepper */}
         <nav aria-label="Étapes de réservation" className="grid grid-cols-3 gap-2 sm:gap-4 mb-8 sm:mb-10">
           {stickySteps.map((item) => {
@@ -2627,6 +2642,7 @@ export default function BookingPage() {
                  <div className="flex justify-between items-center">
                     <h2 className="text-2xl font-bold text-gray-900">3. Quand ? 📅</h2>
                  </div>
+                 {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
 
                  <div className={`space-y-6 ${formData.serviceType === "DAY_CARE" ? "sm:rounded-3xl sm:bg-gray-50 sm:p-6" : "bg-gray-50 p-6 rounded-3xl"}`}>
                      {useSameDates ? (
@@ -2666,6 +2682,9 @@ export default function BookingPage() {
 
                      {isHourlyService(formData.serviceType) && (
                        <div className="space-y-2">
+                         {addressNotRestored && !formData.serviceAddress.trim() && (
+                           <RetourNotice className="mb-3">{RETOUR_TEXTS.T6a}</RetourNotice>
+                         )}
                          <Label htmlFor="service-address">Adresse de la prestation</Label>
                          <Input
                            id="service-address"
@@ -3115,6 +3134,9 @@ export default function BookingPage() {
                     </div>
 
                     <div>
+                      {notesNotRestored && !formData.notes.trim() && (
+                        <RetourNotice className="mb-3">{RETOUR_TEXTS.T6b}</RetourNotice>
+                      )}
                       <Label>Instructions spéciales</Label>
                       <textarea className="w-full p-4 bg-gray-50 border-gray-200 rounded-2xl h-32 mt-2" placeholder="Allergies, habitudes..." value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} />
                     </div>
@@ -3130,7 +3152,7 @@ export default function BookingPage() {
                             Créez votre compte gratuit en 1 minute pour enregistrer votre compagnon et confirmer ces dates
                           </h4>
                           <p className="mt-2 text-sm leading-6 text-gray-600">
-                            Votre simulation (dates, horaires, service et tarif estimé) est sauvegardée automatiquement : vous la retrouverez immédiatement après votre connexion.
+                            {RETOUR_TEXTS.T4}
                           </p>
                           <div className="mt-5 flex flex-col sm:flex-row gap-3">
                             <AuthLink

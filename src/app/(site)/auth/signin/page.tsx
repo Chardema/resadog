@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { returnKeyFromCallbackUrl } from "@/lib/auth/return-key";
+import { RETOUR_TEXTS } from "@/components/booking/RetourNotice";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -38,6 +39,10 @@ function SignInContent() {
   const [resendMessage, setResendMessage] = useState("");
   const [resendError, setResendError] = useState("");
   const showResend = !needsTwoFactor && unverifiedEmail !== null && unverifiedEmail === formData.email;
+  // Arrivée par le lien d'activation (tout résultat) : titre « Se connecter »,
+  // sous-titre T2 pour un retour vers la réservation.
+  const afterVerificationLink = searchParams.has("verification");
+  const resumingBooking = afterVerificationLink && returnKeyFromCallbackUrl(callbackUrl) === "reservation";
 
   const successMessage =
     searchParams.get("verification") === "success"
@@ -148,14 +153,16 @@ function SignInContent() {
             🐾
           </Link>
           <h1 className="text-3xl font-extrabold text-gray-950">
-            {needsTwoFactor ? "Vérification de sécurité" : forHoursChange ? "Connectez-vous pour voir la modification" : "Bon retour !"}
+            {needsTwoFactor ? "Vérification de sécurité" : forHoursChange ? "Connectez-vous pour voir la modification" : afterVerificationLink ? "Se connecter" : "Bon retour !"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
             {needsTwoFactor
               ? "Saisissez le code de votre application d'authentification."
               : forHoursChange
                 ? "Pour votre sécurité, l’écart se paie depuis votre espace client."
-                : "Connectez-vous pour gérer vos gardes."}
+                : resumingBooking
+                  ? RETOUR_TEXTS.T2
+                  : "Connectez-vous pour gérer vos gardes."}
           </p>
         </div>
 
@@ -166,6 +173,9 @@ function SignInContent() {
               : "border-red-200 bg-red-50 text-red-700"
           }`}>
             {error || successMessage || verificationError}
+            {!error && !successMessage && searchParams.get("verification") === "invalid" && (
+              <span className="mt-1 block font-normal">{RETOUR_TEXTS.T7}</span>
+            )}
           </p>
         )}
 
@@ -182,6 +192,7 @@ function SignInContent() {
             {resendMessage && (
               <div role="status" aria-live="polite" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
                 <p>{resendMessage}</p>
+                <p className="mt-1 font-normal">{RETOUR_TEXTS.T9}</p>
               </div>
             )}
             {resendError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{resendError}</p>}
