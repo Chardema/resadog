@@ -1814,7 +1814,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Tarif par jour, selon la durée quotidienne choisie. La présence comprend la compagnie, les repas, les sorties et le respect de la routine habituelle.": "Preis pro Tag, abhängig von der gewählten Tagesdauer. Zur Anwesenheit gehören Gesellschaft, Mahlzeiten, Ausflüge und das Einhalten der üblichen Routine.",
   "Tarif par période de 24 h à partir de l'heure de dépôt, sans double facturation au passage de minuit, et remise automatique pour les longs séjours.": "Tarif pro 24-Stunden-Zeitraum ab Abgabezeit, ohne doppelte Abrechnung um Mitternacht und automatischer Rabatt für längere Aufenthalte.",
   "Tarif par période de 24 h glissante": "Preis pro rollierendem 24-Stunden-Zeitraum",
-  "Tarif personnalisé appliqué :": "Angewendeter personalisierter Tarif:",
+  "Tarif personnalisé appliqué :": "Sonderpreis angewendet:",
   "Tarif standard :": "Standardpreis:",
   "Tarif visite chats": "Besuchspreis Katzen",
   "Tarifs": "Preise",
