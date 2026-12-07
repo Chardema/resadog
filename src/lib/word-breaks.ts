@@ -22,6 +22,7 @@ export const BREAK_POINTS = [
   "Nach|betreuung",
   "Beloh|nungen",
   "Automa|tische",
+  "Betreuungs|angebote",
   "Gesundheits|akte",
   "Medizi|nische",
   "Informa|tionen",

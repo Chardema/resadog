@@ -394,7 +394,9 @@ export function LocalSeoPage({ slug }: LocalSeoPageProps) {
               <p className="text-sm font-bold uppercase tracking-wide text-orange-700">
                 {isDisneyPage ? "Formules & Tarifs clairs" : "Nos solutions"}
               </p>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950">{page.headings.services}</h2>
+              <h2 className="mt-3 text-3xl font-bold text-gray-950 hyphens-manual">
+                <BreakableText>{page.headings.services}</BreakableText>
+              </h2>
               <p className="mt-4 text-base leading-7 text-gray-600">{page.intent}</p>
             </div>
 

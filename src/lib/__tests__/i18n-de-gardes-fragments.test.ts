@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { translateFrenchText } from "@/lib/i18n";
 import { curatedDeCatalogue, deDictionary } from "@/lib/i18n.de";
+import { BREAK_POINTS, withWordBreaks } from "@/lib/word-breaks";
 
 // Catalogue allemand hors carnet de santé : « gardes » (relecteur), anciennes
 // clés de fragment supprimées, « Ab 24 Std. 01 Min. » d'un seul tenant.
@@ -109,5 +110,16 @@ describe("« Ab 24 Std. 01 Min. » d'un seul tenant", () => {
     const value = translateFrenchText(". À 24 h 01, une deuxième période commence, soit", "de");
     expect(value).toBe(". Ab\u00a024\u00a0Std.\u00a001\u00a0Min. beginnt ein zweiter Zeitraum, also");
     expect(code).toContain("À 24 h 01, une deuxième période commence, soit");
+  });
+});
+
+describe("« Betreuungsangebote » dans un titre de 30 px à 320 px", () => {
+  it("point de coupe « Betreuungs|angebote », titre des services passé par BreakableText", () => {
+    expect(BREAK_POINTS).toContain("Betreuungs|angebote");
+    expect(withWordBreaks(translateFrenchText("Les gardes proposées dans le secteur de Marne-la-Vallée", "de"))).toBe(
+      "Betreuungs­angebote im Raum Marne-la-Vallée",
+    );
+    const localSeoPage = readFileSync("src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx", "utf8");
+    expect(localSeoPage).toMatch(/hyphens-manual">\s*<BreakableText>\{page\.headings\.services\}<\/BreakableText>/);
   });
 });
