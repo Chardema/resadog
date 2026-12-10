@@ -3200,7 +3200,7 @@ export default function BookingPage() {
                            <RetourNotice
                              ref={addressNoticeRef}
                              tabIndex={-1}
-                             className="mb-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                             className="mb-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
                            >
                              {RETOUR_TEXTS.T6a}
                            </RetourNotice>
