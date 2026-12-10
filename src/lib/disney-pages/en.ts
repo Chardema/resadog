@@ -166,7 +166,7 @@ export const englishDisneyPage: DisneyPageContent = {
       {
         question: "Should I book Day Care (35 €) or 24-Hour Boarding (45 €) for a full park day?",
         answer:
-          "Day Care (35 €) covers up to 10 hours on the same day. A full day at Disneyland Paris, from morning opening to the night-time fireworks show (often around 10 or 11pm), usually lasts longer, so most park visitors choose our 24-Hour Family Boarding (45 €): your dog spends a calm night with us and you pick them up the next morning, from 6:30am or at the time agreed when you book.",
+          "Day Care (35 €) covers up to 10 hours on the same day. A full day at Disneyland Paris, from morning opening to the night-time fireworks show (often around 10 or 11pm), usually lasts longer, so most park visitors choose our 24-Hour Family Boarding (45 €): your dog spends a calm night with us and you pick them up the next day. You choose your drop-off and pick-up times. We confirm them when we see your request.",
       },
       {
         question: "How far are you from Disneyland Paris and how do I get there?",

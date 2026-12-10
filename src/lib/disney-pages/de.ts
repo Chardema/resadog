@@ -165,7 +165,7 @@ export const germanDisneyPage: DisneyPageContent = {
       {
         question: "Tagesbetreuung (35 €) oder 24-Std.-Betreuung (45 €) für einen ganzen Parktag?",
         answer:
-          "Die Tagesbetreuung deckt bis zu 10 Stunden am selben Tag ab. Wenn Sie bis zum Abendfeuerwerk bleiben (oft gegen 22 oder 23 Uhr), wählen Sie die 24-Std.-Betreuung: Ihr Hund verbringt eine ruhige Nacht bei uns, und Sie holen ihn am nächsten Morgen ab 6:30 Uhr oder zur bei der Buchung vereinbarten Zeit ab.",
+          "Die Tagesbetreuung deckt bis zu 10 Stunden am selben Tag ab. Wenn Sie bis zum Abendfeuerwerk bleiben (oft gegen 22 oder 23 Uhr), wählen Sie die 24-Std.-Betreuung: Ihr Hund verbringt eine ruhige Nacht bei uns, und Sie holen ihn am nächsten Tag ab. Sie wählen Ihre Abgabe- und Abholzeiten. Wir bestätigen sie, sobald wir Ihre Anfrage sehen.",
       },
       {
         question: "Wie weit ist es bis Disneyland Paris und wie komme ich zu Ihnen?",
@@ -185,7 +185,7 @@ export const germanDisneyPage: DisneyPageContent = {
       {
         question: "Kann ich meinen Hund früh am Morgen vor Parköffnung bringen?",
         answer:
-          "Ja. Bei der Online-Buchung wählen Sie die genaue Abgabe- und Abholzeit, sodass Sie Ihren Hund vor dem Parkbesuch abgeben können. Abgaben sind ab 6:30 Uhr möglich.",
+          "Ja. Bei der Online-Buchung wählen Sie die genaue Abgabe- und Abholzeit, sodass Sie Ihren Hund vor dem Parkbesuch abgeben können. Wir bestätigen sie, sobald wir Ihre Anfrage sehen.",
       },
       {
         question: "Gehört La Patte Dorée zu Disneyland Paris?",
