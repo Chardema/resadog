@@ -14,6 +14,13 @@ describe("safeSitePath : callbackUrl, returnTo et next limités aux chemins du s
     "/pets/abc/edit",
     "/dashboard/bookings/abc/hours",
     "/",
+    // Toujours acceptés avec le contrôle du chemin normalisé.
+    "/booking?reprise=1",
+    "/pets/new?returnTo=//exemple.com",
+    "/booking#adresse",
+    "/a/../booking",
+    "/./booking",
+    "/booking//etape",
   ])("garde le chemin du site %s", (value) => {
     expect(safeSitePath(value)).toBe(value);
   });
@@ -47,6 +54,16 @@ describe("safeSitePath : callbackUrl, returnTo et next limités aux chemins du s
     "/\r\n/exemple.com",
     "///exemple.com",
     "",
+    // Chemins qui deviennent « //… » une fois normalisés.
+    "/..//exemple.com",
+    "/../..//exemple.com",
+    "/.//exemple.com",
+    "/a/..//exemple.com",
+    "/a/b/../..//exemple.com",
+    "/%2e%2e//exemple.com",
+    "/%2E%2E//exemple.com",
+    "/..\\/exemple.com",
+    "/.\\\\exemple.com",
   ])("refuse %j et renvoie /dashboard", (value) => {
     expect(safeSitePath(value)).toBe(DEFAULT_RETURN_PATH);
   });

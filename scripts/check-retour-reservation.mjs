@@ -2,7 +2,9 @@
 // lien d'activation avec clé de retour, simulation gardée 7 jours dans le même
 // navigateur, renvoi de l'e-mail depuis la connexion, écrans T1 à T9 et e-mails
 // E1 et E2. Parcours réels dans Chromium, tests 1 à 21 de la section 7 (sauf
-// Google, Apple et un autre appareil réel).
+// Google, Apple et un autre appareil réel). Test 22 : reprise (?reprise=1)
+// sans l'adresse, T6a amené sous l'en-tête avec le focus ; aucun saut avec
+// l'adresse reprise ni hors reprise.
 //
 // Prérequis : npm run build, une base migrée (DATABASE_URL, locale seulement),
 // Chromium de Playwright.
@@ -209,9 +211,10 @@ let browser;
 let ipCount = 0;
 const newIp = () => `10.${Math.floor(++ipCount / 250)}.${ipCount % 250}.${crypto.randomInt(1, 250)}`;
 
-async function newContext({ width = 390, locale = "fr", blockStorage = false } = {}) {
+async function newContext({ width = 390, locale = "fr", blockStorage = false, reducedMotion = "no-preference" } = {}) {
   const context = await browser.newContext({
     viewport: { width, height: HEIGHTS[width] ?? 844 },
+    reducedMotion,
     deviceScaleFactor: 2,
     isMobile: width < 768,
     hasTouch: width < 768,
@@ -948,6 +951,83 @@ try {
       }
     }
   }
+  // Test 22 : reprise après connexion (?reprise=1), compte fictif sans animal.
+  // Sans l'adresse : T6a juste sous l'en-tête fixe, au-dessus de la barre du
+  // bas, avec le focus (avec et sans animation). Avec l'adresse reprise, ou
+  // sans ?reprise=1 : la page s'ouvre en haut, focus inchangé.
+  for (const locale of LOCALES) {
+    const texts = TEXTS[locale] ?? TEXTS.fr;
+    const account = await createUser({ label: `reprise-adresse-${locale}` });
+    const visit = { serviceType: "DROP_IN", startDate: "", endDate: "", startTime: "09:00", endTime: "09:00", visitSlots: [{ date: dayKey(20), startTime: "09:00", duration: 30 }] };
+    const open = async ({ width, url, seed, reducedMotion }) => {
+      const context = await newContext({ width, locale, reducedMotion });
+      const { csrfToken } = await (await context.request.get(`${baseUrl}/api/auth/csrf`)).json();
+      await context.request.post(`${baseUrl}/api/auth/callback/credentials`, {
+        form: { csrfToken, email: account.email, password: PASSWORD, callbackUrl: baseUrl },
+        maxRedirects: 0,
+      });
+      await seed(context);
+      const page = await context.newPage();
+      page.on("pageerror", (error) => pageErrors.push(String(error)));
+      await gotoBooking(page, url, locale);
+      // Défilement animé et remise en place éventuelle (SETTLE_FALLBACK_MS).
+      await page.waitForTimeout(1800);
+      return { context, page };
+    };
+    const measure = (page) =>
+      page.evaluate((text) => {
+        const bar = document.querySelector("header[data-app-nav]")?.firstElementChild;
+        const headerBottom = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0;
+        const bottomBar = document.querySelector("div.fixed.inset-x-0.bottom-0");
+        const bottomTop = bottomBar ? Math.round(bottomBar.getBoundingClientRect().top) : innerHeight;
+        const notice = [...document.querySelectorAll("[role=status]")].find((node) => node.textContent.includes(text));
+        const rect = notice?.getBoundingClientRect();
+        const field = document.querySelector("#service-address")?.getBoundingClientRect();
+        return {
+          scrollY: Math.round(scrollY),
+          headerBottom,
+          bottomTop,
+          notice: rect ? { top: Math.round(rect.top), bottom: Math.round(rect.bottom) } : null,
+          field: field ? { top: Math.round(field.top), bottom: Math.round(field.bottom) } : null,
+          noticeFocused: Boolean(notice) && document.activeElement === notice,
+          focusOnBody: document.activeElement === document.body,
+        };
+      }, texts.T6a);
+    for (const width of WIDTHS) {
+      const prefix = `${locale.toUpperCase()} ${width} px`;
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        const label = reducedMotion === "reduce" ? " (sans animation)" : "";
+        const { context, page } = await open({ width, url: "/booking?reprise=1", seed: (c) => seedCopy(c, draft({ ...visit, addressEntered: true })), reducedMotion });
+        const m = await measure(page);
+        report.reprise ??= [];
+        report.reprise.push({ locale, width, reducedMotion, cas: "sans adresse", ...m });
+        check(22, (await currentStep(page)) === 2 && m.notice !== null, `${prefix} reprise sans l'adresse${label} : étape 2 et T6a`);
+        check(22, m.notice && Math.abs(m.notice.top - (m.headerBottom + 16)) <= 8 && m.notice.bottom <= m.bottomTop,
+          `${prefix} reprise sans l'adresse${label} : T6a sous l'en-tête, dans la fenêtre`, JSON.stringify({ headerBottom: m.headerBottom, notice: m.notice, bottomTop: m.bottomTop }));
+        check(22, m.field && m.field.bottom <= m.bottomTop, `${prefix} reprise sans l'adresse${label} : champ adresse visible sous le message`, JSON.stringify(m.field));
+        check(22, m.noticeFocused, `${prefix} reprise sans l'adresse${label} : focus sur T6a`);
+        if (reducedMotion === "no-preference") await capture(page, "reprise-sans-adresse", locale, width, null);
+        await context.close();
+      }
+      {
+        const { context, page } = await open({ width, url: "/booking?reprise=1", seed: (c) => seedTab(c, draft({ ...visit, serviceAddress: "1 rue Fictive, 77700 Serris", addressEntered: true, step: 2 })) });
+        const m = await measure(page);
+        report.reprise.push({ locale, width, cas: "adresse reprise", ...m });
+        check(22, (await currentStep(page)) === 2 && m.notice === null && m.scrollY === 0 && m.focusOnBody,
+          `${prefix} reprise avec l'adresse : pas de T6a, page en haut, focus inchangé`, JSON.stringify({ scrollY: m.scrollY, notice: m.notice }));
+        await context.close();
+      }
+      {
+        const { context, page } = await open({ width, url: "/booking", seed: (c) => seedCopy(c, draft({ ...visit, addressEntered: true })) });
+        const m = await measure(page);
+        report.reprise.push({ locale, width, cas: "hors reprise", ...m });
+        check(22, m.notice !== null && m.scrollY === 0 && !m.noticeFocused,
+          `${prefix} sans ?reprise=1 : T6a affiché, page en haut, sans focus`, JSON.stringify({ scrollY: m.scrollY }));
+        await context.close();
+      }
+    }
+  }
+
   report.pageErrors = pageErrors;
   await contactSheet();
 } finally {
