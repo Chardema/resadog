@@ -5,6 +5,8 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { DirectBookingActions } from "@/components/admin/DirectBookingActions";
 import { DayCareHoursEditor } from "@/components/admin/DayCareHoursEditor";
+import { ScheduleAlertNotice } from "@/components/admin/ScheduleAlertNotice";
+import { getScheduleAlert, type ScheduleAlertDay, type ScheduleBooking } from "@/lib/schedule-alert";
 import { calculateServiceDurationMinutes } from "@/lib/pricing";
 import { isDirectPayment, DIRECT_METHODS } from "@/lib/direct-booking";
 import { useRouter } from "next/navigation";
@@ -214,6 +216,18 @@ const getPetNames = (booking: Booking) =>
     ? booking.pets.map((pet) => pet.name).join(", ")
     : booking.pet?.name || "Animal non renseigné";
 
+const toScheduleBooking = (booking: Booking): ScheduleBooking => ({
+  id: booking.id,
+  status: booking.status,
+  serviceType: booking.serviceType,
+  startDate: booking.startDate,
+  endDate: booking.endDate,
+  startTime: booking.startTime,
+  endTime: booking.endTime,
+  visitSlots: getVisitSlots(booking),
+  label: `${SERVICE_LABELS[booking.serviceType] || booking.serviceType} · ${getPetNames(booking)} (${booking.client.name || "client sans nom"})`,
+});
+
 const getPetBreeds = (booking: Booking) =>
   booking.pets.length > 0
     ? booking.pets.map((pet) => pet.breed || "Race non renseignée").join(", ")
@@ -334,6 +348,16 @@ export default function AdminBookingsPage() {
       if (booking.status === "CANCELLED" || booking.status === "EXPIRED") base.cancelled += 1;
     });
     return base;
+  }, [bookings]);
+
+  // Alerte horaires des demandes à traiter, calculée sur toutes les gardes chargées.
+  const scheduleAlerts = useMemo(() => {
+    const scheduleBookings = bookings.map(toScheduleBooking);
+    const alerts = new Map<string, ScheduleAlertDay[]>();
+    for (const booking of scheduleBookings) {
+      if (booking.status === "PENDING") alerts.set(booking.id, getScheduleAlert(booking, scheduleBookings));
+    }
+    return alerts;
   }, [bookings]);
 
   const filteredBookings = useMemo(() => {
@@ -871,6 +895,7 @@ export default function AdminBookingsPage() {
                       <div className="grid gap-2">
                         {direct ? (session?.user?.role === "ADMIN" ? <DirectBookingActions booking={booking} onUpdated={fetchBookings} /> : <p className="text-sm">Le paiement direct est suivi par l’administration.</p>) : <BookingAttendanceActions booking={booking} onUpdated={fetchBookings} />}
                         <DayCareHoursEditor booking={booking} onUpdated={async (message) => { setError(""); setNotice(message); await fetchBookings(); }} />
+                        {booking.status === "PENDING" && <ScheduleAlertNotice days={scheduleAlerts.get(booking.id) || []} />}
                         {booking.status === "PENDING" && (
                           <div className="grid grid-cols-2 gap-2">
                             <Button
