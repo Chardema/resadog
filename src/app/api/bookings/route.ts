@@ -14,12 +14,12 @@ import { calculateCouponDiscount, getCouponRefusal } from "@/lib/coupon-pricing"
 import { hasExpectedTotalChanged, PRICE_CHANGED_CODE, type CouponReasonCode, type CouponRefusal } from "@/lib/coupon-codes";
 import { getServicePetLimitError, isHourlyServiceType, isOvernightServiceType, SERVICE_TYPES } from "@/lib/services";
 import {
-  countBookingsByDate,
+  getAvailabilityRequest,
   getDateKeysInRange,
   getHourlyBookingConflicts,
   parseUTCDate,
-  toDateKey,
 } from "@/lib/booking-availability";
+import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
 import { getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
 import { getBalanceAmountDue, getBalancePaymentStateFor } from "@/lib/payment-plan";
 import { formatBookingPrice, formatEuroAmount } from "@/lib/booking-locale-format";
@@ -499,36 +499,32 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Récupérer toutes les disponibilités pour ces dates et ce type de service
-    const startOfRange = new Date(start);
-    startOfRange.setUTCHours(0, 0, 0, 0);
-    const endOfRange = new Date(end);
-    endOfRange.setUTCHours(23, 59, 59, 999);
+    // Règle de disponibilité partagée avec la vérification du tunnel et
+    // l'acceptation admin (hébergement : un seul animal par nuit, le jour du
+    // départ libre ; aucun blocage entre services différents).
+    const availabilityRequest = isHourlyService
+      ? {
+          serviceType,
+          dayKeys: selectedDateKeys,
+          occupiedKeys: selectedDateKeys,
+          slots: visitSlots.map((slot) => ({
+            date: slot.date,
+            startTime: slot.startTime,
+            duration: slot.duration,
+          })),
+        }
+      : getAvailabilityRequest({
+          id: "",
+          startDate: start,
+          endDate: end,
+          startTime: startTime || null,
+          endTime: endTime || null,
+          serviceType,
+          specialRequests: null,
+        });
+    const unavailableDateEntries = await findUnavailableDatesInDb(prisma, availabilityRequest);
 
-    const availabilities = await prisma.availability.findMany({
-      where: {
-        date: {
-          gte: startOfRange,
-          lte: endOfRange,
-        },
-        serviceType, // Important: filtrer par type de service !
-      },
-    });
-
-    const selectedDateKeySet = new Set(selectedDateKeys);
-    const availabilityByDate = new Map(
-      availabilities.map((availability) => [toDateKey(availability.date), availability])
-    );
-
-    // Vérifier que toutes les dates sont ouvertes manuellement.
-    const unavailableDates = selectedDateKeys.filter((dateKey) => {
-      const availability = availabilities.find(
-        (a) => toDateKey(a.date) === dateKey
-      );
-      return availability && (!availability.available || availability.maxSlots <= 0);
-    });
-
-    if (unavailableDates.length > 0) {
+    if (unavailableDateEntries.some(({ reason }) => reason === "BLOCKED")) {
       return NextResponse.json(
         {
           error: `Certaines dates ne sont pas disponibles.`,
@@ -537,42 +533,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Vérifier la capacité réelle du service sur les dates demandées.
-    const existingServiceBookings = await prisma.booking.findMany({
-      where: {
-        status: { in: ["ACCEPTING", "CANCELLING", "CONFIRMED", "IN_PROGRESS"] },
-        serviceType,
-        startDate: { lte: end },
-        endDate: { gte: start },
-      },
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        startTime: true,
-        endTime: true,
-        serviceType: true,
-        specialRequests: true,
-      },
-    });
-    const fullyBookedDates = isHourlyService
-      ? getHourlyBookingConflicts(
-          existingServiceBookings,
-          visitSlots.map((slot) => ({
-            date: slot.date,
-            startTime: slot.startTime,
-            duration: slot.duration,
-          }))
-        ).map((slot) => slot.date || "")
-      : (() => {
-          const serviceBookingCountsByDate = countBookingsByDate(existingServiceBookings, selectedDateKeySet);
-          return selectedDateKeys.filter((dateKey) => {
-            const maxSlots = availabilityByDate.get(dateKey)?.maxSlots ?? 1;
-            return (serviceBookingCountsByDate.get(dateKey) || 0) >= maxSlots;
-          });
-        })();
-
-    if (fullyBookedDates.length > 0) {
+    if (unavailableDateEntries.length > 0) {
       return NextResponse.json(
         {
           error: isHourlyService

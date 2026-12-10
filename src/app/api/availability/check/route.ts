@@ -4,11 +4,13 @@ import { getClientIp } from "@/lib/auth/password";
 import { distributedRateLimit } from "@/lib/rate-limit";
 import { isHourlyServiceType, SERVICE_TYPES, type AppServiceType } from "@/lib/services";
 import {
-  countBookingsByDate,
-  getHourlyBookingConflicts,
+  getAvailabilityRequest,
+  getDateKeysInRange,
+  type AvailabilityRequest,
   parseUTCDate,
   toDateKey,
 } from "@/lib/booking-availability";
+import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
 
 type RequestedSlot = {
   date: string;
@@ -89,108 +91,30 @@ export async function GET(request: NextRequest) {
     const start = parseUTCDate(startDate);
     const end = parseUTCDate(endDate);
 
-    // Générer les dates à vérifier. Pour les visites/promenades, le client
-    // peut sélectionner des dates non consécutives : on ne bloque que celles-ci.
-    const daysToCheck = selectedDates.length > 0
-      ? [...new Set(selectedDates)].sort().map(parseUTCDate)
-      : (() => {
-          const days = [];
-          const currentDate = new Date(start);
-          while (currentDate <= end) {
-            days.push(new Date(currentDate));
-            currentDate.setUTCDate(currentDate.getUTCDate() + 1);
-          }
-          return days;
-        })();
-
-    // Récupérer toutes les disponibilités pour la période
-    const startOfRange = new Date(start);
-    startOfRange.setUTCHours(0, 0, 0, 0);
-
-    const endOfRange = new Date(end);
-    endOfRange.setUTCHours(23, 59, 59, 999);
-
-    const availabilities = await prisma.availability.findMany({
-      where: {
-        date: {
-          gte: startOfRange,
-          lte: endOfRange,
-        },
-        serviceType: serviceType as AppServiceType,
-      },
-    });
-
-    // Récupérer les réservations confirmées qui chevauchent la période.
-    // Les visites/promenades non consécutives ne bloquent que leurs dates de passage.
-    const existingBookings = await prisma.booking.findMany({
-      where: {
-        status: { in: ["ACCEPTING", "CANCELLING", "CONFIRMED", "IN_PROGRESS"] },
-        serviceType: serviceType as AppServiceType,
-        startDate: { lte: end },
-        endDate: { gte: start },
-      },
-      select: {
-        id: true,
-        startDate: true,
-        endDate: true,
-        serviceType: true,
-        specialRequests: true,
-      },
-    });
-    const isHourlyService = isHourlyServiceType(serviceType);
-    const selectedDateKeys = new Set(daysToCheck.map(toDateKey));
-    const bookingCountsByDate = isHourlyService
-      ? new Map<string, number>()
-      : countBookingsByDate(existingBookings, selectedDateKeys);
-    const hourlyConflicts = isHourlyService
-      ? getHourlyBookingConflicts(existingBookings, requestedSlots)
-      : [];
-    const hourlyConflictDateKeys = new Set(hourlyConflicts.map((slot) => slot.date));
-
-    // Vérifier quelles dates sont disponibles ou non
-    const dateStatuses = daysToCheck.map((date) => {
-      const dateKey = toDateKey(date);
-      // 1. Vérifier la table Availability (Priorité Admin)
-      const adminAvailability = availabilities.find((a) => {
-        const aDateKey = toDateKey(a.date);
-        return aDateKey === dateKey;
-      });
-
-      if (adminAvailability && (!adminAvailability.available || adminAvailability.maxSlots <= 0)) {
-        return { date: dateKey, available: false, reason: "Bloqué par admin" };
-      }
-
-      if (isHourlyService) {
-        return {
-          date: dateKey,
-          available: !hourlyConflictDateKeys.has(dateKey),
-          reason: hourlyConflictDateKeys.has(dateKey) ? "Créneau déjà réservé" : undefined,
-        };
-      }
-
-      // 2. Vérifier les réservations existantes et la capacité.
-      const maxSlots = adminAvailability?.maxSlots ?? 1;
-      const bookingCount = bookingCountsByDate.get(dateKey) || 0;
-
-      if (bookingCount >= maxSlots) {
-        return { date: dateKey, available: false, reason: "Déjà réservé" };
-      }
-
-      // 3. Sinon disponible
-      return {
-        date: dateKey,
-        available: true,
-      };
-    });
-
-    // Trouver les dates non disponibles
-    const unavailableDates = dateStatuses.filter((d) => !d.available);
+    // Même règle que la création de la demande et l'acceptation admin.
+    // Pour les visites/promenades, le client peut sélectionner des dates non
+    // consécutives : on ne contrôle que celles-ci.
+    const availabilityRequest: AvailabilityRequest = isHourlyServiceType(serviceType)
+      ? (() => {
+          const dayKeys = selectedDates.length > 0
+            ? [...new Set(selectedDates)].sort().map((date) => toDateKey(parseUTCDate(date)))
+            : getDateKeysInRange(start, end);
+          return { serviceType, dayKeys, occupiedKeys: dayKeys, slots: requestedSlots };
+        })()
+      : getAvailabilityRequest({
+          id: "",
+          startDate: start,
+          endDate: end,
+          serviceType,
+        });
+    const unavailable = await findUnavailableDatesInDb(prisma, availabilityRequest);
+    const unavailableDates = unavailable.map(({ date }) => date);
 
     return NextResponse.json({
       available: unavailableDates.length === 0,
-      totalDays: daysToCheck.length,
-      availableDays: dateStatuses.filter((d) => d.available).length,
-      unavailableDates: unavailableDates.map((d) => d.date),
+      totalDays: availabilityRequest.dayKeys.length,
+      availableDays: availabilityRequest.dayKeys.filter((dateKey) => !unavailableDates.includes(dateKey)).length,
+      unavailableDates,
       message:
         unavailableDates.length === 0
           ? "Toutes les dates sont disponibles ✅"
