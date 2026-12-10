@@ -503,6 +503,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "à": "a las",
   "Créneau disponible": "Horario disponible",
   "Créneau indisponible": "Horario no disponible",
+  // Étiquette du champ adresse (visite, promenade) : le catalogue généré l'écrivait en minuscule.
+  "Adresse de la prestation": "Dirección del servicio",
   "Vérification des disponibilités…": "Comprobando disponibilidad…",
   "Certaines dates sont indisponibles": "Algunas fechas no están disponibles",
   "Dates concernées": "Fechas afectadas",
