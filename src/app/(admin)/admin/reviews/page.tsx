@@ -110,24 +110,24 @@ export default function AdminReviewsPage() {
   };
 
   const sourceColors: Record<string, string> = {
-    ALLOVOISINS: "bg-blue-100 text-blue-700",
-    ROVER: "bg-green-100 text-green-700",
-    GOOGLE: "bg-red-100 text-red-700",
-    WEBSITE: "bg-orange-100 text-orange-700",
+    ALLOVOISINS: "bg-blue-100 text-blue-800",
+    ROVER: "bg-green-100 text-green-800",
+    GOOGLE: "bg-red-100 text-red-800",
+    WEBSITE: "bg-orange-100 text-orange-800",
   };
 
   if (isLoading) return <div className="p-8 text-center text-gray-500">Chargement...</div>;
 
   return (
-    <div className="p-8 max-w-5xl">
-      <div className="flex justify-between items-center mb-8">
+    <div className="max-w-5xl p-4 sm:p-8">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-gray-900">Avis Clients</h1>
-          <p className="text-gray-500">
+          <p className="text-gray-600">
             {reviews.length} avis au total · {reviews.filter(r => r.isActive).length} actifs · {reviews.filter(r => r.source === "ROVER").length} Rover · {reviews.filter(r => r.source === "ALLOVOISINS").length} AlloVoisins
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={syncAlloVoisins} disabled={alloLoading} className="rounded-xl">
             {alloLoading ? "Sync..." : "🔄 Sync AlloVoisins"}
           </Button>
@@ -147,28 +147,28 @@ export default function AdminReviewsPage() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-blue-50 border border-blue-200 rounded-2xl p-5 mb-6"
           >
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-4">
                 <span className="text-3xl">⭐</span>
                 <div>
-                  <p className="font-bold text-blue-900">AlloVoisins — Note : {alloData.rating}/5</p>
-                  <p className="text-sm text-blue-600">{alloData.reviewCount} avis sur AlloVoisins · {alloInDb} ajoutés ici</p>
+                  <p className="font-bold text-blue-900">AlloVoisins : note {alloData.rating}/5</p>
+                  <p className="text-sm text-blue-800">{alloData.reviewCount} avis sur AlloVoisins · {alloInDb} ajoutés ici</p>
                 </div>
               </div>
-              <p className="text-xs text-blue-400">Mis à jour : {new Date(alloData.fetchedAt).toLocaleString("fr-FR")}</p>
+              <p className="text-xs text-blue-800">Mis à jour : {new Date(alloData.fetchedAt).toLocaleString("fr-FR")}</p>
             </div>
             {missing > 0 && (
-              <div className="bg-white/60 rounded-xl p-4 flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/60 p-4">
                 <div>
                   <p className="text-sm font-bold text-blue-800">Il manque {missing} avis AlloVoisins</p>
-                  <p className="text-xs text-blue-600">Les textes ne sont pas récupérables automatiquement. Copiez-les depuis votre profil AlloVoisins.</p>
+                  <p className="text-xs text-blue-800">Les textes ne sont pas récupérables automatiquement. Copiez-les depuis votre profil AlloVoisins.</p>
                 </div>
                 <button
                   onClick={() => {
                     setFormData(prev => ({ ...prev, source: "ALLOVOISINS", rating: 5 }));
                     setShowForm(true);
                   }}
-                  className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 flex-shrink-0"
+                  className="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-800 flex-shrink-0"
                 >
                   + Ajouter un avis AlloVoisins
                 </button>
@@ -176,7 +176,7 @@ export default function AdminReviewsPage() {
             )}
             {missing <= 0 && (
               <div className="bg-green-50 rounded-xl p-3 text-center">
-                <p className="text-sm font-bold text-green-700">✅ Tous les avis AlloVoisins sont synchronisés</p>
+                <p className="text-sm font-bold text-green-800">✅ Tous les avis AlloVoisins sont synchronisés</p>
               </div>
             )}
           </motion.div>
@@ -194,8 +194,9 @@ export default function AdminReviewsPage() {
           <h3 className="font-bold text-gray-900 text-lg">Nouvel avis</h3>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label>Source</Label>
+              <Label htmlFor="review-source">Source</Label>
               <select
+                id="review-source"
                 value={formData.source}
                 onChange={(e) => setFormData({ ...formData, source: e.target.value })}
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm"
@@ -207,8 +208,9 @@ export default function AdminReviewsPage() {
               </select>
             </div>
             <div>
-              <Label>Auteur</Label>
+              <Label htmlFor="review-author">Auteur</Label>
               <Input
+                id="review-author"
                 required
                 value={formData.author}
                 onChange={(e) => setFormData({ ...formData, author: e.target.value })}
@@ -217,14 +219,16 @@ export default function AdminReviewsPage() {
               />
             </div>
             <div>
-              <Label>Note (1-5)</Label>
-              <div className="flex gap-1 mt-1">
+              <Label id="review-rating">Note (1 à 5)</Label>
+              <div role="group" aria-labelledby="review-rating" className="flex gap-1 mt-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => setFormData({ ...formData, rating: n })}
-                    className={`text-2xl transition-transform ${n <= formData.rating ? "text-yellow-400 scale-110" : "text-gray-200"}`}
+                    aria-label={`${n} sur 5`}
+                    aria-pressed={n === formData.rating}
+                    className={`text-2xl transition-transform ${n <= formData.rating ? "text-amber-500 scale-110" : "text-gray-300"}`}
                   >
                     ★
                   </button>
@@ -232,8 +236,9 @@ export default function AdminReviewsPage() {
               </div>
             </div>
             <div>
-              <Label>Date affichée</Label>
+              <Label htmlFor="review-date">Date affichée</Label>
               <Input
+                id="review-date"
                 required
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
@@ -241,9 +246,10 @@ export default function AdminReviewsPage() {
                 placeholder="Ex: 14 août 2024"
               />
             </div>
-            <div className="col-span-2">
-              <Label>Contenu de l'avis</Label>
+            <div className="md:col-span-2">
+              <Label htmlFor="review-content">Contenu de l'avis</Label>
               <textarea
+                id="review-content"
                 required
                 value={formData.content}
                 onChange={(e) => setFormData({ ...formData, content: e.target.value })}
@@ -263,7 +269,7 @@ export default function AdminReviewsPage() {
         {reviews.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 border border-gray-100 text-center">
             <p className="text-6xl mb-4 grayscale opacity-50">💬</p>
-            <p className="text-gray-500">Aucun avis. Ajoutez-en depuis Rover ou AlloVoisins.</p>
+            <p className="text-gray-600">Aucun avis. Ajoutez-en depuis Rover ou AlloVoisins.</p>
           </div>
         ) : (
           reviews.map((review) => (
@@ -271,39 +277,43 @@ export default function AdminReviewsPage() {
               key={review.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`bg-white rounded-2xl p-5 border shadow-sm flex items-start justify-between gap-4 ${
-                review.isActive ? "border-gray-100" : "border-red-100 bg-red-50/30 opacity-60"
+              className={`rounded-2xl p-5 border shadow-sm flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap ${
+                review.isActive ? "bg-white border-gray-100" : "border-gray-200 bg-gray-50"
               }`}
             >
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${sourceColors[review.source] || "bg-gray-100"}`}>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${sourceColors[review.source] || "bg-gray-100 text-gray-800"}`}>
                     {review.source}
                   </span>
                   <span className="text-sm font-bold text-gray-900">{review.author}</span>
-                  <span className="text-xs text-gray-400">{review.date}</span>
-                  <div className="flex gap-0.5">
+                  <span className="text-xs text-gray-600">{review.date}</span>
+                  <div className="flex gap-0.5" role="img" aria-label={`${review.rating} sur 5`}>
                     {[...Array(5)].map((_, i) => (
-                      <span key={i} className={`text-xs ${i < review.rating ? "text-yellow-400" : "text-gray-200"}`}>★</span>
+                      <span key={i} aria-hidden="true" className={`text-xs ${i < review.rating ? "text-amber-500" : "text-gray-300"}`}>★</span>
                     ))}
                   </div>
                 </div>
-                <p className="text-sm text-gray-600 italic truncate">&ldquo;{review.content}&rdquo;</p>
+                <p className="text-sm text-gray-700 italic truncate">&ldquo;{review.content}&rdquo;</p>
               </div>
               <div className="flex gap-2 flex-shrink-0">
                 <button
+                  type="button"
                   onClick={() => toggleActive(review.id, review.isActive)}
+                  aria-label={review.isActive ? `Masquer l'avis de ${review.author}` : `Afficher l'avis de ${review.author}`}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                    review.isActive ? "bg-green-100 text-green-700 hover:bg-green-200" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                    review.isActive ? "bg-green-100 text-green-800 hover:bg-green-200" : "bg-gray-200 text-gray-800 hover:bg-gray-300"
                   }`}
                 >
                   {review.isActive ? "Actif" : "Masqué"}
                 </button>
                 <button
+                  type="button"
                   onClick={() => deleteReview(review.id)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-500 hover:bg-red-100"
+                  aria-label={`Supprimer l'avis de ${review.author}`}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-700 hover:bg-red-100"
                 >
-                  🗑️
+                  <span aria-hidden="true">🗑️</span>
                 </button>
               </div>
             </motion.div>
