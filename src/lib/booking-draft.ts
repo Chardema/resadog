@@ -252,3 +252,26 @@ export function resolveResumeStep({
   if (addressMissing && isHourlyServiceType(serviceType)) return 2;
   return storedStep;
 }
+
+/**
+ * Reprise après connexion ou inscription (/booking?reprise=1) d'une simulation
+ * dont l'adresse n'a pas été conservée : le message T6a est amené sous
+ * l'en-tête avec le focus. Seulement si la page s'ouvre à l'étape 2 avec
+ * l'adresse (visite, promenade) et des dates gardées ; jamais hors reprise ni
+ * quand l'adresse est reprise.
+ */
+export function shouldRevealAddressNotice({
+  resuming,
+  addressMissing,
+  firstDatePassed,
+  serviceType,
+  openedStep,
+}: {
+  resuming: boolean;
+  addressMissing: boolean;
+  firstDatePassed: boolean;
+  serviceType: string;
+  openedStep: number | undefined;
+}): boolean {
+  return resuming && addressMissing && !firstDatePassed && isHourlyServiceType(serviceType) && openedStep === 2;
+}

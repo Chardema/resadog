@@ -2,7 +2,8 @@
  * Changement d'étape du tunnel : le haut de la nouvelle étape s'affiche juste
  * sous l'en-tête fixe (header[data-app-nav]) et son titre reçoit le focus,
  * pour que le lecteur d'écran l'annonce. Sans animation si l'utilisateur a
- * demandé moins de mouvements.
+ * demandé moins de mouvements. Sert aussi au message T6a à la reprise
+ * (/booking?reprise=1 sans l'adresse).
  */
 
 // Espace entre le bas de l'en-tête et le titre de l'étape.
@@ -18,6 +19,9 @@ const SETTLE_TOLERANCE_PX = 8;
 // Sans fin de défilement signalée (page déjà en place, navigateur sans
 // « scrollend »), vérification après ce délai.
 const SETTLE_FALLBACK_MS = 1500;
+// Durée pendant laquelle le titre est gardé en place si le contenu au-dessus
+// change de hauteur (traduction, session qui arrive à l'ouverture de la page).
+const KEEP_IN_PLACE_MS = 3000;
 
 export function revealStepTitle(title: HTMLElement) {
   const doc = title.ownerDocument;
@@ -28,26 +32,39 @@ export function revealStepTitle(title: HTMLElement) {
   title.style.scrollMarginTop = `${margin}px`;
   title.focus({ preventScroll: true });
   title.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
-  if (reduceMotion) return;
 
-  // Le défilement animé peut être interrompu pendant l'apparition de l'étape
-  // (Chromium, rarement) : une seule remise en place, sans animation, à la
-  // fin du défilement. Annulée dès que l'utilisateur fait défiler lui-même.
+  // Remise en place, sans animation : à la fin du défilement animé, qui peut
+  // être interrompu pendant l'apparition de l'étape (Chromium, rarement), puis
+  // à chaque changement de hauteur de la page pendant KEEP_IN_PLACE_MS (le
+  // navigateur ne compense pas toujours). Arrêtée dès que l'utilisateur fait
+  // défiler lui-même ou que le titre perd le focus.
   const userEvents = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
-  let timer = 0;
+  let scrolling = !reduceMotion;
+  const timers: number[] = [];
+  const resizes = typeof win.ResizeObserver === "function" ? new win.ResizeObserver(() => realign()) : null;
   const stop = () => {
-    win.clearTimeout(timer);
-    win.removeEventListener("scrollend", settle);
+    timers.forEach((timer) => win.clearTimeout(timer));
+    resizes?.disconnect();
+    win.removeEventListener("scrollend", scrollEnded);
     userEvents.forEach((type) => win.removeEventListener(type, stop, true));
   };
-  function settle() {
-    stop();
-    if (!title.isConnected || doc.activeElement !== title) return;
+  function realign() {
+    if (scrolling) return;
+    if (!title.isConnected || doc.activeElement !== title) return stop();
     if (Math.abs(title.getBoundingClientRect().top - margin) > SETTLE_TOLERANCE_PX) {
       title.scrollIntoView({ block: "start", behavior: "auto" });
     }
   }
-  win.addEventListener("scrollend", settle);
+  function scrollEnded() {
+    win.removeEventListener("scrollend", scrollEnded);
+    scrolling = false;
+    realign();
+  }
+  if (scrolling) {
+    win.addEventListener("scrollend", scrollEnded);
+    timers.push(win.setTimeout(scrollEnded, SETTLE_FALLBACK_MS));
+  }
+  resizes?.observe(doc.body);
+  timers.push(win.setTimeout(stop, KEEP_IN_PLACE_MS));
   userEvents.forEach((type) => win.addEventListener(type, stop, { capture: true, passive: true }));
-  timer = win.setTimeout(settle, SETTLE_FALLBACK_MS);
 }

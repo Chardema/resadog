@@ -2,7 +2,10 @@
 // lien d'activation avec clé de retour, simulation gardée 7 jours dans le même
 // navigateur, renvoi de l'e-mail depuis la connexion, écrans T1 à T9 et e-mails
 // E1 et E2. Parcours réels dans Chromium, tests 1 à 21 de la section 7 (sauf
-// Google, Apple et un autre appareil réel).
+// Google, Apple et un autre appareil réel). Test 22 : reprise (?reprise=1)
+// sans l'adresse, T6a amené sous l'en-tête avec le focus ; aucun saut avec
+// l'adresse reprise ni hors reprise ; à 320 px en FR, EN, ES et DE, phrase
+// sous « Voir le récapitulatif → » quand seule l'adresse le grise.
 //
 // Prérequis : npm run build, une base migrée (DATABASE_URL, locale seulement),
 // Chromium de Playwright.
@@ -209,9 +212,10 @@ let browser;
 let ipCount = 0;
 const newIp = () => `10.${Math.floor(++ipCount / 250)}.${ipCount % 250}.${crypto.randomInt(1, 250)}`;
 
-async function newContext({ width = 390, locale = "fr", blockStorage = false } = {}) {
+async function newContext({ width = 390, locale = "fr", blockStorage = false, reducedMotion = "no-preference" } = {}) {
   const context = await browser.newContext({
     viewport: { width, height: HEIGHTS[width] ?? 844 },
+    reducedMotion,
     deviceScaleFactor: 2,
     isMobile: width < 768,
     hasTouch: width < 768,
@@ -948,6 +952,166 @@ try {
       }
     }
   }
+  // Test 22 : reprise après connexion (?reprise=1), compte fictif sans animal.
+  // Sans l'adresse : T6a juste sous l'en-tête fixe, au-dessus de la barre du
+  // bas, avec le focus (avec et sans animation). Avec l'adresse reprise, ou
+  // sans ?reprise=1 : la page s'ouvre en haut, focus inchangé.
+  const visit = { serviceType: "DROP_IN", startDate: "", endDate: "", startTime: "09:00", endTime: "09:00", visitSlots: [{ date: dayKey(20), startTime: "09:00", duration: 30 }] };
+  const openReprise = async ({ account, locale, width, url, seed, reducedMotion }) => {
+    const context = await newContext({ width, locale, reducedMotion });
+    const { csrfToken } = await (await context.request.get(`${baseUrl}/api/auth/csrf`)).json();
+    await context.request.post(`${baseUrl}/api/auth/callback/credentials`, {
+      form: { csrfToken, email: account.email, password: PASSWORD, callbackUrl: baseUrl },
+      maxRedirects: 0,
+    });
+    await seed(context);
+    const page = await context.newPage();
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    await gotoBooking(page, url, locale);
+    // Défilement animé et remise en place éventuelle (SETTLE_FALLBACK_MS).
+    await page.waitForTimeout(1800);
+    return { context, page };
+  };
+  for (const locale of LOCALES) {
+    const texts = TEXTS[locale] ?? TEXTS.fr;
+    const account = await createUser({ label: `reprise-adresse-${locale}` });
+    const open = (options) => openReprise({ account, locale, ...options });
+    const measure = (page) =>
+      page.evaluate((text) => {
+        const bar = document.querySelector("header[data-app-nav]")?.firstElementChild;
+        const headerBottom = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0;
+        const bottomBar = document.querySelector("div.fixed.inset-x-0.bottom-0");
+        const bottomTop = bottomBar ? Math.round(bottomBar.getBoundingClientRect().top) : innerHeight;
+        const notice = [...document.querySelectorAll("[role=status]")].find((node) => node.textContent.includes(text));
+        const rect = notice?.getBoundingClientRect();
+        const field = document.querySelector("#service-address")?.getBoundingClientRect();
+        return {
+          scrollY: Math.round(scrollY),
+          headerBottom,
+          bottomTop,
+          notice: rect ? { top: Math.round(rect.top), bottom: Math.round(rect.bottom) } : null,
+          field: field ? { top: Math.round(field.top), bottom: Math.round(field.bottom) } : null,
+          noticeFocused: Boolean(notice) && document.activeElement === notice,
+          focusOnBody: document.activeElement === document.body,
+        };
+      }, texts.T6a);
+    for (const width of WIDTHS) {
+      const prefix = `${locale.toUpperCase()} ${width} px`;
+      for (const reducedMotion of ["no-preference", "reduce"]) {
+        const label = reducedMotion === "reduce" ? " (sans animation)" : "";
+        const { context, page } = await open({ width, url: "/booking?reprise=1", seed: (c) => seedCopy(c, draft({ ...visit, addressEntered: true })), reducedMotion });
+        const m = await measure(page);
+        report.reprise ??= [];
+        report.reprise.push({ locale, width, reducedMotion, cas: "sans adresse", ...m });
+        check(22, (await currentStep(page)) === 2 && m.notice !== null, `${prefix} reprise sans l'adresse${label} : étape 2 et T6a`);
+        check(22, m.notice && Math.abs(m.notice.top - (m.headerBottom + 16)) <= 8 && m.notice.bottom <= m.bottomTop,
+          `${prefix} reprise sans l'adresse${label} : T6a sous l'en-tête, dans la fenêtre`, JSON.stringify({ headerBottom: m.headerBottom, notice: m.notice, bottomTop: m.bottomTop }));
+        check(22, m.field && m.field.bottom <= m.bottomTop, `${prefix} reprise sans l'adresse${label} : champ adresse visible sous le message`, JSON.stringify(m.field));
+        check(22, m.noticeFocused, `${prefix} reprise sans l'adresse${label} : focus sur T6a`);
+        if (reducedMotion === "no-preference") await capture(page, "reprise-sans-adresse", locale, width, null);
+        await context.close();
+      }
+      {
+        const { context, page } = await open({ width, url: "/booking?reprise=1", seed: (c) => seedTab(c, draft({ ...visit, serviceAddress: "1 rue Fictive, 77700 Serris", addressEntered: true, step: 2 })) });
+        const m = await measure(page);
+        report.reprise.push({ locale, width, cas: "adresse reprise", ...m });
+        check(22, (await currentStep(page)) === 2 && m.notice === null && m.scrollY === 0 && m.focusOnBody,
+          `${prefix} reprise avec l'adresse : pas de T6a, page en haut, focus inchangé`, JSON.stringify({ scrollY: m.scrollY, notice: m.notice }));
+        await context.close();
+      }
+      {
+        const { context, page } = await open({ width, url: "/booking", seed: (c) => seedCopy(c, draft({ ...visit, addressEntered: true })) });
+        const m = await measure(page);
+        report.reprise.push({ locale, width, cas: "hors reprise", ...m });
+        check(22, m.notice !== null && m.scrollY === 0 && !m.noticeFocused,
+          `${prefix} sans ?reprise=1 : T6a affiché, page en haut, sans focus`, JSON.stringify({ scrollY: m.scrollY }));
+        await context.close();
+      }
+    }
+  }
+
+  // Test 22, suite : phrase sous « Voir le récapitulatif → » grisé, à 320 px,
+  // en FR, EN, ES et DE. Adresse courte (« 12 rue ») seule bloquante : phrase
+  // visible sous le bouton, dans la fenêtre, sans débordement horizontal. Un
+  // autre blocage en plus (créneau indisponible, aucune date donc total à 0) :
+  // pas de phrase.
+  const ADDRESS_HINTS = {
+    fr: "Saisissez l'adresse de la prestation pour continuer.",
+    en: "Enter the address of the service to continue.",
+    es: "Introduzca la dirección del servicio para continuar.",
+    de: "Geben Sie die Adresse für die Betreuung ein, um fortzufahren.",
+  };
+  const hintCases = [
+    { cas: "adresse seule bloquante", visitSlots: visit.visitSlots, expected: true },
+    { cas: "créneau indisponible", visitSlots: visit.visitSlots, unavailable: true, expected: false },
+    { cas: "aucune date (total à 0)", visitSlots: [{ date: "", startTime: "09:00", duration: 30 }], expected: false },
+  ];
+  for (const locale of ["fr", "en", "es", "de"]) {
+    const hint = ADDRESS_HINTS[locale];
+    const account = await createUser({ label: `reprise-phrase-${locale}` });
+    const width = 320;
+    for (const { cas, visitSlots, unavailable, expected } of hintCases) {
+      const prefix = `${locale.toUpperCase()} ${width} px`;
+      const seed = async (context) => {
+        // Sans date, la copie de 7 jours n'est pas gardée : brouillon d'onglet à l'étape 2.
+        if (visitSlots[0].date) await seedCopy(context, draft({ ...visit, visitSlots, addressEntered: true }));
+        else await seedTab(context, draft({ ...visit, visitSlots, step: 2 }));
+        if (unavailable) {
+          await context.route(/\/api\/availability\/check/, (route) =>
+            route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ available: false, unavailableDates: [visit.visitSlots[0].date] }) }));
+        }
+      };
+      const { context, page } = await openReprise({ account, locale, width, url: "/booking?reprise=1", seed });
+      await page.fill("#service-address", "12 rue");
+      // Vérification des disponibilités et traduction de la phrase.
+      if (expected) await page.waitForFunction((text) => document.body.innerText.includes(text), hint, { timeout: 10_000 }).catch(() => {});
+      else await page.waitForTimeout(2500);
+      await settle(page, locale);
+      const m = await page.evaluate((text) => {
+        const node = [...document.querySelectorAll("form p")].find((p) => p.textContent.trim() === text);
+        const nextButton = [...document.querySelectorAll("form button")].filter((button) => button.getBoundingClientRect().width > 0).at(-1);
+        const button = node ? node.previousElementSibling : nextButton;
+        button?.scrollIntoView({ block: "center" });
+        const bar = document.querySelector("header[data-app-nav]")?.firstElementChild;
+        const headerBottom = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0;
+        const bottomBar = document.querySelector("div.fixed.inset-x-0.bottom-0");
+        const bottomTop = bottomBar ? Math.round(bottomBar.getBoundingClientRect().top) : innerHeight;
+        const box = (element) => {
+          if (!element) return null;
+          const r = element.getBoundingClientRect();
+          return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) };
+        };
+        const style = node ? getComputedStyle(node) : null;
+        return {
+          headerBottom,
+          bottomTop,
+          innerWidth,
+          scrollWidth: document.scrollingElement.scrollWidth,
+          buttonDisabled: button ? button.disabled : null,
+          button: box(button),
+          hint: box(node),
+          hintVisible: Boolean(node) && node.checkVisibility() && style.visibility === "visible" && Number(style.opacity) > 0,
+          hintStyle: style ? { fontSize: style.fontSize, lineHeight: style.lineHeight, color: style.color, role: node.getAttribute("role"), ariaLive: node.getAttribute("aria-live") } : null,
+        };
+      }, hint);
+      report.reprisePhrase ??= [];
+      report.reprisePhrase.push({ locale, width, cas, ...m });
+      const noOverflow = m.scrollWidth <= m.innerWidth;
+      if (expected) {
+        check(22, m.buttonDisabled === true && m.hintVisible, `${prefix} ${cas} : bouton grisé, phrase affichée`, JSON.stringify(m.hintStyle));
+        check(22, m.hint && m.button && m.hint.top >= m.button.bottom, `${prefix} ${cas} : phrase sous le bouton`, JSON.stringify({ button: m.button, hint: m.hint }));
+        check(22, m.hint && m.hint.top >= m.headerBottom && m.hint.bottom <= m.bottomTop && m.hint.left >= 0 && m.hint.right <= m.innerWidth,
+          `${prefix} ${cas} : phrase dans la fenêtre, entre l'en-tête et la barre du bas`, JSON.stringify({ headerBottom: m.headerBottom, hint: m.hint, bottomTop: m.bottomTop }));
+        check(22, noOverflow, `${prefix} ${cas} : aucun débordement horizontal`, `${m.scrollWidth}/${m.innerWidth}`);
+        await capture(page, "reprise-phrase-adresse", locale, width, null);
+      } else {
+        check(22, m.buttonDisabled === true && m.hint === null, `${prefix} ${cas} : bouton grisé, pas de phrase`);
+      }
+      check(22, context.writes.length === 0, `${prefix} ${cas} : aucune écriture vers /api/bookings ni /api/stripe`, context.writes.join(", "));
+      await context.close();
+    }
+  }
+
   report.pageErrors = pageErrors;
   await contactSheet();
 } finally {

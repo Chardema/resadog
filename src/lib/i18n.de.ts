@@ -278,6 +278,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Choisissez une heure de reprise pour continuer.": "Wählen Sie eine Abholzeit, um fortzufahren.",
   "Les horaires du parc ne sont pas disponibles pour le moment": "Die Parkzeiten sind im Moment nicht verfügbar",
   "Choisissez une heure de reprise": "Wählen Sie eine Abholzeit",
+  // Étape « Quand ? » : sous « Voir le récapitulatif → » grisé par la seule adresse.
+  // Provisoire, en relecture allemande.
+  "Saisissez l'adresse de la prestation pour continuer.": "Geben Sie die Adresse für die Betreuung ein, um fortzufahren.",
   // Garderie, modification d'horaires avec écart à payer (maquette H1).
   "Avant": "Vorher",
   "Maintenant": "Jetzt",

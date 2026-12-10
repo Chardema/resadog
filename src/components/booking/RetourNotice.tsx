@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 // Textes du retour vers la réservation après inscription
 // (inscription-retour-reservation.md, section 6), traduits par les
@@ -15,10 +15,23 @@ export const RETOUR_TEXTS = {
   T9: "Seul le dernier lien reçu fonctionne. Il expire dans 24 heures. Pensez aux courriers indésirables.",
 } as const;
 
-/** Encadré commun : informatif, sans bouton ni icône. */
-export function RetourNotice({ children, className = "" }: { children: ReactNode; className?: string }) {
+/**
+ * Encadré commun : informatif, sans bouton ni icône. `ref` et `tabIndex={-1}`
+ * pour lui donner le focus (T6a à la reprise, src/lib/booking-step-focus.ts).
+ */
+export function RetourNotice({
+  children,
+  className = "",
+  ref,
+  tabIndex,
+}: {
+  children: ReactNode;
+  className?: string;
+  ref?: Ref<HTMLDivElement>;
+  tabIndex?: number;
+}) {
   return (
-    <div role="status" className={`rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 ${className}`.trim()}>
+    <div ref={ref} tabIndex={tabIndex} role="status" className={`rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 ${className}`.trim()}>
       {children}
     </div>
   );

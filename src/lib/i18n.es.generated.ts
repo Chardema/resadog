@@ -2825,5 +2825,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Me connecter (nouvel onglet)": "Iniciar sesión (pestaña nueva)",
   "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
   "Chargement...": "Cargando...",
-  "Le prix a changé : le total est maintenant de": "El precio ha cambiado: el total es ahora de"
+  "Le prix a changé : le total est maintenant de": "El precio ha cambiado: el total es ahora de",
+  "Saisissez l'adresse de la prestation pour continuer.": "Introduzca la dirección del servicio para continuar."
 };

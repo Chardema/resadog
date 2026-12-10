@@ -194,7 +194,8 @@ export function measureStepButtons(page) {
     if (!back) return { problems: ["bouton « Retour » introuvable"], buttons: [] };
     const row = back.parentElement;
     const card = row.closest("form").parentElement.getBoundingClientRect();
-    const buttons = [...row.querySelectorAll(":scope > button")].filter((button) => button.getBoundingClientRect().width > 0).map((button) => {
+    // « Voir le récapitulatif → » est dans un bloc avec la phrase qui peut le suivre.
+    const buttons = [...row.querySelectorAll(":scope > button, :scope > div > button")].filter((button) => button.getBoundingClientRect().width > 0).map((button) => {
       const box = button.getBoundingClientRect();
       const label = button.textContent.trim();
       if (box.left < card.left - epsilon || box.right > card.right + epsilon) problems.push(`« ${label} » sort de la carte (${Math.round(box.left)} à ${Math.round(box.right)}, carte ${Math.round(card.left)} à ${Math.round(card.right)})`);

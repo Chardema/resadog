@@ -2835,5 +2835,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Me connecter (nouvel onglet)": "Anmelden (neuer Tab)",
   "Impossible d'ouvrir cette fiche.": "Dieses Profil kann nicht geöffnet werden.",
   "Chargement...": "Wird geladen …",
-  "Le prix a changé : le total est maintenant de": "Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt"
+  "Le prix a changé : le total est maintenant de": "Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt",
+  "Saisissez l'adresse de la prestation pour continuer.": "Geben Sie die Adresse für die Betreuung ein, um fortzufahren."
 };
