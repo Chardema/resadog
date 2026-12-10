@@ -213,7 +213,7 @@ describe("pages Disneyland Paris en 5 langues", () => {
       expect(text).toMatch(/RER A/);
       // Horaires : le client choisit, l'équipe confirme ; aucune plage annoncée.
       expect(text).not.toMatch(/6[:.]30/);
-      expect(text).toMatch({ es: /Se las confirmamos al ver su solicitud/, de: /Wir bestätigen sie, sobald wir Ihre Anfrage sehen/, nl: /zodra we uw aanvraag zien/ }[locale]);
+      expect(text).toMatch({ es: /Se las confirmamos en cuanto veamos su solicitud/, de: /Wir bestätigen sie, sobald wir Ihre Anfrage gesehen haben/, nl: /zodra we uw aanvraag zien/ }[locale]);
     }
   });
 

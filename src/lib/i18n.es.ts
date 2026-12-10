@@ -932,7 +932,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "🐈 Chat": "🐈 Gato",
   "🐕 Chien": "🐕 Perro",
   "1 € = 1 Patte": "1 € = 1 punto Patita",
-  "Accueil à 10 minutes des parcs Disney : jeux, sorties, repos au calme et compagnie continue jusqu’à 10 h de garde en journée.": "A 10 minutos de los parques Disney: juegos, salidas, descanso tranquilo y compañía continua hasta 10 h de guardería diurna.",
+  "Accueil à 10 minutes des parcs Disney : jeux, sorties, repos au calme et compagnie continue jusqu’à 10 h de garde en journée.": "A 10 minutos de los parques Disney: juegos, salidas, descanso tranquilo y compañía continua, con hasta 10 horas de guardería de día.",
   "Autour de chez vous · 30 min à 2 h": "Alrededor de tu casa · 30 min a 2 h",
   "avis vérifiés": "reseñas verificadas",
   "Balade attentive au rythme de votre chien autour de votre domicile, avec compte-rendu et photo au retour.": "Paseo atento al ritmo de tu perro alrededor de tu domicilio, con informe y foto al regresar.",
