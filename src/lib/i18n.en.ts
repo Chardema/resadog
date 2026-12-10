@@ -406,6 +406,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Choisissez une heure de reprise pour continuer.": "Choose a pick-up time to continue.",
   "Les horaires du parc ne sont pas disponibles pour le moment": "Park times are not available at the moment",
   "Choisissez une heure de reprise": "Choose a pick-up time",
+  // Étape « Quand ? » : sous « Voir le récapitulatif → » grisé par la seule adresse.
+  "Saisissez l'adresse de la prestation pour continuer.": "Enter the address of the service to continue.",
   // Garderie, modification d'horaires avec écart à payer (maquette H1).
   "Avant": "Before",
   "Maintenant": "Now",

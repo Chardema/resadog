@@ -2825,5 +2825,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Me connecter (nouvel onglet)": "Sign in (new tab)",
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
   "Chargement...": "Loading...",
-  "Le prix a changé : le total est maintenant de": "The price has changed: the total is now"
+  "Le prix a changé : le total est maintenant de": "The price has changed: the total is now",
+  "Saisissez l'adresse de la prestation pour continuer.": "Enter the address of the service to continue."
 };

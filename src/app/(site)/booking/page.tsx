@@ -85,6 +85,7 @@ import { BOOKING_DATE_LOCALES, formatBookingDateRanges, formatBookingDateSpan, f
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
+import { canContinueStep2, isAddressOnlyStep2Blocker } from "@/lib/booking-step2";
 import { syncPetConfigs } from "@/lib/booking-pet-configs";
 import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE, type CouponQuote, type CouponValidateSuccess } from "@/lib/coupon-codes";
 import {
@@ -2468,12 +2469,17 @@ export default function BookingPage() {
   const step1CanContinue = activePetIds.length > 0 && !selectedServiceOverPetLimit;
   // Garderie sans heure de reprise choisie : ni total, ni disponibilité, ni suite.
   const dayCarePickupMissing = isDayCarePickupMissing(formData.serviceType, useSameDates, dayCarePickup, activePetIds);
-  const step2CanContinue =
-    !selectedServiceOverPetLimit &&
-    availabilityStatus.available &&
-    calculateTotalPrice() > 0 &&
-    (!isHourlyService(formData.serviceType) || formData.serviceAddress.trim().length >= 8) &&
-    !dayCarePickupMissing;
+  const step2State = {
+    overPetLimit: selectedServiceOverPetLimit,
+    available: availabilityStatus.available,
+    total: calculateTotalPrice(),
+    serviceType: formData.serviceType,
+    serviceAddress: formData.serviceAddress,
+    dayCarePickupMissing,
+  };
+  const step2CanContinue = canContinueStep2(step2State);
+  // Seule l'adresse manque : une phrase sous « Voir le récapitulatif → » le dit.
+  const step2AddressOnlyBlocker = isAddressOnlyStep2Blocker(step2State);
   // Petit écran, garderie, hébergement et garde à domicile : le contenu de
   // l'étape 2 reprend la largeur de l'écran.
   const compactDateStep = step === 2 && !isHourlyService(formData.serviceType);
@@ -3302,8 +3308,15 @@ export default function BookingPage() {
                      sur deux lignes plutôt que hors de la carte. */}
                  <div className="flex gap-4 max-[479px]:flex-col-reverse max-[479px]:gap-2">
                   <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl max-[479px]:flex-none max-[479px]:h-11">Retour</Button>
-                  {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas. */}
-                  <Button type="button" onClick={goNext} disabled={!step2CanContinue} className={`flex-1 min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800 max-[479px]:flex-none max-[479px]:w-full ${dayCarePickupMissing ? "max-md:hidden" : ""}`}>{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
+                  {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas.
+                      Bouton et phrase sur l'adresse dans un même bloc : la phrase reste
+                      sous le bouton, y compris en flex-col-reverse sous 480 px. */}
+                  <div className={`flex-1 min-w-0 max-[479px]:flex-none ${dayCarePickupMissing ? "max-md:hidden" : ""}`}>
+                    <Button type="button" onClick={goNext} disabled={!step2CanContinue} className="w-full min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800">{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
+                    {step2AddressOnlyBlocker && (
+                      <p className="mt-2 text-sm leading-5 text-gray-700">Saisissez l&apos;adresse de la prestation pour continuer.</p>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             )}

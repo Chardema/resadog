@@ -123,7 +123,9 @@ describe("tunnel : total et disponibilité attendent l'heure de reprise", () => 
 
   it("sur mobile, un seul bouton grisé : celui de la page est masqué, la barre du bas reste", () => {
     // Libellé à la ligne pour tous les services depuis le correctif à 320 px ; masqué sur mobile sans reprise.
-    expect(page).toContain('min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800 max-[479px]:flex-none max-[479px]:w-full ${dayCarePickupMissing ? "max-md:hidden" : ""}');
+    // Le bloc qui porte le bouton (et la phrase sur l'adresse) est masqué avec lui.
+    expect(page).toContain('<div className={`flex-1 min-w-0 max-[479px]:flex-none ${dayCarePickupMissing ? "max-md:hidden" : ""}`}>');
+    expect(page).toContain('className="w-full min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800"');
     expect(page).toMatch(/Sticky Mobile Bottom Bar[\s\S]*md:hidden/);
   });
 
