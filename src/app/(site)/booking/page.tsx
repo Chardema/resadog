@@ -146,6 +146,7 @@ import {
   readBookingDraft,
   resolveResumeStep,
   saveBookingDraft,
+  shouldRevealAddressNotice,
 } from "@/lib/booking-draft";
 import { RETOUR_TEXTS, RetourNotice } from "@/components/booking/RetourNotice";
 
@@ -1039,6 +1040,15 @@ export default function BookingPage() {
   // d'activation (?reprise=1) sans aucune simulation.
   const [pastDatesNotice, setPastDatesNotice] = useState(false);
   const [missingSimulationNotice, setMissingSimulationNotice] = useState(false);
+  // Reprise (?reprise=1) sans l'adresse : T6a, environ 2 000 px plus bas sur
+  // mobile, est amené sous l'en-tête avec le focus dès qu'il apparaît, comme
+  // le titre d'une étape (src/lib/booking-step-focus.ts). Une seule fois.
+  const pendingAddressNoticeRef = useRef(false);
+  const addressNoticeRef = useCallback((notice: HTMLDivElement | null) => {
+    if (!notice || !pendingAddressNoticeRef.current) return;
+    pendingAddressNoticeRef.current = false;
+    revealStepTitle(notice);
+  }, []);
   // Code promo repris : revalidé une fois connecté et le prix connu.
   const restoredPromoCodeRef = useRef("");
   useEffect(() => {
@@ -1152,6 +1162,13 @@ export default function BookingPage() {
           if (!queryServiceType && (resumeStep === 1 || resumeStep === 2 || resumeStep === 3)) {
             setStep(resumeStep);
           }
+          pendingAddressNoticeRef.current = shouldRevealAddressNotice({
+            resuming: searchParams.get("reprise") === "1",
+            addressMissing,
+            firstDatePassed,
+            serviceType: effectiveServiceType,
+            openedStep: queryServiceType ? undefined : resumeStep,
+          });
       } else if (queryServiceType) {
         const defaults = serviceDefaultTimes[queryServiceType] || {
           startTime: "18:00",
@@ -3180,7 +3197,13 @@ export default function BookingPage() {
                      {isHourlyService(formData.serviceType) && (
                        <div className="space-y-2">
                          {addressNotRestored && !formData.serviceAddress.trim() && (
-                           <RetourNotice className="mb-3">{RETOUR_TEXTS.T6a}</RetourNotice>
+                           <RetourNotice
+                             ref={addressNoticeRef}
+                             tabIndex={-1}
+                             className="mb-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                           >
+                             {RETOUR_TEXTS.T6a}
+                           </RetourNotice>
                          )}
                          <Label htmlFor="service-address">Adresse de la prestation</Label>
                          <Input
