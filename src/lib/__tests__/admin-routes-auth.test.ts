@@ -224,6 +224,27 @@ describe("Admin API routes & security guards", () => {
       )
     );
     expect(nonAdminTokenRes.status).toBe(403);
+    for (const res of [missingTokenRes, invalidTokenRes, nonAdminTokenRes]) {
+      expect(res.headers.get("Cache-Control") ?? "").not.toContain("s-maxage");
+    }
+  });
+
+  it("lets the CDN keep the admin iCal feed for a few minutes (secret token in the URL)", async () => {
+    mockUserFindUnique.mockResolvedValueOnce({
+      id: "admin-1",
+      role: "ADMIN",
+      calendarToken: "valid-admin-token",
+    });
+    const res = await getCalendarIcal(
+      new NextRequest(
+        "http://localhost:3000/api/calendar/ical?token=valid-admin-token&mode=admin"
+      )
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe(
+      "public, max-age=0, s-maxage=300, stale-while-revalidate=300"
+    );
+    expect(await res.text()).toContain("BEGIN:VCALENDAR");
   });
 
   it("enforces distributedRateLimit on /api/availability/check and returns 429 with Retry-After when exceeded", async () => {
