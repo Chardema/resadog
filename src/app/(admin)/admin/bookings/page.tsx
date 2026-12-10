@@ -34,6 +34,7 @@ import { FinanceBreakdown } from "@/components/admin/FinanceBreakdown";
 import type { BookingFinance } from "@/lib/finance";
 import { countUnit } from "@/lib/count-units";
 import { formatLetterDate } from "@/lib/booking-locale-format";
+import { isActionableBooking } from "@/lib/admin-actionable-bookings";
 import { DepositPlanDetails, getDepositPaymentLabel, type AdminBalanceInstallment } from "@/components/admin/DepositPlanDetails";
 
 type BookingStatus = "PENDING" | "ACCEPTING" | "CANCELLING" | "CONFIRMED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "EXPIRED";
@@ -342,7 +343,7 @@ export default function AdminBookingsPage() {
   const counts = useMemo(() => {
     const base = { all: bookings.length, pending: 0, confirmed: 0, completed: 0, cancelled: 0 };
     bookings.forEach((booking) => {
-      if (["PENDING", "ACCEPTING", "CANCELLING"].includes(booking.status)) base.pending += 1;
+      if (isActionableBooking(booking)) base.pending += 1;
       if (booking.status === "CONFIRMED") base.confirmed += 1;
       if (booking.status === "COMPLETED") base.completed += 1;
       if (booking.status === "CANCELLED" || booking.status === "EXPIRED") base.cancelled += 1;
@@ -365,10 +366,11 @@ export default function AdminBookingsPage() {
     const query = search.trim().toLowerCase();
 
     return bookings.filter((booking) => {
-      if (
+      if (filter === "pending") {
+        if (!isActionableBooking(booking)) return false;
+      } else if (
         statusFilter &&
         booking.status !== statusFilter &&
-        !(filter === "pending" && ["ACCEPTING", "CANCELLING"].includes(booking.status)) &&
         !(filter === "cancelled" && booking.status === "EXPIRED")
       ) return false;
       if (!query) return true;

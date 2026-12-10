@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/auth/protected-page";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
+import { ACTIONABLE_BOOKING_WHERE } from "@/lib/admin-actionable-bookings";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 
 export default async function AdminDashboardPage() {
@@ -24,7 +25,7 @@ export default async function AdminDashboardPage() {
     totalRevenue,
   ] = await Promise.all([
     prisma.booking.count(),
-    prisma.booking.count({ where: { status: { in: ["PENDING", "ACCEPTING", "CANCELLING"] } } }),
+    prisma.booking.count({ where: ACTIONABLE_BOOKING_WHERE }),
     prisma.booking.count({ where: { status: "CONFIRMED", startDate: { gt: now } } }),
     prisma.booking.count({
       where: {

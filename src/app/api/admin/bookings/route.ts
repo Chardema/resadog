@@ -7,6 +7,7 @@ import { calculateBookingPrice, LAST_MINUTE_LABEL, type PriceRateGroup, type Spe
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { NO_OFFERS, type DiscountSource } from "@/lib/offers";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
+import { ACTIONABLE_BOOKING_WHERE, ADMIN_VISIBLE_BOOKING_WHERE } from "@/lib/admin-actionable-bookings";
 import type { Prisma } from "@prisma/client";
 
 export const maxDuration = 60;
@@ -195,29 +196,12 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const filter = searchParams.get("filter") || "all";
     
-    let whereClause: Prisma.BookingWhereInput = {};
-
-    const actionablePending: Prisma.BookingWhereInput = {
-      OR: [
-        {
-          status: "PENDING",
-          payment: { is: { stripePaymentId: { not: null } } },
-        },
-        { status: { in: ["ACCEPTING", "CANCELLING"] } },
-      ],
-    };
-
     // Une demande n'arrive dans l'admin qu'après la finalisation de Checkout et
     // la création de l'autorisation Stripe. Les autres sont des brouillons.
-    whereClause = {
-      OR: [
-        { status: { not: "PENDING" } },
-        actionablePending,
-      ],
-    };
+    let whereClause: Prisma.BookingWhereInput = ADMIN_VISIBLE_BOOKING_WHERE;
 
     if (filter === "pending") {
-      whereClause = actionablePending;
+      whereClause = ACTIONABLE_BOOKING_WHERE;
     } else if (filter === "confirmed") {
       whereClause = { status: "CONFIRMED" };
     } else if (filter === "completed") {
