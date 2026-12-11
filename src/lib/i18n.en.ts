@@ -520,6 +520,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Annulées": "Cancelled",
   "Aucune réservation trouvée": "No bookings found",
   "Annuler cette réservation ?": "Cancel this booking?",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement.": "This request has not been accepted yet: cancelling it is free, however long before the start. The payment is released or refunded in full.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé.": "This request has not been accepted yet: cancelling it is free, however long before the start. The deposit is released or refunded in full and the balance is not charged.",
   "Compte": "Account",
   "Mes informations": "My details",
   "Informations enregistrées.": "Details saved.",

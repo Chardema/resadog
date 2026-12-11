@@ -340,7 +340,14 @@ export function BookingHistoryView({
             <div className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-lg bg-white shadow-2xl">
               <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pt-6">
                 <h2 className="text-xl font-bold text-gray-900">Annuler cette réservation ?</h2>
-                {bookingToCancel.paymentPlan === "DEPOSIT_BALANCE" ? (
+                {/* Demande pas encore acceptée : annulation gratuite quel que soit le délai. */}
+                {bookingToCancel.status === "PENDING" ? (
+                  <p className="mt-3 text-sm text-gray-600">
+                    {bookingToCancel.paymentPlan === "DEPOSIT_BALANCE"
+                      ? "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé."
+                      : "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement."}
+                  </p>
+                ) : bookingToCancel.paymentPlan === "DEPOSIT_BALANCE" ? (
                   <p className="mt-3 text-sm text-gray-600">
                     Réservation payée en deux fois : au moins 7 jours avant le début, l’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé.
                     Entre 7 jours et 48 h avant, l’acompte est conservé et le solde déjà prélevé est remboursé. À moins de 48 h, 50 % du montant total est retenu.

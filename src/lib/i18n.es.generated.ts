@@ -2824,5 +2824,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
   "Chargement...": "Cargando...",
   "Le prix a changé : le total est maintenant de": "El precio ha cambiado: el total es ahora de",
-  "Saisissez l'adresse de la prestation pour continuer.": "Introduzca la dirección del servicio para continuar."
+  "Saisissez l'adresse de la prestation pour continuer.": "Introduzca la dirección del servicio para continuar.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sea cual sea el plazo antes del inicio. El pago se libera o se reembolsa íntegramente.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sea cual sea el plazo antes del inicio. El anticipo se libera o se reembolsa íntegramente y el saldo no se cobra."
 };

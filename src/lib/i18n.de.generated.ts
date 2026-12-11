@@ -2834,5 +2834,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Impossible d'ouvrir cette fiche.": "Dieses Profil kann nicht geöffnet werden.",
   "Chargement...": "Wird geladen …",
   "Le prix a changé : le total est maintenant de": "Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt",
-  "Saisissez l'adresse de la prestation pour continuer.": "Geben Sie die Adresse für die Betreuung ein, um fortzufahren."
+  "Saisissez l'adresse de la prestation pour continuer.": "Geben Sie die Adresse für die Betreuung ein, um fortzufahren.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, unabhängig davon, wie lange es noch bis zum Beginn ist. Die Zahlung wird freigegeben oder vollständig erstattet.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, unabhängig davon, wie lange es noch bis zum Beginn ist. Die Anzahlung wird freigegeben oder vollständig erstattet, und die Restzahlung wird nicht abgebucht."
 };

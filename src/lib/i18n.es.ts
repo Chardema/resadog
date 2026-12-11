@@ -541,6 +541,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "Annulées": "Canceladas",
   "Aucune réservation trouvée": "No se encontraron reservas",
   "Annuler cette réservation ?": "¿Cancelar esta reserva?",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sea cual sea el plazo antes del inicio. El pago se libera o se reembolsa íntegramente.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sea cual sea el plazo antes del inicio. El anticipo se libera o se reembolsa íntegramente y el saldo no se cobra.",
   "Compte": "Cuenta",
   "Mes informations": "Mis datos",
   "Informations enregistrées.": "Datos guardados.",

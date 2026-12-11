@@ -2824,5 +2824,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
   "Chargement...": "Loading...",
   "Le prix a changé : le total est maintenant de": "The price has changed: the total is now",
-  "Saisissez l'adresse de la prestation pour continuer.": "Enter the address of the service to continue."
+  "Saisissez l'adresse de la prestation pour continuer.": "Enter the address of the service to continue.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement.": "This request has not been accepted yet: cancelling it is free, however long before the start. The payment is released or refunded in full.",
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé.": "This request has not been accepted yet: cancelling it is free, however long before the start. The deposit is released or refunded in full and the balance is not charged."
 };
