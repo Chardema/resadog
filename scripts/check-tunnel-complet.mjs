@@ -526,8 +526,16 @@ async function waitBarEnabled(page) {
 // échoue quand la page se redessine juste après.
 async function pickParkDay(page) {
   const radio = page.locator("input[type=radio][value=PARK_DAY]");
-  await radio.click({ force: true });
-  await page.waitForFunction(() => document.querySelector("input[type=radio][value=PARK_DAY]")?.checked, null, { timeout: 5_000 });
+  const isChecked = () => page.waitForFunction(() => document.querySelector("input[type=radio][value=PARK_DAY]")?.checked, null, { timeout: 4_000 });
+  for (let attempt = 1; ; attempt++) {
+    await radio.click({ force: true });
+    try {
+      await isChecked();
+      return;
+    } catch (error) {
+      if (attempt === 4) throw error;
+    }
+  }
 }
 
 // Paiement d'une demande : webhook signé, puis retour sur la page de succès.
