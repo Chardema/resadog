@@ -29,6 +29,7 @@ import {
 } from "@/lib/booking-legal-de";
 import { buildGoogleReviewEmail, buildPaymentPlanEmail } from "@/lib/email";
 import { curatedDeCatalogue, deDictionary, untranslatedDeSources } from "@/lib/i18n.de";
+import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 import { formatBookingAmount, formatStayMoment, labelColon } from "@/lib/booking-locale-format";
 import { germanDisneyPage } from "@/lib/disney-pages/de";
 import { DISNEY_COMPARISON } from "@/lib/disney-pages/comparison";
@@ -64,6 +65,11 @@ describe("langue allemande (DE)", () => {
     for (const [source, expected] of Object.entries(keyTerms)) {
       expect(translateFrenchText(source, "de"), source).toBe(expected);
     }
+  });
+
+  it("ne désigne jamais un animal par « Begleitperson »", () => {
+    const translations = [...Object.entries(generatedDeCatalogue), ...Object.entries(curatedDeCatalogue)];
+    expect(translations.filter(([, value]) => /Begleitperson/i.test(value))).toEqual([]);
   });
 
   it("traduit les étapes du tunnel de réservation", () => {
