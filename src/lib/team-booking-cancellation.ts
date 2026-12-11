@@ -1,6 +1,7 @@
 import type { Payment, Prisma, RefundStatus } from "@prisma/client";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/stripe/config";
+import { getBookingIds } from "@/lib/booking-checkout-sync";
 import {
   DepositCancellationError,
   processDepositPlanCancellation,
@@ -110,6 +111,15 @@ async function processTeamCancellationPaymentInternal(
   }
 
   const paymentIntent = await stripe.paymentIntents.retrieve(payment.stripePaymentId);
+
+  // PaymentIntent historique partagé par plusieurs réservations : le libérer ou
+  // le rembourser entièrement toucherait aussi l'autre réservation.
+  if (getBookingIds(paymentIntent.metadata).length > 1 && paymentIntent.status !== "canceled") {
+    throw new TeamCancellationPaymentError(
+      "Ce paiement Stripe est partagé avec une autre réservation : l'annulation doit être traitée manuellement dans Stripe.",
+      409
+    );
+  }
 
   if (
     paymentIntent.status === "requires_capture" ||

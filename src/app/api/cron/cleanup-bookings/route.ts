@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getBookingCompletionDate, sendGoogleReviewForBookings } from "@/lib/google-review-requests";
 import { scanBookingAuthorizations } from "@/lib/authorization-expiry";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
+import { reconcileBookingCheckout } from "@/lib/booking-checkout-sync";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
@@ -22,6 +23,46 @@ export async function GET(request: NextRequest) {
     // Le webhook d'expiration est le chemin normal. Ce nettoyage est le filet de
     // sécurité si Stripe n'a pas pu joindre le webhook. Les Checkout de
     // réservation expirent au bout de 31 minutes, donc une heure laisse une marge.
+    // Une session Checkout connue est relue chez Stripe avant toute suppression :
+    // seule une session expirée sans paiement prouve l'absence d'empreinte. Une
+    // session terminée est rattachée, une session illisible garde la demande.
+    const withSession = await prisma.booking.findMany({
+      where: {
+        status: "PENDING",
+        depositPaid: false,
+        createdAt: { lt: abandonedBefore },
+        payment: {
+          is: {
+            stripePaymentId: null,
+            status: { not: "SUCCEEDED" },
+            stripeCheckoutSessionId: { not: null },
+          },
+        },
+      },
+      select: { id: true, payment: { select: { stripePaymentId: true, stripeCheckoutSessionId: true } } },
+    });
+    const expiredSessionIds: string[] = [];
+    for (const booking of withSession) {
+      if (!booking.payment?.stripeCheckoutSessionId) continue;
+      try {
+        const reconciliation = await reconcileBookingCheckout(booking.id, booking.payment);
+        if (reconciliation.outcome === "NO_AUTHORIZATION") {
+          expiredSessionIds.push(booking.payment.stripeCheckoutSessionId);
+        }
+      } catch (error) {
+        // Session illisible : la demande est conservée jusqu'au prochain passage.
+        console.error("Erreur Cron Cleanup:", booking.id, error);
+      }
+    }
+    const deletablePayment = {
+      stripePaymentId: null,
+      status: { not: "SUCCEEDED" as const },
+      OR: [
+        { stripeCheckoutSessionId: null },
+        { stripeCheckoutSessionId: { in: expiredSessionIds } },
+      ],
+    };
+
     const deletedAbandoned = await prisma.$transaction(async (tx) => {
       const candidates = await tx.booking.findMany({
         where: {
@@ -30,14 +71,7 @@ export async function GET(request: NextRequest) {
           createdAt: { lt: abandonedBefore },
           OR: [
             { payment: { is: null } },
-            {
-              payment: {
-                is: {
-                  stripePaymentId: null,
-                  status: { not: "SUCCEEDED" },
-                },
-              },
-            },
+            { payment: { is: deletablePayment } },
           ],
         },
         select: { id: true },
@@ -52,8 +86,7 @@ export async function GET(request: NextRequest) {
       await tx.payment.deleteMany({
         where: {
           bookingId: { in: candidateIds },
-          stripePaymentId: null,
-          status: { not: "SUCCEEDED" },
+          ...deletablePayment,
         },
       });
 

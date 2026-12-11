@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 const { flags, prismaMock, stripeMock, attemptsMock, txMock } = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
   const txMock = {
+    booking: { updateMany: vi.fn() },
     payment: { upsert: vi.fn() },
     checkoutAttempt: { updateMany: vi.fn() },
   };
@@ -108,6 +109,8 @@ describe("Checkout de réservation : plan acompte + solde", () => {
       expires_at: Math.floor(NOW.getTime() / 1000) + 31 * 60,
     }));
     txMock.checkoutAttempt.updateMany.mockResolvedValue({ count: 1 });
+    // La réservation est encore en attente de paiement (verrou relu).
+    txMock.booking.updateMany.mockResolvedValue({ count: 1 });
   });
 
   afterEach(() => {
@@ -129,6 +132,25 @@ describe("Checkout de réservation : plan acompte + solde", () => {
     expect(Object.keys(params.payment_intent_data.metadata).sort()).toEqual(Object.keys(params.metadata).sort());
     expect(txMock.payment.upsert.mock.calls[0][0].create.amount).toBe(300);
     expect(txMock.payment.upsert.mock.calls[0][0].update.amount).toBe(300);
+  });
+
+  it("demande passée en annulation pendant la création de la session : rien n'est écrit, la session est expirée", async () => {
+    // L'annulation a pris son verrou (CANCELLING) avant la transaction Checkout.
+    txMock.booking.updateMany.mockResolvedValue({ count: 0 });
+    stripeMock.checkout.sessions.expire.mockResolvedValue({ id: "cs_test_1", status: "expired" });
+    attemptsMock.failCheckoutAttempt.mockResolvedValue(undefined);
+
+    const response = await post({});
+
+    expect(response.status).toBe(500);
+    expect(txMock.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["booking_cuid_00000001"] }, status: "PENDING" },
+      data: { status: "PENDING" },
+    });
+    expect(txMock.payment.upsert).not.toHaveBeenCalled();
+    expect(txMock.checkoutAttempt.updateMany).not.toHaveBeenCalled();
+    expect(stripeMock.checkout.sessions.expire).toHaveBeenCalledWith("cs_test_1");
+    expect(attemptsMock.failCheckoutAttempt).toHaveBeenCalled();
   });
 
   it("drapeau désactivé : la case du solde n'est ni exigée ni lue", async () => {

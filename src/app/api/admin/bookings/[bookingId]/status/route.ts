@@ -36,6 +36,7 @@ import {
   restoreBalanceAfterFailedCancellation,
   type BalanceCancellationClaim,
 } from "@/lib/deposit-cancellation";
+import { getBookingIds, reconcileBookingCheckout } from "@/lib/booking-checkout-sync";
 
 const statusUpdateSchema = z.object({
   status: z.enum(["CONFIRMED", "CANCELLED", "COMPLETED"]),
@@ -90,7 +91,7 @@ export async function PATCH(
       );
     }
 
-    let booking = await prisma.booking.findUnique({
+    const loadBooking = () => prisma.booking.findUnique({
       where: { id: bookingId },
       include: { 
         payment: true,
@@ -99,13 +100,15 @@ export async function PATCH(
         pet: true
       },
     });
+    const found = await loadBooking();
 
-    if (!booking) {
+    if (!found) {
       return NextResponse.json(
         { error: "Réservation non trouvée" },
         { status: 404 }
       );
     }
+    let booking = found;
 
     if (booking.status === status) {
       return NextResponse.json({ success: true, booking, unchanged: true });
@@ -144,6 +147,25 @@ export async function PATCH(
         { error: "Cette réservation ne peut plus être annulée depuis l'administration." },
         { status: 409 }
       );
+    }
+
+    // Webhook checkout.session.completed absent ou en retard : l'empreinte est
+    // retrouvée chez Stripe avant de conclure qu'il n'y en a pas.
+    if (status === "CONFIRMED" && booking.payment && !booking.payment.stripePaymentId) {
+      try {
+        await reconcileBookingCheckout(booking.id, booking.payment);
+      } catch (error) {
+        console.error("Réconciliation Stripe impossible avant l'acceptation:", error);
+        return NextResponse.json({ error: "Impossible de capturer le paiement" }, { status: 502 });
+      }
+      const reconciled = await loadBooking();
+      if (!reconciled) {
+        return NextResponse.json(
+          { error: "Réservation non trouvée" },
+          { status: 404 }
+        );
+      }
+      booking = reconciled;
     }
 
     // Une réservation payante ne doit jamais être confirmée sans autorisation Stripe.
@@ -210,7 +232,17 @@ export async function PATCH(
       let paymentIntent = null;
       try {
         paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId);
-        
+
+        // PaymentIntent historique partagé par plusieurs réservations : chacune
+        // serait confirmée avec le montant entier encaissé.
+        if (getBookingIds(paymentIntent.metadata).length > 1) {
+          await releaseBookingConfirmationClaim(booking.id);
+          return NextResponse.json(
+            { error: "Ce paiement Stripe est partagé avec une autre réservation : l'acceptation doit être traitée manuellement dans Stripe." },
+            { status: 409 }
+          );
+        }
+
         if (paymentIntent.status === 'requires_capture') {
           // Plan acompte : le PaymentIntent n'autorise que l'acompte, c'est lui seul qui est capturé.
           paymentIntent = await stripe.paymentIntents.capture(
@@ -218,6 +250,15 @@ export async function PATCH(
             {},
             { idempotencyKey: `booking:${booking.id}:confirmation-capture` }
           );
+          // Capture pas encore aboutie (processing) : rien n'est encaissé, la
+          // réservation n'est pas confirmée.
+          if (paymentIntent.status !== "succeeded") {
+            await releaseBookingConfirmationClaim(booking.id);
+            return NextResponse.json(
+              { error: `Le paiement Stripe ne peut pas être capturé (statut: ${paymentIntent.status})` },
+              { status: 409 }
+            );
+          }
         } else if (paymentIntent.status === "canceled" && isAuthorizationExpiryEnabled()) {
           // Autorisation expirée : la demande ne peut plus être acceptée, elle
           // passe en « Demande expirée » et le client est prévenu.
@@ -288,6 +329,39 @@ export async function PATCH(
         );
       }
       cancellationClaim = { bookingId: booking.id, previousStatus: booking.status };
+
+      // Relecture sous verrou : une session Checkout publiée juste avant le
+      // verrou est vue ici (puis expirée) ; après lui, la route Checkout refuse.
+      const claimedBooking = await loadBooking();
+      if (!claimedBooking) {
+        return NextResponse.json(
+          { error: "Réservation non trouvée" },
+          { status: 404 }
+        );
+      }
+      booking = claimedBooking;
+    }
+
+    // Webhook absent ou en retard : l'empreinte est retrouvée chez Stripe pour
+    // être libérée ; une session encore ouverte est expirée. La demande est
+    // déjà en CANCELLING : un webhook concurrent ne la traite plus comme active.
+    if (status === "CANCELLED" && booking.payment && !booking.payment.stripePaymentId) {
+      try {
+        await reconcileBookingCheckout(booking.id, booking.payment, { closeOpenSession: true });
+      } catch (error) {
+        console.error("Réconciliation Stripe impossible avant l'annulation:", error);
+        throw new TeamCancellationPaymentError(
+          "Impossible de libérer ou rembourser le paiement Stripe. Réessayez dans quelques instants."
+        );
+      }
+      const reloaded = await loadBooking();
+      if (!reloaded) {
+        return NextResponse.json(
+          { error: "Réservation non trouvée" },
+          { status: 404 }
+        );
+      }
+      booking = reloaded;
     }
 
     if (status === "CANCELLED") {

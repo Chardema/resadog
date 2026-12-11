@@ -7,6 +7,7 @@ import { calculateBookingPrice, LAST_MINUTE_LABEL, type PriceRateGroup, type Spe
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { NO_OFFERS, type DiscountSource } from "@/lib/offers";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
+import { reconcileBookingCheckout } from "@/lib/booking-checkout-sync";
 import type { Prisma } from "@prisma/client";
 
 export const maxDuration = 60;
@@ -224,6 +225,27 @@ export async function GET(request: NextRequest) {
       whereClause = { status: "COMPLETED" };
     } else if (filter === "cancelled") {
       whereClause = { status: "CANCELLED" };
+    }
+
+    // Webhook checkout.session.completed manquant : la demande payée n'a pas
+    // encore son PaymentIntent. La session est relue chez Stripe pour qu'elle
+    // apparaisse quand même ; une lecture en échec ne bloque pas la liste.
+    if (filter === "all" || filter === "pending") {
+      const unattached = await prisma.booking.findMany({
+        where: {
+          status: "PENDING",
+          payment: { is: { stripePaymentId: null, stripeCheckoutSessionId: { not: null } } },
+        },
+        select: { id: true, payment: { select: { stripePaymentId: true, stripeCheckoutSessionId: true } } },
+      });
+      await Promise.all(unattached.map(async (booking) => {
+        if (!booking.payment) return;
+        try {
+          await reconcileBookingCheckout(booking.id, booking.payment);
+        } catch (error) {
+          console.error(`Liste admin : session Checkout illisible pour ${booking.id}`, error);
+        }
+      }));
     }
 
     const bookings = await prisma.booking.findMany({

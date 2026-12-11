@@ -57,7 +57,7 @@ describe("carte du solde et suppléments", () => {
       .map(({ file }) => file)
       .sort();
     expect(readers).toEqual(
-      ["src/app/api/stripe/webhook/route.ts", BALANCE_COLLECTION, "src/lib/booking-balance.ts"].sort()
+      ["src/lib/booking-checkout-sync.ts", BALANCE_COLLECTION, "src/lib/booking-balance.ts"].sort()
     );
   });
 

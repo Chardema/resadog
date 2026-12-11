@@ -16,7 +16,7 @@ const { WEBHOOK_SECRET, flags, prismaMock, txMock, stripeMock, emailMock, invoic
     txMock,
     prismaMock: {
       stripeWebhookEvent: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
-      payment: { updateMany: vi.fn(), findFirst: vi.fn() },
+      payment: { updateMany: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
       booking: { updateMany: vi.fn(), findUnique: vi.fn() },
       bookingInstallment: { upsert: vi.fn() },
       user: { update: vi.fn() },
@@ -100,6 +100,8 @@ beforeEach(() => {
   prismaMock.stripeWebhookEvent.updateMany.mockResolvedValue({ count: 1 });
   prismaMock.stripeWebhookEvent.deleteMany.mockResolvedValue({ count: 1 });
   prismaMock.payment.updateMany.mockResolvedValue({ count: 1 });
+  // Le paiement de la réservation porte le PaymentIntent de l'événement.
+  prismaMock.payment.findMany.mockResolvedValue([{ bookingId: "booking_1" }]);
   prismaMock.booking.updateMany.mockResolvedValue({ count: 1 });
   prismaMock.bookingInstallment.upsert.mockResolvedValue({ id: "inst_1" });
   txMock.booking.updateMany.mockResolvedValue({ count: 1 });
