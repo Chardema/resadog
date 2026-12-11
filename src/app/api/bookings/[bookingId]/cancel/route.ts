@@ -14,6 +14,7 @@ import {
   type BalanceCancellationClaim,
 } from "@/lib/deposit-cancellation";
 import { DEPOSIT_FREE_CANCELLATION_HOURS } from "@/lib/payment-plan";
+import { reconcileBookingCheckout } from "@/lib/booking-checkout-sync";
 import { z } from "zod";
 import type { RefundStatus } from "@prisma/client";
 
@@ -59,13 +60,14 @@ export async function POST(
     if (!confirmed) return NextResponse.json({ error: "Confirmation requise" }, { status: 400 });
 
     const { bookingId } = await params;
-    const booking = await prisma.booking.findFirst({
+    const loadBooking = () => prisma.booking.findFirst({
       where: { id: bookingId, clientId: session.user.id },
       include: {
         payment: true,
         client: { select: { subscription: { select: { status: true } } } },
       },
     });
+    let booking = await loadBooking();
 
     if (!booking) return NextResponse.json({ error: "Réservation introuvable" }, { status: 404 });
     if (isDirectPayment(booking.payment?.paymentMethod)) return NextResponse.json({ error: "Pour annuler une réservation directe, contactez Mégane au 07 64 46 12 70." }, { status: 409 });
@@ -101,8 +103,20 @@ export async function POST(
     }
     cancellationClaim = { bookingId: booking.id, previousStatus };
 
+    // Webhook absent ou en retard : l'empreinte est retrouvée chez Stripe pour
+    // être libérée ; une session encore ouverte est expirée. La demande est
+    // déjà en CANCELLING : un webhook concurrent ne la traite plus comme active.
+    let checkoutNeverCompleted = false;
+    if (booking.payment && !booking.payment.stripePaymentId) {
+      const reconciliation = await reconcileBookingCheckout(booking.id, booking.payment, { closeOpenSession: true });
+      checkoutNeverCompleted = reconciliation.outcome === "NO_AUTHORIZATION";
+      const reconciled = await loadBooking();
+      if (!reconciled) return NextResponse.json({ error: "Réservation introuvable" }, { status: 404 });
+      booking = reconciled;
+    }
+
     if (booking.payment) {
-      if (booking.payment.status === "PROCESSING" && !booking.payment.stripePaymentId) {
+      if (booking.payment.status === "PROCESSING" && !booking.payment.stripePaymentId && !checkoutNeverCompleted) {
         await prisma.booking.updateMany({
           where: { id: booking.id, status: "CANCELLING" },
           data: { status: previousStatus, cancellationOrigin: null },

@@ -1,6 +1,7 @@
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { stripe } from "@/lib/stripe/config";
 import {
   buildFinanceReport, cents, DEFAULT_FINANCE_SETTINGS, financeSettingsSchema,
   toBalanceFinanceSource, toHoursGapFinanceSources, type FinanceSource, type StripeFinanceSnapshot,
@@ -12,13 +13,17 @@ export async function getFinanceSettings() {
   return parsed.success ? parsed.data : { ...DEFAULT_FINANCE_SETTINGS };
 }
 
+// Lecture du rapport : réponse rapide plutôt que nouvelles tentatives ; en cas
+// d'échec, le dernier instantané connu est affiché.
+const FINANCE_STRIPE_REQUEST_OPTIONS: Stripe.RequestOptions = { timeout: 10000, maxNetworkRetries: 0 };
+
 async function readStripeSnapshot(client: Stripe, paymentIntentId: string): Promise<StripeFinanceSnapshot> {
-  const payment = await client.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] });
+  const payment = await client.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge.balance_transaction"] }, FINANCE_STRIPE_REQUEST_OPTIONS);
   const charge = typeof payment.latest_charge === "object" ? payment.latest_charge : null;
   const balance = charge && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
   const refunds: StripeFinanceSnapshot["refunds"] = [];
   if (charge?.amount_refunded) {
-    for await (const refund of client.refunds.list({ payment_intent: paymentIntentId, limit: 100, expand: ["data.balance_transaction"] })) {
+    for await (const refund of client.refunds.list({ payment_intent: paymentIntentId, limit: 100, expand: ["data.balance_transaction"] }, FINANCE_STRIPE_REQUEST_OPTIONS)) {
       if (refund.status !== "succeeded") continue;
       const refundBalance = typeof refund.balance_transaction === "object" ? refund.balance_transaction : null;
       refunds.push({ id: refund.id, bookingId: refund.metadata?.bookingId, amountCents: refund.amount, occurredAt: new Date(refund.created * 1000).toISOString(), feeCents: refundBalance?.fee ?? null });
@@ -93,7 +98,7 @@ export async function loadFinanceReport(force = false) {
   const storedById = new Map(stored.map((item) => [item.paymentIntentId, item]));
   const snapshots = new Map<string, StripeFinanceSnapshot>();
   const failures: string[] = [];
-  const client = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY, { timeout: 10000, maxNetworkRetries: 0 }) : null;
+  const client = process.env.STRIPE_SECRET_KEY ? stripe : null;
   const tasks = [...groups.entries()];
   for (let offset = 0; offset < tasks.length; offset += 4) {
     await Promise.all(tasks.slice(offset, offset + 4).map(async ([id, group]) => {

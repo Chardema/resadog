@@ -19,6 +19,7 @@ import { randomUUID } from "crypto";
 import { awardBookingLoyalty } from "@/lib/loyalty-ledger";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { readCheckoutDepositRecord } from "@/lib/checkout-payment-plan";
+import { getBookingIds, recordCompletedBookingCheckout } from "@/lib/booking-checkout-sync";
 import {
   ensureBalanceInstallment,
   isDepositBalanceBooking,
@@ -312,14 +313,6 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     }
 }
 
-// Helper to extract booking IDs
-function getBookingIds(metadata: Stripe.Metadata | null | undefined): string[] {
-    if (!metadata) return [];
-    if (metadata.bookingIds) return metadata.bookingIds.split(",");
-    if (metadata.bookingId) return [metadata.bookingId];
-    return [];
-}
-
 async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent) {
   // Écart de garderie : appliqué par checkout.session.completed seulement.
   // Jamais de confirmation, de fidélité, de facture ni de Payment ici.
@@ -362,9 +355,10 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
       paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
   }
 
-  // Mettre à jour le Payment dans la BDD
+  // Mettre à jour le Payment dans la BDD. Un événement en retard ne doit pas
+  // effacer un remboursement fait entre-temps (annulation après acceptation).
   await prisma.payment.updateMany({
-    where: { stripePaymentId: paymentIntent.id },
+    where: { stripePaymentId: paymentIntent.id, status: { notIn: ["REFUNDED", "PARTIALLY_REFUNDED"] } },
     data: {
       status: "SUCCEEDED",
       paidAt: new Date(),
@@ -772,30 +766,9 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     return;
   }
 
-  const paymentIntentId = typeof session.payment_intent === "string"
-    ? session.payment_intent
-    : session.payment_intent?.id;
-
-  if (!paymentIntentId) {
-    throw new Error("PaymentIntent absent de la session Checkout terminée");
-  }
-
-  await prisma.checkoutAttempt.updateMany({
-    where: { stripeSessionId: session.id },
-    data: { status: "COMPLETED" },
-  });
-
-  await prisma.payment.updateMany({
-    where: { bookingId: { in: bookingIds } },
-    data: {
-      stripePaymentId: paymentIntentId,
-      stripeCheckoutSessionId: session.id,
-      stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
-      status: "PROCESSING",
-    },
-  });
-
-  await storeCheckoutDepositPlan(session, paymentIntentId, bookingIds);
+  // Rattachement partagé avec la réconciliation (acceptation, annulations) :
+  // sans effet si l'empreinte a déjà été retrouvée chez Stripe.
+  await recordCompletedBookingCheckout(session, bookingIds);
 
   // Offre 1re réservation : à la 2e autorisation (deux paiements ouverts en
   // parallèle), la demande remisée qui a perdu le droit est signalée ;
@@ -813,23 +786,6 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     }
   }
 
-  // Incrémenter le coupon si utilisé (le code est stocké dans les metadata)
-  const promoCode = session.metadata?.promoCode;
-  if (promoCode) {
-    await prisma.$transaction(async (tx) => {
-      const redeemed = await tx.booking.updateMany({
-        where: { id: { in: bookingIds }, couponRedeemedAt: null },
-        data: { couponRedeemedAt: new Date() },
-      });
-      if (redeemed.count > 0) {
-        await tx.coupon.updateMany({
-          where: { code: promoCode.toUpperCase(), isActive: true },
-          data: { currentUses: { increment: redeemed.count } },
-        });
-      }
-    });
-  }
-
   // Conditions du paiement en deux fois rappelées dans l'e-mail « demande reçue ».
   const depositPlanTerms = readCheckoutDepositRecord(session.metadata)?.terms ?? null;
 
@@ -839,6 +795,10 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
         where: { id },
         include: { client: true, pets: true, pet: true }
       });
+
+      // Webhook en retard : la demande déjà acceptée ou annulée ne reçoit plus
+      // l'accusé de réception (ni l'équipe la notification de nouvelle demande).
+      if (booking && booking.status !== "PENDING") continue;
 
       if (booking) {
         const bookingDetails = getBookingEmailDetails(booking);
@@ -878,47 +838,6 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
       }
   }
 
-}
-
-// Plan acompte + solde (spec 07) : la session porte les conditions acceptées.
-// On les fige sur la réservation avec la carte enregistrée pour le solde.
-// Sans métadonnées de plan (FULL, ou drapeau désactivé), rien ne change.
-async function storeCheckoutDepositPlan(
-  session: Stripe.Checkout.Session,
-  paymentIntentId: string,
-  bookingIds: string[],
-) {
-  const record = readCheckoutDepositRecord(session.metadata);
-  if (!record) return;
-  if (bookingIds.length !== 1) {
-    throw new Error(`Plan acompte sur ${bookingIds.length} réservations pour la session ${session.id}`);
-  }
-
-  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-  const paymentMethodId = typeof paymentIntent.payment_method === "string"
-    ? paymentIntent.payment_method
-    : paymentIntent.payment_method?.id;
-  if (!paymentMethodId) {
-    throw new Error(`Carte absente du PaymentIntent ${paymentIntentId} (plan acompte)`);
-  }
-
-  await prisma.$transaction([
-    prisma.payment.updateMany({
-      where: { bookingId: bookingIds[0], stripePaymentId: paymentIntentId },
-      data: { stripePaymentMethodId: paymentMethodId },
-    }),
-    prisma.booking.updateMany({
-      where: { id: bookingIds[0] },
-      data: {
-        paymentPlan: "DEPOSIT_BALANCE",
-        depositAmount: record.terms.depositAmount,
-        balanceAmount: record.terms.balanceAmount,
-        balanceDueAt: record.balanceDueAt,
-        mandateAcceptedAt: record.mandateAcceptedAt,
-        mandateLegalVersion: record.mandateLegalVersion,
-      },
-    }),
-  ]);
 }
 
 async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
