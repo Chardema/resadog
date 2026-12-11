@@ -1030,11 +1030,13 @@ try {
     }
   }
 
-  // Test 22, suite : phrase sous « Voir le récapitulatif → » grisé, à 320 px,
-  // en FR, EN, ES et DE. Adresse courte (« 12 rue ») seule bloquante : phrase
-  // visible sous le bouton, dans la fenêtre, sans débordement horizontal. Un
-  // autre blocage en plus (créneau indisponible, aucune date donc total à 0) :
-  // pas de phrase.
+  // Test 22, suite : « Voir le récapitulatif → » grisé, à 320 et 390 px, en FR,
+  // EN, ES et DE (et à 768 px en FR). Sous 768 px, un seul bouton visible :
+  // celui de la barre du bas ; la phrase est sous le champ adresse. À partir
+  // de 768 px, bouton de l'étape visible et phrase sous ce bouton. Adresse
+  // courte (« 12 rue ») seule bloquante : phrase visible, dans la fenêtre,
+  // sans débordement horizontal. Un autre blocage en plus (créneau
+  // indisponible, aucune date donc total à 0) : pas de phrase.
   const ADDRESS_HINTS = {
     fr: "Saisissez l'adresse de la prestation pour continuer.",
     en: "Enter the address of the service to continue.",
@@ -1046,10 +1048,12 @@ try {
     { cas: "créneau indisponible", visitSlots: visit.visitSlots, unavailable: true, expected: false },
     { cas: "aucune date (total à 0)", visitSlots: [{ date: "", startTime: "09:00", duration: 30 }], expected: false },
   ];
+  const RECAP_LABELS = { fr: "Voir le récapitulatif", en: "View summary", es: "Ver el resumen", de: "Zur Übersicht" };
   for (const locale of ["fr", "en", "es", "de"]) {
     const hint = ADDRESS_HINTS[locale];
+    const recapLabel = RECAP_LABELS[locale];
     const account = await createUser({ label: `reprise-phrase-${locale}` });
-    const width = 320;
+    for (const width of locale === "fr" ? [320, 390, 768] : [320, 390])
     for (const { cas, visitSlots, unavailable, expected } of hintCases) {
       const prefix = `${locale.toUpperCase()} ${width} px`;
       const seed = async (context) => {
@@ -1067,14 +1071,17 @@ try {
       if (expected) await page.waitForFunction((text) => document.body.innerText.includes(text), hint, { timeout: 10_000 }).catch(() => {});
       else await page.waitForTimeout(2500);
       await settle(page, locale);
-      const m = await page.evaluate((text) => {
-        const node = [...document.querySelectorAll("form p")].find((p) => p.textContent.trim() === text);
-        const nextButton = [...document.querySelectorAll("form button")].filter((button) => button.getBoundingClientRect().width > 0).at(-1);
-        const button = node ? node.previousElementSibling : nextButton;
-        button?.scrollIntoView({ block: "center" });
+      const m = await page.evaluate(({ text, label }) => {
+        const shown = (element) => element.checkVisibility() && element.getBoundingClientRect().width > 0;
+        const mobile = innerWidth < 768;
+        const bottomBar = [...document.querySelectorAll("div.fixed.inset-x-0.bottom-0")].find(shown);
+        const recapButtons = [...document.querySelectorAll("button")].filter((b) => shown(b) && b.textContent.trim().startsWith(label));
+        // Sous 768 px : bouton de la barre du bas. Ensuite : bouton de l'étape, juste avant la phrase.
+        const node = [...document.querySelectorAll("form p")].find((p) => p.textContent.trim() === text && shown(p));
+        const button = mobile ? bottomBar && [...bottomBar.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(label)) : node ? node.previousElementSibling : [...document.querySelectorAll("form button")].filter(shown).at(-1);
+        (node ?? button)?.scrollIntoView({ block: "center" });
         const bar = document.querySelector("header[data-app-nav]")?.firstElementChild;
         const headerBottom = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0;
-        const bottomBar = document.querySelector("div.fixed.inset-x-0.bottom-0");
         const bottomTop = bottomBar ? Math.round(bottomBar.getBoundingClientRect().top) : innerHeight;
         const box = (element) => {
           if (!element) return null;
@@ -1087,19 +1094,22 @@ try {
           bottomTop,
           innerWidth,
           scrollWidth: document.scrollingElement.scrollWidth,
+          mobile,
+          recapVisible: recapButtons.length,
           buttonDisabled: button ? button.disabled : null,
           button: box(button),
           hint: box(node),
           hintVisible: Boolean(node) && node.checkVisibility() && style.visibility === "visible" && Number(style.opacity) > 0,
           hintStyle: style ? { fontSize: style.fontSize, lineHeight: style.lineHeight, color: style.color, role: node.getAttribute("role"), ariaLive: node.getAttribute("aria-live") } : null,
         };
-      }, hint);
+      }, { text: hint, label: recapLabel });
       report.reprisePhrase ??= [];
       report.reprisePhrase.push({ locale, width, cas, ...m });
       const noOverflow = m.scrollWidth <= m.innerWidth;
+      check(22, m.recapVisible === 1, `${prefix} ${cas} : un seul bouton « ${recapLabel} » visible à l'étape 2`, String(m.recapVisible));
       if (expected) {
         check(22, m.buttonDisabled === true && m.hintVisible, `${prefix} ${cas} : bouton grisé, phrase affichée`, JSON.stringify(m.hintStyle));
-        check(22, m.hint && m.button && m.hint.top >= m.button.bottom, `${prefix} ${cas} : phrase sous le bouton`, JSON.stringify({ button: m.button, hint: m.hint }));
+        if (!m.mobile) check(22, m.hint && m.button && m.hint.top >= m.button.bottom, `${prefix} ${cas} : phrase sous le bouton`, JSON.stringify({ button: m.button, hint: m.hint }));
         check(22, m.hint && m.hint.top >= m.headerBottom && m.hint.bottom <= m.bottomTop && m.hint.left >= 0 && m.hint.right <= m.innerWidth,
           `${prefix} ${cas} : phrase dans la fenêtre, entre l'en-tête et la barre du bas`, JSON.stringify({ headerBottom: m.headerBottom, hint: m.hint, bottomTop: m.bottomTop }));
         check(22, noOverflow, `${prefix} ${cas} : aucun débordement horizontal`, `${m.scrollWidth}/${m.innerWidth}`);

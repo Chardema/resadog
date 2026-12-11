@@ -3220,6 +3220,9 @@ export default function BookingPage() {
                            placeholder="Numéro, rue, code postal et ville"
                            className="h-12 bg-white"
                          />
+                         {step2AddressOnlyBlocker && (
+                           <p className="text-sm leading-5 text-gray-700 md:hidden">Saisissez l&apos;adresse de la prestation pour continuer.</p>
+                         )}
                          <p className="text-xs text-gray-500">Utilisée uniquement pour organiser cette visite ou promenade.</p>
                          {formData.serviceType === "DROP_IN" && (
                            <p className="text-sm leading-6 text-orange-800">{CAT_VISIT_PRICING_DESCRIPTION} Choisissez un planning commun pour les passages partagés.</p>
@@ -3311,9 +3314,10 @@ export default function BookingPage() {
                   {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas.
                       Bouton et phrase sur l'adresse dans un même bloc : la phrase reste
                       sous le bouton, y compris en flex-col-reverse sous 480 px. */}
-                  {/* Sous 768 px la barre du bas porte déjà « Voir le récapitulatif » : ce bouton ne s'affiche qu'à partir de md. */}
-                  <div className={`flex-1 min-w-0 max-[479px]:flex-none ${dayCarePickupMissing || !step2AddressOnlyBlocker ? "max-md:hidden" : ""}`}>
-                    <Button type="button" onClick={goNext} disabled={!step2CanContinue} className="max-md:hidden w-full min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800">{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
+                  {/* Sous 768 px la barre du bas porte déjà « Voir le récapitulatif » : ce bouton et sa phrase ne s'affichent qu'à partir de md
+                      (sous md, la phrase est sous le champ adresse). */}
+                  <div className="flex-1 min-w-0 max-[479px]:flex-none max-md:hidden">
+                    <Button type="button" onClick={goNext} disabled={!step2CanContinue} className="w-full min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800">{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
                     {step2AddressOnlyBlocker && (
                       <p className="mt-2 text-sm leading-5 text-gray-700">Saisissez l&apos;adresse de la prestation pour continuer.</p>
                     )}
