@@ -56,6 +56,11 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # Stripe simulé pour le tunnel complet : aucune requête vers api.stripe.com.
+      stripe-mock:
+        image: stripe/stripe-mock:latest
+        ports:
+          - 12111:12111
 
     steps:
       - uses: actions/checkout@v7
@@ -196,6 +201,30 @@ jobs:
           PORT: "3108"
           NEXTAUTH_URL: http://localhost:3108
         run: npm run check:boutons-duree
+
+      # Tunnel complet (FR et DE, 390 px), de vraies écritures dans la base
+      # jetable du job : next start sur 3109 en arrière-plan, aucune route
+      # interceptée. Créés puis supprimés par le test : un client fictif par
+      # langue (un chien chacun), un second client fictif par langue, un admin
+      # fictif « Mégane », leurs réservations, paiements, échéances et
+      # événements webhook. Stripe : le serveur parle à une façade locale
+      # (127.0.0.1:12112, lancée par le test) qui relaie à stripe-mock
+      # (12111) ; côté navigateur, la page Stripe Checkout est factice. Le
+      # paiement est simulé par un événement checkout.session.completed signé
+      # avec STRIPE_WEBHOOK_SECRET. Rien ne part vers Stripe, Resend ou autre
+      # service externe, toute requête hors localhost est bloquée.
+      - name: Complete booking tunnel (FR and DE, 390 px, real writes, Stripe mocked)
+        env:
+          NEXTAUTH_URL: http://localhost:3109
+          BASE_URL: http://localhost:3109
+          STRIPE_API_HOST: 127.0.0.1
+          STRIPE_API_PORT: "12112"
+          STRIPE_API_PROTOCOL: http
+          STRIPE_MOCK_URL: http://127.0.0.1:12111
+        run: |
+          npx next start -p 3109 > /tmp/next-tunnel-complet.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3109/ && break; sleep 1; done
+          npm run check:tunnel-complet || { tail -n 80 /tmp/next-tunnel-complet.log; exit 1; }
 
   migrations:
     name: Prisma schema and migrations
