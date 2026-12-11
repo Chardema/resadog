@@ -97,7 +97,8 @@ describe("webhook checkout.session.completed : plan acompte + solde", () => {
     prismaMock.payment.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.booking.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.booking.findUnique.mockResolvedValue(null);
-    prismaMock.$transaction.mockImplementation(async (operations: Promise<unknown>[]) => Promise.all(operations));
+    prismaMock.$transaction.mockImplementation(async (operations: Promise<unknown>[] | ((tx: typeof prismaMock) => unknown)) =>
+      typeof operations === "function" ? operations(prismaMock) : Promise.all(operations));
     retrievePaymentIntent.mockResolvedValue({ id: "pi_deposit", payment_method: "pm_card_saved" });
   });
 
@@ -121,6 +122,19 @@ describe("webhook checkout.session.completed : plan acompte + solde", () => {
         mandateLegalVersion: "2026-09-13",
       },
     });
+  });
+
+  it("session remplacée depuis : ni carte ni plan écrits sans rattachement du PaymentIntent", async () => {
+    // Le paiement porte une autre session : aucun rattachement, aucune carte.
+    prismaMock.payment.updateMany.mockResolvedValue({ count: 0 });
+
+    const response = await post(completedEvent(depositMetadata));
+
+    expect(response.status).toBe(200);
+    expect(prismaMock.booking.updateMany).not.toHaveBeenCalled();
+    expect(prismaMock.payment.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { bookingId: { in: ["booking_1"] }, stripePaymentId: null, stripeCheckoutSessionId: "cs_test_1" },
+    }));
   });
 
   it("accepte une carte développée par Stripe (objet PaymentMethod)", async () => {

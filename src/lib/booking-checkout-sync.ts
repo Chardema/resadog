@@ -58,26 +58,28 @@ export async function recordCompletedBookingCheckout(
     data: { status: "COMPLETED" },
   });
 
-  const attachPaymentIntent = prisma.payment.updateMany({
-    where: { bookingId: { in: bookingIds }, stripePaymentId: null },
-    data: {
-      stripePaymentId: paymentIntentId,
-      stripeCheckoutSessionId: session.id,
-      stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
-      status: "PROCESSING",
-    },
-  });
+  // Seulement sur la session encore enregistrée : une session remplacée depuis
+  // (nouvelle tentative de paiement) ne rattache jamais son ancien PaymentIntent.
+  const attachWhere = { bookingId: { in: bookingIds }, stripePaymentId: null, stripeCheckoutSessionId: session.id };
+  const attachData = {
+    stripePaymentId: paymentIntentId,
+    stripeCheckoutSessionId: session.id,
+    stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
+    status: "PROCESSING" as const,
+  };
   if (!record) {
-    await attachPaymentIntent;
+    await prisma.payment.updateMany({ where: attachWhere, data: attachData });
   } else {
-    // Une seule transaction : un PaymentIntent rattaché implique un plan enregistré.
-    await prisma.$transaction([
-      attachPaymentIntent,
-      prisma.payment.updateMany({
+    // Une seule transaction : un PaymentIntent rattaché implique un plan
+    // enregistré, et le plan n'est écrit que si ce PaymentIntent est rattaché.
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.updateMany({ where: attachWhere, data: attachData });
+      const withCard = await tx.payment.updateMany({
         where: { bookingId: bookingIds[0], stripePaymentId: paymentIntentId },
         data: { stripePaymentMethodId: paymentMethodId },
-      }),
-      prisma.booking.updateMany({
+      });
+      if (withCard.count !== 1) return;
+      await tx.booking.updateMany({
         where: { id: bookingIds[0] },
         data: {
           paymentPlan: "DEPOSIT_BALANCE",
@@ -87,8 +89,8 @@ export async function recordCompletedBookingCheckout(
           mandateAcceptedAt: record.mandateAcceptedAt,
           mandateLegalVersion: record.mandateLegalVersion,
         },
-      }),
-    ]);
+      });
+    });
   }
 
   // Incrémenter le coupon si utilisé (le code est stocké dans les metadata)
@@ -155,7 +157,17 @@ export async function reconcileBookingCheckout(
   }
 
   if (session.status === "complete") {
-    return { outcome: "ATTACHED", paymentIntentId: await recordCompletedBookingCheckout(session, bookingIds) };
+    const paymentIntentId = await recordCompletedBookingCheckout(session, bookingIds);
+    const attached = await prisma.payment.findFirst({
+      where: { bookingId, stripePaymentId: paymentIntentId },
+      select: { id: true },
+    });
+    // Session remplacée entre-temps : son PaymentIntent n'est pas celui de la
+    // réservation, l'appelant ne doit ni le capturer ni conclure sans empreinte.
+    if (!attached) {
+      throw new Error(`Session Checkout ${session.id} remplacée : PaymentIntent ${paymentIntentId} non rattaché à ${bookingId}`);
+    }
+    return { outcome: "ATTACHED", paymentIntentId };
   }
   if (session.status === "expired") return { outcome: "NO_AUTHORIZATION" };
   return { outcome: "CHECKOUT_OPEN" };

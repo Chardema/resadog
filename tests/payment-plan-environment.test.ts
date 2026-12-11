@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 const { prismaMock, stripeMock, attemptsMock, txMock } = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
   const txMock = {
+    booking: { updateMany: vi.fn() },
     payment: { upsert: vi.fn() },
     checkoutAttempt: { updateMany: vi.fn() },
   };
@@ -113,6 +114,8 @@ beforeEach(() => {
     expires_at: Math.floor(NOW.getTime() / 1000) + 31 * 60,
   }));
   txMock.checkoutAttempt.updateMany.mockResolvedValue({ count: 1 });
+  // La réservation est encore en attente de paiement (verrou relu).
+  txMock.booking.updateMany.mockResolvedValue({ count: 1 });
 });
 
 afterEach(() => {

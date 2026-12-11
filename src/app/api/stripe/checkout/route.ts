@@ -390,6 +390,16 @@ export async function POST(request: NextRequest) {
     );
 
     await prisma.$transaction(async (tx) => {
+      // Verrou des réservations, relues sous verrou : une demande passée entre-temps
+      // en acceptation ou en annulation ne reçoit pas de nouvelle session
+      // (la session créée est expirée par le catch).
+      const stillPending = await tx.booking.updateMany({
+        where: { id: { in: bookings.map((booking) => booking.id) }, status: "PENDING" },
+        data: { status: "PENDING" },
+      });
+      if (stillPending.count !== bookings.length) {
+        throw new Error(`Verrou Checkout perdu pour ${bookingIds.join(",")}`);
+      }
       for (const booking of bookings) {
         // Plan acompte : le paiement Stripe de la réservation porte l'acompte seul.
         const authorizedAmount = depositPlan ? depositPlan.terms.depositAmount : booking.totalPrice;

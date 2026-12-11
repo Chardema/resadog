@@ -103,6 +103,12 @@ export async function POST(
     }
     cancellationClaim = { bookingId: booking.id, previousStatus };
 
+    // Relecture sous verrou : une session Checkout publiée juste avant le
+    // verrou est vue ici (puis expirée) ; après lui, la route Checkout refuse.
+    const claimedBooking = await loadBooking();
+    if (!claimedBooking) return NextResponse.json({ error: "Réservation introuvable" }, { status: 404 });
+    booking = claimedBooking;
+
     // Webhook absent ou en retard : l'empreinte est retrouvée chez Stripe pour
     // être libérée ; une session encore ouverte est expirée. La demande est
     // déjà en CANCELLING : un webhook concurrent ne la traite plus comme active.
@@ -197,9 +203,15 @@ export async function POST(
           }
         } else if (paymentIntent.status === "succeeded") {
           capturedAmount = paymentIntent.amount_received / 100;
+          // Capture partielle : c'est la retenue d'une tentative d'annulation
+          // tardive précédente (réponse perdue). Seul l'excédent éventuel est
+          // remboursé, jamais une part de la retenue.
+          const partiallyCaptured = paymentIntent.amount_received < paymentIntent.amount;
           const refundCents = freeCancellation
             ? paymentIntent.amount_received
-            : Math.round(paymentIntent.amount_received * 0.5);
+            : partiallyCaptured
+              ? Math.max(0, paymentIntent.amount_received - Math.round(paymentIntent.amount * 0.5))
+              : Math.round(paymentIntent.amount_received * 0.5);
           if (refundCents > 0) {
             const refund = await stripe.refunds.create(
               {
@@ -219,8 +231,8 @@ export async function POST(
                 ? "REQUIRES_ACTION"
                 : "PENDING";
             amountRefunded = refundCents / 100;
-            amountRetained = paymentIntent.amount_received / 100 - amountRefunded;
           }
+          amountRetained = paymentIntent.amount_received / 100 - amountRefunded;
         } else if (paymentIntent.status !== "canceled") {
           await prisma.booking.updateMany({
             where: { id: booking.id, status: "CANCELLING" },

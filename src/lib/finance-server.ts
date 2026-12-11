@@ -1,7 +1,6 @@
 import type Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { stripe } from "@/lib/stripe/config";
 import {
   buildFinanceReport, cents, DEFAULT_FINANCE_SETTINGS, financeSettingsSchema,
   toBalanceFinanceSource, toHoursGapFinanceSources, type FinanceSource, type StripeFinanceSnapshot,
@@ -98,7 +97,8 @@ export async function loadFinanceReport(force = false) {
   const storedById = new Map(stored.map((item) => [item.paymentIntentId, item]));
   const snapshots = new Map<string, StripeFinanceSnapshot>();
   const failures: string[] = [];
-  const client = process.env.STRIPE_SECRET_KEY ? stripe : null;
+  // Import différé : sans clé, le client partagé ne peut pas être construit.
+  const client = process.env.STRIPE_SECRET_KEY ? (await import("@/lib/stripe/config")).stripe : null;
   const tasks = [...groups.entries()];
   for (let offset = 0; offset < tasks.length; offset += 4) {
     await Promise.all(tasks.slice(offset, offset + 4).map(async ([id, group]) => {

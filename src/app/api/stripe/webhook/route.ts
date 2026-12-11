@@ -380,15 +380,22 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     });
   }
 
+  // Seules les réservations dont le paiement porte ce PaymentIntent sont
+  // concernées : un ancien PaymentIntent (session remplacée) ne confirme rien.
+  const linkedBookingIds = (await prisma.payment.findMany({
+    where: { bookingId: { in: bookingIds }, stripePaymentId: paymentIntent.id },
+    select: { bookingId: true },
+  })).map((payment) => payment.bookingId);
+
   // Le webhook répare une validation interrompue après la capture Stripe.
   await prisma.booking.updateMany({
-    where: { id: { in: bookingIds } },
+    where: { id: { in: linkedBookingIds } },
     data: {
       depositPaid: true,
     },
   });
 
-  for (const bookingId of bookingIds) {
+  for (const bookingId of linkedBookingIds) {
     const repaired = await prisma.booking.updateMany({
       where: { id: bookingId, status: "ACCEPTING" },
       data: { status: "CONFIRMED" },
@@ -450,8 +457,9 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
     return;
   }
 
+  // Un échec en retard n'efface jamais un paiement déjà capturé ou remboursé.
   await prisma.payment.updateMany({
-    where: { stripePaymentId: paymentIntent.id },
+    where: { stripePaymentId: paymentIntent.id, status: { in: ["PENDING", "PROCESSING"] } },
     data: {
       status: "FAILED",
     },
@@ -459,8 +467,12 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
 
   const bookingIds = getBookingIds(paymentIntent.metadata);
   if (bookingIds.length > 0) {
+    const linkedBookingIds = (await prisma.payment.findMany({
+      where: { bookingId: { in: bookingIds }, stripePaymentId: paymentIntent.id },
+      select: { bookingId: true },
+    })).map((payment) => payment.bookingId);
     await prisma.booking.updateMany({
-      where: { id: { in: bookingIds }, status: "ACCEPTING" },
+      where: { id: { in: linkedBookingIds }, status: "ACCEPTING" },
       data: { status: "PENDING" },
     });
   }

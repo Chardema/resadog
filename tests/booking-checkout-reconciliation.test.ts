@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import Stripe from "stripe";
 import { NextRequest } from "next/server";
 
@@ -116,6 +116,12 @@ const { WEBHOOK_SECRET, db, stripeState, prismaMock, stripeMock, authState, emai
         return { ...row };
       }),
       updateMany: updateMany(db.payments),
+      findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) =>
+        [...db.payments.values()].filter((row) => matches(row, where)).map((row) => ({ ...row }))),
+      findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+        const row = [...db.payments.values()].find((candidate) => matches(candidate, where));
+        return row ? { ...row } : null;
+      }),
     },
     checkoutAttempt: { updateMany: updateMany(db.attempts) },
     coupon: { updateMany: vi.fn(async () => ({ count: 0 })) },
@@ -848,5 +854,200 @@ describe("jamais de confirmation sans empreinte valide chez Stripe", () => {
     expect(booking().status).toBe("PENDING");
     expect(payment().stripePaymentId).toBeNull();
     expect(stripeState.captures).toHaveLength(0);
+  });
+});
+
+describe("corrections de la revue", () => {
+  it.each([
+    ["l'équipe", "findUnique" as const, () => cancelAsTeam()],
+    ["le client", "findFirst" as const, () => cancelByClient()],
+  ])("C3 : annulation par %s : la session Checkout publiée juste avant le verrou est vue et expirée", async (_label, read, cancel) => {
+    // Ancienne session expirée sans paiement ; la route Checkout publie une
+    // nouvelle session juste après la première lecture de l'annulation.
+    session().status = "expired";
+    const readMock = prismaMock.booking[read] as unknown as Mock<(args: unknown) => Promise<unknown>>;
+    const readBooking = readMock.getMockImplementation()!;
+    let published = false;
+    readMock.mockImplementation(async (args) => {
+      const snapshot = await readBooking(args);
+      if (!published && (args as { include?: { payment?: boolean } }).include?.payment) {
+        published = true;
+        stripeState.sessions.set("cs_new", { ...session(), id: "cs_new", status: "open", payment_intent: null });
+        payment().stripeCheckoutSessionId = "cs_new";
+      }
+      return snapshot;
+    });
+
+    const response = await cancel().finally(() => readMock.mockImplementation(readBooking));
+
+    expect(published).toBe(true);
+    expect(response.status).toBe(200);
+    expect(booking().status).toBe("CANCELLED");
+    expect(stripeState.expires).toEqual(["cs_new"]);
+    expect(stripeState.sessions.get("cs_new")!.status).toBe("expired");
+  });
+
+  // PaymentIntent historique (paiement groupé) partagé par deux réservations.
+  const shareIntentWithSecondBooking = () => {
+    clientPays();
+    intent()!.metadata = { bookingIds: `${BOOKING_ID},booking_2`, userId: "user_1" };
+    session().metadata = { ...session().metadata, bookingIds: `${BOOKING_ID},booking_2` };
+    db.bookings.set("booking_2", { ...booking(), id: "booking_2" });
+    db.payments.set("payment_2", { ...payment(), id: "payment_2", bookingId: "booking_2", stripePaymentId: INTENT_ID });
+    payment().stripePaymentId = INTENT_ID;
+  };
+
+  it("C4 : PaymentIntent partagé : l'acceptation est refusée, rien n'est capturé ni crédité", async () => {
+    shareIntentWithSecondBooking();
+
+    const response = await accept();
+
+    expect(response.status).toBe(409);
+    expect(stripeState.captures).toHaveLength(0);
+    expect(booking().status).toBe("PENDING");
+    expect(payment().status).not.toBe("SUCCEEDED");
+  });
+
+  it("C4 : PaymentIntent partagé déjà encaissé : l'annulation par l'équipe ne rembourse pas l'autre réservation", async () => {
+    shareIntentWithSecondBooking();
+    Object.assign(intent()!, { status: "succeeded", amount_received: AMOUNT_CENTS, amount_capturable: 0 });
+    for (const [bookingId, paymentId] of [[BOOKING_ID, "payment_1"], ["booking_2", "payment_2"]]) {
+      db.bookings.get(bookingId)!.status = "CONFIRMED";
+      Object.assign(db.payments.get(paymentId)!, { status: "SUCCEEDED", capturedAmount: 300 });
+    }
+
+    const response = await cancelAsTeam();
+
+    expect(response.status).toBe(409);
+    expect(stripeState.refundCreates).toHaveLength(0);
+    expect(booking().status).toBe("CONFIRMED");
+    expect(db.bookings.get("booking_2")!.status).toBe("CONFIRMED");
+  });
+
+  // Nouvelle tentative de paiement enregistrée pendant que l'ancienne session
+  // (terminée, webhook absent) est relue chez Stripe.
+  const replaceSessionDuringRetrieve = () => {
+    stripeState.onSessionRetrieve = () => {
+      stripeState.sessions.set("cs_new", { ...session(), id: "cs_new", status: "open", payment_intent: null });
+      payment().stripeCheckoutSessionId = "cs_new";
+    };
+  };
+
+  it("D5 : session remplacée pendant la réconciliation : l'ancien PaymentIntent n'est ni rattaché ni capturé", async () => {
+    clientPays();
+    replaceSessionDuringRetrieve();
+
+    const response = await accept();
+
+    expect(response.status).toBe(502);
+    expect(stripeState.captures).toHaveLength(0);
+    expect(booking().status).toBe("PENDING");
+    expect(payment()).toMatchObject({ stripePaymentId: null, stripeCheckoutSessionId: "cs_new" });
+  });
+
+  it("D5 : webhook de l'ancienne session après remplacement : rien n'est rattaché", async () => {
+    clientPays();
+    const oldSessionEvent = checkoutCompletedEvent();
+    payment().stripeCheckoutSessionId = "cs_new";
+
+    expect((await deliver(oldSessionEvent)).status).toBe(200);
+
+    expect(payment()).toMatchObject({ stripePaymentId: null, stripeCheckoutSessionId: "cs_new" });
+  });
+
+  // Ancien PaymentIntent de la réservation (session remplacée depuis).
+  const oldIntent = (status: string) => ({
+    id: "pi_old",
+    object: "payment_intent",
+    status,
+    amount: AMOUNT_CENTS,
+    amount_capturable: 0,
+    amount_received: status === "succeeded" ? AMOUNT_CENTS : 0,
+    currency: "eur",
+    payment_method: "pm_card",
+    metadata: { bookingIds: BOOKING_ID, userId: "user_1" },
+  });
+
+  it("D2 : payment_intent.succeeded d'un ancien PaymentIntent ne confirme pas la demande en cours d'acceptation", async () => {
+    clientPays();
+    expect((await deliver(checkoutCompletedEvent())).status).toBe(200);
+    booking().status = "ACCEPTING";
+
+    const response = await deliver({ id: "evt_old_succeeded", type: "payment_intent.succeeded", data: { object: oldIntent("succeeded") } });
+
+    expect(response.status).toBe(200);
+    expect(booking()).toMatchObject({ status: "ACCEPTING", depositPaid: false });
+    expect(emailMock.sendBookingConfirmationEmail).not.toHaveBeenCalled();
+    expect(payment()).toMatchObject({ stripePaymentId: INTENT_ID, status: "PROCESSING" });
+  });
+
+  it("D2 : payment_intent.payment_failed en retard n'efface pas un paiement capturé", async () => {
+    clientPays();
+    expect((await accept()).status).toBe(200);
+    expect(payment().status).toBe("SUCCEEDED");
+
+    const response = await deliver({ id: "evt_late_failed", type: "payment_intent.payment_failed", data: { object: { ...intent()!, status: "requires_payment_method" } } });
+
+    expect(response.status).toBe(200);
+    expect(payment()).toMatchObject({ status: "SUCCEEDED", capturedAmount: 300 });
+    expect(booking().status).toBe("CONFIRMED");
+  });
+
+  it("D2 : payment_intent.payment_failed d'un ancien PaymentIntent ne rend pas la demande en cours d'acceptation", async () => {
+    clientPays();
+    expect((await deliver(checkoutCompletedEvent())).status).toBe(200);
+    booking().status = "ACCEPTING";
+
+    const response = await deliver({ id: "evt_old_failed", type: "payment_intent.payment_failed", data: { object: oldIntent("requires_payment_method") } });
+
+    expect(response.status).toBe(200);
+    expect(booking().status).toBe("ACCEPTING");
+    expect(payment()).toMatchObject({ stripePaymentId: INTENT_ID, status: "PROCESSING" });
+  });
+
+  it("C2 : reprise d'une annulation tardive après une capture de la retenue : rien n'est remboursé sur la retenue", async () => {
+    // Prestation dans moins de 48 h : annulation tardive, 50 % retenus.
+    const tomorrow = new Date();
+    tomorrow.setUTCHours(0, 0, 0, 0);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    Object.assign(booking(), { startDate: tomorrow, endDate: new Date(tomorrow.getTime() + 2 * 86_400_000) });
+    clientPays();
+    expect((await deliver(checkoutCompletedEvent())).status).toBe(200);
+    // Stripe capture la retenue, mais la réponse est perdue.
+    stripeMock.paymentIntents.capture.mockImplementationOnce(async (id: string, captureParams: { amount_to_capture?: number }, options?: { idempotencyKey?: string }) => {
+      stripeState.captures.push({ id, idempotencyKey: options?.idempotencyKey });
+      Object.assign(intent()!, { status: "succeeded", amount_received: captureParams.amount_to_capture, amount_capturable: 0 });
+      throw Object.assign(new Error("Connexion à Stripe impossible"), { type: "StripeConnectionError" });
+    });
+
+    const first = await cancelByClient();
+    expect(first.status).toBe(500);
+    expect(booking().status).toBe("PENDING");
+    expect(intent()!.amount_received).toBe(AMOUNT_CENTS / 2);
+
+    const retry = await cancelByClient();
+
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ policy: "LATE", amountRefunded: 0, amountRetained: 150 });
+    expect(stripeState.refundCreates).toHaveLength(0);
+    expect(booking().status).toBe("CANCELLED");
+    expect(payment()).toMatchObject({ status: "SUCCEEDED", capturedAmount: 150, refundAmount: 0 });
+  });
+
+  it("D1 : capture encore en traitement chez Stripe : ni paiement réussi ni confirmation", async () => {
+    clientPays();
+    stripeMock.paymentIntents.capture.mockImplementationOnce(async (id: string, _params: unknown, options?: { idempotencyKey?: string }) => {
+      stripeState.captures.push({ id, idempotencyKey: options?.idempotencyKey });
+      Object.assign(intent()!, { status: "processing", amount_capturable: 0, amount_received: 0 });
+      return { ...intent()! };
+    });
+
+    const response = await accept();
+
+    expect(response.status).toBe(409);
+    expect(booking().status).toBe("PENDING");
+    expect(payment().status).not.toBe("SUCCEEDED");
+    expect(payment().capturedAmount).toBe(0);
+    expect(stripeState.captures).toHaveLength(1);
   });
 });

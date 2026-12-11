@@ -36,7 +36,7 @@ import {
   restoreBalanceAfterFailedCancellation,
   type BalanceCancellationClaim,
 } from "@/lib/deposit-cancellation";
-import { reconcileBookingCheckout } from "@/lib/booking-checkout-sync";
+import { getBookingIds, reconcileBookingCheckout } from "@/lib/booking-checkout-sync";
 
 const statusUpdateSchema = z.object({
   status: z.enum(["CONFIRMED", "CANCELLED", "COMPLETED"]),
@@ -232,7 +232,17 @@ export async function PATCH(
       let paymentIntent = null;
       try {
         paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId);
-        
+
+        // PaymentIntent historique partagé par plusieurs réservations : chacune
+        // serait confirmée avec le montant entier encaissé.
+        if (getBookingIds(paymentIntent.metadata).length > 1) {
+          await releaseBookingConfirmationClaim(booking.id);
+          return NextResponse.json(
+            { error: "Ce paiement Stripe est partagé avec une autre réservation : l'acceptation doit être traitée manuellement dans Stripe." },
+            { status: 409 }
+          );
+        }
+
         if (paymentIntent.status === 'requires_capture') {
           // Plan acompte : le PaymentIntent n'autorise que l'acompte, c'est lui seul qui est capturé.
           paymentIntent = await stripe.paymentIntents.capture(
@@ -240,6 +250,15 @@ export async function PATCH(
             {},
             { idempotencyKey: `booking:${booking.id}:confirmation-capture` }
           );
+          // Capture pas encore aboutie (processing) : rien n'est encaissé, la
+          // réservation n'est pas confirmée.
+          if (paymentIntent.status !== "succeeded") {
+            await releaseBookingConfirmationClaim(booking.id);
+            return NextResponse.json(
+              { error: `Le paiement Stripe ne peut pas être capturé (statut: ${paymentIntent.status})` },
+              { status: 409 }
+            );
+          }
         } else if (paymentIntent.status === "canceled" && isAuthorizationExpiryEnabled()) {
           // Autorisation expirée : la demande ne peut plus être acceptée, elle
           // passe en « Demande expirée » et le client est prévenu.
@@ -310,6 +329,17 @@ export async function PATCH(
         );
       }
       cancellationClaim = { bookingId: booking.id, previousStatus: booking.status };
+
+      // Relecture sous verrou : une session Checkout publiée juste avant le
+      // verrou est vue ici (puis expirée) ; après lui, la route Checkout refuse.
+      const claimedBooking = await loadBooking();
+      if (!claimedBooking) {
+        return NextResponse.json(
+          { error: "Réservation non trouvée" },
+          { status: 404 }
+        );
+      }
+      booking = claimedBooking;
     }
 
     // Webhook absent ou en retard : l'empreinte est retrouvée chez Stripe pour
