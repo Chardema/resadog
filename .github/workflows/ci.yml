@@ -39,7 +39,10 @@ jobs:
   checks:
     name: Lint, typecheck, build, tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Les contrôles navigateur, lancés l'un après l'autre, font l'essentiel
+    # des 19 min du job (décembre 2026) : 35 min laissent de la marge sans
+    # retirer aucun contrôle. Piste suivante : les répartir en jobs parallèles.
+    timeout-minutes: 35
 
     # Base jetable pour les tests (comptes clients fictifs).
     services:
