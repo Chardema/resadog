@@ -32,7 +32,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "← Retour": "← Zurück",
   "← Retour au dashboard": "← Zurück zum Dashboard",
   "+ Ajouter un vaccin": "+ Fügen Sie einen Impfstoff hinzu",
-  "⏳ Réponse en principe sous 48 h, une fois votre dossier complet.": "⏳ Antwort in der Regel innerhalb von 48\u00a0Std., sobald Ihre Unterlagen vollständig sind.",
+  "⏳ Réponse en principe sous 48 h.": "⏳ Antwort in der Regel innerhalb von 48\u00a0Std.",
   "🇩🇪 Hundebetreuung": "🇩🇪 Hundebetreuung",
   "🇪🇸 Guardería perros": "🇪🇸 Hundegitter",
   "🇬🇧 Dog Boarding Disneyland Paris": "🇬🇧 Hundepension im Disneyland Paris",

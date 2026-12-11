@@ -50,7 +50,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "← Retour au dashboard": "← Back to dashboard",
   "+ Ajouter un vaccin": "+ Add a vaccine",
   "+ ce jour": "+ this day",
-  "⏳ Réponse en principe sous 48 h, une fois votre dossier complet.": "⏳ You will normally get a reply within 48 h, once your file is complete.",
+  "⏳ Réponse en principe sous 48 h.": "⏳ You will normally get a reply within 48 h.",
   "⚠️ Paiement échoué": "⚠️ Payment failed",
   "🇬🇧 Dog Boarding Disneyland Paris": "🇬🇧 Dog Boarding Disneyland Paris",
   "✅ Disponible": "✅ Available",

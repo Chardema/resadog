@@ -106,7 +106,7 @@ function BookingSuccessContent() {
               Votre demande de réservation a bien été enregistrée.
             </p>
             <div className="rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm font-medium text-orange-800">
-              ⏳ Réponse en principe sous 48 h, une fois votre dossier complet.
+              ⏳ Réponse en principe sous 48 h.
             </div>
             <p className="text-sm">
               Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués <strong>par téléphone</strong>.
