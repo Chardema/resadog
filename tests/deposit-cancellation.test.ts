@@ -410,7 +410,7 @@ describe("non-régression FULL : barème 48 h / 50 % inchangé", () => {
   });
 
   it("< 48 h sur autorisation : capture partielle de 50 % avec la clé historique", async () => {
-    seed({ plan: "FULL", bookingStatus: "PENDING", deposit: "requires_capture" });
+    seed({ plan: "FULL", bookingStatus: "CONFIRMED", deposit: "requires_capture" });
     parisNow(H24);
     const body = await (await cancel()).json();
     expect(body).toMatchObject({ policy: "LATE", amountRetained: 150 });
@@ -536,10 +536,11 @@ describe("rejeu de l'annulation client : idempotence", () => {
 });
 
 // Le PaymentIntent capturé sur une partie seulement de l'autorisation ne
-// doit jamais conserver plus que la tranche prévue.
-describe("capture partielle de l'acompte (demande non acceptée, < 48 h)", () => {
+// doit jamais conserver plus que la tranche prévue. Réservation acceptée :
+// une demande encore en attente s'annule toujours sans frais.
+describe("capture partielle de l'acompte (réservation acceptée, < 48 h)", () => {
   it("capture au plus l'acompte autorisé", async () => {
-    seed({ bookingStatus: "PENDING", deposit: "requires_capture", balance: null });
+    seed({ bookingStatus: "CONFIRMED", deposit: "requires_capture", balance: null });
     parisNow(H24);
     const body = await (await cancel()).json();
     expect(body).toMatchObject({ tier: "HALF_RETAINED", amountRetained: 90, amountReleased: 0 });
@@ -559,9 +560,9 @@ describe("garde sk_test_ de la retenue du barème acompte", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("clé live : aucune capture, demande restaurée", async () => {
+  it("clé live : aucune capture, réservation restaurée", async () => {
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_factice_0000");
-    seed({ bookingStatus: "PENDING", deposit: "requires_capture", balance: null });
+    seed({ bookingStatus: "CONFIRMED", deposit: "requires_capture", balance: null });
     parisNow(H24);
 
     const response = await cancel();
@@ -569,13 +570,13 @@ describe("garde sk_test_ de la retenue du barème acompte", () => {
     expect(response.ok).toBe(false);
     expect(stripeMock.paymentIntents.capture).not.toHaveBeenCalled();
     expect(stripeMock.paymentIntents.cancel).not.toHaveBeenCalled();
-    expect(booking()).toMatchObject({ status: "PENDING", cancellationOrigin: null });
+    expect(booking()).toMatchObject({ status: "CONFIRMED", cancellationOrigin: null });
     expect(vi.mocked(console.error).mock.calls.flat().join(" ")).not.toContain("sk_live_factice");
   });
 
   it("FULL avec une clé live : capture partielle historique inchangée", async () => {
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_factice_0000");
-    seed({ plan: "FULL", bookingStatus: "PENDING", deposit: "requires_capture" });
+    seed({ plan: "FULL", bookingStatus: "CONFIRMED", deposit: "requires_capture" });
     parisNow(H24);
     const body = await (await cancel()).json();
     expect(body).toMatchObject({ policy: "LATE", amountRetained: 150 });

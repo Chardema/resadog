@@ -1,14 +1,12 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type ServiceType } from "@prisma/client";
 import {
-  countBookingsByDate,
+  getAvailabilityRequest,
   getBookingDateKeys,
-  getBookingSlotsForDate,
-  getDateRangeBounds,
-  getHourlyBookingConflicts,
-  toDateKey,
+  type AvailabilityBooking,
 } from "@/lib/booking-availability";
+import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
 import { prisma } from "@/lib/db/prisma";
-import { isHourlyServiceType } from "@/lib/services";
+import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
 
 const bookingForConfirmation = Prisma.validator<Prisma.BookingDefaultArgs>()({
@@ -141,76 +139,28 @@ export async function releaseBookingConfirmationClaim(bookingId: string) {
   });
 }
 
-/** Shared capacity gate for online and directly recorded reservations. Caller must use a transaction. */
-export async function assertBookingCapacity(tx: Prisma.TransactionClient, booking: import("@/lib/booking-availability").AvailabilityBooking & { serviceType: import("@prisma/client").ServiceType }) {
-  const bookingDateKeys = getBookingDateKeys(booking);
-  for (const key of bookingDateKeys.map(date => `booking-confirmation:${booking.serviceType}:${date}`).sort()) {
+/**
+ * Contrôle de capacité à l'acceptation (en ligne ou réservation directe),
+ * fait sur le serveur avec la règle partagée de `findUnavailableDates`.
+ * L'appelant doit fournir une transaction.
+ */
+export async function assertBookingCapacity(tx: Prisma.TransactionClient, booking: AvailabilityBooking & { serviceType: ServiceType }) {
+  const request = getAvailabilityRequest(booking);
+  for (const key of request.dayKeys.map(date => `booking-confirmation:${booking.serviceType}:${date}`).sort()) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
   }
-    const selectedDateKeys = new Set(bookingDateKeys);
-    const { start, end } = getDateRangeBounds(bookingDateKeys);
-    const isHourlyService = isHourlyServiceType(booking.serviceType);
-    const [availabilities, existingServiceBookings] = await Promise.all([
-      tx.availability.findMany({
-        where: {
-          date: { gte: start, lte: end },
-          serviceType: booking.serviceType,
-        },
-      }),
-      tx.booking.findMany({
-        where: {
-          id: { not: booking.id },
-          status: { in: ["ACCEPTING", "CANCELLING", "CONFIRMED", "IN_PROGRESS"] },
-          serviceType: booking.serviceType,
-          startDate: { lte: end },
-          endDate: { gte: start },
-        },
-        select: {
-          id: true,
-          startDate: true,
-          endDate: true,
-          startTime: true,
-          endTime: true,
-          serviceType: true,
-          specialRequests: true,
-        },
-      }),
-    ]);
 
-    const availabilityByDate = new Map(
-      availabilities.map((availability) => [toDateKey(availability.date), availability])
-    );
-    const bookingCountsByDate = isHourlyService
-      ? new Map<string, number>()
-      : countBookingsByDate(existingServiceBookings, selectedDateKeys);
-    const requestedSlots = bookingDateKeys.flatMap((dateKey) =>
-      getBookingSlotsForDate(booking, dateKey).map((slot) => ({
-        date: dateKey,
-        startTime: slot.startTime,
-        duration: slot.duration,
-      }))
-    );
-    const hourlyConflictDateKeys = new Set(
-      isHourlyService
-        ? getHourlyBookingConflicts(existingServiceBookings, requestedSlots)
-            .map((slot) => slot.date || "")
-        : []
-    );
-    const blockedDateKeys = bookingDateKeys.filter((dateKey) => {
-      const availability = availabilityByDate.get(dateKey);
-      if (availability && (!availability.available || availability.maxSlots <= 0)) return true;
-      if (isHourlyService) return hourlyConflictDateKeys.has(dateKey);
-      return (bookingCountsByDate.get(dateKey) || 0) >= (availability?.maxSlots ?? 1);
-    });
-
-    if (blockedDateKeys.length > 0) {
-      throw new BookingConfirmationError(
-        "UNAVAILABLE",
-        isHourlyService
-          ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} créneau(x) sont déjà bloqués ou réservés.`
+  const unavailable = await findUnavailableDatesInDb(tx, request, { excludeBookingId: booking.id });
+  if (unavailable.length > 0) {
+    const blockedDateKeys = unavailable.map(({ date }) => date);
+    throw new BookingConfirmationError(
+      "UNAVAILABLE",
+      isHourlyServiceType(booking.serviceType)
+        ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} créneau(x) sont déjà bloqués ou réservés.`
+        : isOvernightServiceType(booking.serviceType)
+          ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} nuit(s) ou date(s) sont déjà occupées ou bloquées (un seul animal hébergé par nuit).`
           : `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} date(s) sont déjà bloquées ou réservées.`,
-        blockedDateKeys
-      );
-    }
-
+      blockedDateKeys
+    );
+  }
 }

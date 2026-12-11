@@ -106,7 +106,7 @@ function BookingSuccessContent() {
               Votre demande de réservation a bien été enregistrée.
             </p>
             <div className="rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm font-medium text-orange-800">
-              ⏳ Nous validerons votre demande sous 48h maximum.
+              ⏳ Réponse en principe sous 48 h.
             </div>
             <p className="text-sm">
               Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués <strong>par téléphone</strong>.
@@ -125,8 +125,8 @@ function BookingSuccessContent() {
 
           <div className="space-y-4">
             <Link href="/dashboard">
-              <Button className="h-14 w-full rounded-xl bg-gray-900 text-lg font-bold text-white shadow-xl transition-all hover:scale-[1.02] hover:bg-green-600">
-                Aller à mon Dashboard
+              <Button className="h-auto min-h-14 w-full whitespace-normal py-2 leading-tight rounded-xl bg-gray-900 text-lg font-bold text-white shadow-xl transition-all hover:scale-[1.02] hover:bg-green-600">
+                Aller à mon espace client
               </Button>
             </Link>
 

@@ -81,7 +81,10 @@ export async function POST(
     }
 
     const freeCancellationWindowHours = STANDARD_FREE_CANCELLATION_HOURS;
-    const freeCancellation = hoursBeforeStart >= freeCancellationWindowHours;
+    // Demande pas encore acceptée par Mégane : annulation toujours gratuite,
+    // quel que soit le délai (empreinte libérée ou paiement remboursé en entier).
+    const pendingRequest = booking.status === "PENDING";
+    const freeCancellation = pendingRequest || hoursBeforeStart >= freeCancellationWindowHours;
     let amountRefunded = 0;
     let amountRetained = 0;
     let capturedAmount = booking.payment?.capturedAmount || 0;
@@ -124,10 +127,16 @@ export async function POST(
     }
 
     // Plan acompte (spec 07, §5.6) : barème J-7 / 48 h, acompte et solde
-    // traités chacun sur leur PaymentIntent. Le plan FULL continue ci-dessous.
+    // traités chacun sur leur PaymentIntent ; une demande encore en attente ne
+    // retient rien. Le plan FULL continue ci-dessous.
     if (isDepositBalanceBooking(booking)) {
       balanceClaim = await claimBalanceForCancellation(booking.id);
-      const result = await processDepositPlanCancellation({ booking, balance: balanceClaim, actor: "CLIENT" });
+      const result = await processDepositPlanCancellation({
+        booking,
+        balance: balanceClaim,
+        actor: "CLIENT",
+        pendingRequest,
+      });
       await prisma.$transaction(async (tx) => {
         if (booking.payment && result.paymentUpdate) {
           await tx.payment.update({ where: { id: booking.payment.id }, data: result.paymentUpdate });

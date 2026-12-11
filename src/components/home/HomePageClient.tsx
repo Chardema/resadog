@@ -370,7 +370,7 @@ export function HomePageClient({
                   Garderie de jour
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-gray-600">
-                  Accueil dès 6h30 à 10 minutes des parcs Disney : jeux, sorties, repos au calme et compagnie continue jusqu’à 10 h de garde en journée.
+                  Accueil à 10 minutes des parcs Disney : jeux, sorties, repos au calme et compagnie continue jusqu’à 10 h de garde en journée.
                 </p>
 
                 <div className="mt-5 grid grid-cols-2 gap-3">
@@ -392,7 +392,7 @@ export function HomePageClient({
               </div>
 
               <div className="mt-6 flex items-center justify-between border-t border-amber-100/80 pt-4">
-                <span className="text-xs text-gray-500">Dépose dès 6h30 · Retour jusqu’à 20h30</span>
+                <span className="text-xs text-gray-500">Vous choisissez vos heures de dépôt et de retrait</span>
                 <Link
                   href="/booking?service=DAY_CARE"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors hover:bg-gray-800"

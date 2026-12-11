@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { formatBookingAmount } from "@/lib/booking-locale-format";
 
+const ICAL_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=300";
+
 // GET /api/calendar/ical?token=<calendarToken>&mode=admin
 // Flux iCal réservé à l'admin : toutes les réservations + indisponibilités.
 export async function GET(request: NextRequest) {
@@ -128,7 +130,12 @@ export async function GET(request: NextRequest) {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": 'attachment; filename="lapatteDoree.ics"',
-      "Cache-Control": "no-cache, no-store, must-revalidate",
+      // L'URL porte un jeton secret (32 octets aléatoires) : le CDN peut garder
+      // le flux 5 min, puis le resservir 5 min de plus pendant qu'il le
+      // recalcule. Un agenda interrogé toutes les 3 min ne refait donc plus
+      // les requêtes en base à chaque appel. Les refus (401, 403, 404) ne
+      // portent pas cet en-tête et ne sont pas mis en cache.
+      "Cache-Control": ICAL_CACHE_CONTROL,
     },
   });
 }

@@ -17,7 +17,7 @@ const readSource = (relPath: string) =>
   fs.readFileSync(path.join(rootDir, relPath), "utf8");
 
 describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, NAP/JSON-LD, WCAG AA & real GBP photos", () => {
-  it("enriches getLocalBusinessJsonLd with email, hasMap, og-image.jpg, addressRegion, openingHoursSpecification, knowsAbout and the ACACED credential", () => {
+  it("enriches getLocalBusinessJsonLd with email, hasMap, og-image.jpg, addressRegion, no opening hours, knowsAbout and the ACACED credential", () => {
     const jsonLd = getLocalBusinessJsonLd();
 
     expect(jsonLd.email).toBe(LEGAL_INFORMATION.contactEmail);
@@ -33,22 +33,8 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
       "Promenade canine",
     ]);
     expect(jsonLd.hasCredential.identifier).toBe(LEGAL_INFORMATION.acaced.number);
-    expect(jsonLd.openingHoursSpecification).toEqual([
-      {
-        "@type": "OpeningHoursSpecification",
-        dayOfWeek: [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-          "Sunday",
-        ],
-        opens: "06:30",
-        closes: "20:30",
-      },
-    ]);
+    // Heures choisies par le client et confirmées à la demande : aucune plage publiée.
+    expect(jsonLd).not.toHaveProperty("openingHoursSpecification");
     // Zone desservie uniquement : ni rue ni coordonnées GPS publiées.
     expect(jsonLd).not.toHaveProperty("geo");
     expect(jsonLd.sameAs).toContain(

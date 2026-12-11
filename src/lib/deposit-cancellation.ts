@@ -270,7 +270,7 @@ export const getDepositCancellationKey = (
 const metadataOrigin = (actor: DepositCancellationActor) => (actor === "TEAM" ? "TEAM" : "CLIENT");
 
 /**
- * Applique le barème §5.6 : relit les deux PaymentIntents, calcule la retenue
+ * Applique le barème §5.6 (sauf demande encore en attente, toujours gratuite) : relit les deux PaymentIntents, calcule la retenue
  * bornée aux sommes encaissées, puis libère / capture / rembourse l'acompte et
  * rembourse le solde. L'échéance doit avoir été fermée par claimBalanceForCancellation.
  */
@@ -278,6 +278,8 @@ export async function processDepositPlanCancellation(input: {
   booking: DepositPlanCancellationBooking;
   balance: BalanceCancellationClaim | null;
   actor: DepositCancellationActor;
+  // Demande pas encore acceptée : rien n'est retenu, quel que soit le délai.
+  pendingRequest?: boolean;
   now?: Date;
 }): Promise<DepositPlanCancellationResult> {
   const { booking, actor } = input;
@@ -320,6 +322,7 @@ export async function processDepositPlanCancellation(input: {
     balanceCollectedAmount: balanceCents / 100,
     startsAt: getBookingStartsAt(booking.startDate, booking.startTime),
     cancelledAt: now,
+    pendingRequest: input.pendingRequest,
   });
 
   const metadata = { bookingId: booking.id, cancellationOrigin: metadataOrigin(actor), cancellationTier: outcome.tier };

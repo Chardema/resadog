@@ -163,7 +163,7 @@ export const spanishDisneyPage: DisneyPageContent = {
       {
         question: "¿Guardería de día (35 €) o alojamiento 24 h (45 €) para un día completo en el parque?",
         answer:
-          "La guardería de día cubre hasta 10 horas en el mismo día. Si se queda hasta los fuegos artificiales (a menudo hacia las 22 h o 23 h), elija el alojamiento 24 h: su perro pasa la noche tranquilo con nosotros y usted lo recoge a la mañana siguiente, desde las 6:30 o a la hora acordada al reservar.",
+          "La guardería de día cubre hasta 10 horas en el mismo día. Si se queda hasta los fuegos artificiales (a menudo hacia las 22 h o 23 h), elija el alojamiento 24 h: su perro pasa una noche tranquila con nosotros y usted lo recoge al día siguiente. Usted elige sus horas de entrega y de recogida. Se las confirmamos en cuanto veamos su solicitud.",
       },
       {
         question: "¿A qué distancia están de Disneyland Paris y cómo se llega?",
@@ -183,7 +183,7 @@ export const spanishDisneyPage: DisneyPageContent = {
       {
         question: "¿Puedo dejar a mi perro temprano, antes de que abran los parques?",
         answer:
-          "Sí. Al reservar en línea elige la hora exacta de entrega y de recogida, para dejar a su perro antes de ir a la entrada del parque. Recibimos desde las 6:30.",
+          "Sí. Al reservar en línea elige las horas exactas de entrega y de recogida, para dejar a su perro antes de ir a la entrada del parque. Se las confirmamos en cuanto veamos su solicitud.",
       },
       {
         question: "¿La Patte Dorée está afiliada a Disneyland Paris?",
