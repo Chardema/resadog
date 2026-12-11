@@ -71,6 +71,7 @@ const completedEvent = (metadata: Record<string, string>, id = "evt_checkout_com
       id: "cs_test_1",
       object: "checkout.session",
       mode: "payment",
+      amount_total: metadata.paymentPlan ? 9000 : 30000,
       payment_intent: "pi_deposit",
       customer: "cus_test",
       metadata,
@@ -97,7 +98,7 @@ describe("webhook checkout.session.completed : plan acompte + solde", () => {
     prismaMock.payment.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.booking.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.booking.findUnique.mockResolvedValue(null);
-    prismaMock.$transaction.mockImplementation(async (operations: Promise<unknown>[]) => Promise.all(operations));
+    prismaMock.$transaction.mockImplementation(async (work) => work(prismaMock));
     retrievePaymentIntent.mockResolvedValue({ id: "pi_deposit", payment_method: "pm_card_saved" });
   });
 
@@ -107,8 +108,8 @@ describe("webhook checkout.session.completed : plan acompte + solde", () => {
     expect(response.status).toBe(200);
     expect(retrievePaymentIntent).toHaveBeenCalledWith("pi_deposit");
     expect(prismaMock.payment.updateMany).toHaveBeenCalledWith({
-      where: { bookingId: "booking_1", stripePaymentId: "pi_deposit" },
-      data: { stripePaymentMethodId: "pm_card_saved" },
+      where: expect.objectContaining({ bookingId: "booking_1", stripeCheckoutSessionId: "cs_test_1", stripePaymentId: null }),
+      data: expect.objectContaining({ stripePaymentId: "pi_deposit", stripePaymentMethodId: "pm_card_saved" }),
     });
     expect(prismaMock.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "booking_1" },
@@ -128,7 +129,7 @@ describe("webhook checkout.session.completed : plan acompte + solde", () => {
     const response = await post(completedEvent(depositMetadata));
     expect(response.status).toBe(200);
     expect(prismaMock.payment.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      data: { stripePaymentMethodId: "pm_expanded" },
+      data: expect.objectContaining({ stripePaymentMethodId: "pm_expanded", stripePaymentId: "pi_deposit" }),
     }));
   });
 

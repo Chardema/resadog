@@ -2,6 +2,7 @@ import { isDirectPayment } from "@/lib/direct-booking";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { BookingCheckoutError, reconcileBookingCheckout, validBookingIntent } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import {
   sendBookingConfirmationEmail,
@@ -146,6 +147,13 @@ export async function PATCH(
       );
     }
 
+    // Comme pour ACCEPTING, seule une tentative abandonnée peut être reprise.
+    if (booking.status === "CANCELLING" && booking.updatedAt > new Date(Date.now() - 10 * 60_000)) {
+      return NextResponse.json({ error: "Une opération de paiement est déjà en cours sur cette réservation." }, { status: 409 });
+    }
+
+    booking = await reconcileBookingCheckout(booking, status === "CANCELLED");
+
     // Une réservation payante ne doit jamais être confirmée sans autorisation Stripe.
     if (
       status === "CONFIRMED" &&
@@ -173,10 +181,16 @@ export async function PATCH(
     if (status === "CONFIRMED") {
       try {
         const claim = await claimBookingForConfirmation(bookingId);
-        booking = claim.booking;
         if (claim.unchanged) {
-          return NextResponse.json({ success: true, booking, unchanged: true });
+          return NextResponse.json({ success: true, booking: claim.booking, unchanged: true });
         }
+        // La session ou le plan ne doivent pas changer pendant le verrouillage.
+        if (claim.booking.payment?.stripePaymentId !== booking.payment?.stripePaymentId
+          || claim.booking.paymentPlan !== booking.paymentPlan) {
+          await releaseBookingConfirmationClaim(booking.id);
+          return NextResponse.json({ error: "La réservation vient d'être modifiée. Rechargez la page." }, { status: 409 });
+        }
+        booking = claim.booking;
       } catch (error) {
         if (error instanceof BookingConfirmationError) {
           if (error.code === "FIRST_BOOKING_CONFLICT") {
@@ -206,12 +220,16 @@ export async function PATCH(
     let updatedBooking = null;
 
     // Gestion de la CONFIRMATION (capture de l'argent puis validation atomique)
-    if (status === "CONFIRMED" && booking.payment?.stripePaymentId) {
+    if (status === "CONFIRMED") {
+      if (!booking.payment?.stripePaymentId) {
+        await releaseBookingConfirmationClaim(booking.id);
+        return NextResponse.json({ error: "Aucune autorisation Stripe n'est rattachée à cette réservation" }, { status: 409 });
+      }
       let paymentIntent = null;
       try {
-        paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId);
+        paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId, { expand: ["latest_charge"] });
         
-        if (paymentIntent.status === 'requires_capture') {
+        if (paymentIntent.status === 'requires_capture' && validBookingIntent(booking, paymentIntent)) {
           // Plan acompte : le PaymentIntent n'autorise que l'acompte, c'est lui seul qui est capturé.
           paymentIntent = await stripe.paymentIntents.capture(
             booking.payment.stripePaymentId,
@@ -245,7 +263,7 @@ export async function PATCH(
         // Une coupure réseau peut masquer une capture réussie. On relit Stripe
         // avant de libérer la capacité afin d'éviter un paiement encaissé mais PENDING.
         paymentIntent = await stripe.paymentIntents
-          .retrieve(booking.payment.stripePaymentId)
+          .retrieve(booking.payment.stripePaymentId, { expand: ["latest_charge"] })
           .catch(() => null);
         if (paymentIntent?.status !== "succeeded") {
           await releaseBookingConfirmationClaim(booking.id);
@@ -253,32 +271,51 @@ export async function PATCH(
         }
       }
 
+      if (paymentIntent.status !== "succeeded" || !validBookingIntent(booking, paymentIntent)) {
+        await releaseBookingConfirmationClaim(booking.id);
+        return NextResponse.json({ error: "Impossible de capturer le paiement" }, { status: 409 });
+      }
+
       const capturedAmount = paymentIntent.amount_received / 100;
       updatedBooking = await prisma.$transaction(async (tx) => {
+        const confirmedBooking = await tx.booking.updateMany({
+          where: {
+            id: booking.id, status: "ACCEPTING",
+            payment: { is: { stripePaymentId: paymentIntent.id, status: { in: ["PROCESSING", "SUCCEEDED"] }, refundStatus: null } },
+          },
+          data: { status: "CONFIRMED", cancellationReason: null, depositPaid: true },
+        });
+        // Le webhook de capture peut avoir terminé la confirmation entre-temps.
+        if (confirmedBooking.count !== 1) return null;
         await tx.payment.update({
-          where: { id: booking.payment!.id },
+          where: {
+            id: booking.payment!.id, stripePaymentId: paymentIntent.id,
+            status: { in: ["PROCESSING", "SUCCEEDED"] }, refundStatus: null,
+          },
           data: {
             status: "SUCCEEDED",
             paidAt: booking.payment!.paidAt || new Date(),
             capturedAmount,
           },
         });
-        const confirmedBooking = await tx.booking.updateMany({
-          where: { id: booking.id, status: { in: ["ACCEPTING", "CONFIRMED"] } },
-          data: { status: "CONFIRMED", cancellationReason: null, depositPaid: true },
-        });
-        if (confirmedBooking.count !== 1) {
-          throw new Error(`Verrou de confirmation perdu pour ${booking.id}`);
-        }
         // Plan acompte : le solde devient une échéance programmée à J-7.
         await ensureBalanceInstallment(tx, booking);
         return tx.booking.findUniqueOrThrow({ where: { id: booking.id } });
       });
+      if (!updatedBooking) {
+        const current = await prisma.booking.findUnique({ where: { id: booking.id } });
+        if (current?.status === "CONFIRMED") return NextResponse.json({ success: true, booking: current, unchanged: true });
+        return NextResponse.json({ error: "La réservation vient d'être modifiée. Rechargez la page." }, { status: 409 });
+      }
     }
 
-    if (status === "CANCELLED" && booking.status !== "CANCELLING") {
+    if (status === "CANCELLED") {
       const claimed = await prisma.booking.updateMany({
-        where: { id: booking.id, status: booking.status },
+        where: {
+          id: booking.id, status: booking.status,
+          payment: { is: booking.payment ? { id: booking.payment.id, stripePaymentId: booking.payment.stripePaymentId } : null },
+          ...(booking.status === "CANCELLING" && { updatedAt: booking.updatedAt, cancellationOrigin: "TEAM" }),
+        },
         data: { status: "CANCELLING", cancellationOrigin: "TEAM" },
       });
       if (claimed.count !== 1) {
@@ -287,10 +324,10 @@ export async function PATCH(
           { status: 409 }
         );
       }
-      cancellationClaim = { bookingId: booking.id, previousStatus: booking.status };
-    }
+      if (booking.status !== "CANCELLING") {
+        cancellationClaim = { bookingId: booking.id, previousStatus: booking.status };
+      }
 
-    if (status === "CANCELLED") {
       // Plan acompte : l'échéance du solde est fermée avant tout appel Stripe
       // (ni cron ni reprise Checkout pendant l'annulation), puis acompte et
       // solde encaissé sont remboursés chacun sur leur PaymentIntent.
@@ -305,9 +342,7 @@ export async function PATCH(
         depositPlan = { booking, balance: balanceClaim };
       }
       cancellationPayment = await processTeamCancellationPayment(booking.id, booking.payment, depositPlan);
-    }
 
-    if (!updatedBooking && status === "CANCELLED") {
       updatedBooking = await prisma.$transaction(async (tx) => {
         if (booking.payment && cancellationPayment?.paymentUpdate) {
           await tx.payment.update({
@@ -338,16 +373,6 @@ export async function PATCH(
       });
       cancellationClaim = null;
       balanceClaim = null;
-    } else if (!updatedBooking) {
-      updatedBooking = await prisma.booking.update({
-        where: { id: bookingId },
-        data: {
-          status,
-          cancellationReason: status === "CANCELLED"
-            ? reason
-            : null,
-        },
-      });
     }
 
     if (status === "CONFIRMED") {
@@ -462,7 +487,7 @@ export async function PATCH(
       );
     }
 
-    if (error instanceof TeamCancellationPaymentError) {
+    if (error instanceof TeamCancellationPaymentError || error instanceof BookingCheckoutError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

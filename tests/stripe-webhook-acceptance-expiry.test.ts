@@ -9,6 +9,7 @@ const { WEBHOOK_SECRET, flags, prismaMock, txMock, stripeMock, emailMock, invoic
   const txMock = {
     booking: { updateMany: vi.fn() },
     payment: { updateMany: vi.fn() },
+    bookingInstallment: { upsert: vi.fn() },
   };
   return {
     WEBHOOK_SECRET: "whsec_test_dummy",
@@ -18,7 +19,7 @@ const { WEBHOOK_SECRET, flags, prismaMock, txMock, stripeMock, emailMock, invoic
       stripeWebhookEvent: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
       payment: { updateMany: vi.fn(), findFirst: vi.fn() },
       booking: { updateMany: vi.fn(), findUnique: vi.fn() },
-      bookingInstallment: { upsert: vi.fn() },
+      bookingInstallment: txMock.bookingInstallment,
       user: { update: vi.fn() },
       $transaction: vi.fn(async (callback: (tx: typeof txMock) => unknown) => callback(txMock)),
     },
@@ -74,7 +75,8 @@ const post = (type: string, object: Record<string, unknown>, id = `evt_${type}`)
 
 const depositBooking = {
   id: "booking_1",
-  status: "CONFIRMED",
+  status: "ACCEPTING",
+  clientId: "user_1",
   serviceType: "BOARDING",
   totalPrice: 300,
   startDate: new Date("2027-04-26T00:00:00.000Z"),
@@ -89,7 +91,7 @@ const depositBooking = {
   client: { email: "client@example.test", name: "Client" },
   pets: [{ name: "Rex" }],
   pet: null,
-  payment: { id: "payment_1", amount: 90, status: "PROCESSING", stripePaymentId: "pi_deposit", stripePaymentMethodId: "pm_saved" },
+  payment: { id: "payment_1", amount: 90, currency: "eur", status: "PROCESSING", stripePaymentId: "pi_deposit", stripePaymentMethodId: "pm_saved" },
 };
 
 beforeEach(() => {
@@ -113,7 +115,7 @@ describe("webhook payment_intent.succeeded : acompte capturé (lot 3)", () => {
     id: "pi_deposit",
     object: "payment_intent",
     status: "succeeded",
-    amount_received: 9000,
+    amount_received: 9000, amount: 9000, currency: "eur", capture_method: "manual",
     payment_method: "pm_saved",
     metadata: { bookingIds: "booking_1", userId: "user_1", paymentPlan: "DEPOSIT_BALANCE" },
   };
@@ -142,7 +144,7 @@ describe("webhook payment_intent.succeeded : acompte capturé (lot 3)", () => {
   });
 
   it("validation déjà faite par l'équipe : ni échéance ni e-mail en double", async () => {
-    prismaMock.booking.updateMany.mockResolvedValue({ count: 0 });
+    prismaMock.booking.findUnique.mockResolvedValue({ ...depositBooking, status: "CONFIRMED" });
 
     const response = await post("payment_intent.succeeded", depositIntent);
 
@@ -153,10 +155,10 @@ describe("webhook payment_intent.succeeded : acompte capturé (lot 3)", () => {
 
   it("FULL : e-mail de confirmation habituel, aucune échéance (non-régression)", async () => {
     prismaMock.booking.findUnique.mockResolvedValue({
-      ...depositBooking, paymentPlan: "FULL", depositAmount: 300, balanceAmount: null, balanceDueAt: null,
+      ...depositBooking, payment: { ...depositBooking.payment, amount: 300 }, paymentPlan: "FULL", depositAmount: 300, balanceAmount: null, balanceDueAt: null,
     });
 
-    await post("payment_intent.succeeded", { ...depositIntent, amount_received: 30000, metadata: { bookingIds: "booking_1", userId: "user_1" } });
+    await post("payment_intent.succeeded", { ...depositIntent, amount: 30000, amount_received: 30000, metadata: { bookingIds: "booking_1", userId: "user_1" } });
 
     expect(prismaMock.bookingInstallment.upsert).not.toHaveBeenCalled();
     expect(emailMock.sendBookingDepositConfirmationEmail).not.toHaveBeenCalled();
