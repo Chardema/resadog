@@ -125,7 +125,7 @@ function BookingSuccessContent() {
 
           <div className="space-y-4">
             <Link href="/dashboard">
-              <Button className="h-14 w-full rounded-xl bg-gray-900 text-lg font-bold text-white shadow-xl transition-all hover:scale-[1.02] hover:bg-green-600">
+              <Button className="h-auto min-h-14 w-full whitespace-normal py-2 leading-tight rounded-xl bg-gray-900 text-lg font-bold text-white shadow-xl transition-all hover:scale-[1.02] hover:bg-green-600">
                 Aller à mon Dashboard
               </Button>
             </Link>

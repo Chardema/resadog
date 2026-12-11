@@ -81,7 +81,7 @@ import {
   type AppServiceType,
 } from "@/lib/services";
 import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { BOOKING_DATE_LOCALES, formatBookingDateRanges, formatBookingDateSpan, formatDailyDuration, formatEuroAmount, formatLetterDate, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, formatTunnelDate, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
+import { BOOKING_DATE_LOCALES, formatBookingDateRanges, formatBookingDateSpan, formatBookingNightsSpan, formatDailyDuration, formatEuroAmount, formatLetterDate, formatPawCount, formatShortBookingDate, formatStayMoment, formatTimeRange, formatTunnelDate, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
 import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
 import { DayCarePickup } from "@/components/booking/DayCarePickup";
 import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
@@ -3160,7 +3160,7 @@ export default function BookingPage() {
                 className="space-y-8"
               >
                  <div className="flex justify-between items-center">
-                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">3. Quand ? 📅</h2>
+                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">2. Quand ? 📅</h2>
                  </div>
                  {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
 
@@ -3311,8 +3311,9 @@ export default function BookingPage() {
                   {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas.
                       Bouton et phrase sur l'adresse dans un même bloc : la phrase reste
                       sous le bouton, y compris en flex-col-reverse sous 480 px. */}
-                  <div className={`flex-1 min-w-0 max-[479px]:flex-none ${dayCarePickupMissing ? "max-md:hidden" : ""}`}>
-                    <Button type="button" onClick={goNext} disabled={!step2CanContinue} className="w-full min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800">{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
+                  {/* Sous 768 px la barre du bas porte déjà « Voir le récapitulatif » : ce bouton ne s'affiche qu'à partir de md. */}
+                  <div className={`flex-1 min-w-0 max-[479px]:flex-none ${dayCarePickupMissing || !step2AddressOnlyBlocker ? "max-md:hidden" : ""}`}>
+                    <Button type="button" onClick={goNext} disabled={!step2CanContinue} className="max-md:hidden w-full min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800">{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
                     {step2AddressOnlyBlocker && (
                       <p className="mt-2 text-sm leading-5 text-gray-700">Saisissez l&apos;adresse de la prestation pour continuer.</p>
                     )}
@@ -3441,6 +3442,8 @@ export default function BookingPage() {
                                             </div>
                                           ) : rateLines.map((line, idx) => {
                                             const dateSummary = formatBookingDateRanges(line.dateKeys, locale);
+                                            // Hébergement : nuits comptées sur les dates (arrivée, départ), pas sur les périodes de 24 h facturées.
+                                            const nightsSummary = isOvernightServiceType(formData.serviceType) ? formatBookingNightsSpan(line.dateKeys, locale, config.endDate) : "";
                                             return (
                                               <div key={`${line.label}-${idx}`} className="flex items-start justify-between gap-4 text-xs text-gray-700">
                                                 <div className="min-w-0">
@@ -3448,7 +3451,9 @@ export default function BookingPage() {
                                                   <p className="mt-0.5 text-gray-500">
                                                     {line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}
                                                   </p>
-                                                  {dateSummary && (
+                                                  {nightsSummary ? (
+                                                    <p data-no-translate className="mt-0.5 text-orange-700">{nightsSummary}</p>
+                                                  ) : dateSummary && (
                                                     <p className="mt-0.5 text-orange-700">
                                                       Dates concernées : {dateSummary}
                                                     </p>
