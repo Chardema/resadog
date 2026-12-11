@@ -2,7 +2,7 @@ import { isDirectPayment } from "@/lib/direct-booking";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
-import { BookingCheckoutError, reconcileBookingCheckout, validBookingIntent } from "@/lib/stripe/booking-checkout";
+import { assertCancellationCheckoutUnchanged, BookingCheckoutError, reconcileBookingCheckout, sharedPayments, validBookingIntent } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import {
   sendBookingConfirmationEmail,
@@ -152,7 +152,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Une opération de paiement est déjà en cours sur cette réservation." }, { status: 409 });
     }
 
-    booking = await reconcileBookingCheckout(booking, status === "CANCELLED");
+    booking = await reconcileBookingCheckout(booking, status === "CANCELLED" ? "cancel-team" : "reconcile");
 
     // Une réservation payante ne doit jamais être confirmée sans autorisation Stripe.
     if (
@@ -271,12 +271,16 @@ export async function PATCH(
         }
       }
 
-      if (paymentIntent.status !== "succeeded" || !validBookingIntent(booking, paymentIntent)) {
+      const share = paymentIntent.metadata?.bookingIds?.includes(",")
+        ? (await sharedPayments(paymentIntent))?.get(booking.id) : null;
+      if (paymentIntent.status !== "succeeded" || (share
+        ? share.stripeRefundId || share.refundStatus || !["PROCESSING", "SUCCEEDED"].includes(share.status)
+        : !validBookingIntent(booking, paymentIntent))) {
         await releaseBookingConfirmationClaim(booking.id);
         return NextResponse.json({ error: "Impossible de capturer le paiement" }, { status: 409 });
       }
 
-      const capturedAmount = paymentIntent.amount_received / 100;
+      const capturedAmount = share?.amount ?? paymentIntent.amount_received / 100;
       updatedBooking = await prisma.$transaction(async (tx) => {
         const confirmedBooking = await tx.booking.updateMany({
           where: {
@@ -313,7 +317,10 @@ export async function PATCH(
       const claimed = await prisma.booking.updateMany({
         where: {
           id: booking.id, status: booking.status,
-          payment: { is: booking.payment ? { id: booking.payment.id, stripePaymentId: booking.payment.stripePaymentId } : null },
+          payment: { is: booking.payment ? {
+            id: booking.payment.id, stripePaymentId: booking.payment.stripePaymentId,
+            stripeCheckoutSessionId: booking.payment.stripeCheckoutSessionId,
+          } : null },
           ...(booking.status === "CANCELLING" && { updatedAt: booking.updatedAt, cancellationOrigin: "TEAM" }),
         },
         data: { status: "CANCELLING", cancellationOrigin: "TEAM" },
@@ -327,6 +334,8 @@ export async function PATCH(
       if (booking.status !== "CANCELLING") {
         cancellationClaim = { bookingId: booking.id, previousStatus: booking.status };
       }
+
+      await assertCancellationCheckoutUnchanged(booking);
 
       // Plan acompte : l'échéance du solde est fermée avant tout appel Stripe
       // (ni cron ni reprise Checkout pendant l'annulation), puis acompte et

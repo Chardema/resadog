@@ -1,14 +1,14 @@
 import { Prisma } from "@prisma/client";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { db, stripe, mail } = vi.hoisted(() => ({
   db: {
     booking: {
       findFirst: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(),
-      findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(),
+      deleteMany: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(),
     },
-    payment: { update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
+    payment: { deleteMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
     checkoutAttempt: { updateMany: vi.fn() },
     stripeWebhookEvent: { create: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
     availability: { findMany: vi.fn(async () => []) },
@@ -17,7 +17,8 @@ const { db, stripe, mail } = vi.hoisted(() => ({
     $executeRaw: vi.fn(), $transaction: vi.fn(),
   },
   stripe: {
-    checkout: { sessions: { retrieve: vi.fn() } },
+    checkout: { sessions: { retrieve: vi.fn(), expire: vi.fn() } },
+    charges: { retrieve: vi.fn() },
     paymentIntents: { retrieve: vi.fn(), capture: vi.fn(), cancel: vi.fn() },
     paymentMethods: { retrieve: vi.fn() },
     refunds: { create: vi.fn(), list: vi.fn() },
@@ -41,6 +42,10 @@ vi.mock("@/lib/finance-server", () => ({ loadFinanceReport: async () => null }))
 vi.mock("@/lib/day-care-hours-gap", () => ({ sweepHoursProposals: vi.fn(), isHoursGapMetadata: () => false }));
 vi.mock("@/lib/first-booking-offer", () => ({ flagFirstBookingConflicts: async () => [] }));
 
+vi.mock("@/lib/authorization-expiry", () => ({ scanBookingAuthorizations: async () => null }));
+vi.mock("@/lib/google-review-requests", () => ({}));
+
+import { GET as cleanup } from "@/app/api/cron/cleanup-bookings/route";
 import { PATCH } from "@/app/api/admin/bookings/[bookingId]/status/route";
 import { GET } from "@/app/api/admin/bookings/route";
 import { POST as cancel } from "@/app/api/bookings/[bookingId]/cancel/route";
@@ -50,7 +55,7 @@ const fixture = () => {
   const metadata: Record<string, string> = { bookingIds: "b", userId: "u" };
   const payment = {
     id: "p", bookingId: "b", status: "PROCESSING", amount: 100, currency: "eur", capturedAmount: 0,
-    stripeCheckoutSessionId: "cs", stripeCustomerId: "cus", stripePaymentId: null as string | null,
+    stripeCheckoutSessionId: "cs" as string | null, stripeCustomerId: "cus", stripePaymentId: null as string | null,
     refundStatus: null, stripeRefundId: null, paidAt: null,
   };
   const booking = {
@@ -79,6 +84,7 @@ function matches(row: Row, where: Row): boolean {
       if ("in" in value && Array.isArray(value.in)) return value.in.includes(row[key]);
       if ("not" in value) return row[key] !== value.not;
       if ("notIn" in value && Array.isArray(value.notIn)) return !value.notIn.includes(row[key]);
+      if ("is" in value && value.is === null) return row[key] === null;
       if ("is" in value) return matches(key === "booking" ? state.booking : row[key] as Row, value.is as Row);
     }
     return row[key] === value;
@@ -102,6 +108,11 @@ function expectOperations(captures: number, releases: number, refunds = 0) {
   expect(stripe.refunds.create).toHaveBeenCalledTimes(refunds);
 }
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   state = fixture();
@@ -123,7 +134,8 @@ beforeEach(() => {
   db.stripeWebhookEvent.findUnique.mockResolvedValue({ status: "PROCESSED" });
   db.stripeWebhookEvent.updateMany.mockResolvedValue({ count: 1 });
   db.stripeWebhookEvent.deleteMany.mockResolvedValue({ count: 1 });
-  stripe.checkout.sessions.retrieve.mockImplementation(async () => structuredClone(session));
+  stripe.checkout.sessions.expire.mockReset();
+  stripe.checkout.sessions.retrieve.mockReset().mockImplementation(async () => structuredClone(session));
   stripe.paymentIntents.retrieve.mockImplementation(async () => structuredClone(intent));
   capture.mockImplementation(async () => {
     Object.assign(intent, { status: "succeeded", amount_received: intent.amount, amount_capturable: 0 });
@@ -289,11 +301,214 @@ describe("réconciliation de la demande avec Checkout", () => {
     expectOperations(1, 0);
   });
 
-  it("ne déclare pas une empreinte libérée si la session n'est pas terminée", async () => {
-    state.session.status = "open";
-    expect((await team("CANCELLED")).status).toBe(409);
+  it.each(["client", "équipe"])("D2 expire le Checkout ouvert avant annulation %s", async actor => {
+    Object.assign(state.session, { status: "open", payment_intent: null });
+    stripe.checkout.sessions.expire.mockResolvedValue({ ...state.session, status: "expired" });
+    expect((await (actor === "client" ? client() : team("CANCELLED"))).status).toBe(200);
+    expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith("cs");
+    expect(state.booking.status).toBe("CANCELLED");
+    expectOperations(0, 0);
+  });
+
+  it.each(["client", "équipe"])("D2 annule un Checkout expiré sans webhook (%s)", async actor => {
+    Object.assign(state.session, { status: "expired", payment_intent: null });
+    expect((await (actor === "client" ? client() : team("CANCELLED"))).status).toBe(200);
+    expect(stripe.checkout.sessions.expire).not.toHaveBeenCalled();
+    expect(state.booking.status).toBe("CANCELLED");
+    expectOperations(0, 0);
+  });
+
+  it("D2 libère côté équipe un PROCESSING sans session", async () => {
+    state.payment.stripeCheckoutSessionId = null;
+    expect((await team("CANCELLED")).status).toBe(200);
+    expect(state.booking).toMatchObject({ status: "CANCELLED", payment: { status: "REFUNDED" } });
+    expectOperations(0, 0);
+  });
+
+  it("D2 maintient le refus client sans session ni autorisation", async () => {
+    state.payment.stripeCheckoutSessionId = null;
     expect((await client()).status).toBe(409);
     expect(state.booking.status).toBe("PENDING");
+    expectOperations(0, 0);
+  });
+
+  it("D2 reprend le paiement terminé pendant l’expiration", async () => {
+    stripe.checkout.sessions.retrieve.mockResolvedValueOnce({ ...state.session, status: "open", payment_intent: null });
+    stripe.checkout.sessions.expire.mockRejectedValueOnce(new Error("already complete"));
+    expect((await client()).status).toBe(200);
+    expect(state.payment.stripePaymentId).toBe("pi");
+    expectOperations(0, 1);
+  });
+
+  it("D2 ne libère rien si le Checkout reste ouvert", async () => {
+    Object.assign(state.session, { status: "open", payment_intent: null });
+    stripe.checkout.sessions.expire.mockRejectedValueOnce(new Error("timeout"));
+    expect((await client()).status).not.toBe(200);
+    expect(state.booking.status).toBe("PENDING");
+    expectOperations(0, 0);
+  });
+
+  it.each(["client", "équipe"])("C3 refuse une session publiée pendant l’annulation %s", async actor => {
+    state.payment.stripeCheckoutSessionId = null;
+    state.payment.status = "PENDING";
+    db.booking.updateMany.mockImplementationOnce(async args => {
+      state.payment.stripeCheckoutSessionId = "cs_new";
+      return write(state.booking, args);
+    });
+    expect((await (actor === "client" ? client() : team("CANCELLED"))).status).toBe(409);
+    expect(state.booking.status).toBe("PENDING");
+    expectOperations(0, 0);
+  });
+
+  it.each(["réponse perdue", "écriture finale refusée"])("C2 conserve la retenue après %s", async failure => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2099-04-19T10:00:00Z"));
+    state.payment.stripePaymentId = "pi";
+    capture.mockImplementationOnce(async (_, { amount_to_capture }) => {
+      Object.assign(state.intent, { status: "succeeded", amount_received: amount_to_capture, amount_capturable: 0 });
+      if (failure === "réponse perdue") throw new Error("timeout");
+      return state.intent;
+    });
+    if (failure !== "réponse perdue") db.payment.update.mockRejectedValueOnce(new Error("rollback"));
+    expect((await client()).status).toBe(500);
+    expect(state.booking.status).toBe("PENDING");
+    expect(state.intent.amount_received).toBe(5000);
+    expect(await (await client()).json()).toMatchObject({ amountRefunded: 0, amountRetained: 50 });
+    expect(state.booking).toMatchObject({ status: "CANCELLED", payment: { status: "SUCCEEDED", capturedAmount: 50 } });
+    expectOperations(1, 0);
+  });
+
+  it("D1 ignore le succès historique remboursé depuis", async () => {
+    state.booking.status = "ACCEPTING";
+    state.payment.stripePaymentId = "pi";
+    const success = { ...state.intent, status: "succeeded", amount_received: 10000, latest_charge: "ch" };
+    stripe.charges.retrieve.mockResolvedValue({ id: "ch", payment_intent: "pi", amount_refunded: 10000, refunded: true });
+    expect((await event("old", "payment_intent.succeeded", success)).status).toBe(200);
+    expect(state.booking.status).toBe("ACCEPTING");
+    expect(mail.sendBookingConfirmationEmail).not.toHaveBeenCalled();
+    expect(stripe.charges.retrieve).toHaveBeenCalledWith("ch");
+  });
+});
+
+describe("C1 nettoyage des demandes anciennes", () => {
+  beforeEach(() => {
+    vi.stubEnv("CRON_SECRET", "test");
+    db.booking.findMany.mockImplementationOnce(async () => [structuredClone(state.booking)]).mockResolvedValue([]);
+    db.payment.deleteMany.mockResolvedValue({ count: 1 });
+    db.booking.deleteMany.mockResolvedValue({ count: 1 });
+  });
+  const clean = async () => (await cleanup(new NextRequest("http://localhost/api/cron/cleanup-bookings", {
+    headers: { authorization: "Bearer test" },
+  }))).json();
+
+  it("C1 rattache l’empreinte au lieu de supprimer la demande", async () => {
+    expect((await clean()).deletedAbandoned).toBe(0);
+    expect(state.payment.stripePaymentId).toBe("pi");
+    expect(db.payment.deleteMany).not.toHaveBeenCalled();
+    expect(db.booking.deleteMany).not.toHaveBeenCalled();
+    expectOperations(0, 0);
+  });
+
+  it.each(["open", "timeout"])("C1 conserve le Checkout en cas de %s", async status => {
+    if (status === "timeout") stripe.checkout.sessions.retrieve.mockRejectedValueOnce(new Error("timeout"));
+    else state.session.status = status;
+    expect((await clean()).deletedAbandoned).toBe(0);
+    expect(db.payment.deleteMany).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.expire).not.toHaveBeenCalled();
+  });
+
+  it("C1 préserve un PROCESSING historique sans session vérifiable", async () => {
+    state.payment.stripeCheckoutSessionId = null;
+    expect((await clean()).deletedAbandoned).toBe(0);
+    expect(db.payment.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("C1 limite la suppression à la session expirée vérifiée", async () => {
+    Object.assign(state.session, { status: "expired", payment_intent: null });
+    expect((await clean()).deletedAbandoned).toBe(1);
+    expect(db.payment.deleteMany).toHaveBeenCalledWith({ where: expect.objectContaining({
+      stripeCheckoutSessionId: "cs", stripePaymentId: null,
+    }) });
+  });
+});
+
+describe("C4 ancien Checkout partagé", () => {
+  function group(succeeded = false) {
+    const { booking, session, intent } = state;
+    const other = structuredClone(booking);
+    other.id = "b2";
+    other.totalPrice = 60;
+    Object.assign(other.payment, { id: "p2", bookingId: other.id, amount: 60, stripeCheckoutSessionId: null });
+    session.metadata.bookingIds = intent.metadata.bookingIds = "b,b2";
+    session.amount_total = intent.amount = intent.amount_capturable = 16000;
+    if (succeeded) Object.assign(intent, { status: "succeeded", amount_received: 16000, amount_capturable: 0 });
+    const bookings = [booking, other];
+    db.booking.findUnique.mockImplementation(async ({ where }) => structuredClone(bookings.find(b => b.id === where.id)));
+    db.booking.findMany.mockImplementation(async ({ where }) => structuredClone(bookings.filter(b => matches(b, where))));
+    db.booking.updateMany.mockImplementation(async args => ({ count: bookings.reduce((n, b) => n + write(b, args).count, 0) }));
+    db.payment.updateMany.mockImplementation(async args => ({ count: bookings.reduce((n, b) => n + write(b.payment, args).count, 0) }));
+    return other;
+  }
+
+  it("C4 rattache le groupe historique sans dupliquer la session unique", async () => {
+    const other = group();
+    state.payment.stripeCheckoutSessionId = null;
+    expect((await event("group")).status).toBe(200);
+    expect([state.payment.stripePaymentId, other.payment.stripePaymentId]).toEqual(["pi", "pi"]);
+    expect((await event("group-replay")).status).toBe(200);
+    expectOperations(0, 0);
+  });
+
+  it("C4 ventile la capture et ne répare que la demande ACCEPTING", async () => {
+    const other = group(true);
+    state.booking.status = "ACCEPTING";
+    state.payment.stripePaymentId = other.payment.stripePaymentId = "pi";
+    expect((await event("capture", "payment_intent.succeeded", state.intent)).status).toBe(200);
+    expect(state.booking).toMatchObject({ status: "CONFIRMED", payment: { capturedAmount: 100, status: "SUCCEEDED" } });
+    expect(other).toMatchObject({ status: "PENDING", payment: { capturedAmount: 60, status: "SUCCEEDED" } });
+    expect(mail.sendBookingConfirmationEmail).toHaveBeenCalledOnce();
+  });
+
+  it.each(["acceptation", "équipe", "client"])("C4 réconcilie la seule part encaissée pour %s", async actor => {
+    const other = group(true);
+    const response = await (actor === "client" ? client() : team(actor === "équipe" ? "CANCELLED" : "CONFIRMED"));
+    expect(response.status).toBe(200);
+    expect(state.payment).toMatchObject({ capturedAmount: 100, stripePaymentId: "pi" });
+    expect(other.status).toBe("PENDING");
+    const cancelling = actor !== "acceptation";
+    expectOperations(0, 0, cancelling ? 1 : 0);
+    if (cancelling) expect(stripe.refunds.create.mock.calls[0][0]).toMatchObject({ amount: 10000, metadata: { bookingId: "b" } });
+  });
+
+  it.each(["acceptation", "équipe", "client"])("C4 rattache sans manipuler toute l’empreinte pour %s", async actor => {
+    const other = group();
+    const response = await (actor === "client" ? client() : team(actor === "équipe" ? "CANCELLED" : "CONFIRMED"));
+    expect(response.status).toBe(409);
+    expect(state.payment.stripePaymentId).toBe("pi");
+    expect(other.payment.stripePaymentId).toBe("pi");
+    expect(state.booking.status).toBe("PENDING");
+    expectOperations(0, 0);
+  });
+
+  it("C4 exclut les remboursements de la deuxième réservation", async () => {
+    const other = group(true);
+    state.payment.stripePaymentId = other.payment.stripePaymentId = "pi";
+    stripe.refunds.list.mockResolvedValueOnce({ data: [
+      { id: "re2", status: "succeeded", amount: 6000, metadata: { bookingId: other.id } },
+    ] });
+    expect((await team("CANCELLED")).status).toBe(200);
+    expect(stripe.refunds.create.mock.calls[0][0]).toMatchObject({ amount: 10000 });
+    expect(state.payment).toMatchObject({ capturedAmount: 100, refundAmount: 100 });
+  });
+
+  it.each(["client", "montant", "session"])("C4 écarte le groupe incohérent (%s)", async invalid => {
+    const other = group();
+    if (invalid === "client") other.clientId = "autre";
+    if (invalid === "montant") other.payment.amount = 99;
+    if (invalid === "session") other.payment.stripeCheckoutSessionId = "cs_new";
+    expect((await event("group")).status).toBe(200);
+    expect(state.payment.stripePaymentId).toBeNull();
+    expect(other.payment.stripePaymentId).toBeNull();
     expectOperations(0, 0);
   });
 });

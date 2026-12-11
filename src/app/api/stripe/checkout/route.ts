@@ -391,6 +391,13 @@ export async function POST(request: NextRequest) {
 
     await prisma.$transaction(async (tx) => {
       for (const booking of bookings) {
+        // Sérialiser la publication avec le passage à CANCELLING.
+        const pending = await tx.booking.updateMany({
+          where: { id: booking.id, status: "PENDING" },
+          data: { status: "PENDING" },
+        });
+        if (!pending.count) throw new CheckoutAttemptBusyError("Une erreur est survenue");
+
         // Plan acompte : le paiement Stripe de la réservation porte l'acompte seul.
         const authorizedAmount = depositPlan ? depositPlan.terms.depositAmount : booking.totalPrice;
         await tx.payment.upsert({

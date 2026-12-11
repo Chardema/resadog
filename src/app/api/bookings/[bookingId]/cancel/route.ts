@@ -2,7 +2,7 @@ import { isDirectPayment } from "@/lib/direct-booking";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
-import { BookingCheckoutError, reconcileBookingCheckout } from "@/lib/stripe/booking-checkout";
+import { assertCancellationCheckoutUnchanged, BookingCheckoutError, reconcileBookingCheckout, sharedCancellationCents } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import { reverseBookingLoyalty } from "@/lib/loyalty-ledger";
 import { STANDARD_FREE_CANCELLATION_HOURS } from "@/lib/subscription-pricing";
@@ -81,7 +81,7 @@ export async function POST(
       return NextResponse.json({ error: "La prestation a déjà commencé" }, { status: 409 });
     }
 
-    booking = await reconcileBookingCheckout(booking, true);
+    booking = await reconcileBookingCheckout(booking, "cancel-client");
 
     const freeCancellationWindowHours = STANDARD_FREE_CANCELLATION_HOURS;
     const freeCancellation = hoursBeforeStart >= freeCancellationWindowHours;
@@ -102,7 +102,10 @@ export async function POST(
     const claimed = await prisma.booking.updateMany({
       where: {
         id: booking.id, status: previousStatus,
-        payment: { is: booking.payment ? { id: booking.payment.id, stripePaymentId: booking.payment.stripePaymentId } : null },
+        payment: { is: booking.payment ? {
+          id: booking.payment.id, stripePaymentId: booking.payment.stripePaymentId,
+          stripeCheckoutSessionId: booking.payment.stripeCheckoutSessionId,
+        } : null },
       },
       data: { status: "CANCELLING", cancellationOrigin: "CLIENT" },
     });
@@ -113,6 +116,7 @@ export async function POST(
       );
     }
     cancellationClaim = { bookingId: booking.id, previousStatus };
+    await assertCancellationCheckoutUnchanged(booking);
 
     // Plan acompte (spec 07, §5.6) : barème J-7 / 48 h, acompte et solde
     // traités chacun sur leur PaymentIntent. Le plan FULL continue ci-dessous.
@@ -155,6 +159,7 @@ export async function POST(
       if (booking.payment.stripePaymentId) {
         const paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId);
 
+        const share = await sharedCancellationCents(booking.id, paymentIntent);
         if (paymentIntent.status === "requires_capture") {
           if (freeCancellation) {
             await stripe.paymentIntents.cancel(
@@ -173,10 +178,16 @@ export async function POST(
             amountRetained = capturedAmount;
           }
         } else if (paymentIntent.status === "succeeded") {
-          capturedAmount = paymentIntent.amount_received / 100;
-          const refundCents = freeCancellation
-            ? paymentIntent.amount_received
-            : Math.round(paymentIntent.amount_received * 0.5);
+          const received = share ?? paymentIntent.amount_received;
+          capturedAmount = received / 100;
+          // Une capture tardive peut avoir réussi avant la perte de la réponse
+          // Stripe ou de la transaction finale. La retenue est alors déjà exacte.
+          const alreadyRetained = previousStatus === "PENDING" && share === null && !freeCancellation
+            && paymentIntent.amount_received < paymentIntent.amount
+            && paymentIntent.amount_received === Math.round(paymentIntent.amount * 0.5);
+          const refundCents = alreadyRetained ? 0 : freeCancellation
+            ? received
+            : Math.round(received * 0.5);
           if (refundCents > 0) {
             const refund = await stripe.refunds.create(
               {
@@ -196,8 +207,8 @@ export async function POST(
                 ? "REQUIRES_ACTION"
                 : "PENDING";
             amountRefunded = refundCents / 100;
-            amountRetained = paymentIntent.amount_received / 100 - amountRefunded;
           }
+          amountRetained = capturedAmount - amountRefunded;
         } else if (paymentIntent.status !== "canceled") {
           await prisma.booking.updateMany({
             where: { id: booking.id, status: "CANCELLING" },

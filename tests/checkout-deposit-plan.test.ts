@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 const { flags, prismaMock, stripeMock, attemptsMock, txMock } = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
   const txMock = {
+    booking: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     payment: { upsert: vi.fn() },
     checkoutAttempt: { updateMany: vi.fn() },
   };
@@ -112,6 +113,22 @@ describe("Checkout de réservation : plan acompte + solde", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it.each(["CANCELLING", "CANCELLED"])("C3 refuse la publication après passage à %s", async status => {
+    const booking = makeBooking({ status: "PENDING" });
+    prismaMock.booking.findMany.mockResolvedValueOnce([structuredClone(booking)]);
+    txMock.booking.updateMany.mockImplementationOnce(async ({ where }) => ({
+      count: where.id === booking.id && where.status === status ? 1 : 0,
+    }));
+    attemptsMock.failCheckoutAttempt.mockResolvedValue(undefined);
+    stripeMock.checkout.sessions.expire.mockResolvedValue({ status: "expired" });
+    const response = await post({});
+    expect(response.status).toBe(409);
+    expect(txMock.payment.upsert).not.toHaveBeenCalled();
+    expect(txMock.checkoutAttempt.updateMany).not.toHaveBeenCalled();
+    expect(stripeMock.checkout.sessions.expire).toHaveBeenCalledWith("cs_test_1");
+    expect(attemptsMock.failCheckoutAttempt).toHaveBeenCalledOnce();
   });
 
   it("drapeau désactivé : session identique au paiement intégral actuel", async () => {

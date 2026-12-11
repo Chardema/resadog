@@ -18,7 +18,7 @@ import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { awardBookingLoyalty } from "@/lib/loyalty-ledger";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
-import { BookingCheckoutError, recordBookingCheckout, validBookingIntent } from "@/lib/stripe/booking-checkout";
+import { recordBookingCheckout, recordSharedCheckout, sharedPayments, validBookingIntent } from "@/lib/stripe/booking-checkout";
 import { readCheckoutDepositRecord } from "@/lib/checkout-payment-plan";
 import {
   ensureBalanceInstallment,
@@ -355,18 +355,36 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     return;
   }
 
-  // Checkout n'autorise qu'une réservation par paiement. Un ancien succès
-  // ne doit agir ni sur une nouvelle tentative ni sur un remboursement.
-  if (bookingIds.length !== 1 || paymentIntent.status !== "succeeded") return;
-  const [bookingId] = bookingIds;
+  if (paymentIntent.status !== "succeeded") return;
+  if (bookingIds.length > 1) {
+    const payments = await sharedPayments(paymentIntent);
+    if (!payments) return;
+    for (const [id, payment] of payments) {
+      await applyBookingSuccess(paymentIntent, id, payment.amount);
+    }
+    return;
+  }
+  await applyBookingSuccess(paymentIntent, bookingIds[0]);
+}
+
+async function applyBookingSuccess(paymentIntent: Stripe.PaymentIntent, bookingId: string, sharedAmount?: number) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     include: { client: true, pets: true, pet: true, payment: true },
   });
   if (booking?.payment?.stripePaymentId !== paymentIntent.id) return;
   if (["CANCELLING", "CANCELLED", "EXPIRED"].includes(booking.status)) {
-    await ensureBookingInvoice(paymentIntent);
+    if (sharedAmount === undefined) await ensureBookingInvoice(paymentIntent);
     return;
+  }
+
+  // L'événement décrit la capture à sa date d'émission. La charge peut
+  // avoir été remboursée ou contestée depuis, avant le webhook de remboursement.
+  if (booking.status === "ACCEPTING" && paymentIntent.latest_charge) {
+    const chargeId = typeof paymentIntent.latest_charge === "string"
+      ? paymentIntent.latest_charge : paymentIntent.latest_charge.id;
+    const charge = await stripe.charges.retrieve(chargeId);
+    if (charge.refunded || charge.amount_refunded || charge.disputed) return;
   }
 
   // Récupérer le Payment Method attaché
@@ -385,7 +403,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     data: {
       status: "SUCCEEDED",
       paidAt: new Date(),
-      capturedAmount: paymentIntent.amount_received / 100,
+      capturedAmount: sharedAmount ?? paymentIntent.amount_received / 100,
       paymentMethod: paymentMethodId,
     },
   });
@@ -412,7 +430,9 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
 
   // Seul le paiement complet de la demande en cours de validation
   // peut réparer une interruption après la capture.
-  if (booking.status === "ACCEPTING" && validBookingIntent(booking, paymentIntent)) {
+  if (booking.status === "ACCEPTING" && (sharedAmount === undefined
+    ? validBookingIntent(booking, paymentIntent)
+    : booking.payment.amount === sharedAmount && !booking.payment.refundStatus && !booking.payment.stripeRefundId)) {
     const repaired = await prisma.$transaction(async tx => {
       const confirmed = await tx.booking.updateMany({
         where: {
@@ -444,7 +464,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   }
 
   await awardBookingLoyalty(bookingId);
-  await ensureBookingInvoice(paymentIntent);
+  if (sharedAmount === undefined) await ensureBookingInvoice(paymentIntent);
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
@@ -786,10 +806,20 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     throw new Error("PaymentIntent absent de la session Checkout terminée");
   }
 
-  if (bookingIds.length !== 1) throw new BookingCheckoutError();
-  const [id] = bookingIds;
-  await recordBookingCheckout(session, id, paymentIntentId);
+  if (bookingIds.length > 1) {
+    const intent = typeof session.payment_intent === "string"
+      ? await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] })
+      : session.payment_intent;
+    if (!intent || !await recordSharedCheckout(session, intent) || intent.status === "canceled") return;
+  } else {
+    await recordBookingCheckout(session, bookingIds[0], paymentIntentId);
+  }
+  for (const id of bookingIds) {
+    await notifyBookingRequest(session, id, paymentIntentId, bookingIds.length > 1);
+  }
+}
 
+async function notifyBookingRequest(session: Stripe.Checkout.Session, id: string, paymentIntentId: string, shared: boolean) {
   // La liste admin a pu retrouver le paiement avant le webhook. Conserver
   // les notifications idempotentes uniquement tant que la demande est en attente.
   const booking = await prisma.booking.findUnique({
@@ -797,7 +827,7 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     include: { client: true, pets: true, pet: true, payment: true },
   });
   if (booking?.status !== "PENDING" || booking.payment?.stripePaymentId !== paymentIntentId
-    || booking.payment.stripeCheckoutSessionId !== session.id) return;
+    || (booking.payment.stripeCheckoutSessionId !== session.id && !(shared && !booking.payment.stripeCheckoutSessionId))) return;
 
   // Offre 1re réservation : à la 2e autorisation (deux paiements ouverts en
   // parallèle), la demande remisée qui a perdu le droit est signalée ;

@@ -1,5 +1,6 @@
 import type { Payment, Prisma, RefundStatus } from "@prisma/client";
 import type Stripe from "stripe";
+import { BookingCheckoutError, sharedCancellationCents } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import {
   DepositCancellationError,
@@ -110,6 +111,7 @@ async function processTeamCancellationPaymentInternal(
   }
 
   const paymentIntent = await stripe.paymentIntents.retrieve(payment.stripePaymentId);
+  const share = await sharedCancellationCents(bookingId, paymentIntent);
 
   if (
     paymentIntent.status === "requires_capture" ||
@@ -135,12 +137,14 @@ async function processTeamCancellationPaymentInternal(
     );
   }
 
+  const received = share ?? paymentIntent.amount_received;
   const existingRefunds = await stripe.refunds.list({
     payment_intent: paymentIntent.id,
     limit: 100,
   });
   const activeExistingRefunds = existingRefunds.data.filter(
     (refund) => refund.status && ACTIVE_REFUND_STATUSES.has(refund.status)
+      && (share === null || refund.metadata?.bookingId === bookingId)
   );
   const alreadyRefundedCents = activeExistingRefunds.reduce(
     (total, refund) => total + refund.amount,
@@ -150,10 +154,11 @@ async function processTeamCancellationPaymentInternal(
   let trackedRefund = activeExistingRefunds[0] || null;
   let totalRefundedCents = alreadyRefundedCents;
 
-  if (alreadyRefundedCents < paymentIntent.amount_received) {
+  if (alreadyRefundedCents < received) {
     trackedRefund = await stripe.refunds.create(
       {
         payment_intent: paymentIntent.id,
+        ...(share !== null && { amount: share - alreadyRefundedCents }),
         metadata: {
           bookingId,
           cancellationOrigin: "TEAM",
@@ -176,7 +181,7 @@ async function processTeamCancellationPaymentInternal(
   }
 
   const refundStatus = toRefundStatus(trackedRefund.status);
-  const amountRefunded = Math.min(totalRefundedCents, paymentIntent.amount_received) / 100;
+  const amountRefunded = Math.min(totalRefundedCents, received) / 100;
   const refundSucceeded = refundStatus === "SUCCEEDED";
 
   return {
@@ -185,10 +190,10 @@ async function processTeamCancellationPaymentInternal(
     refundId: trackedRefund.id,
     refundStatus,
     paymentUpdate: {
-      status: amountRefunded >= paymentIntent.amount_received / 100
+      status: amountRefunded >= received / 100
         ? "REFUNDED"
         : "PARTIALLY_REFUNDED",
-      capturedAmount: paymentIntent.amount_received / 100,
+      capturedAmount: received / 100,
       refundedAt: refundSucceeded ? new Date() : null,
       refundAmount: amountRefunded,
       stripeRefundId: trackedRefund.id,
@@ -228,7 +233,7 @@ export async function processTeamCancellationPayment(
     if (depositPlan) return await processTeamDepositPlanCancellation(depositPlan.booking, depositPlan.balance);
     return await processTeamCancellationPaymentInternal(bookingId, payment);
   } catch (error) {
-    if (error instanceof TeamCancellationPaymentError) throw error;
+    if (error instanceof TeamCancellationPaymentError || error instanceof BookingCheckoutError) throw error;
     if (error instanceof DepositCancellationError) {
       throw new TeamCancellationPaymentError(error.message, error.statusCode);
     }
