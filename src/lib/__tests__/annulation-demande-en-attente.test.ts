@@ -291,8 +291,8 @@ describe("réservation acceptée : barème inchangé", () => {
 // Fenêtre de confirmation de /history : une demande en attente n'annonce plus
 // de retenue, dans chaque langue ; une réservation acceptée garde le barème.
 describe("fenêtre d'annulation de l'historique", () => {
-  const FREE_FULL = "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement.";
-  const FREE_DEPOSIT = "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé.";
+  const FREE_FULL = "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.";
+  const FREE_DEPOSIT = "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.";
 
   const render = async (status: string, paymentPlan?: "DEPOSIT_BALANCE") => {
     const { BookingHistoryView } = await import("@/components/dashboard/BookingHistoryView");
@@ -339,16 +339,16 @@ describe("fenêtre d'annulation de l'historique", () => {
   it("textes traduits à la main en anglais, espagnol et allemand", () => {
     const expected: Record<"en" | "es" | "de", [string, string]> = {
       en: [
-        "This request has not been accepted yet: cancelling it is free, however long before the start. The payment is released or refunded in full.",
-        "This request has not been accepted yet: cancelling it is free, however long before the start. The deposit is released or refunded in full and the balance is not charged.",
+        "This request has not been accepted yet: cancelling it is free, no matter how soon it starts. The card authorisation is released or the payment is refunded in full.",
+        "This request has not been accepted yet: cancelling it is free, no matter how soon it starts. The deposit authorisation is released or the deposit is refunded in full, and the balance is not charged.",
       ],
       es: [
-        "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sea cual sea el plazo antes del inicio. El pago se libera o se reembolsa íntegramente.",
-        "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sea cual sea el plazo antes del inicio. El anticipo se libera o se reembolsa íntegramente y el saldo no se cobra.",
+        "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sin importar cuánto falte para el inicio. La autorización en su tarjeta se libera o el pago se reembolsa íntegramente.",
+        "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sin importar cuánto falte para el inicio. La autorización del anticipo se libera o el anticipo se reembolsa íntegramente, y el saldo no se cobra.",
       ],
       de: [
-        "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, unabhängig davon, wie lange es noch bis zum Beginn ist. Die Zahlung wird freigegeben oder vollständig erstattet.",
-        "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, unabhängig davon, wie lange es noch bis zum Beginn ist. Die Anzahlung wird freigegeben oder vollständig erstattet, und die Restzahlung wird nicht abgebucht.",
+        "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag wird freigegeben oder die Zahlung vollständig erstattet.",
+        "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht.",
       ],
     };
     for (const [locale, [full, deposit]] of Object.entries(expected) as Array<["en" | "es" | "de", [string, string]]>) {

@@ -344,8 +344,8 @@ export function BookingHistoryView({
                 {bookingToCancel.status === "PENDING" ? (
                   <p className="mt-3 text-sm text-gray-600">
                     {bookingToCancel.paymentPlan === "DEPOSIT_BALANCE"
-                      ? "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’acompte est libéré ou remboursé intégralement et le solde n’est pas prélevé."
-                      : "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. Le paiement est libéré ou remboursé intégralement."}
+                      ? "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé."
+                      : "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement."}
                   </p>
                 ) : bookingToCancel.paymentPlan === "DEPOSIT_BALANCE" ? (
                   <p className="mt-3 text-sm text-gray-600">
