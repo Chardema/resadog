@@ -6,6 +6,7 @@ import {
   sendBookingAuthorizationExpiredEmail,
 } from "@/lib/email";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
+import { isSharedPayment, logSharedPayment } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 
 // Lot 4 de la spec 07 : une autorisation carte non capturée expire (7 jours,
@@ -79,6 +80,10 @@ export async function expireBookingAuthorization(
 ): Promise<AuthorizationExpiryResult> {
   if (!isAuthorizationExpiryEnabled()) return { outcome: "DISABLED", notifyErrors: [] };
   if (!isBookingAuthorizationIntent(paymentIntent)) return { outcome: "IGNORED", notifyErrors: [] };
+  if (isSharedPayment(paymentIntent.metadata)) {
+    logSharedPayment(paymentIntent.id);
+    return { outcome: "IGNORED", notifyErrors: [] };
+  }
   if (paymentIntent.status !== "canceled") return { outcome: "NOT_CANCELED", notifyErrors: [] };
 
   const payment = await prisma.payment.findFirst({

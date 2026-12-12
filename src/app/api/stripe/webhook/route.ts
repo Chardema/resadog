@@ -16,8 +16,9 @@ import { ensureBookingInvoice } from "@/lib/booking-invoices";
 import Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
-import { awardBookingLoyalty } from "@/lib/loyalty-ledger";
+import { awardBookingLoyalty, reverseBookingLoyalty } from "@/lib/loyalty-ledger";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
+import { isSharedPayment, logSharedPayment, recordBookingCheckout, validBookingIntent } from "@/lib/stripe/booking-checkout";
 import { readCheckoutDepositRecord } from "@/lib/checkout-payment-plan";
 import {
   ensureBalanceInstallment,
@@ -354,17 +355,87 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     return;
   }
 
-  // Récupérer le Payment Method attaché
-  const paymentMethodId = paymentIntent.payment_method as string;
-  let paymentMethod: Stripe.PaymentMethod | null = null;
-  
-  if (paymentMethodId) {
-      paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
+  if (isSharedPayment(paymentIntent.metadata)) {
+    logSharedPayment(paymentIntent.id);
+    return;
+  }
+  if (paymentIntent.status !== "succeeded") return;
+  await applyBookingSuccess(paymentIntent, bookingIds[0]);
+}
+
+async function applyBookingSuccess(paymentIntent: Stripe.PaymentIntent, bookingId: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: { client: true, pets: true, pet: true, payment: true },
+  });
+  if (booking?.payment?.stripePaymentId !== paymentIntent.id) {
+    // Encaissement arrivé avant checkout.session.completed : la facture ne
+    // dépend pas du rattachement (idempotente par PaymentIntent).
+    if (booking?.payment && !booking.payment.stripePaymentId) await ensureBookingInvoice(paymentIntent);
+    return;
+  }
+  // Retenue d'une annulation client restée en attente d'une capture « processing ».
+  if (booking.status === "CANCELLING" && booking.cancellationOrigin === "CLIENT" && !isDepositBalanceBooking(booking)
+    && paymentIntent.amount_received > 0 && paymentIntent.amount_received < paymentIntent.amount) {
+    await prisma.$transaction(async tx => {
+      const retained = await tx.payment.updateMany({
+        where: {
+          bookingId, stripePaymentId: paymentIntent.id, status: "PROCESSING", refundStatus: null,
+          booking: { is: { status: "CANCELLING", cancellationOrigin: "CLIENT" } },
+        },
+        data: { status: "SUCCEEDED", capturedAmount: paymentIntent.amount_received / 100, paidAt: new Date() },
+      });
+      if (!retained.count) return;
+      const cancelled = await tx.booking.updateMany({
+        where: { id: bookingId, status: "CANCELLING", cancellationOrigin: "CLIENT" },
+        data: {
+          status: "CANCELLED",
+          cancellationReason: booking.cancellationReason ?? "Annulation demandée par le client",
+          cancelledAt: new Date(),
+        },
+      });
+      if (cancelled.count !== 1) throw new Error(`Verrou d'annulation perdu pour ${bookingId}`);
+      await reverseBookingLoyalty(bookingId, "Réservation annulée par le client", tx);
+    });
+  }
+  // Retenue d'une annulation déjà terminée (plan acompte) dont la capture
+  // était encore « processing » : enregistrer le montant réellement encaissé.
+  if (booking.status === "CANCELLED" && paymentIntent.amount_received > 0) {
+    await prisma.payment.updateMany({
+      where: {
+        bookingId, stripePaymentId: paymentIntent.id, status: "PROCESSING", refundStatus: null,
+        booking: { is: { status: "CANCELLED" } },
+      },
+      data: { status: "SUCCEEDED", capturedAmount: paymentIntent.amount_received / 100, paidAt: new Date() },
+    });
+  }
+  if (["CANCELLING", "CANCELLED", "EXPIRED"].includes(booking.status)) {
+    await ensureBookingInvoice(paymentIntent);
+    return;
   }
 
-  // Mettre à jour le Payment dans la BDD
-  await prisma.payment.updateMany({
-    where: { stripePaymentId: paymentIntent.id },
+  // L'événement décrit la capture à sa date d'émission. La charge peut
+  // avoir été remboursée ou contestée depuis, avant le webhook de remboursement.
+  if (booking.status === "ACCEPTING" && paymentIntent.latest_charge) {
+    const chargeId = typeof paymentIntent.latest_charge === "string"
+      ? paymentIntent.latest_charge : paymentIntent.latest_charge.id;
+    const charge = await stripe.charges.retrieve(chargeId);
+    if (charge.refunded || charge.amount_refunded || charge.disputed) return;
+  }
+
+  // Récupérer le Payment Method attaché
+  const paymentMethodId = typeof paymentIntent.payment_method === "string"
+    ? paymentIntent.payment_method : paymentIntent.payment_method?.id;
+  const paymentMethod = paymentMethodId ? await stripe.paymentMethods.retrieve(paymentMethodId) : null;
+
+  // Un succès tardif ne peut ni annuler un remboursement ni remplacer le
+  // paiement d'une autre tentative. L'annulation écrit son propre décompte.
+  const paymentFilter = {
+    bookingId, stripePaymentId: paymentIntent.id, refundStatus: null,
+    booking: { is: { status: { notIn: ["CANCELLING", "CANCELLED", "EXPIRED"] } } },
+  } satisfies Prisma.PaymentWhereInput;
+  const paid = await prisma.payment.updateMany({
+    where: { ...paymentFilter, status: { in: ["PROCESSING", "FAILED"] } },
     data: {
       status: "SUCCEEDED",
       paidAt: new Date(),
@@ -372,6 +443,13 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
       paymentMethod: paymentMethodId,
     },
   });
+  // Si la route a déjà enregistré l'encaissement, conserver sa date.
+  if (!paid.count && paymentMethodId) {
+    await prisma.payment.updateMany({
+      where: { ...paymentFilter, status: "SUCCEEDED", paymentMethod: null },
+      data: { paymentMethod: paymentMethodId },
+    });
+  }
 
   // 🔑 CLEF : Sauvegarder le Payment Method sur l'utilisateur
   const userId = paymentIntent.metadata.userId;
@@ -386,51 +464,41 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     });
   }
 
-  // Le webhook répare une validation interrompue après la capture Stripe.
-  await prisma.booking.updateMany({
-    where: { id: { in: bookingIds } },
-    data: {
-      depositPaid: true,
-    },
-  });
-
-  for (const bookingId of bookingIds) {
-    const repaired = await prisma.booking.updateMany({
-      where: { id: bookingId, status: "ACCEPTING" },
-      data: { status: "CONFIRMED" },
-    });
-
-    if (repaired.count === 1) {
-      const booking = await prisma.booking.findUnique({
-        where: { id: bookingId },
-        include: { client: true, pets: true, pet: true, payment: true },
+  // Seul le paiement complet de la demande en cours de validation
+  // peut réparer une interruption après la capture.
+  if (booking.status === "ACCEPTING" && validBookingIntent(booking, paymentIntent)) {
+    const repaired = await prisma.$transaction(async tx => {
+      const confirmed = await tx.booking.updateMany({
+        where: {
+          id: bookingId, status: "ACCEPTING",
+          payment: { is: { stripePaymentId: paymentIntent.id, status: "SUCCEEDED", refundStatus: null } },
+        },
+        data: { status: "CONFIRMED", depositPaid: true, cancellationReason: null },
       });
-      // Plan acompte : la validation interrompue n'a peut-être pas créé l'échéance du solde.
-      if (booking && isDepositBalanceBooking(booking)) {
-        await ensureBalanceInstallment(prisma, booking);
-      }
-      if (booking) {
-        try {
-          if (isDepositBalanceBooking(booking)) {
-            await sendDepositConfirmationEmail(booking);
-          } else {
-            await sendBookingConfirmationEmail(
-              booking.client.email,
-              booking.client.name || "Client",
-              getBookingEmailDetails(booking),
-              { idempotencyKey: `booking-confirmation-${booking.id}` }
-            );
-          }
-        } catch (emailError) {
-          console.error(`Email de confirmation non envoyé pour ${booking.id}:`, emailError);
+      if (!confirmed.count) return false;
+      await ensureBalanceInstallment(tx, booking);
+      return true;
+    });
+    if (repaired) {
+      try {
+        if (isDepositBalanceBooking(booking)) {
+          await sendDepositConfirmationEmail(booking);
+        } else {
+          await sendBookingConfirmationEmail(
+            booking.client.email,
+            booking.client.name || "Client",
+            getBookingEmailDetails(booking),
+            { idempotencyKey: `booking-confirmation-${booking.id}` }
+          );
         }
+      } catch (emailError) {
+        console.error(`Email de confirmation non envoyé pour ${booking.id}:`, emailError);
       }
     }
-    await awardBookingLoyalty(bookingId);
   }
 
+  await awardBookingLoyalty(bookingId);
   await ensureBookingInvoice(paymentIntent);
-
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
@@ -456,12 +524,22 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
     return;
   }
 
-  await prisma.payment.updateMany({
-    where: { stripePaymentId: paymentIntent.id },
-    data: {
-      status: "FAILED",
-    },
-  });
+  if (isSharedPayment(paymentIntent.metadata)) {
+    logSharedPayment(paymentIntent.id);
+    return;
+  }
+
+  // Une carte refusée pendant Checkout peut ensuite être remplacée avec
+  // succès. Cet événement ancien ne doit pas défaire une autorisation :
+  // l'état relu chez Stripe fait foi.
+  const current = await stripe.paymentIntents.retrieve(paymentIntent.id);
+  const failed = !["requires_capture", "processing", "succeeded"].includes(current.status);
+  if (failed) {
+    await prisma.payment.updateMany({
+      where: { stripePaymentId: paymentIntent.id, status: "PROCESSING" },
+      data: { status: "FAILED" },
+    });
+  }
 
   const bookingIds = getBookingIds(paymentIntent.metadata);
   if (bookingIds.length > 0) {
@@ -471,6 +549,21 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
     });
   }
 
+  // Retenue d'une annulation client restée en « processing » puis refusée :
+  // l'annulation se termine sans retenue.
+  if (failed && !current.amount_received && bookingIds.length === 1) {
+    await prisma.$transaction(async tx => {
+      const cancelled = await tx.booking.updateMany({
+        where: {
+          // Motif écrit par la route au moment de sa réponse 202.
+          id: bookingIds[0], status: "CANCELLING", cancellationOrigin: "CLIENT", cancellationReason: { not: null },
+          payment: { is: { stripePaymentId: paymentIntent.id, status: "FAILED", capturedAmount: 0, refundStatus: null } },
+        },
+        data: { status: "CANCELLED", cancelledAt: new Date() },
+      });
+      if (cancelled.count === 1) await reverseBookingLoyalty(bookingIds[0], "Réservation annulée par le client", tx);
+    });
+  }
 }
 
 async function handleRefundChanged(refund: Stripe.Refund) {
@@ -510,10 +603,8 @@ async function handleRefundChanged(refund: Stripe.Refund) {
   if (!paymentIntentId || !refund.status) return;
 
   const bookingId = refund.metadata?.bookingId;
-  const payments = await prisma.payment.findMany({
-    where: bookingId
-      ? { bookingId, stripePaymentId: paymentIntentId }
-      : { stripePaymentId: paymentIntentId },
+  const linkedPayments = await prisma.payment.findMany({
+    where: { stripePaymentId: paymentIntentId },
     include: {
       booking: {
         select: {
@@ -535,11 +626,19 @@ async function handleRefundChanged(refund: Stripe.Refund) {
   });
   // Plan acompte : le remboursement du solde porte sur le PaymentIntent de
   // l'échéance, jamais sur celui de l'acompte (Payment).
-  if (payments.length === 0) {
+  if (linkedPayments.length === 0) {
     await handleBalanceRefundChanged(refund);
     return;
   }
+  if (linkedPayments.length > 1 || isSharedPayment(refund.metadata)
+    || isSharedPayment((await stripe.paymentIntents.retrieve(paymentIntentId)).metadata)) {
+    logSharedPayment(refund.id);
+    return;
+  }
+  const payments = linkedPayments.filter((payment) => !bookingId || payment.bookingId === bookingId);
   const refunds = await stripe.refunds.list({ payment_intent: paymentIntentId, limit: 100 });
+  // Les événements peuvent arriver dans le désordre : l'état relu chez Stripe fait foi.
+  const current = refunds.data.find((item) => item.id === refund.id) ?? await stripe.refunds.retrieve(refund.id);
   const activeRefunds = refunds.data.filter((item) =>
     item.status === "pending" || item.status === "requires_action" || item.status === "succeeded"
   );
@@ -552,7 +651,7 @@ async function handleRefundChanged(refund: Stripe.Refund) {
     );
     const refundAmount = cumulativeRefundCents / 100;
 
-    if (refund.status === "failed" || refund.status === "canceled") {
+    if (current.status === "failed" || current.status === "canceled") {
       await prisma.payment.update({
         where: { id: payment.id },
         data: {
@@ -568,8 +667,8 @@ async function handleRefundChanged(refund: Stripe.Refund) {
             : null,
           refundAmount,
           stripeRefundId: refund.id,
-          refundStatus: refund.status === "failed" ? "FAILED" : "CANCELED",
-          refundFailureReason: refund.failure_reason || "Remboursement refusé par Stripe",
+          refundStatus: current.status === "failed" ? "FAILED" : "CANCELED",
+          refundFailureReason: current.failure_reason || "Remboursement refusé par Stripe",
         },
       });
       await sendBookingRefundFailedAdminEmail(
@@ -579,23 +678,25 @@ async function handleRefundChanged(refund: Stripe.Refund) {
           clientEmail: payment.booking.client.email,
           refundId: refund.id,
           amount: refund.amount / 100,
-          failureReason: refund.failure_reason || "Remboursement refusé par Stripe",
+          failureReason: current.failure_reason || "Remboursement refusé par Stripe",
         },
         { idempotencyKey: `refund-failed-${refund.id}` }
       );
       continue;
     }
 
-    const refundStatus = refund.status === "succeeded"
+    // Un état final enregistré pour ce remboursement ne régresse jamais.
+    if (payment.stripeRefundId === refund.id && payment.refundStatus === "SUCCEEDED" && current.status !== "succeeded") continue;
+    const refundStatus = current.status === "succeeded"
       ? "SUCCEEDED"
-      : refund.status === "requires_action"
+      : current.status === "requires_action"
         ? "REQUIRES_ACTION"
         : "PENDING";
     await prisma.payment.update({
       where: { id: payment.id },
       data: {
         status: refundAmount >= payment.capturedAmount ? "REFUNDED" : "PARTIALLY_REFUNDED",
-        refundedAt: refund.status === "succeeded" ? new Date() : payment.refundedAt,
+        refundedAt: current.status === "succeeded" ? new Date() : payment.refundedAt,
         refundAmount,
         stripeRefundId: refund.id,
         refundStatus,
@@ -780,22 +881,23 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     throw new Error("PaymentIntent absent de la session Checkout terminée");
   }
 
-  await prisma.checkoutAttempt.updateMany({
-    where: { stripeSessionId: session.id },
-    data: { status: "COMPLETED" },
-  });
+  if (isSharedPayment(session.metadata)) {
+    logSharedPayment(session.id);
+    return;
+  }
+  await recordBookingCheckout(session, bookingIds[0], paymentIntentId, undefined, true);
+  await notifyBookingRequest(session, bookingIds[0], paymentIntentId);
+}
 
-  await prisma.payment.updateMany({
-    where: { bookingId: { in: bookingIds } },
-    data: {
-      stripePaymentId: paymentIntentId,
-      stripeCheckoutSessionId: session.id,
-      stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
-      status: "PROCESSING",
-    },
+async function notifyBookingRequest(session: Stripe.Checkout.Session, id: string, paymentIntentId: string) {
+  // La liste admin a pu retrouver le paiement avant le webhook. Conserver
+  // les notifications idempotentes uniquement tant que la demande est en attente.
+  const booking = await prisma.booking.findUnique({
+    where: { id },
+    include: { client: true, pets: true, pet: true, payment: true },
   });
-
-  await storeCheckoutDepositPlan(session, paymentIntentId, bookingIds);
+  if (booking?.status !== "PENDING" || booking.payment?.stripePaymentId !== paymentIntentId
+    || booking.payment.stripeCheckoutSessionId !== session.id) return;
 
   // Offre 1re réservation : à la 2e autorisation (deux paiements ouverts en
   // parallèle), la demande remisée qui a perdu le droit est signalée ;
@@ -813,112 +915,41 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     }
   }
 
-  // Incrémenter le coupon si utilisé (le code est stocké dans les metadata)
-  const promoCode = session.metadata?.promoCode;
-  if (promoCode) {
-    await prisma.$transaction(async (tx) => {
-      const redeemed = await tx.booking.updateMany({
-        where: { id: { in: bookingIds }, couponRedeemedAt: null },
-        data: { couponRedeemedAt: new Date() },
-      });
-      if (redeemed.count > 0) {
-        await tx.coupon.updateMany({
-          where: { code: promoCode.toUpperCase(), isActive: true },
-          data: { currentUses: { increment: redeemed.count } },
-        });
-      }
-    });
-  }
-
   // Conditions du paiement en deux fois rappelées dans l'e-mail « demande reçue ».
   const depositPlanTerms = readCheckoutDepositRecord(session.metadata)?.terms ?? null;
 
-  // Boucler pour envoyer les emails pour CHAQUE réservation
-  for (const id of bookingIds) {
-      const booking = await prisma.booking.findUnique({
-        where: { id },
-        include: { client: true, pets: true, pet: true }
-      });
+  const bookingDetails = getBookingEmailDetails(booking);
 
-      if (booking) {
-        const bookingDetails = getBookingEmailDetails(booking);
-
-        try {
-          await sendBookingRequestEmail(
-            booking.client.email,
-            booking.client.name || "Client",
-            bookingDetails.petName,
-            depositPlanTerms ? { ...bookingDetails, depositPlan: depositPlanTerms } : bookingDetails,
-            { idempotencyKey: `booking-request-${booking.id}` }
-          );
-        } catch (emailError) {
-          console.error(`Email client non envoyé pour la réservation ${id}:`, emailError);
-        }
-
-        try {
-          await sendNewBookingAdminEmail(
-            {
-              bookingId: booking.id,
-              petName: bookingDetails.petName,
-              userName: booking.client.name || "Client",
-              userEmail: booking.client.email,
-              startDate: bookingDetails.startDate,
-              endDate: bookingDetails.endDate,
-              totalPrice: booking.totalPrice,
-              serviceLabel: bookingDetails.serviceLabel,
-              pricingSummary: bookingDetails.pricingSummary,
-            },
-            { idempotencyKey: `new-booking-admin-${booking.id}` }
-          );
-        } catch (emailError) {
-          console.error(`Notification admin non envoyée pour la réservation ${id}:`, emailError);
-        }
-      } else {
-        console.error(`❌ Réservation ${id} introuvable en base !`);
-      }
+  try {
+    await sendBookingRequestEmail(
+      booking.client.email,
+      booking.client.name || "Client",
+      bookingDetails.petName,
+      depositPlanTerms ? { ...bookingDetails, depositPlan: depositPlanTerms } : bookingDetails,
+      { idempotencyKey: `booking-request-${booking.id}` }
+    );
+  } catch (emailError) {
+    console.error(`Email client non envoyé pour la réservation ${id}:`, emailError);
   }
 
-}
-
-// Plan acompte + solde (spec 07) : la session porte les conditions acceptées.
-// On les fige sur la réservation avec la carte enregistrée pour le solde.
-// Sans métadonnées de plan (FULL, ou drapeau désactivé), rien ne change.
-async function storeCheckoutDepositPlan(
-  session: Stripe.Checkout.Session,
-  paymentIntentId: string,
-  bookingIds: string[],
-) {
-  const record = readCheckoutDepositRecord(session.metadata);
-  if (!record) return;
-  if (bookingIds.length !== 1) {
-    throw new Error(`Plan acompte sur ${bookingIds.length} réservations pour la session ${session.id}`);
-  }
-
-  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-  const paymentMethodId = typeof paymentIntent.payment_method === "string"
-    ? paymentIntent.payment_method
-    : paymentIntent.payment_method?.id;
-  if (!paymentMethodId) {
-    throw new Error(`Carte absente du PaymentIntent ${paymentIntentId} (plan acompte)`);
-  }
-
-  await prisma.$transaction([
-    prisma.payment.updateMany({
-      where: { bookingId: bookingIds[0], stripePaymentId: paymentIntentId },
-      data: { stripePaymentMethodId: paymentMethodId },
-    }),
-    prisma.booking.updateMany({
-      where: { id: bookingIds[0] },
-      data: {
-        paymentPlan: "DEPOSIT_BALANCE",
-        depositAmount: record.terms.depositAmount,
-        balanceAmount: record.terms.balanceAmount,
-        balanceDueAt: record.balanceDueAt,
-        mandateAcceptedAt: record.mandateAcceptedAt,
-        mandateLegalVersion: record.mandateLegalVersion,
+  try {
+    await sendNewBookingAdminEmail(
+      {
+        bookingId: booking.id,
+        petName: bookingDetails.petName,
+        userName: booking.client.name || "Client",
+        userEmail: booking.client.email,
+        startDate: bookingDetails.startDate,
+        endDate: bookingDetails.endDate,
+        totalPrice: booking.totalPrice,
+        serviceLabel: bookingDetails.serviceLabel,
+        pricingSummary: bookingDetails.pricingSummary,
       },
-    }),
-  ]);
+      { idempotencyKey: `new-booking-admin-${booking.id}` }
+    );
+  } catch (emailError) {
+    console.error(`Notification admin non envoyée pour la réservation ${id}:`, emailError);
+  }
 }
 
 async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
@@ -936,7 +967,7 @@ async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
   if (bookingIds.length === 0) return;
 
   await prisma.checkoutAttempt.updateMany({
-    where: { stripeSessionId: session.id },
+    where: { stripeSessionId: session.id, status: "OPEN" },
     data: { status: "EXPIRED" },
   });
 

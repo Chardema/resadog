@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { BookingCheckoutError, reconcileBookingCheckout } from "@/lib/stripe/booking-checkout";
 import { loadFinanceReport } from "@/lib/finance-server";
 import { extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
 import { calculateBookingPrice, LAST_MINUTE_LABEL, type PriceRateGroup, type Species } from "@/lib/pricing";
@@ -196,6 +197,29 @@ export async function GET(request: NextRequest) {
     const filter = searchParams.get("filter") || "all";
     
     let whereClause: Prisma.BookingWhereInput = {};
+
+    // Une demande sans webhook est invisible dans la liste tant que son
+    // empreinte n'est pas vérifiée. Ne jamais afficher les Checkout ouverts.
+    if (filter === "all" || filter === "pending") {
+      const missing = await prisma.payment.findMany({
+        where: {
+          status: "PROCESSING", stripePaymentId: null, stripeCheckoutSessionId: { not: null },
+          booking: { is: { status: "PENDING" } },
+        },
+        include: { booking: { select: { id: true, clientId: true, status: true, totalPrice: true } } },
+      });
+      for (let i = 0; i < missing.length; i += 4) {
+        await Promise.all(missing.slice(i, i + 4).map(async ({ booking, ...payment }) => {
+          try {
+            await reconcileBookingCheckout({ ...booking, payment });
+          } catch (error) {
+            if (!(error instanceof BookingCheckoutError && error.statusCode === 409)) {
+              console.error("Vérification Checkout impossible", booking.id, error);
+            }
+          }
+        }));
+      }
+    }
 
     const actionablePending: Prisma.BookingWhereInput = {
       OR: [

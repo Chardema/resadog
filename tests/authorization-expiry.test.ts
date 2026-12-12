@@ -151,6 +151,20 @@ describe("expireBookingAuthorization", () => {
     expect(prismaMock.payment.findFirst).not.toHaveBeenCalled();
   });
 
+  it("paiement groupé : aucune modification ni e-mail, traitement manuel journalisé", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    prismaMock.payment.findFirst.mockResolvedValue({ ...makePayment(), booking: makeBooking() });
+    const result = await expireBookingAuthorization(
+      canceledIntent({ metadata: { bookingIds: "booking_1,booking_2" } }),
+      { now: NOW }
+    );
+    expect(result.outcome).toBe("IGNORED");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    expect(emailMock.sendBookingAuthorizationExpiredEmail).not.toHaveBeenCalled();
+    expect(emailMock.sendBookingAuthorizationAlertAdminEmail).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("paiement groupé, traitement manuel"));
+  });
+
   it("n'altère pas une annulation client ou équipe en cours (CANCELLING) ni une réservation confirmée", async () => {
     for (const status of ["CANCELLING", "CANCELLED", "CONFIRMED"]) {
       prismaMock.payment.findFirst.mockResolvedValue({ ...makePayment(), booking: makeBooking({ status }) });

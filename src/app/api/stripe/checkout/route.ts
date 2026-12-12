@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { stripe } from "@/lib/stripe/config";
 import { getStripeCheckoutLocale, getStripeReturnBaseUrl } from "@/lib/stripe/checkout";
+import { reconcileBookingCheckout } from "@/lib/stripe/booking-checkout";
 import Stripe from "stripe";
 import {
   CheckoutAttemptBusyError,
@@ -260,6 +261,15 @@ export async function POST(request: NextRequest) {
     }
     checkoutAttemptClaim = checkoutAttempt.claim;
 
+    // La session précédente a pu aboutir sans webhook : son empreinte ne doit
+    // pas être perdue en remplaçant la session (ni supprimée par le nettoyage).
+    if (bookings[0].payment?.stripeCheckoutSessionId && !bookings[0].payment.stripePaymentId) {
+      const previous = await reconcileBookingCheckout(bookings[0], "checkout");
+      if (previous.payment?.stripePaymentId) {
+        throw new CheckoutAttemptBusyError("Le paiement de cette réservation est déjà autorisé et attend la validation de l'équipe.");
+      }
+    }
+
     // Nouvelle session : le consentement doit porter sur les conditions du jour.
     if (depositPlan && !isBalanceMandateConsentValid(body.balanceMandate, depositPlan.terms)) {
       await failCheckoutAttempt(checkoutAttemptClaim, new Error("Autorisation de prélèvement du solde absente"));
@@ -391,6 +401,13 @@ export async function POST(request: NextRequest) {
 
     await prisma.$transaction(async (tx) => {
       for (const booking of bookings) {
+        // Sérialiser la publication avec le passage à CANCELLING.
+        const pending = await tx.booking.updateMany({
+          where: { id: booking.id, status: "PENDING" },
+          data: { status: "PENDING" },
+        });
+        if (!pending.count) throw new CheckoutAttemptBusyError("Une erreur est survenue");
+
         // Plan acompte : le paiement Stripe de la réservation porte l'acompte seul.
         const authorizedAmount = depositPlan ? depositPlan.terms.depositAmount : booking.totalPrice;
         await tx.payment.upsert({

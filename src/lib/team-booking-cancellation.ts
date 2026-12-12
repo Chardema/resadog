@@ -1,5 +1,6 @@
 import type { Payment, Prisma, RefundStatus } from "@prisma/client";
 import type Stripe from "stripe";
+import { BookingCheckoutError, isSharedPayment, logSharedPayment } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import {
   DepositCancellationError,
@@ -110,6 +111,13 @@ async function processTeamCancellationPaymentInternal(
   }
 
   const paymentIntent = await stripe.paymentIntents.retrieve(payment.stripePaymentId);
+  if (isSharedPayment(paymentIntent.metadata)) {
+    logSharedPayment(paymentIntent.id);
+    throw new TeamCancellationPaymentError(
+      "Le paiement groupé de réservations séparées est désactivé pour éviter une capture ou un remboursement incohérent.",
+      409
+    );
+  }
 
   if (
     paymentIntent.status === "requires_capture" ||
@@ -228,7 +236,7 @@ export async function processTeamCancellationPayment(
     if (depositPlan) return await processTeamDepositPlanCancellation(depositPlan.booking, depositPlan.balance);
     return await processTeamCancellationPaymentInternal(bookingId, payment);
   } catch (error) {
-    if (error instanceof TeamCancellationPaymentError) throw error;
+    if (error instanceof TeamCancellationPaymentError || error instanceof BookingCheckoutError) throw error;
     if (error instanceof DepositCancellationError) {
       throw new TeamCancellationPaymentError(error.message, error.statusCode);
     }

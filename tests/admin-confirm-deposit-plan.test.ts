@@ -61,6 +61,7 @@ import { ensureBalanceInstallment, getBalanceInstallmentData, getBalanceInstallm
 
 const makeBooking = (overrides: Record<string, unknown> = {}) => ({
   id: "booking_1",
+  clientId: "user_1",
   status: "PENDING",
   serviceType: "BOARDING",
   totalPrice: 300,
@@ -79,6 +80,7 @@ const makeBooking = (overrides: Record<string, unknown> = {}) => ({
   pet: null,
   payment: {
     id: "payment_1",
+    currency: "eur",
     amount: 90,
     status: "PROCESSING",
     stripePaymentId: "pi_deposit",
@@ -112,8 +114,12 @@ const setup = (booking: ReturnType<typeof makeBooking>, capturedCents: number) =
     booking: { ...booking, status: "ACCEPTING" },
     unchanged: false,
   });
-  stripeMock.paymentIntents.retrieve.mockResolvedValue({ id: "pi_deposit", status: "requires_capture" });
-  stripeMock.paymentIntents.capture.mockResolvedValue({ id: "pi_deposit", status: "succeeded", amount_received: capturedCents });
+  const intent = {
+    id: "pi_deposit", capture_method: "manual", amount: capturedCents, currency: "eur",
+    metadata: { bookingIds: "booking_1", userId: "user_1" },
+  };
+  stripeMock.paymentIntents.retrieve.mockResolvedValue({ ...intent, status: "requires_capture", amount_capturable: capturedCents });
+  stripeMock.paymentIntents.capture.mockResolvedValue({ ...intent, status: "succeeded", amount_received: capturedCents });
   txMock.booking.findUniqueOrThrow.mockResolvedValue({ ...booking, status: "CONFIRMED" });
 };
 

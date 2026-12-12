@@ -2,6 +2,7 @@ import { isDirectPayment } from "@/lib/direct-booking";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { assertCancellationCheckoutUnchanged, BookingCheckoutError, isSharedPayment, logSharedPayment, reconcileBookingCheckout } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import { reverseBookingLoyalty } from "@/lib/loyalty-ledger";
 import { STANDARD_FREE_CANCELLATION_HOURS } from "@/lib/subscription-pricing";
@@ -59,7 +60,7 @@ export async function POST(
     if (!confirmed) return NextResponse.json({ error: "Confirmation requise" }, { status: 400 });
 
     const { bookingId } = await params;
-    const booking = await prisma.booking.findFirst({
+    let booking = await prisma.booking.findFirst({
       where: { id: bookingId, clientId: session.user.id },
       include: {
         payment: true,
@@ -80,6 +81,8 @@ export async function POST(
       return NextResponse.json({ error: "La prestation a déjà commencé" }, { status: 409 });
     }
 
+    booking = await reconcileBookingCheckout(booking, "cancel-client");
+
     const freeCancellationWindowHours = STANDARD_FREE_CANCELLATION_HOURS;
     const freeCancellation = hoursBeforeStart >= freeCancellationWindowHours;
     let amountRefunded = 0;
@@ -88,9 +91,22 @@ export async function POST(
     let stripeRefundId: string | null = null;
     let refundStatus: RefundStatus | null = null;
 
+    if (booking.payment?.status === "SUCCEEDED" && !booking.payment.stripePaymentId) {
+      return NextResponse.json(
+        { error: "Paiement encaissé sans identifiant Stripe : remboursement manuel requis." },
+        { status: 409 }
+      );
+    }
+
     const previousStatus = booking.status === "PENDING" ? "PENDING" : "CONFIRMED";
     const claimed = await prisma.booking.updateMany({
-      where: { id: booking.id, status: previousStatus },
+      where: {
+        id: booking.id, status: previousStatus,
+        payment: { is: booking.payment ? {
+          id: booking.payment.id, stripePaymentId: booking.payment.stripePaymentId,
+          stripeCheckoutSessionId: booking.payment.stripeCheckoutSessionId,
+        } : null },
+      },
       data: { status: "CANCELLING", cancellationOrigin: "CLIENT" },
     });
     if (claimed.count !== 1) {
@@ -100,28 +116,7 @@ export async function POST(
       );
     }
     cancellationClaim = { bookingId: booking.id, previousStatus };
-
-    if (booking.payment) {
-      if (booking.payment.status === "PROCESSING" && !booking.payment.stripePaymentId) {
-        await prisma.booking.updateMany({
-          where: { id: booking.id, status: "CANCELLING" },
-          data: { status: previousStatus, cancellationOrigin: null },
-        });
-        cancellationClaim = null;
-        return NextResponse.json({ error: "Autorisation Stripe introuvable, contactez le support" }, { status: 409 });
-      }
-      if (booking.payment.status === "SUCCEEDED" && !booking.payment.stripePaymentId) {
-        await prisma.booking.updateMany({
-          where: { id: booking.id, status: "CANCELLING" },
-          data: { status: previousStatus, cancellationOrigin: null },
-        });
-        cancellationClaim = null;
-        return NextResponse.json(
-          { error: "Paiement encaissé sans identifiant Stripe : remboursement manuel requis." },
-          { status: 409 }
-        );
-      }
-    }
+    await assertCancellationCheckoutUnchanged(booking);
 
     // Plan acompte (spec 07, §5.6) : barème J-7 / 48 h, acompte et solde
     // traités chacun sur leur PaymentIntent. Le plan FULL continue ci-dessous.
@@ -163,6 +158,18 @@ export async function POST(
     if (booking.payment) {
       if (booking.payment.stripePaymentId) {
         const paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId);
+        if (isSharedPayment(paymentIntent.metadata)) {
+          logSharedPayment(paymentIntent.id);
+          await prisma.booking.updateMany({
+            where: { id: booking.id, status: "CANCELLING" },
+            data: { status: previousStatus, cancellationOrigin: null },
+          });
+          cancellationClaim = null;
+          return NextResponse.json(
+            { error: "Le paiement groupé de réservations séparées est désactivé pour éviter une capture ou un remboursement incohérent." },
+            { status: 409 }
+          );
+        }
 
         if (paymentIntent.status === "requires_capture") {
           if (freeCancellation) {
@@ -178,12 +185,31 @@ export async function POST(
               { amount_to_capture: amountToCapture },
               { idempotencyKey: `booking:${booking.id}:late-cancellation-capture` }
             );
+            // Capture en cours : la réservation reste CANCELLING, le webhook
+            // payment_intent.succeeded écrira la retenue et l'annulation.
+            if (capturedPaymentIntent.status === "processing") {
+              await prisma.booking.updateMany({
+                where: { id: booking.id, status: "CANCELLING", cancellationOrigin: "CLIENT" },
+                data: { cancellationReason: reason || "Annulation demandée par le client" },
+              });
+              cancellationClaim = null;
+              // Aucun décompte tant que Stripe n'a pas confirmé la retenue.
+              return NextResponse.json(
+                { success: true, pending: true, policy: "LATE", freeCancellationWindowHours },
+                { status: 202 }
+              );
+            }
             capturedAmount = capturedPaymentIntent.amount_received / 100;
             amountRetained = capturedAmount;
           }
         } else if (paymentIntent.status === "succeeded") {
           capturedAmount = paymentIntent.amount_received / 100;
-          const refundCents = freeCancellation
+          // Une capture tardive peut avoir réussi avant la perte de la réponse
+          // Stripe ou de la transaction finale. La retenue est alors déjà exacte.
+          const alreadyRetained = previousStatus === "PENDING" && !freeCancellation
+            && paymentIntent.amount_received < paymentIntent.amount
+            && paymentIntent.amount_received === Math.round(paymentIntent.amount * 0.5);
+          const refundCents = alreadyRetained ? 0 : freeCancellation
             ? paymentIntent.amount_received
             : Math.round(paymentIntent.amount_received * 0.5);
           if (refundCents > 0) {
@@ -205,8 +231,8 @@ export async function POST(
                 ? "REQUIRES_ACTION"
                 : "PENDING";
             amountRefunded = refundCents / 100;
-            amountRetained = paymentIntent.amount_received / 100 - amountRefunded;
           }
+          amountRetained = capturedAmount - amountRefunded;
         } else if (paymentIntent.status !== "canceled") {
           await prisma.booking.updateMany({
             where: { id: booking.id, status: "CANCELLING" },
@@ -222,6 +248,15 @@ export async function POST(
     }
 
     await prisma.$transaction(async (tx) => {
+      // Le webhook de la retenue, arrivé pendant la capture, a pu écrire la
+      // même retenue et terminer l'annulation : ne rien écrire deux fois.
+      if (amountRetained > 0 && !amountRefunded) {
+        const current = await tx.booking.findUnique({ where: { id: booking.id }, include: { payment: true } });
+        if (current?.status === "CANCELLED" && current.cancellationOrigin === "CLIENT"
+          && current.payment?.id === booking.payment?.id && current.payment?.status === "SUCCEEDED"
+          && current.payment.capturedAmount === capturedAmount && !current.payment.refundStatus) return;
+      }
+
       if (booking.payment) {
         const paymentStatus = freeCancellation
           ? "REFUNDED"
@@ -276,6 +311,9 @@ export async function POST(
       }).catch((recoveryError) => console.error("Annulation non restaurée:", recoveryError));
     }
     if (balanceClaim) await restoreBalanceAfterFailedCancellation(balanceClaim);
+    if (error instanceof BookingCheckoutError) {
+      return NextResponse.json({ error: "Autorisation Stripe introuvable, contactez le support" }, { status: error.statusCode });
+    }
     console.error("Erreur annulation client:", error);
     if (error instanceof z.ZodError) return NextResponse.json({ error: "Confirmation invalide" }, { status: 400 });
     if (error instanceof DepositCancellationError && error.balanceBusy) {

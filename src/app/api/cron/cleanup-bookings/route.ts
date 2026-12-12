@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reconcileBookingCheckout } from "@/lib/stripe/booking-checkout";
 import { groupNearbyBookings } from "@/lib/booking-completion";
 import { prisma } from "@/lib/db/prisma";
 import { getBookingCompletionDate, sendGoogleReviewForBookings } from "@/lib/google-review-requests";
@@ -22,52 +23,48 @@ export async function GET(request: NextRequest) {
     // Le webhook d'expiration est le chemin normal. Ce nettoyage est le filet de
     // sécurité si Stripe n'a pas pu joindre le webhook. Les Checkout de
     // réservation expirent au bout de 31 minutes, donc une heure laisse une marge.
-    const deletedAbandoned = await prisma.$transaction(async (tx) => {
-      const candidates = await tx.booking.findMany({
-        where: {
-          status: "PENDING",
-          depositPaid: false,
-          createdAt: { lt: abandonedBefore },
-          OR: [
-            { payment: { is: null } },
-            {
-              payment: {
-                is: {
-                  stripePaymentId: null,
-                  status: { not: "SUCCEEDED" },
-                },
-              },
-            },
-          ],
-        },
-        select: { id: true },
-      });
-
-      const candidateIds = candidates.map((booking) => booking.id);
-      if (candidateIds.length === 0) return 0;
-
-      // Payment n'a pas de cascade SQL : le supprimer d'abord est obligatoire.
-      // Les gardes empêchent toute suppression si un webhook vient d'ajouter un
-      // PaymentIntent ou de réussir le paiement entre-temps.
-      await tx.payment.deleteMany({
-        where: {
-          bookingId: { in: candidateIds },
-          stripePaymentId: null,
-          status: { not: "SUCCEEDED" },
-        },
-      });
-
-      const deletedBookings = await tx.booking.deleteMany({
-        where: {
-          id: { in: candidateIds },
-          status: "PENDING",
-          depositPaid: false,
-          payment: { is: null },
-        },
-      });
-
-      return deletedBookings.count;
+    const candidates = await prisma.booking.findMany({
+      where: {
+        status: "PENDING",
+        depositPaid: false,
+        createdAt: { lt: abandonedBefore },
+        OR: [
+          { payment: { is: null } },
+          { payment: { is: { stripePaymentId: null, status: { not: "SUCCEEDED" } } } },
+        ],
+      },
+      select: { id: true, clientId: true, status: true, totalPrice: true, payment: true },
     });
+
+    let deletedAbandoned = 0;
+    for (const candidate of candidates) {
+      const { id, payment } = candidate;
+      if (payment?.stripeCheckoutSessionId || payment?.status === "PROCESSING") {
+        try {
+          const checked = await reconcileBookingCheckout(candidate, "cleanup");
+          if (checked.payment?.stripePaymentId) continue;
+        } catch {
+          // Session ouverte, incohérente ou indisponible : conserver la demande.
+          continue;
+        }
+      }
+      deletedAbandoned += await prisma.$transaction(async tx => {
+        if (payment) {
+          const deleted = await tx.payment.deleteMany({
+            where: {
+              id: payment.id, bookingId: id, stripeCheckoutSessionId: payment.stripeCheckoutSessionId,
+              stripePaymentId: null, status: { not: "SUCCEEDED" },
+              booking: { is: { status: "PENDING", depositPaid: false } },
+            },
+          });
+          if (!deleted.count) return 0;
+        }
+        const deleted = await tx.booking.deleteMany({
+          where: { id, status: "PENDING", depositPaid: false, payment: { is: null } },
+        });
+        return deleted.count;
+      });
+    }
 
     const now = new Date();
     const reviewEligibleBefore = new Date(now.getTime() - REVIEW_REQUEST_DELAY_MS);

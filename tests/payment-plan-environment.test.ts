@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 const { prismaMock, stripeMock, attemptsMock, txMock } = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
   const txMock = {
+    booking: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     payment: { upsert: vi.fn() },
     checkoutAttempt: { updateMany: vi.fn() },
   };
