@@ -297,7 +297,8 @@ describe("réconciliation de la demande avec Checkout", () => {
     state.payment.stripePaymentId = "pi";
     capture.mockResolvedValueOnce({ ...state.intent, status: "processing" });
     expect((await team()).status).toBe(409);
-    expect(state.booking.status).toBe("PENDING");
+    // La place reste tenue jusqu'au webhook de la capture.
+    expect(state.booking.status).toBe("ACCEPTING");
     expectOperations(1, 0);
   });
 
@@ -318,10 +319,10 @@ describe("réconciliation de la demande avec Checkout", () => {
     expectOperations(0, 0);
   });
 
-  it("D2 libère côté équipe un PROCESSING sans session", async () => {
+  it("D2 refuse côté équipe un PROCESSING sans session ni autorisation", async () => {
     state.payment.stripeCheckoutSessionId = null;
-    expect((await team("CANCELLED")).status).toBe(200);
-    expect(state.booking).toMatchObject({ status: "CANCELLED", payment: { status: "REFUNDED" } });
+    expect((await team("CANCELLED")).status).toBe(409);
+    expect(state.booking).toMatchObject({ status: "PENDING", payment: { status: "PROCESSING" } });
     expectOperations(0, 0);
   });
 
@@ -433,7 +434,7 @@ describe("C1 nettoyage des demandes anciennes", () => {
 });
 
 describe("C4 ancien Checkout partagé", () => {
-  function group(succeeded = false) {
+  function group() {
     const { booking, session, intent } = state;
     const other = structuredClone(booking);
     other.id = "b2";
@@ -441,7 +442,6 @@ describe("C4 ancien Checkout partagé", () => {
     Object.assign(other.payment, { id: "p2", bookingId: other.id, amount: 60, stripeCheckoutSessionId: null });
     session.metadata.bookingIds = intent.metadata.bookingIds = "b,b2";
     session.amount_total = intent.amount = intent.amount_capturable = 16000;
-    if (succeeded) Object.assign(intent, { status: "succeeded", amount_received: 16000, amount_capturable: 0 });
     const bookings = [booking, other];
     db.booking.findUnique.mockImplementation(async ({ where }) => structuredClone(bookings.find(b => b.id === where.id)));
     db.booking.findMany.mockImplementation(async ({ where }) => structuredClone(bookings.filter(b => matches(b, where))));
@@ -449,57 +449,6 @@ describe("C4 ancien Checkout partagé", () => {
     db.payment.updateMany.mockImplementation(async args => ({ count: bookings.reduce((n, b) => n + write(b.payment, args).count, 0) }));
     return other;
   }
-
-  it("C4 rattache le groupe historique sans dupliquer la session unique", async () => {
-    const other = group();
-    state.payment.stripeCheckoutSessionId = null;
-    expect((await event("group")).status).toBe(200);
-    expect([state.payment.stripePaymentId, other.payment.stripePaymentId]).toEqual(["pi", "pi"]);
-    expect((await event("group-replay")).status).toBe(200);
-    expectOperations(0, 0);
-  });
-
-  it("C4 ventile la capture et ne répare que la demande ACCEPTING", async () => {
-    const other = group(true);
-    state.booking.status = "ACCEPTING";
-    state.payment.stripePaymentId = other.payment.stripePaymentId = "pi";
-    expect((await event("capture", "payment_intent.succeeded", state.intent)).status).toBe(200);
-    expect(state.booking).toMatchObject({ status: "CONFIRMED", payment: { capturedAmount: 100, status: "SUCCEEDED" } });
-    expect(other).toMatchObject({ status: "PENDING", payment: { capturedAmount: 60, status: "SUCCEEDED" } });
-    expect(mail.sendBookingConfirmationEmail).toHaveBeenCalledOnce();
-  });
-
-  it.each(["acceptation", "équipe", "client"])("C4 réconcilie la seule part encaissée pour %s", async actor => {
-    const other = group(true);
-    const response = await (actor === "client" ? client() : team(actor === "équipe" ? "CANCELLED" : "CONFIRMED"));
-    expect(response.status).toBe(200);
-    expect(state.payment).toMatchObject({ capturedAmount: 100, stripePaymentId: "pi" });
-    expect(other.status).toBe("PENDING");
-    const cancelling = actor !== "acceptation";
-    expectOperations(0, 0, cancelling ? 1 : 0);
-    if (cancelling) expect(stripe.refunds.create.mock.calls[0][0]).toMatchObject({ amount: 10000, metadata: { bookingId: "b" } });
-  });
-
-  it.each(["acceptation", "équipe", "client"])("C4 rattache sans manipuler toute l’empreinte pour %s", async actor => {
-    const other = group();
-    const response = await (actor === "client" ? client() : team(actor === "équipe" ? "CANCELLED" : "CONFIRMED"));
-    expect(response.status).toBe(409);
-    expect(state.payment.stripePaymentId).toBe("pi");
-    expect(other.payment.stripePaymentId).toBe("pi");
-    expect(state.booking.status).toBe("PENDING");
-    expectOperations(0, 0);
-  });
-
-  it("C4 exclut les remboursements de la deuxième réservation", async () => {
-    const other = group(true);
-    state.payment.stripePaymentId = other.payment.stripePaymentId = "pi";
-    stripe.refunds.list.mockResolvedValueOnce({ data: [
-      { id: "re2", status: "succeeded", amount: 6000, metadata: { bookingId: other.id } },
-    ] });
-    expect((await team("CANCELLED")).status).toBe(200);
-    expect(stripe.refunds.create.mock.calls[0][0]).toMatchObject({ amount: 10000 });
-    expect(state.payment).toMatchObject({ capturedAmount: 100, refundAmount: 100 });
-  });
 
   it.each(["client", "montant", "session"])("C4 écarte le groupe incohérent (%s)", async invalid => {
     const other = group();

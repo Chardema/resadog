@@ -2,7 +2,7 @@ import { isDirectPayment } from "@/lib/direct-booking";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
-import { assertCancellationCheckoutUnchanged, BookingCheckoutError, reconcileBookingCheckout, sharedPayments, validBookingIntent } from "@/lib/stripe/booking-checkout";
+import { assertCancellationCheckoutUnchanged, BookingCheckoutError, isSharedPayment, logSharedPayment, reconcileBookingCheckout, validBookingIntent } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import {
   sendBookingConfirmationEmail,
@@ -147,11 +147,6 @@ export async function PATCH(
       );
     }
 
-    // Comme pour ACCEPTING, seule une tentative abandonnée peut être reprise.
-    if (booking.status === "CANCELLING" && booking.updatedAt > new Date(Date.now() - 10 * 60_000)) {
-      return NextResponse.json({ error: "Une opération de paiement est déjà en cours sur cette réservation." }, { status: 409 });
-    }
-
     booking = await reconcileBookingCheckout(booking, status === "CANCELLED" ? "cancel-team" : "reconcile");
 
     // Une réservation payante ne doit jamais être confirmée sans autorisation Stripe.
@@ -228,7 +223,12 @@ export async function PATCH(
       let paymentIntent = null;
       try {
         paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId, { expand: ["latest_charge"] });
-        
+        if (isSharedPayment(paymentIntent.metadata)) {
+          logSharedPayment(paymentIntent.id);
+          await releaseBookingConfirmationClaim(booking.id);
+          return NextResponse.json({ error: "Impossible de capturer le paiement" }, { status: 409 });
+        }
+
         if (paymentIntent.status === 'requires_capture' && validBookingIntent(booking, paymentIntent)) {
           // Plan acompte : le PaymentIntent n'autorise que l'acompte, c'est lui seul qui est capturé.
           paymentIntent = await stripe.paymentIntents.capture(
@@ -251,7 +251,7 @@ export async function PATCH(
             },
             { status: 409 }
           );
-        } else if (paymentIntent.status !== 'succeeded') {
+        } else if (paymentIntent.status !== 'succeeded' && paymentIntent.status !== "processing") {
           await releaseBookingConfirmationClaim(booking.id);
           return NextResponse.json(
             { error: `Le paiement Stripe ne peut pas être capturé (statut: ${paymentIntent.status})` },
@@ -265,22 +265,23 @@ export async function PATCH(
         paymentIntent = await stripe.paymentIntents
           .retrieve(booking.payment.stripePaymentId, { expand: ["latest_charge"] })
           .catch(() => null);
-        if (paymentIntent?.status !== "succeeded") {
+        if (paymentIntent?.status !== "succeeded" && paymentIntent?.status !== "processing") {
           await releaseBookingConfirmationClaim(booking.id);
           return NextResponse.json({ error: "Impossible de capturer le paiement" }, { status: 502 });
         }
       }
 
-      const share = paymentIntent.metadata?.bookingIds?.includes(",")
-        ? (await sharedPayments(paymentIntent))?.get(booking.id) : null;
-      if (paymentIntent.status !== "succeeded" || (share
-        ? share.stripeRefundId || share.refundStatus || !["PROCESSING", "SUCCEEDED"].includes(share.status)
-        : !validBookingIntent(booking, paymentIntent))) {
+      // Capture en cours chez Stripe : la place reste tenue (ACCEPTING).
+      // payment_intent.succeeded confirme, payment_intent.payment_failed libère.
+      if (paymentIntent.status === "processing") {
+        return NextResponse.json({ error: "Une opération de paiement est déjà en cours sur cette réservation." }, { status: 409 });
+      }
+      if (paymentIntent.status !== "succeeded" || !validBookingIntent(booking, paymentIntent)) {
         await releaseBookingConfirmationClaim(booking.id);
         return NextResponse.json({ error: "Impossible de capturer le paiement" }, { status: 409 });
       }
 
-      const capturedAmount = share?.amount ?? paymentIntent.amount_received / 100;
+      const capturedAmount = paymentIntent.amount_received / 100;
       updatedBooking = await prisma.$transaction(async (tx) => {
         const confirmedBooking = await tx.booking.updateMany({
           where: {

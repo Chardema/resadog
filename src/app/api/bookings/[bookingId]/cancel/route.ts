@@ -2,7 +2,7 @@ import { isDirectPayment } from "@/lib/direct-booking";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
-import { assertCancellationCheckoutUnchanged, BookingCheckoutError, reconcileBookingCheckout, sharedCancellationCents } from "@/lib/stripe/booking-checkout";
+import { assertCancellationCheckoutUnchanged, BookingCheckoutError, isSharedPayment, logSharedPayment, reconcileBookingCheckout } from "@/lib/stripe/booking-checkout";
 import { stripe } from "@/lib/stripe/config";
 import { reverseBookingLoyalty } from "@/lib/loyalty-ledger";
 import { STANDARD_FREE_CANCELLATION_HOURS } from "@/lib/subscription-pricing";
@@ -158,8 +158,19 @@ export async function POST(
     if (booking.payment) {
       if (booking.payment.stripePaymentId) {
         const paymentIntent = await stripe.paymentIntents.retrieve(booking.payment.stripePaymentId);
+        if (isSharedPayment(paymentIntent.metadata)) {
+          logSharedPayment(paymentIntent.id);
+          await prisma.booking.updateMany({
+            where: { id: booking.id, status: "CANCELLING" },
+            data: { status: previousStatus, cancellationOrigin: null },
+          });
+          cancellationClaim = null;
+          return NextResponse.json(
+            { error: "Le paiement groupé de réservations séparées est désactivé pour éviter une capture ou un remboursement incohérent." },
+            { status: 409 }
+          );
+        }
 
-        const share = await sharedCancellationCents(booking.id, paymentIntent);
         if (paymentIntent.status === "requires_capture") {
           if (freeCancellation) {
             await stripe.paymentIntents.cancel(
@@ -174,20 +185,33 @@ export async function POST(
               { amount_to_capture: amountToCapture },
               { idempotencyKey: `booking:${booking.id}:late-cancellation-capture` }
             );
+            // Capture en cours : la réservation reste CANCELLING, le webhook
+            // payment_intent.succeeded écrira la retenue et l'annulation.
+            if (capturedPaymentIntent.status === "processing") {
+              await prisma.booking.updateMany({
+                where: { id: booking.id, status: "CANCELLING", cancellationOrigin: "CLIENT" },
+                data: { cancellationReason: reason || "Annulation demandée par le client" },
+              });
+              cancellationClaim = null;
+              // Aucun décompte tant que Stripe n'a pas confirmé la retenue.
+              return NextResponse.json(
+                { success: true, pending: true, policy: "LATE", freeCancellationWindowHours },
+                { status: 202 }
+              );
+            }
             capturedAmount = capturedPaymentIntent.amount_received / 100;
             amountRetained = capturedAmount;
           }
         } else if (paymentIntent.status === "succeeded") {
-          const received = share ?? paymentIntent.amount_received;
-          capturedAmount = received / 100;
+          capturedAmount = paymentIntent.amount_received / 100;
           // Une capture tardive peut avoir réussi avant la perte de la réponse
           // Stripe ou de la transaction finale. La retenue est alors déjà exacte.
-          const alreadyRetained = previousStatus === "PENDING" && share === null && !freeCancellation
+          const alreadyRetained = previousStatus === "PENDING" && !freeCancellation
             && paymentIntent.amount_received < paymentIntent.amount
             && paymentIntent.amount_received === Math.round(paymentIntent.amount * 0.5);
           const refundCents = alreadyRetained ? 0 : freeCancellation
-            ? received
-            : Math.round(received * 0.5);
+            ? paymentIntent.amount_received
+            : Math.round(paymentIntent.amount_received * 0.5);
           if (refundCents > 0) {
             const refund = await stripe.refunds.create(
               {
