@@ -286,7 +286,8 @@ export async function PATCH(
         const confirmedBooking = await tx.booking.updateMany({
           where: {
             id: booking.id, status: "ACCEPTING",
-            payment: { is: { stripePaymentId: paymentIntent.id, status: { in: ["PROCESSING", "SUCCEEDED"] }, refundStatus: null } },
+            // FAILED : ancien échec local d'un PaymentIntent pourtant autorisé puis capturé.
+            payment: { is: { stripePaymentId: paymentIntent.id, status: { in: ["PROCESSING", "SUCCEEDED", "FAILED"] }, refundStatus: null } },
           },
           data: { status: "CONFIRMED", cancellationReason: null, depositPaid: true },
         });
@@ -295,7 +296,7 @@ export async function PATCH(
         await tx.payment.update({
           where: {
             id: booking.payment!.id, stripePaymentId: paymentIntent.id,
-            status: { in: ["PROCESSING", "SUCCEEDED"] }, refundStatus: null,
+            status: { in: ["PROCESSING", "SUCCEEDED", "FAILED"] }, refundStatus: null,
           },
           data: {
             status: "SUCCEEDED",

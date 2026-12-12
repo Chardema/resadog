@@ -1,10 +1,10 @@
 import type { Booking, Payment } from "@prisma/client";
 import type Stripe from "stripe";
-import { readCheckoutDepositRecord, toStripeCents } from "@/lib/checkout-payment-plan";
+import { readCheckoutDepositRecord, readDepositPlanTerms, toStripeCents } from "@/lib/checkout-payment-plan";
 import { prisma } from "@/lib/db/prisma";
 import { stripe } from "@/lib/stripe/config";
 
-type CheckoutBooking = Pick<Booking, "id" | "clientId" | "status"> & { payment: Payment | null };
+type CheckoutBooking = Pick<Booking, "id" | "clientId" | "status" | "totalPrice"> & { payment: Payment | null };
 
 export class BookingCheckoutError extends Error {
   constructor(public readonly statusCode: 409 | 502 = 409) {
@@ -29,7 +29,9 @@ export function validBookingIntent(booking: CheckoutBooking, intent: Stripe.Paym
     || intent.capture_method !== "manual" || intent.currency !== payment.currency
     || intent.amount <= 0 || intent.amount !== toStripeCents(payment.amount)
     || (payment.status !== "PROCESSING" && payment.status !== "SUCCEEDED"
-      && !(payment.status === "PENDING" && !payment.stripePaymentId))
+      && !(payment.status === "PENDING" && !payment.stripePaymentId)
+      // Un ancien échec n'efface pas l'autorisation valide de ce PaymentIntent.
+      && !(payment.status === "FAILED" && payment.stripePaymentId === intent.id))
     || payment.stripeRefundId || payment.refundStatus) return false;
 
   if (intent.status === "canceled") return cancelling && !payment.capturedAmount && payment.status !== "SUCCEEDED";
@@ -53,11 +55,14 @@ export function logSharedPayment(objectId: string) {
 
 // Une seule publication de l'identifiant, du mandat et de la carte. Ni une
 // ancienne session ni un rejeu ne peuvent remplacer un paiement déjà rattaché.
+// Le webhook rattache aussi l'empreinte d'une session remplacée, et son rejeu
+// complète le plan d'un rattachement interrompu (même session, même PaymentIntent).
 export async function recordBookingCheckout(
   session: Stripe.Checkout.Session,
   bookingId: string,
   intentId: string,
   intent?: Stripe.PaymentIntent,
+  webhook = false,
 ) {
   const clientId = session.metadata?.userId;
   if (!clientId || !session.id || !intentId || session.mode !== "payment") throw new BookingCheckoutError();
@@ -73,12 +78,16 @@ export async function recordBookingCheckout(
   await prisma.$transaction(async tx => {
     const linked = await tx.payment.updateMany({
       where: {
-        bookingId, stripeCheckoutSessionId: session.id, stripePaymentId: null,
+        bookingId,
+        ...(webhook
+          ? { OR: [{ stripePaymentId: null }, { stripePaymentId: intentId, stripeCheckoutSessionId: session.id }] }
+          : { stripeCheckoutSessionId: session.id, stripePaymentId: null }),
         status: { in: intent?.status === "succeeded" ? ["PENDING", "PROCESSING", "SUCCEEDED"] : ["PENDING", "PROCESSING"] },
         booking: { is: { clientId, status: { in: ["PENDING", "ACCEPTING", "CONFIRMED", "CANCELLING"] } } },
       },
       data: {
         stripePaymentId: intentId,
+        stripeCheckoutSessionId: session.id,
         stripeCustomerId: stripeId(session.customer),
         ...(method && { stripePaymentMethodId: method }),
         ...(intent?.status === "succeeded"
@@ -185,7 +194,12 @@ export async function reconcileBookingCheckout<T extends CheckoutBooking>(
     if (error instanceof BookingCheckoutError) throw error;
     throw new BookingCheckoutError(502);
   }
+  // Montant dû par la réservation (acompte du plan ou total), pas seulement le paiement local.
+  const terms = readDepositPlanTerms(session.metadata);
+  const dueCents = terms ? toStripeCents(terms.depositAmount) : toStripeCents(booking.totalPrice);
   if (intent.id !== stripeId(session.payment_intent)
+    || toStripeCents(payment.amount) !== dueCents
+    || (terms && toStripeCents(terms.depositAmount) + toStripeCents(terms.balanceAmount) !== toStripeCents(booking.totalPrice))
     || intent.metadata?.paymentPlan !== session.metadata?.paymentPlan
     || !validBookingIntent(booking, intent, cancelling)) {
     throw new BookingCheckoutError();

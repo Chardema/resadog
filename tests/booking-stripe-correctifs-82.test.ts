@@ -68,6 +68,7 @@ import { POST as cancel } from "@/app/api/bookings/[bookingId]/cancel/route";
 import { POST as checkout } from "@/app/api/stripe/checkout/route";
 import { POST as webhook } from "@/app/api/stripe/webhook/route";
 import { getLegalDocumentVersion } from "@/lib/legal";
+import { reverseBookingLoyalty } from "@/lib/loyalty-ledger";
 
 const fixture = () => {
   const metadata: Record<string, string> = { bookingIds: "b", userId: "u" };
@@ -425,5 +426,149 @@ describe("U2 échec de paiement pendant l'acceptation", () => {
     state.intent.status = "requires_payment_method";
     expect((await event("failed", "payment_intent.payment_failed", state.intent)).status).toBe(200);
     expect(state.booking.status).toBe("PENDING");
+  });
+});
+
+// Correctifs de relecture du commit 0459221 (G1 à G8).
+const LATE = Date.parse("2099-04-19T10:00:00Z");
+const depositMetadata = (deposit: number, balance: number) => ({
+  paymentPlan: "DEPOSIT_BALANCE", depositAmount: String(deposit), balanceAmount: String(balance), balanceDueDate: "2099-04-13",
+  balanceMandateAccepted: "true", balanceMandateAcceptedAt: "2026-10-01T10:00:00Z", balanceMandateLegalVersion: "v1",
+});
+
+describe("G1 retenue « processing » refusée après la réponse 202", () => {
+  it("termine l'annulation sans retenue et marque le paiement en échec", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(LATE);
+    state.payment.stripePaymentId = "pi";
+    capture.mockImplementationOnce(async () => {
+      state.intent.status = "processing";
+      return structuredClone(state.intent);
+    });
+    expect((await client()).ok).toBe(true);
+    Object.assign(state.intent, { status: "requires_payment_method", amount_received: 0 });
+    expect((await event("ko", "payment_intent.payment_failed", state.intent)).status).toBe(200);
+    expect(state.booking).toMatchObject({ status: "CANCELLED", payment: { status: "FAILED", capturedAmount: 0 } });
+    expect(reverseBookingLoyalty).toHaveBeenCalledTimes(1);
+    expectOperations(1, 0, 0);
+  });
+});
+
+describe("G2 retenue « processing » d'un plan acompte déjà annulé", () => {
+  it.each([30, 50])("enregistre les %i € réellement encaissés", async deposit => {
+    Object.assign(state.booking, {
+      status: "CANCELLED", cancellationOrigin: "CLIENT", paymentPlan: "DEPOSIT_BALANCE",
+      depositAmount: deposit, balanceAmount: 100 - deposit,
+    });
+    Object.assign(state.payment, { stripePaymentId: "pi", amount: deposit });
+    Object.assign(state.intent, {
+      status: "succeeded", amount: deposit * 100, amount_received: deposit * 100, amount_capturable: 0,
+      metadata: { ...state.intent.metadata, ...depositMetadata(deposit, 100 - deposit) },
+    });
+    expect((await event("late", "payment_intent.succeeded", state.intent)).status).toBe(200);
+    expect(state.booking).toMatchObject({ status: "CANCELLED", payment: { status: "SUCCEEDED", capturedAmount: deposit } });
+    expect(invoices.ensureBookingInvoice).toHaveBeenCalledOnce();
+  });
+});
+
+describe("G3 webhook de la retenue pendant la capture de l'annulation", () => {
+  it("répond 200 avec la retenue exacte, sans double écriture", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(LATE);
+    state.payment.stripePaymentId = "pi";
+    capture.mockImplementationOnce(async () => {
+      Object.assign(state.intent, { status: "succeeded", amount_received: 5000, amount_capturable: 0 });
+      expect((await event("retained", "payment_intent.succeeded", state.intent)).status).toBe(200);
+      return structuredClone(state.intent);
+    });
+    const response = await client();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ success: true, policy: "LATE", amountRetained: 50, amountRefunded: 0 });
+    expect(state.booking).toMatchObject({ status: "CANCELLED", payment: { status: "SUCCEEDED", capturedAmount: 50 } });
+    expect(db.payment.update).not.toHaveBeenCalled();
+    expect(reverseBookingLoyalty).toHaveBeenCalledTimes(1);
+    expectOperations(1, 0, 0);
+  });
+});
+
+describe("G4 ancien échec local d'une autorisation valide", () => {
+  it("accepte la demande avec une seule capture", async () => {
+    Object.assign(state.payment, { stripePaymentId: "pi", status: "FAILED" });
+    expect((await team()).status).toBe(200);
+    expect(state.booking).toMatchObject({ status: "CONFIRMED", payment: { status: "SUCCEEDED", capturedAmount: 100 } });
+    expectOperations(1, 0);
+  });
+});
+
+describe("G5 rattachement interrompu avant l'enregistrement du plan acompte", () => {
+  it("le rejeu complète le plan, puis l'acceptation capture 30 € et programme 70 €", async () => {
+    Object.assign(state.session.metadata, depositMetadata(30, 70));
+    state.session.amount_total = 3000;
+    Object.assign(state.intent, {
+      amount: 3000, amount_capturable: 3000, payment_method: "pm", metadata: { ...state.session.metadata },
+    });
+    Object.assign(state.payment, { stripePaymentId: "pi", amount: 30 });
+    stripe.paymentMethods.retrieve.mockResolvedValue({ card: { last4: "4242" } });
+    expect((await event("replay")).status).toBe(200);
+    expect(state.booking).toMatchObject({
+      paymentPlan: "DEPOSIT_BALANCE", depositAmount: 30, balanceAmount: 70, payment: { stripePaymentMethodId: "pm" },
+    });
+    expect((await team()).status).toBe(200);
+    expect(state.booking).toMatchObject({ status: "CONFIRMED", payment: { status: "SUCCEEDED", capturedAmount: 30 } });
+    expect(db.bookingInstallment.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: expect.objectContaining({ amount: 70 }) }));
+    expectOperations(1, 0);
+  });
+});
+
+describe("G6 webhook tardif d'une session remplacée", () => {
+  it("rattache l'empreinte de A et l'expiration de B conserve la réservation", async () => {
+    state.payment.stripeCheckoutSessionId = "cs_b";
+    expect((await event("a")).status).toBe(200);
+    expect(state.payment).toMatchObject({ stripeCheckoutSessionId: "cs", stripePaymentId: "pi", status: "PROCESSING" });
+    const expired = { ...state.session, id: "cs_b", status: "expired", payment_intent: null };
+    expect((await event("b", "checkout.session.expired", expired)).status).toBe(200);
+    expect(db.booking.deleteMany).not.toHaveBeenCalled();
+    expect(db.payment.deleteMany).not.toHaveBeenCalled();
+    expect(state.booking).toMatchObject({ status: "PENDING", payment: { stripePaymentId: "pi" } });
+  });
+
+  it("ne remplace pas un paiement déjà rattaché à un autre PaymentIntent", async () => {
+    Object.assign(state.payment, { stripeCheckoutSessionId: "cs_b", stripePaymentId: "pi_b" });
+    expect((await event("a")).status).toBe(200);
+    expect(state.payment).toMatchObject({ stripeCheckoutSessionId: "cs_b", stripePaymentId: "pi_b" });
+  });
+});
+
+describe("G7 vrai échec pendant l'acceptation", () => {
+  beforeEach(() => {
+    flags.paymentPlan = false;
+    return () => { flags.paymentPlan = true; };
+  });
+
+  it("le paiement passe en échec et une nouvelle session Checkout est créée", async () => {
+    state.booking.status = "ACCEPTING";
+    state.payment.stripePaymentId = "pi";
+    state.intent.status = "requires_payment_method";
+    expect((await event("ko", "payment_intent.payment_failed", state.intent)).status).toBe(200);
+    expect(state.booking).toMatchObject({ status: "PENDING", payment: { status: "FAILED" } });
+    expect((await pay()).status).toBe(200);
+    expect(stripe.checkout.sessions.create).toHaveBeenCalledOnce();
+    expect(state.payment).toMatchObject({ stripeCheckoutSessionId: "cs_2", stripePaymentId: null });
+  });
+
+  it("un ancien échec ne défait pas une autorisation valide", async () => {
+    state.booking.status = "ACCEPTING";
+    state.payment.stripePaymentId = "pi";
+    const stale = { ...state.intent, status: "requires_payment_method" };
+    expect((await event("stale", "payment_intent.payment_failed", stale)).status).toBe(200);
+    expect(state.payment.status).toBe("PROCESSING");
+  });
+});
+
+describe("G8 rattrapage : montant dû par la réservation", () => {
+  it("refuse une session de 100 € pour une réservation de 120 €", async () => {
+    state.booking.totalPrice = 120;
+    expect((await team()).status).toBe(409);
+    expect(state.booking.status).toBe("PENDING");
+    expect(state.payment.stripePaymentId).toBeNull();
+    expectOperations(0, 0);
   });
 });

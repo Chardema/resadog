@@ -206,7 +206,7 @@ export async function GET(request: NextRequest) {
           status: "PROCESSING", stripePaymentId: null, stripeCheckoutSessionId: { not: null },
           booking: { is: { status: "PENDING" } },
         },
-        include: { booking: { select: { id: true, clientId: true, status: true } } },
+        include: { booking: { select: { id: true, clientId: true, status: true, totalPrice: true } } },
       });
       for (let i = 0; i < missing.length; i += 4) {
         await Promise.all(missing.slice(i, i + 4).map(async ({ booking, ...payment }) => {

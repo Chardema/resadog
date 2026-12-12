@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
           { payment: { is: { stripePaymentId: null, status: { not: "SUCCEEDED" } } } },
         ],
       },
-      select: { id: true, clientId: true, status: true, payment: true },
+      select: { id: true, clientId: true, status: true, totalPrice: true, payment: true },
     });
 
     let deletedAbandoned = 0;

@@ -248,6 +248,15 @@ export async function POST(
     }
 
     await prisma.$transaction(async (tx) => {
+      // Le webhook de la retenue, arrivé pendant la capture, a pu écrire la
+      // même retenue et terminer l'annulation : ne rien écrire deux fois.
+      if (amountRetained > 0 && !amountRefunded) {
+        const current = await tx.booking.findUnique({ where: { id: booking.id }, include: { payment: true } });
+        if (current?.status === "CANCELLED" && current.cancellationOrigin === "CLIENT"
+          && current.payment?.id === booking.payment?.id && current.payment?.status === "SUCCEEDED"
+          && current.payment.capturedAmount === capturedAmount && !current.payment.refundStatus) return;
+      }
+
       if (booking.payment) {
         const paymentStatus = freeCancellation
           ? "REFUNDED"

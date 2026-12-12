@@ -398,6 +398,17 @@ async function applyBookingSuccess(paymentIntent: Stripe.PaymentIntent, bookingI
       await reverseBookingLoyalty(bookingId, "Réservation annulée par le client", tx);
     });
   }
+  // Retenue d'une annulation déjà terminée (plan acompte) dont la capture
+  // était encore « processing » : enregistrer le montant réellement encaissé.
+  if (booking.status === "CANCELLED" && paymentIntent.amount_received > 0) {
+    await prisma.payment.updateMany({
+      where: {
+        bookingId, stripePaymentId: paymentIntent.id, status: "PROCESSING", refundStatus: null,
+        booking: { is: { status: "CANCELLED" } },
+      },
+      data: { status: "SUCCEEDED", capturedAmount: paymentIntent.amount_received / 100, paidAt: new Date() },
+    });
+  }
   if (["CANCELLING", "CANCELLED", "EXPIRED"].includes(booking.status)) {
     await ensureBookingInvoice(paymentIntent);
     return;
@@ -424,7 +435,7 @@ async function applyBookingSuccess(paymentIntent: Stripe.PaymentIntent, bookingI
     booking: { is: { status: { notIn: ["CANCELLING", "CANCELLED", "EXPIRED"] } } },
   } satisfies Prisma.PaymentWhereInput;
   const paid = await prisma.payment.updateMany({
-    where: { ...paymentFilter, status: "PROCESSING" },
+    where: { ...paymentFilter, status: { in: ["PROCESSING", "FAILED"] } },
     data: {
       status: "SUCCEEDED",
       paidAt: new Date(),
@@ -519,17 +530,38 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
   }
 
   // Une carte refusée pendant Checkout peut ensuite être remplacée avec
-  // succès. Cet événement ancien ne doit pas défaire une autorisation.
-  await prisma.payment.updateMany({
-    where: { stripePaymentId: paymentIntent.id, stripeCheckoutSessionId: null, status: "PROCESSING" },
-    data: { status: "FAILED" },
-  });
+  // succès. Cet événement ancien ne doit pas défaire une autorisation :
+  // l'état relu chez Stripe fait foi.
+  const current = await stripe.paymentIntents.retrieve(paymentIntent.id);
+  const failed = !["requires_capture", "processing", "succeeded"].includes(current.status);
+  if (failed) {
+    await prisma.payment.updateMany({
+      where: { stripePaymentId: paymentIntent.id, status: "PROCESSING" },
+      data: { status: "FAILED" },
+    });
+  }
 
   const bookingIds = getBookingIds(paymentIntent.metadata);
   if (bookingIds.length > 0) {
     await prisma.booking.updateMany({
       where: { id: { in: bookingIds }, status: "ACCEPTING" },
       data: { status: "PENDING" },
+    });
+  }
+
+  // Retenue d'une annulation client restée en « processing » puis refusée :
+  // l'annulation se termine sans retenue.
+  if (failed && !current.amount_received && bookingIds.length === 1) {
+    await prisma.$transaction(async tx => {
+      const cancelled = await tx.booking.updateMany({
+        where: {
+          // Motif écrit par la route au moment de sa réponse 202.
+          id: bookingIds[0], status: "CANCELLING", cancellationOrigin: "CLIENT", cancellationReason: { not: null },
+          payment: { is: { stripePaymentId: paymentIntent.id, status: "FAILED", capturedAmount: 0, refundStatus: null } },
+        },
+        data: { status: "CANCELLED", cancelledAt: new Date() },
+      });
+      if (cancelled.count === 1) await reverseBookingLoyalty(bookingIds[0], "Réservation annulée par le client", tx);
     });
   }
 }
@@ -853,7 +885,7 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     logSharedPayment(session.id);
     return;
   }
-  await recordBookingCheckout(session, bookingIds[0], paymentIntentId);
+  await recordBookingCheckout(session, bookingIds[0], paymentIntentId, undefined, true);
   await notifyBookingRequest(session, bookingIds[0], paymentIntentId);
 }
 

@@ -108,8 +108,13 @@ describe("webhook checkout.session.completed : plan acompte + solde", () => {
     expect(response.status).toBe(200);
     expect(retrievePaymentIntent).toHaveBeenCalledWith("pi_deposit");
     expect(prismaMock.payment.updateMany).toHaveBeenCalledWith({
-      where: expect.objectContaining({ bookingId: "booking_1", stripeCheckoutSessionId: "cs_test_1", stripePaymentId: null }),
-      data: expect.objectContaining({ stripePaymentId: "pi_deposit", stripePaymentMethodId: "pm_card_saved" }),
+      where: expect.objectContaining({
+        bookingId: "booking_1",
+        OR: [{ stripePaymentId: null }, { stripePaymentId: "pi_deposit", stripeCheckoutSessionId: "cs_test_1" }],
+      }),
+      data: expect.objectContaining({
+        stripePaymentId: "pi_deposit", stripeCheckoutSessionId: "cs_test_1", stripePaymentMethodId: "pm_card_saved",
+      }),
     });
     expect(prismaMock.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "booking_1" },

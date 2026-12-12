@@ -237,10 +237,12 @@ describe("réconciliation de la demande avec Checkout", () => {
   });
 
   it("ne remplace pas la session courante et ne valide pas sur un ancien succès", async () => {
+    // Paiement déjà rattaché : une ancienne session ne le remplace pas. Sans
+    // rattachement, son empreinte est rattachée (G6, comme sur main).
+    state.payment.stripePaymentId = "pi";
     const old = { ...state.session, id: "cs_old", payment_intent: "pi_old" };
     expect((await event("old", "checkout.session.completed", old)).status).toBe(200);
-    expect(state.payment.stripePaymentId).toBeNull();
-    state.payment.stripePaymentId = "pi";
+    expect(state.payment).toMatchObject({ stripePaymentId: "pi", stripeCheckoutSessionId: "cs" });
     state.booking.status = "ACCEPTING";
     const succeeded = { ...state.intent, id: "pi_old", status: "succeeded", amount_received: 10000 };
     expect((await event("obsolete", "payment_intent.succeeded", succeeded)).status).toBe(200);
