@@ -50,6 +50,17 @@ describe("alerte avant d'accepter une demande", () => {
     ]);
   });
 
+  it("élide « de » devant un nom de garde qui commence par une voyelle ou un h", () => {
+    const [day] = getScheduleAlert(
+      demande({ startDate: "2027-03-12", endDate: "2027-03-14", startTime: "18:30" }),
+      [garde("Hébergement · Rex (Jean)", { endTime: "17:00" })]
+    );
+
+    expect(day.warnings[0].message).toBe(
+      "Arrivée de cette demande à 18:30, départ d'Hébergement · Rex (Jean) à 17:00 : moins de 2 h d'écart."
+    );
+  });
+
   it("signale un départ à moins de 2 h de l'arrivée d'une autre garde", () => {
     const [day] = getScheduleAlert(
       demande({ startDate: "2027-03-08", endDate: "2027-03-10", startTime: "09:00", endTime: "09:00" }),

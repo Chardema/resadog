@@ -148,6 +148,11 @@ function overlaps(first: { start: number; end: number }, second: { start: number
   return Math.max(first.start, second.start) <= Math.min(first.end, second.end);
 }
 
+// « de Hébergement » devient « d'Hébergement » : élision devant une voyelle ou un h.
+function withDe(label: string) {
+  return /^[aeiouyhàâäéèêëîïôöùûü]/i.test(label) ? `d'${label}` : `de ${label}`;
+}
+
 function hasMissingTime(moments: Moment[]) {
   return moments.some((moment) => moment.start === null || moment.end === null);
 }
@@ -191,8 +196,8 @@ export function getScheduleAlert(request: ScheduleBooking, bookings: ScheduleBoo
       if (isHourlyServiceType(request.serviceType) || isHourlyServiceType(other.serviceType)) continue;
 
       const pairs: [Moment | undefined, Moment | undefined, string][] = [
-        [requestMoments.find((m) => m.kind === "ARRIVAL"), otherMoments.find((m) => m.kind === "DEPARTURE"), "Arrivée de cette demande à {a}, départ de {other} à {b}"],
-        [otherMoments.find((m) => m.kind === "ARRIVAL"), requestMoments.find((m) => m.kind === "DEPARTURE"), "Départ de cette demande à {b}, arrivée de {other} à {a}"],
+        [requestMoments.find((m) => m.kind === "ARRIVAL"), otherMoments.find((m) => m.kind === "DEPARTURE"), "Arrivée de cette demande à {a}, départ {deOther} à {b}"],
+        [otherMoments.find((m) => m.kind === "ARRIVAL"), requestMoments.find((m) => m.kind === "DEPARTURE"), "Départ de cette demande à {b}, arrivée {deOther} à {a}"],
       ];
       for (const [arrival, departure, template] of pairs) {
         if (arrival?.start == null || departure?.start == null) continue;
@@ -203,7 +208,7 @@ export function getScheduleAlert(request: ScheduleBooking, bookings: ScheduleBoo
           message: `${template
             .replace("{a}", formatMinutes(arrival.start))
             .replace("{b}", formatMinutes(departure.start))
-            .replace("{other}", other.label)} : moins de 2 h d'écart.`,
+            .replace("{deOther}", withDe(other.label))} : moins de 2 h d'écart.`,
         });
       }
     }
