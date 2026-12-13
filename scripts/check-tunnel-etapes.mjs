@@ -185,9 +185,10 @@ async function move(page, run, how, target, label) {
   await scrollToBottom(page);
   if (how === "bouton") {
     // Bouton de l'étape : le dernier bouton plein de la carte (étapes 1 et 2).
-    // Sous 768 px, les étapes 1 et 2 n'ont plus de bouton dans la carte : celui de la barre du bas.
+    // Sous 768 px, les étapes 1 et 2 n'ont plus de bouton dans la carte : celui de la barre du bas
+    // (sinon le dernier bouton plein visible peut être un autre bouton de la carte, qui n'avance pas).
     const button = page.locator("form button.bg-gray-900:visible").last();
-    if (await button.count()) await button.click();
+    if (run.width >= 768 && await button.count()) await button.click();
     else await MOVES.barre(page);
   } else {
     await MOVES[how](page, target);
