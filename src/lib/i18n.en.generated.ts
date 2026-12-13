@@ -1762,7 +1762,6 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Recevrai-je des photos ?": "Will I receive photos?",
   "Récompense invalide": "Invalid reward",
   "Récompenses": "Awards",
-  "Redirection automatique dans": "Automatic redirection in",
   "Réduction (": "Discount (",
   "Réduction de": "Reduction of",
   "Réduction plafonnée à": "Reduction capped at",

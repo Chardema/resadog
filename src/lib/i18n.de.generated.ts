@@ -1611,7 +1611,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Rechargez la page pour recommencer. Si le problème revient, contactez-nous et nous réserverons avec vous.": "Laden Sie die Seite neu, um von vorne zu beginnen. Wenn das Problem erneut auftritt, kontaktieren Sie uns und wir buchen bei Ihnen.",
   "Récompense invalide": "Ungültige Belohnung",
   "Récompenses": "Auszeichnungen",
-  "Redirection automatique dans": "Automatische Weiterleitung in",
   "Réduction de": "Reduzierung von",
   "Réduction plafonnée à": "Die Reduzierung ist begrenzt auf",
   "Réduire l’avis": "Rezension reduzieren",

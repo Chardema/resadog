@@ -584,6 +584,12 @@ try {
     await page.waitForTimeout(500);
     const after = await storage(page);
     check(7, after.copy === null && after.tab === null, "réservation réussie : onglet et copie effacés");
+    // Retouche C (13/12) : plus de redirection automatique au bout de 10 s ; la page reste,
+    // avec le bouton « Aller à mon espace client ».
+    await page.waitForTimeout(11_000);
+    const link = page.locator('a[href="/dashboard"]', { hasText: "Aller à mon espace client" });
+    check(7, new URL(page.url()).pathname === "/booking/success" && await link.count() === 1 && !(await has(page, "Redirection automatique")),
+      "« Demande reçue » : toujours affichée après 11 s, bouton vers l'espace client présent, aucun compte à rebours");
     await context.close();
   }
 

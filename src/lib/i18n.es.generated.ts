@@ -1762,7 +1762,6 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Recevrai-je des photos ?": "¿Recibiré fotos?",
   "Récompense invalide": "Recompensa no válida",
   "Récompenses": "Premios",
-  "Redirection automatique dans": "Redirección automática en",
   "Réduction (": "Descuento (",
   "Réduction de": "Reducción de",
   "Réduction plafonnée à": "Reducción limitada a",

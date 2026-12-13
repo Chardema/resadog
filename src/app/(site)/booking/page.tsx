@@ -3137,13 +3137,13 @@ export default function BookingPage() {
                   </div>
                 </div>
 
-                {/* Sous 480 px : bouton principal en pleine largeur sur une ligne, « Annuler » dessous
-                    (44 px de haut), libellé en 16 px (222 px de bouton à 320 px). À côté de « Annuler »,
-                    « Weiter zu den Terminen » passait sur 3 lignes à 320 px. Au-dessus, libellé sur deux
-                    lignes plutôt que hors de l'écran. */}
+                {/* Sous 768 px, comme l'étape 2 : la barre du bas porte déjà « Choisir les dates → »,
+                    la rangée ne garde que « Annuler » (44 px de haut sous 480 px). À partir de 768 px,
+                    « Continuer vers les dates » à côté de « Annuler », libellé sur deux lignes plutôt
+                    que hors de la carte. */}
                 <div className="flex gap-4 max-[479px]:flex-col-reverse max-[479px]:gap-2">
                     <Button type="button" variant="ghost" onClick={() => router.push(status === "authenticated" ? "/dashboard" : "/")} className="flex-1 h-14 rounded-xl text-gray-500 max-[479px]:flex-none max-[479px]:h-11">Annuler</Button>
-                    <Button type="button" onClick={goNext} disabled={!step1CanContinue} className="flex-[2] min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl text-lg bg-gray-900 hover:bg-orange-800 max-[479px]:flex-none max-[479px]:w-full max-[479px]:whitespace-nowrap max-[479px]:text-base">Continuer vers les dates</Button>
+                    <Button type="button" onClick={goNext} disabled={!step1CanContinue} className="flex-[2] min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl text-lg bg-gray-900 hover:bg-orange-800 max-md:hidden">Continuer vers les dates</Button>
                 </div>
               </motion.div>
             )}
