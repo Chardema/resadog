@@ -199,12 +199,15 @@ export type DepositCancellationInput = {
   balanceCollectedAmount: number;
   startsAt: Date;
   cancelledAt: Date;
+  // Demande encore en attente (PENDING) : annulation client toujours gratuite.
+  pendingRequest?: boolean;
 };
 
-export function getDepositCancellationTier(input: Pick<DepositCancellationInput, "actor" | "startsAt" | "cancelledAt">): DepositCancellationTier {
+export function getDepositCancellationTier(input: Pick<DepositCancellationInput, "actor" | "startsAt" | "cancelledAt" | "pendingRequest">): DepositCancellationTier {
   if (input.actor === "TEAM") return "TEAM_FULL_REFUND";
   if (input.actor === "WITHDRAWAL") return "WITHDRAWAL_FULL_REFUND";
   if (input.actor === "PAYMENT_DEFAULT") return "PAYMENT_DEFAULT";
+  if (input.pendingRequest) return "FREE";
   const hoursBeforeStart = (input.startsAt.getTime() - input.cancelledAt.getTime()) / 3_600_000;
   if (hoursBeforeStart >= DEPOSIT_FREE_CANCELLATION_HOURS) return "FREE";
   if (hoursBeforeStart >= DEPOSIT_LATE_CANCELLATION_HOURS) return "DEPOSIT_RETAINED";

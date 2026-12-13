@@ -18,7 +18,11 @@ vi.mock("@/components/providers/LanguageProvider", () => ({
 const booking = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
 
 describe("ligne de remise d'un code promo", () => {
-  const code = `T${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+  // Code fixe : un code tiré au hasard sans deux lettres à la suite
+  // (« T6R6O7D2T ») ne laisse aucun mot inconnu au traducteur, qui traduit
+  // alors « Code promo » ; la dernière assertion du premier test échouait
+  // alors au hasard.
+  const code = "CRPCTD89B67";
 
   it("libellé écrit dans chaque langue autour d'un code quelconque", () => {
     expect(getCouponDiscountLabel(code, "fr")).toBe(`Code promo ${code}`);

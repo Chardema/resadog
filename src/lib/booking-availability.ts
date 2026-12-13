@@ -1,5 +1,5 @@
 import { extractServiceDetails } from "@/lib/booking-details";
-import { isHourlyServiceType } from "@/lib/services";
+import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 
 export type AvailabilityBooking = {
   id: string;
@@ -10,6 +10,8 @@ export type AvailabilityBooking = {
   serviceType: string;
   specialRequests?: string | null;
 };
+
+const FULL_DAY_MINUTES = 24 * 60;
 
 export type BookingDateSlot = {
   date?: string;
@@ -51,6 +53,28 @@ export function getBookingDateKeys(booking: AvailabilityBooking): string[] {
   return getDateKeysInRange(booking.startDate, booking.endDate);
 }
 
+/**
+ * Nuits d'hébergement, comptées en [arrivée, départ) : un départ libère la
+ * nuit de ce jour-là. Une garde arrivée et repartie le même jour (réservation
+ * directe) compte pour sa seule date.
+ */
+export function getNightDateKeys(start: Date, end: Date): string[] {
+  const days = getDateKeysInRange(start, end);
+  return days.length > 1 ? days.slice(0, -1) : days;
+}
+
+/**
+ * Dates qui consomment la capacité du service. Hébergement : les nuits
+ * seulement. Autres services : chaque jour de garde (ou de passage), comme
+ * avant.
+ */
+export function getOccupiedDateKeys(booking: AvailabilityBooking): string[] {
+  if (isOvernightServiceType(booking.serviceType)) {
+    return getNightDateKeys(booking.startDate, booking.endDate);
+  }
+  return getBookingDateKeys(booking);
+}
+
 function timeToMinutes(value: string) {
   const [hours, minutes] = value.split(":").map(Number);
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
@@ -87,9 +111,14 @@ export function getBookingSlotsForDate(
     return [];
   }
 
+  // Ancienne réservation sans heure : elle occupe toute la journée.
+  if (!booking.startTime) {
+    return [{ date: dateKey, startTime: "00:00", duration: FULL_DAY_MINUTES }];
+  }
+
   return [{
     date: dateKey,
-    startTime: booking.startTime || "09:00",
+    startTime: booking.startTime,
     duration: getSlotDurationFromTimes(booking.startTime, booking.endTime),
   }];
 }
@@ -112,7 +141,7 @@ export function countBookingsByDate(
   const counts = new Map<string, number>();
 
   for (const booking of bookings) {
-    for (const dateKey of getBookingDateKeys(booking)) {
+    for (const dateKey of getOccupiedDateKeys(booking)) {
       if (allowedDateKeys && !allowedDateKeys.has(dateKey)) continue;
       counts.set(dateKey, (counts.get(dateKey) || 0) + 1);
     }
@@ -146,4 +175,87 @@ export function getHourlyBookingConflicts(
       )
     )
   );
+}
+
+export type AvailabilityBlock = {
+  date: Date;
+  available: boolean;
+  maxSlots: number;
+};
+
+export type UnavailableReason = "BLOCKED" | "BOOKED" | "SLOT_TAKEN";
+
+export type UnavailableDate = {
+  date: string;
+  reason: UnavailableReason;
+};
+
+export type AvailabilityRequest = {
+  serviceType: string;
+  /** Jours touchés par la garde : les blocages manuels et le mode vacances s'y appliquent. */
+  dayKeys: string[];
+  /** Jours (ou nuits, pour l'hébergement) qui consomment la capacité du service. */
+  occupiedKeys: string[];
+  /** Passages demandés (visites et promenades). */
+  slots: BookingDateSlot[];
+};
+
+export function getAvailabilityRequest(booking: AvailabilityBooking): AvailabilityRequest {
+  const dayKeys = getBookingDateKeys(booking);
+  return {
+    serviceType: booking.serviceType,
+    dayKeys,
+    occupiedKeys: getOccupiedDateKeys(booking),
+    slots: isHourlyServiceType(booking.serviceType)
+      ? dayKeys.flatMap((dateKey) =>
+          getBookingSlotsForDate(booking, dateKey).map((slot) => ({ ...slot, date: dateKey }))
+        )
+      : [],
+  };
+}
+
+/**
+ * Règle de disponibilité unique, partagée par la vérification du tunnel, la
+ * création de la demande et l'acceptation (en ligne ou réservation directe).
+ *
+ * - Blocage manuel ou mode vacances : chaque jour touché est refusé.
+ * - Hébergement : un seul animal par nuit, nuits en [arrivée, départ).
+ * - Garderie, garde à domicile : une seule par jour (capacité réglable par date).
+ * - Visites et promenades : pas deux passages qui se chevauchent ; un passage
+ *   sans heure occupe la journée entière.
+ *
+ * Seules les réservations du même service comptent : aucun blocage entre
+ * services différents.
+ */
+export function findUnavailableDates(
+  request: AvailabilityRequest,
+  existingBookings: AvailabilityBooking[],
+  availabilities: AvailabilityBlock[]
+): UnavailableDate[] {
+  const sameService = existingBookings.filter((booking) => booking.serviceType === request.serviceType);
+  const blockByDate = new Map(availabilities.map((availability) => [toDateKey(availability.date), availability]));
+  const reasons = new Map<string, UnavailableReason>();
+
+  for (const dateKey of request.dayKeys) {
+    const block = blockByDate.get(dateKey);
+    if (block && (!block.available || block.maxSlots <= 0)) reasons.set(dateKey, "BLOCKED");
+  }
+
+  if (isHourlyServiceType(request.serviceType)) {
+    for (const slot of getHourlyBookingConflicts(sameService, request.slots)) {
+      if (slot.date && !reasons.has(slot.date)) reasons.set(slot.date, "SLOT_TAKEN");
+    }
+  } else {
+    const counts = countBookingsByDate(sameService, new Set(request.occupiedKeys));
+    for (const dateKey of request.occupiedKeys) {
+      if (reasons.has(dateKey)) continue;
+      if ((counts.get(dateKey) || 0) >= (blockByDate.get(dateKey)?.maxSlots ?? 1)) {
+        reasons.set(dateKey, "BOOKED");
+      }
+    }
+  }
+
+  return [...reasons.entries()]
+    .sort(([first], [second]) => first.localeCompare(second))
+    .map(([date, reason]) => ({ date, reason }));
 }

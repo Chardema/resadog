@@ -41,6 +41,10 @@ const BAR = "div.fixed.inset-x-0.bottom-0";
 const TITLE = 'form h2[tabindex="-1"]';
 const BACK = /^(Retour|Back|Atrás|Zurück)$/;
 const MAX_GAP = 80;
+// Étape 1 : bouton de la page et bouton de la barre du bas, par langue.
+const STEP1_PAGE = { fr: "Continuer vers les dates", en: "Continue to dates", es: "Continuar a las fechas", de: "Weiter zu den Terminen" };
+const STEP1_BAR = { fr: "Choisir les dates →", en: "Choose dates →", es: "Elegir fechas →", de: "Termine wählen →" };
+const CANCEL = /^(Annuler|Cancel|Cancelar|Abbrechen)$/;
 
 const failures = [];
 const report = { baseUrl, runs: [], recaps: [], captures: [] };
@@ -160,12 +164,32 @@ const MOVES = {
   retour: (page) => clickVisible(page, page.locator("form button", { hasText: BACK })),
 };
 
+// Retouche B (13/12) : sous 768 px, l'étape 1 n'a qu'un bouton pour avancer,
+// « Choisir les dates → » dans la barre du bas, et « Annuler » reste dans la
+// page ; à partir de 768 px, seul le bouton de la page.
+async function checkStep1Buttons(page, run) {
+  const visible = async (locator) => {
+    let n = 0;
+    for (let i = 0; i < await locator.count(); i++) if (await locator.nth(i).isVisible()) n++;
+    return n;
+  };
+  const inPage = await visible(page.locator("form button", { hasText: STEP1_PAGE[run.locale] }));
+  const inBar = await visible(page.locator(`${BAR} button`, { hasText: STEP1_BAR[run.locale] }));
+  const cancel = await visible(page.locator("form button", { hasText: CANCEL }));
+  const mobile = run.width < 768;
+  const ok = cancel === 1 && (mobile ? inPage === 0 && inBar === 1 : inPage === 1 && inBar === 0);
+  check(ok, `${run.name} étape 1 : un seul bouton pour avancer (${mobile ? "barre du bas" : "page"}), « Annuler » dans la page`, `page ${inPage}, barre ${inBar}, annuler ${cancel}`);
+}
+
 async function move(page, run, how, target, label) {
   await scrollToBottom(page);
   if (how === "bouton") {
     // Bouton de l'étape : le dernier bouton plein de la carte (étapes 1 et 2).
+    // Sous 768 px, les étapes 1 et 2 n'ont plus de bouton dans la carte : celui de la barre du bas
+    // (sinon le dernier bouton plein visible peut être un autre bouton de la carte, qui n'avance pas).
     const button = page.locator("form button.bg-gray-900:visible").last();
-    await button.click();
+    if (run.width >= 768 && await button.count()) await button.click();
+    else await MOVES.barre(page);
   } else {
     await MOVES[how](page, target);
   }
@@ -218,6 +242,7 @@ try {
         try {
           const initial = await page.evaluate(() => ({ scrollY: window.scrollY, active: document.activeElement?.tagName }));
           check(initial.scrollY === 0 && initial.active !== "H2", `${run.name} premier affichage : ni saut ni focus`, `scrollY ${initial.scrollY}, actif ${initial.active}`);
+          if (forward === "barre") await checkStep1Buttons(page, run);
           await move(page, run, forward, 2, "1 → 2");
           if (forward === "barre" && ((locale === "fr" && width === 320) || (locale === "de" && width === 390))) await capture(page, `etape-2-${locale}-${width}`);
           await move(page, run, forward, 3, "2 → 3");
@@ -285,6 +310,7 @@ try {
     report.runs.push(run);
     const { context, page } = await openBooking(browser, { locale, width: 1280, slots: visitSlots(1) });
     try {
+      await checkStep1Buttons(page, run);
       await move(page, run, "bouton", 2, "1 → 2");
       await move(page, run, "bouton", 3, "2 → 3");
       await move(page, run, "retour", 2, "3 → 2");

@@ -547,6 +547,8 @@ export default function AdminCalendarPage() {
         <div className="mt-5 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950">
           {isHourlyService
             ? "Les dates bleues contiennent déjà un passage accepté, mais seuls les créneaux horaires concernés sont occupés. Vous pouvez encore bloquer toute la journée manuellement si besoin."
+            : selectedServiceType === "BOARDING"
+            ? "Les dates bleues sont les nuits déjà occupées par une réservation acceptée (un seul animal par nuit). Le jour du départ reste libre pour une nouvelle arrivée. Annulez la réservation pour libérer une nuit. Les blocages rouges restent des indisponibilités manuelles."
             : "Les dates bleues viennent des réservations acceptées et bloquent la journée complète. Annulez la réservation pour libérer la date. Les blocages rouges restent des indisponibilités manuelles."}
         </div>
       </section>

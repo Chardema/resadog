@@ -177,6 +177,48 @@ export function formatBookingDateRanges(dateKeys: string[] | undefined, locale: 
   return ranges.join(", ");
 }
 
+// Nombre de nuits d'un hébergement et dates d'arrivée et de départ :
+// « 2 nuits, du 19 déc. au 21 déc. », « 1 nuit, du 19 déc. au 20 déc. »,
+// « 2 nights, 19 Dec to 21 Dec », « 2 noches, del 19 dic al 21 dic »,
+// « 2 Nächte, 19.–21. Dez. » (formatGermanDateRange). Espace insécable entre
+// le nombre et le mot, et dans chaque date : la coupure tombe sur « au / to / al ».
+// `nightKeys` (AAAA-MM-JJ) : les nuits d'une ligne du détail du prix ; le
+// départ est le lendemain de la dernière nuit. `departureKey` : date de départ
+// du séjour, qui plafonne le départ (une ligne facturée en périodes de 24 h
+// peut compter plus de jours que le séjour). Le nombre de nuits vient des
+// dates (départ moins arrivée), jamais d'une quantité facturée. "" si les nuits
+// ne se suivent pas ou s'il n'y en a aucune : l'appelant garde alors son affichage.
+const NIGHT_WORDS = {
+  fr: { one: "nuit", many: "nuits", from: "du", to: "au" },
+  en: { one: "night", many: "nights", from: "", to: "to" },
+  es: { one: "noche", many: "noches", from: "del", to: "al" },
+  de: { one: "Nacht", many: "Nächte", from: "", to: "" },
+} as const satisfies Record<Locale, { one: string; many: string; from: string; to: string }>;
+
+export function formatBookingNightsSpan(nightKeys: string[] | undefined, locale: Locale, departureKey?: string) {
+  const sorted = [...new Set((nightKeys || []).filter(Boolean))].sort();
+  if (sorted.length === 0) return "";
+  const nextDay = (dateKey: string) => {
+    const next = dateKeyToLocalDate(dateKey);
+    next.setDate(next.getDate() + 1);
+    return localDateToDateKey(next);
+  };
+  for (let index = 1; index < sorted.length; index += 1) {
+    if (sorted[index] !== nextDay(sorted[index - 1])) return "";
+  }
+  const arrival = sorted[0];
+  let departure = nextDay(sorted[sorted.length - 1]);
+  const stayDeparture = departureKey?.slice(0, 10);
+  if (stayDeparture && stayDeparture < departure) departure = stayDeparture;
+  const nights = Math.round((dateKeyToLocalDate(departure).getTime() - dateKeyToLocalDate(arrival).getTime()) / 86400000);
+  if (nights < 1) return "";
+  const words = NIGHT_WORDS[locale];
+  const count = `${nights}\u00a0${nights > 1 ? words.many : words.one}`;
+  if (locale === "de") return `${count}, ${formatGermanDateRange(dateKeyToLocalDate(arrival), dateKeyToLocalDate(departure), false)}`;
+  const short = (dateKey: string) => formatShortBookingDate(dateKey, BOOKING_DATE_LOCALES[locale]);
+  return `${count}, ${words.from ? `${words.from} ` : ""}${short(arrival)} ${words.to} ${short(departure)}`;
+}
+
 // Horaires d'une journée : « 08:00–13:00 », « 08:00–13:00 Uhr » en allemand
 // (espace insécable comme formatClockTime, gluon U+2060 après le tiret : la
 // plage ne se coupe pas en « 08:00– / 13:00 Uhr »). `startTime`, `endTime` : HH:mm.

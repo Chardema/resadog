@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -10,10 +10,8 @@ import { trackBookingConversion } from "@/lib/google-analytics";
 import { clearBookingDrafts } from "@/lib/booking-draft";
 
 function BookingSuccessContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const bookingId = searchParams.get("bookingId");
-  const [countdown, setCountdown] = useState(10);
 
   useEffect(() => {
     if (!bookingId) return;
@@ -21,7 +19,7 @@ function BookingSuccessContent() {
     clearBookingDrafts();
     // Consentement déjà accordé : envoi après vérification serveur (valeur
     // issue de la base, pas de l'URL). Sinon la conversion est mise en
-    // attente et partira dès « Tout accepter », même après la redirection.
+    // attente et partira dès « Tout accepter », même si la personne a quitté la page.
     void trackBookingConversion(bookingId);
   }, [bookingId]);
 
@@ -56,23 +54,10 @@ function BookingSuccessContent() {
       });
     }, 250);
 
-    // Compte à rebours pour la redirection
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          router.push("/dashboard");
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      clearInterval(interval);
-      clearInterval(timer);
-    };
-  }, [router]);
+    // Pas de redirection automatique : la page porte le numéro de réservation
+    // et le délai de réponse, la personne passe à son espace client quand elle veut.
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] relative overflow-hidden">
@@ -106,7 +91,7 @@ function BookingSuccessContent() {
               Votre demande de réservation a bien été enregistrée.
             </p>
             <div className="rounded-xl border border-orange-100 bg-orange-50 p-4 text-sm font-medium text-orange-800">
-              ⏳ Nous validerons votre demande sous 48h maximum.
+              ⏳ Réponse en principe sous 48 h.
             </div>
             <p className="text-sm">
               Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués <strong>par téléphone</strong>.
@@ -123,16 +108,12 @@ function BookingSuccessContent() {
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div>
             <Link href="/dashboard">
-              <Button className="h-14 w-full rounded-xl bg-gray-900 text-lg font-bold text-white shadow-xl transition-all hover:scale-[1.02] hover:bg-green-600">
-                Aller à mon Dashboard
+              <Button className="h-auto min-h-14 w-full whitespace-normal py-2 leading-tight rounded-xl bg-gray-900 text-lg font-bold text-white shadow-xl transition-all hover:scale-[1.02] hover:bg-green-600">
+                Aller à mon espace client
               </Button>
             </Link>
-
-            <p className="text-sm text-gray-400">
-              Redirection automatique dans {countdown}s...
-            </p>
           </div>
         </motion.div>
       </div>

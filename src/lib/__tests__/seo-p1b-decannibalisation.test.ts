@@ -145,17 +145,19 @@ describe("JSON-LD des pages locales", () => {
     ]);
   });
 
-  it("déclare l'attestation ACACED, knowsAbout et des horaires 06:30–20:30", () => {
+  it("déclare l'attestation ACACED, knowsAbout et aucune plage horaire", () => {
     const business = getLocalBusinessJsonLd();
     expect(business.hasCredential).toMatchObject({ "@type": "EducationalOccupationalCredential", identifier: "2026/f9c3-6ee5" });
     expect(business.knowsAbout).toContain("Pension canine sans box");
-    expect(business.openingHoursSpecification[0]).toMatchObject({ opens: "06:30", closes: "20:30" });
+    expect(business).not.toHaveProperty("openingHoursSpecification");
+    expect(business).not.toHaveProperty("openingHours");
     expect(getWebSiteJsonLd().inLanguage).toEqual(["fr", "en", "es", "de", "nl"]);
   });
 
-  it("précise dans la FAQ Disney que la reprise après le spectacle se fait le lendemain dès 6 h 30", () => {
+  it("précise dans la FAQ Disney que le client choisit ses heures, confirmées à la demande", () => {
     const answers = page("garde-chien-disneyland-paris").faqs.map((faq) => faq.answer).join(" ");
-    expect(answers).toContain("le lendemain matin, dès 6 h 30");
+    expect(answers).toContain("vous le récupérez le lendemain. Vous choisissez vos heures de dépôt et de retrait. Nous les confirmons en voyant votre demande.");
+    expect(answers).not.toMatch(/6 h 30/);
     expect(answers).toMatch(/antirabique/);
   });
 });
@@ -209,7 +211,9 @@ describe("pages Disneyland Paris en 5 langues", () => {
       expect(text).toMatch(rabies[locale]);
       expect(text).toMatch(/A4/);
       expect(text).toMatch(/RER A/);
-      expect(text).toMatch(/6[:.]30/);
+      // Horaires : le client choisit, l'équipe confirme ; aucune plage annoncée.
+      expect(text).not.toMatch(/6[:.]30/);
+      expect(text).toMatch({ es: /Se las confirmamos en cuanto veamos su solicitud/, de: /Wir bestätigen sie, sobald wir Ihre Anfrage gesehen haben/, nl: /zodra we uw aanvraag zien/ }[locale]);
     }
   });
 

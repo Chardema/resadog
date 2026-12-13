@@ -183,7 +183,9 @@ function measure(page) {
 }
 
 // Rangée « Retour » / « Voir le récapitulatif → » de l'étape : boutons dans la
-// carte du formulaire et dans l'écran, texte entier dans chaque bouton.
+// carte du formulaire et dans l'écran, texte entier dans chaque bouton. Sous
+// 768 px, la rangée ne porte que « Retour » : « Voir le récapitulatif → » est
+// dans la barre du bas (hors carte, mais dans l'écran, texte entier).
 export const ROW_LOCALES = ["fr", "en", "es", "de"];
 export const ROW_SERVICES = ["DROP_IN", "DOG_WALKING"];
 export function measureStepButtons(page) {
@@ -195,10 +197,15 @@ export function measureStepButtons(page) {
     const row = back.parentElement;
     const card = row.closest("form").parentElement.getBoundingClientRect();
     // « Voir le récapitulatif → » est dans un bloc avec la phrase qui peut le suivre.
-    const buttons = [...row.querySelectorAll(":scope > button, :scope > div > button")].filter((button) => button.getBoundingClientRect().width > 0).map((button) => {
+    const rowButtons = [...row.querySelectorAll(":scope > button, :scope > div > button")].filter((button) => button.getBoundingClientRect().width > 0);
+    const mobile = width < 768;
+    const bottomBar = [...document.querySelectorAll("div.fixed.inset-x-0.bottom-0")].find((bar) => bar.getBoundingClientRect().width > 0);
+    const barButtons = mobile && bottomBar ? [...bottomBar.querySelectorAll("button")].filter((button) => button.getBoundingClientRect().width > 0 && /^(Voir le récapitulatif|View summary|Ver el resumen|Zur Übersicht)/.test(button.textContent.trim())) : [];
+    if (mobile && rowButtons.length !== 1) problems.push(`${rowButtons.length} bouton(s) dans la rangée sous 768 px au lieu de 1 (« Retour »)`);
+    const buttons = [...rowButtons, ...barButtons].map((button) => {
       const box = button.getBoundingClientRect();
       const label = button.textContent.trim();
-      if (box.left < card.left - epsilon || box.right > card.right + epsilon) problems.push(`« ${label} » sort de la carte (${Math.round(box.left)} à ${Math.round(box.right)}, carte ${Math.round(card.left)} à ${Math.round(card.right)})`);
+      if (!barButtons.includes(button) && (box.left < card.left - epsilon || box.right > card.right + epsilon)) problems.push(`« ${label} » sort de la carte (${Math.round(box.left)} à ${Math.round(box.right)}, carte ${Math.round(card.left)} à ${Math.round(card.right)})`);
       if (box.right > width + epsilon) problems.push(`« ${label} » sort de l'écran (bord droit ${Math.round(box.right)} > ${width})`);
       if (button.scrollWidth > button.clientWidth) problems.push(`« ${label} » : scrollWidth ${button.scrollWidth} > clientWidth ${button.clientWidth}`);
       const range = document.createRange();
@@ -210,7 +217,7 @@ export function measureStepButtons(page) {
       const tops = new Set(lines.map((rect) => Math.round(rect.top)));
       return { label, left: Math.round(box.left), right: Math.round(box.right), width: Math.round(box.width), height: Math.round(box.height), lines: tops.size };
     });
-    if (buttons.length < 2) problems.push(`${buttons.length} bouton(s) dans la rangée au lieu de 2`);
+    if (buttons.length < 2) problems.push(`${buttons.length} bouton(s) dans la rangée et la barre du bas au lieu de 2`);
     return { problems, buttons };
   }, EPSILON);
 }

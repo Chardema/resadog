@@ -309,7 +309,7 @@ export const localSeoPages: LocalSeoPage[] = [
       {
         question: "Comment choisir entre la garderie de jour (35 €) et l'hébergement 24 h (45 €) pour une journée à Disney ?",
         answer:
-          "Si votre chien reste au plus 10 heures dans la même journée, la garderie de jour à 35 € suffit. Pour rester jusqu'au spectacle nocturne (souvent vers 22 h ou 23 h), choisissez l'hébergement 24 h à 45 € : votre chien passe la nuit au calme et vous le récupérez le lendemain matin, dès 6 h 30 ou à l'horaire convenu lors de la réservation.",
+          "Si votre chien reste au plus 10 heures dans la même journée, la garderie de jour à 35 € suffit. Pour rester jusqu'au spectacle nocturne (souvent vers 22 h ou 23 h), choisissez l'hébergement 24 h à 45 € : votre chien passe la nuit au calme et vous le récupérez le lendemain. Vous choisissez vos heures de dépôt et de retrait. Nous les confirmons en voyant votre demande.",
       },
       {
         question: "À quelle distance de Disneyland Paris et des hôtels Disney êtes-vous situés ?",
@@ -798,7 +798,7 @@ export const localSeoPages: LocalSeoPage[] = [
     proofPoints: [
       "Accueil à Bussy-Saint-Georges (77600)",
       "Appartement de 45 m², 1 animal par nuit",
-      "Dépôt dès 6 h 30, avant le travail ou le RER A",
+      "Vous choisissez vos heures de dépôt et de retrait",
       "Visites chat sans frais de déplacement à Bussy",
     ],
     services: [
@@ -828,7 +828,7 @@ export const localSeoPages: LocalSeoPage[] = [
         body:
           "Vivre dans la même ville que votre pet-sitter simplifie tout : un dépôt rapide le matin, une reprise le soir sans traverser le département, et un animal qui garde ses repères dans un environnement qu'il connaît déjà.",
         bullets: [
-          "Accueil sur rendez-vous dès 6 h 30, avant votre journée de travail",
+          "Vous choisissez vos heures de dépôt et de retrait. Nous les confirmons en voyant votre demande.",
           "Gare RER A de Bussy-Saint-Georges toute proche pour les trajets vers Paris",
           "Promenades dans les espaces verts et autour des étangs de la ville",
         ],
@@ -853,7 +853,7 @@ export const localSeoPages: LocalSeoPage[] = [
       {
         question: "Puis-je déposer mon chien avant de prendre le RER A pour Paris ?",
         answer:
-          "Oui. Le dépôt se fait sur rendez-vous dès 6 h 30 : vous indiquez votre horaire lors de la réservation, puis vous rejoignez la gare de Bussy-Saint-Georges.",
+          "Vous choisissez vos heures de dépôt et de retrait. Nous les confirmons en voyant votre demande, puis vous rejoignez la gare de Bussy-Saint-Georges.",
       },
       {
         question: "Facturez-vous des frais de déplacement pour une visite de chat à Bussy ?",
@@ -953,7 +953,7 @@ export const localSeoPages: LocalSeoPage[] = [
         bullets: [
           "Gares RER A de Torcy, Lognes, Bussy-Saint-Georges, Val d'Europe et Chessy",
           "Accès par l'A4 depuis Marne-la-Vallée et le Val d'Europe",
-          "Dépôt et reprise sur rendez-vous, dès 6 h 30",
+          "Vous choisissez vos heures de dépôt et de retrait",
         ],
       },
     ],
@@ -1118,22 +1118,7 @@ export function getLocalBusinessJsonLd(locale: RouteLocale = "fr") {
     description: LOCAL_BUSINESS_DESCRIPTIONS[locale],
     priceRange: "€€",
     address: getPublicPostalAddress(),
-    openingHoursSpecification: [
-      {
-        "@type": "OpeningHoursSpecification",
-        dayOfWeek: [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-          "Sunday",
-        ],
-        opens: "06:30",
-        closes: "20:30",
-      },
-    ],
+    // Pas d'horaires d'ouverture : le client choisit ses heures, confirmées à la demande.
     areaServed: coreServiceAreas.map((area) => ({
       "@type": "AdministrativeArea",
       name: area,

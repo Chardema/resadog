@@ -5,10 +5,11 @@ import { SERVICE_TYPES, type AppServiceType } from "@/lib/services";
 import type { Prisma, ServiceType } from "@prisma/client";
 import { z } from "zod";
 import {
-  getBookingDateKeys,
   getBookingSlotsForDate,
   getDateKeysInRange,
+  getOccupiedDateKeys,
 } from "@/lib/booking-availability";
+import { CAPACITY_BOOKING_STATUSES } from "@/lib/booking-availability-server";
 
 const availabilitySchema = z.object({
   date: z.string().datetime(),
@@ -137,7 +138,7 @@ export async function GET(request: Request) {
     if (serviceType && SERVICE_TYPES.includes(serviceType as AppServiceType)) {
       const confirmedBookings = await prisma.booking.findMany({
         where: {
-          status: { in: ["ACCEPTING", "CANCELLING", "CONFIRMED", "IN_PROGRESS"] },
+          status: { in: [...CAPACITY_BOOKING_STATUSES] },
           serviceType: serviceType as ServiceType,
           startDate: { lte: endDate },
           endDate: { gte: startDate },
@@ -151,7 +152,9 @@ export async function GET(request: Request) {
       });
 
       for (const booking of confirmedBookings) {
-        for (const dateKey of getBookingDateKeys(booking)) {
+        // Même règle que la vérification et l'acceptation : pour l'hébergement,
+        // seules les nuits sont occupées, le jour du départ reste libre.
+        for (const dateKey of getOccupiedDateKeys(booking)) {
           if (!monthDateKeys.has(dateKey)) continue;
 
           const slots = getBookingSlotsForDate(booking, dateKey);

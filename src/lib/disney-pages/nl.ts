@@ -164,7 +164,7 @@ export const dutchDisneyPage: DisneyPageContent = {
       {
         question: "Dagopvang (€35) of opvang van 24 uur (€45) voor een volledige parkdag?",
         answer:
-          "De dagopvang dekt tot 10 uur op dezelfde dag. Blijft u tot het avondvuurwerk (vaak rond 22 of 23 uur), kies dan de opvang van 24 uur: uw hond slaapt rustig bij ons en u haalt hem de volgende ochtend op, vanaf 6.30 uur of op het tijdstip dat u bij het reserveren afspreekt.",
+          "De dagopvang dekt tot 10 uur op dezelfde dag. Blijft u tot het avondvuurwerk (vaak rond 22 of 23 uur), kies dan de opvang van 24 uur: uw hond slaapt rustig bij ons en u haalt hem de volgende dag op. U kiest zelf het tijdstip van brengen en ophalen. Wij bevestigen dit zodra we uw aanvraag zien.",
       },
       {
         question: "Hoe ver is het naar Disneyland Parijs en hoe komt u bij ons?",
@@ -184,7 +184,7 @@ export const dutchDisneyPage: DisneyPageContent = {
       {
         question: "Kan ik mijn hond vroeg brengen, vóór de parken opengaan?",
         answer:
-          "Ja. Bij het online reserveren kiest u het exacte tijdstip van brengen en ophalen, zodat u uw hond kunt afzetten voordat u naar het park gaat. Brengen kan vanaf 6.30 uur.",
+          "Ja. Bij het online reserveren kiest u het exacte tijdstip van brengen en ophalen, zodat u uw hond kunt afzetten voordat u naar het park gaat. Wij bevestigen deze tijden zodra we uw aanvraag zien.",
       },
       {
         question: "Is La Patte Dorée verbonden aan Disneyland Parijs?",
