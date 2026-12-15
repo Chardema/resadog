@@ -236,8 +236,8 @@ const AUTHORIZATION_EXPIRED: Record<PlanEmailLocale, (input: AuthorizationExpire
     subtitle: "",
     paragraphs: [
       dossierComplete
-        ? `La demande pour ${petName} est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane. Rien n’a été débité.`
-        : `La demande pour ${petName} est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité.`,
+        ? `La demande pour ${petName} est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane. Rien n’a été débité.`
+        : `La demande pour ${petName} est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité.`,
       `La fiche ${deAnimal(petName)} est gardée.`,
     ],
     rows: [],
@@ -285,7 +285,7 @@ export type AuthorizationReminderInput = {
   missing: ReminderMissingItem[];
 };
 
-export const isClientActionItem = (item: TrackingMissingItem): item is ReminderMissingItem => item.kind !== "verification";
+export { isClientActionItem } from "@/lib/booking-tracking-view";
 
 const MISSING_ITEM_LABELS: Record<PlanEmailLocale, Record<ReminderMissingItem["kind"], (animal: string) => string>> = {
   fr: {
@@ -310,7 +310,7 @@ const AUTHORIZATION_REMINDER: Record<PlanEmailLocale, (input: AuthorizationRemin
     title: "Il reste peu de temps pour compléter votre dossier",
     subtitle: "",
     paragraphs: [
-      `Mégane ne peut pas encore répondre à votre demande pour ${petName}. Il manque : ${missingList(missing, "fr")}.`,
+      `Mégane ne peut pas encore répondre à votre demande pour ${petName}. Il manque : ${missingList(missing, "fr")}.`,
       "Votre carte est réservée environ 7 jours à partir de votre demande, et cette réservation se termine bientôt. Passé ce moment, la demande est fermée et rien n’est débité.",
     ],
     rows: [],

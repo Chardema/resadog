@@ -1,14 +1,13 @@
 import type Stripe from "stripe";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { prisma } from "@/lib/db/prisma";
-import { getTrackingMissingItems } from "@/lib/booking-tracking-view";
+import { getTrackingMissingItems, isClientActionItem, isClientDossierComplete } from "@/lib/booking-tracking-view";
 import {
   sendBookingAuthorizationAlertAdminEmail,
   sendBookingAuthorizationExpiredEmail,
   sendBookingAuthorizationReminderEmail,
 } from "@/lib/email";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
-import { isClientActionItem } from "@/lib/payment-plan-text";
 import { stripe } from "@/lib/stripe/config";
 
 // Lot 4 de la spec 07 : une autorisation carte non capturée expire (7 jours,
@@ -125,8 +124,9 @@ export async function expireBookingAuthorization(
     && shouldNotifyClientOfExpiry({ canceledAt, startDate: booking.startDate, now });
   const details = getBookingEmailDetails(booking);
   const notifyErrors: string[] = [];
-  // E7 : « dossier complet » = rien à faire côté client (comme E6) ; Mégane n'avait pas répondu.
-  const dossierComplete = !getTrackingMissingItems(booking).some(isClientActionItem);
+  // E7 : « dossier complet » = rien à faire côté client et adresse confirmée (même règle
+  // que /suivi) ; Mégane n'avait pas répondu.
+  const dossierComplete = isClientDossierComplete(booking);
 
   if (clientNotified) {
     try {

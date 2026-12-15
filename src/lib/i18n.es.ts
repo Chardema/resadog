@@ -1119,7 +1119,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Demande annulée": "Solicitud cancelada",
   "Compléter le dossier": "Completar el expediente",
   "Refaire ma demande": "Volver a enviar mi solicitud",
-  "Il manque : {liste}.": "Falta: {liste}.",
+  "Il manque : {liste}.": "Falta: {liste}.",
   "fiche de {animal} à compléter": "ficha de {animal} por completar",
   "vérification par Mégane": "verificación por parte de Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Expediente enviado. Mégane todavía tiene que verificar el justificante.",

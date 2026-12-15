@@ -1557,7 +1557,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Demande annulée": "Anfrage storniert",
   "Compléter le dossier": "Unterlagen vervollständigen",
   "Refaire ma demande": "Meine Anfrage erneut senden",
-  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
+  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
   "fiche de {animal} à compléter": "Profil von {animal} vervollständigen",
   "vérification par Mégane": "Prüfung durch Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Unterlagen gesendet. Mégane muss den Nachweis noch prüfen.",

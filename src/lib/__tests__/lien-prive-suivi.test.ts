@@ -350,6 +350,24 @@ describe("champs interdits absents (C31)", () => {
     // Adresse non confirmée : incomplet, même si la fiche l'est.
     expect(expired({ client: { ...makeBooking().client, emailVerified: null } }).expiredIncomplete).toBe(true);
   });
+
+  it("règle commune /suivi et E7 : dossier complet = rien à faire côté client et adresse confirmée", async () => {
+    const { buildTrackingView, isClientDossierComplete } = await import("@/lib/booking-tracking-view");
+    const awaitingVerification = { ...completePet, birthDateVerifiedAt: null };
+    const noProof = { ...completePet, birthDateVerifiedAt: null, birthDateProofUrl: null, birthDateProofKey: null };
+    const unverifiedEmail = { ...makeBooking().client, emailVerified: null };
+    const cases: Array<[string, Record<string, unknown>, boolean]> = [
+      ["tout est fait", {}, true],
+      ["il ne reste que la vérification par Mégane", { pet: awaitingVerification, pets: [awaitingVerification] }, true],
+      ["adresse non confirmée", { client: unverifiedEmail }, false],
+      ["pièce client manquante", { pet: noProof, pets: [noProof] }, false],
+    ];
+    for (const [, overrides, complete] of cases) {
+      const booking = makeBooking({ status: "EXPIRED", ...overrides }) as never;
+      expect(isClientDossierComplete(booking)).toBe(complete);
+      expect(buildTrackingView(booking).expiredIncomplete).toBe(!complete);
+    }
+  });
 });
 
 // Argent : le chiffre « débités à l'acceptation » est le montant capturé

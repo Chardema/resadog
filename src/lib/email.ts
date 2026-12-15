@@ -1546,7 +1546,7 @@ export const sendWelcomeEmail = async (
               <strong>Votre fidélité est récompensée :</strong> 1 € dépensé = 1 Patte.
             </p>
           </div>
-          ${actionButton("Ajouter mon animal", `${APP_URL}/pets/new`, "#c66a2d")}
+          ${actionButton("Ajouter mon animal", `${APP_URL}/pets/new`, "#b4470c")}
           ${actionButton("Faire une réservation", `${APP_URL}/booking`)}
         `,
         childrenEn: `
@@ -1578,7 +1578,7 @@ export const sendWelcomeEmail = async (
               <strong>Your loyalty is rewarded:</strong> 1\u00a0€ spent = 1 Paw point.
             </p>
           </div>
-          ${actionButton("Add my pet", `${APP_URL}/pets/new`, "#c66a2d")}
+          ${actionButton("Add my pet", `${APP_URL}/pets/new`, "#b4470c")}
           ${actionButton("Make a booking", `${APP_URL}/booking`)}
         `,
       }),
@@ -1718,11 +1718,14 @@ export const sendPetBirthDateVerifiedEmail = async (
       previewEn: `${petName}'s profile is approved: booking is now available.`,
       titleFr: "Vous pouvez maintenant réserver",
       titleEn: "You can now make a booking",
-      subtitleFr: `Bonjour ${userName}, le profil de ${petName} est validé.`,
-      subtitleEn: `Hello ${userName}, ${petName}'s profile has been approved.`,
+      subtitleFr: "",
+      subtitleEn: "",
       accent: "#15803d",
       childrenFr: `
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
+          Bonjour ${escapeHtml(userName)}, le profil de ${escapeHtml(petName)} est validé.
+        </p>
+        <p style="margin:16px 0 0; color:#344054; font-size:16px; line-height:1.7;">
           La date de naissance de <strong>${escapeHtml(petName)}</strong> a été vérifiée par l'équipe La Patte Dorée.
         </p>
         <div style="margin:20px 0; padding:16px 18px; border-radius:10px; background:#ecfdf3; border:1px solid #a7f3d0;">
@@ -1735,6 +1738,9 @@ export const sendPetBirthDateVerifiedEmail = async (
       `,
       childrenEn: `
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
+          Hello ${escapeHtml(userName)}, ${escapeHtml(petName)}'s profile has been approved.
+        </p>
+        <p style="margin:16px 0 0; color:#344054; font-size:16px; line-height:1.7;">
           <strong>${escapeHtml(petName)}</strong>'s date of birth has been verified by the La Patte Dorée team.
         </p>
         <div style="margin:20px 0; padding:16px 18px; border-radius:10px; background:#ecfdf3; border:1px solid #a7f3d0;">

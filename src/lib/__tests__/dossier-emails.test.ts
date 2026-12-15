@@ -267,6 +267,17 @@ describe("E8 : date de naissance vérifiée", () => {
     const e8 = readOutbox().find((mail) => mail.to === "jeanne@example.test");
     expect(e8.text).toContain("Vous pouvez maintenant réserver");
   });
+
+  it("sans demande en attente : la salutation est dans le corps, pas dans l'en-tête", async () => {
+    state.bookings = [];
+
+    await callRoute();
+
+    const e8 = readOutbox().find((mail) => mail.to === "jeanne@example.test");
+    expect(e8.html).not.toMatch(/Bonjour Jeanne, le profil de Rex est validé\.<\/p>\s*<\/td>/);
+    expect(e8.html).toMatch(/<p style="margin:0; color:#344054[^>]*>\s*Bonjour Jeanne, le profil de Rex est validé\.\s*<\/p>/);
+    expect(e8.html).toMatch(/<p style="margin:0; color:#344054[^>]*>\s*Hello Jeanne, Rex's profile has been approved\.\s*<\/p>/);
+  });
 });
 
 describe("E6 et E7 : rendus", () => {
@@ -286,7 +297,7 @@ describe("E6 et E7 : rendus", () => {
     const [mail] = readOutbox();
     expect(mail.text).toContain("http://localhost:3101/pets/pet-1/edit");
     expect(mail.text).not.toMatch(/localhost:3101\/pets\s/);
-    expect(mail.text).toContain("Il manque : fiche de Rex à compléter, justificatif de date de naissance.");
+    expect(mail.text).toContain("Il manque : fiche de Rex à compléter, justificatif de date de naissance.");
     expect(mail.text).not.toContain("vérification par Mégane");
     expect(mail.text).not.toContain("check by Mégane");
     expect(mail.text).not.toContain("verificación por parte de Mégane");
@@ -325,7 +336,7 @@ describe("E6 et E7 : rendus", () => {
     await sendBookingAuthorizationExpiredEmail("jeanne@example.test", "Jeanne", "Rex", { dossierComplete: true });
     const [e6, e7] = readOutbox();
     expect(e6.html).toContain("<title>Mégane ne peut pas encore répondre à votre demande pour Rex.</title>");
-    expect(e7.html).toContain("<title>La demande pour Rex est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane.</title>");
+    expect(e7.html).toContain("<title>La demande pour Rex est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane.</title>");
     for (const mail of [e6, e7]) {
       expect(mail.html).not.toMatch(/<h2 style="margin:0; /);
       expect(mail.html.match(/<h2 style="margin:0 0 16px; /g)).toHaveLength(2);
@@ -336,7 +347,7 @@ describe("E6 et E7 : rendus", () => {
     const { sendBookingAuthorizationExpiredEmail } = await import("@/lib/email");
     await sendBookingAuthorizationExpiredEmail("jeanne@example.test", "Jeanne", "Rex", { dossierComplete: false });
     const [mail] = readOutbox();
-    expect(mail.text).toContain("La demande pour Rex est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité.");
+    expect(mail.text).toContain("La demande pour Rex est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité.");
     expect(mail.text).toContain("La fiche de Rex est gardée.");
     expect(mail.text).toContain("Rex’s profile is saved.");
     expect(mail.text).toContain("La ficha de Rex se conserva.");
@@ -348,7 +359,7 @@ describe("E6 et E7 : rendus", () => {
     const { sendBookingAuthorizationExpiredEmail } = await import("@/lib/email");
     await sendBookingAuthorizationExpiredEmail("jeanne@example.test", "Jeanne", "Rex", { dossierComplete: true });
     const [mail] = readOutbox();
-    expect(mail.text).toContain("La demande pour Rex est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane. Rien n’a été débité.");
+    expect(mail.text).toContain("La demande pour Rex est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane. Rien n’a été débité.");
     expect(mail.text).toContain("The request for Rex is closed: your card authorisation ended before Mégane replied. Nothing has been charged.");
     expect(mail.text).toContain("La solicitud para Rex está cerrada: la autorización en su tarjeta terminó antes de la respuesta de Mégane. No se ha cobrado nada.");
     expect(mail.text).not.toContain("n’était pas complet");
@@ -364,6 +375,17 @@ describe("e-mail de bienvenue : étape 4 dans la liste", () => {
     expect(mail.text).toContain("4) wait for our reply. You will normally get a reply within 48 h, once your file is complete.");
     expect(mail.html).toContain("<li>Attendez notre réponse. Réponse en principe sous 48 h, une fois votre dossier complet.");
     expect(mail.html).toContain("<li>Wait for our reply. You will normally get a reply within 48 h, once your file is complete.");
+  });
+
+  it("bouton « Ajouter mon animal » / « Add my pet » : fond #b4470c (blanc dessus >= 4,5:1)", async () => {
+    const { sendWelcomeEmail } = await import("@/lib/email");
+    await sendWelcomeEmail("jeanne@example.test", "Jeanne");
+    const [mail] = readOutbox();
+    for (const label of ["Ajouter mon animal", "Add my pet"]) {
+      const button = mail.html.match(new RegExp(`<a[^>]*>\\s*${label}\\s*</a>`))?.[0] ?? "";
+      expect(button).toContain("#b4470c");
+      expect(button).not.toContain("#c66a2d");
+    }
   });
 });
 

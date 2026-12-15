@@ -1062,7 +1062,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Demande annulée": "Request cancelled",
   "Compléter le dossier": "Complete my file",
   "Refaire ma demande": "Submit my request again",
-  "Il manque : {liste}.": "Missing: {liste}.",
+  "Il manque : {liste}.": "Missing: {liste}.",
   "fiche de {animal} à compléter": "{animal}'s profile to complete",
   "vérification par Mégane": "check by Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "File sent. Mégane still has to check the document.",

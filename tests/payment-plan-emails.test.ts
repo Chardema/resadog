@@ -73,7 +73,7 @@ describe("e-mail « demande expirée » (FR / EN / ES)", () => {
   });
 
   it.each([
-    ["fr", "La demande pour Rex est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane. Rien n’a été débité.", "La fiche de Rex est gardée."],
+    ["fr", "La demande pour Rex est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane. Rien n’a été débité.", "La fiche de Rex est gardée."],
     ["en", "The request for Rex is closed: your card authorisation ended before Mégane replied. Nothing has been charged.", "Rex’s profile is saved."],
     ["es", "La solicitud para Rex está cerrada: la autorización en su tarjeta terminó antes de la respuesta de Mégane. No se ha cobrado nada.", "La ficha de Rex se conserva."],
   ] as const)("%s : dossier complet, texte exact de la variante", (locale, closed, kept) => {
@@ -81,7 +81,7 @@ describe("e-mail « demande expirée » (FR / EN / ES)", () => {
   });
 
   it.each([
-    ["fr", "La demande pour Rex est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité."],
+    ["fr", "La demande pour Rex est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité."],
     ["en", "The request for Rex is closed: the file was not complete before your card authorisation ended. Nothing has been charged."],
     ["es", "La solicitud para Rex está cerrada: el expediente no estaba completo antes de que terminara la autorización en su tarjeta. No se ha cobrado nada."],
   ] as const)("%s : dossier incomplet, texte d'avant", (locale, closed) => {

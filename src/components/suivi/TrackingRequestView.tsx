@@ -89,7 +89,7 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
   // « ven. 18 déc., 9 h » ; sans heure (anciennes demandes) : le jour seul.
   const moment = (dateKey: string, time: string | null) =>
     time ? `${format.shortDay(dateKey)}, ${formatClockTime(time, locale)}` : format.shortDay(dateKey);
-  const missingPrefix = t("Il manque : {liste}.").split("{liste}")[0].trim();
+  const missingPrefix = t("Il manque : {liste}.").split("{liste}")[0].trim();
   // « Refaire ma demande » : /booking ne lit aujourd'hui que la prestation
   // (?service=). Dates et animal : PR 9 (C41).
   const rebookHref = `/booking?service=${encodeURIComponent(view.serviceType)}`;

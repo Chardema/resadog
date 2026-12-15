@@ -209,7 +209,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "File sent. Mégane still has to check the document.",
   "E-mail": "Email",
   "fiche de {animal} à compléter": "{animal}'s profile to complete",
-  "Il manque : {liste}.": "Missing: {liste}.",
+  "Il manque : {liste}.": "Missing: {liste}.",
   "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "To cancel or change your request, write to Mégane. This link is for following your request: please do not share it.",
   "Recevoir un nouveau lien": "Get a new link",
   "Refaire ma demande": "Submit my request again",
