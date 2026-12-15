@@ -2845,5 +2845,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.": "Annahme nicht möglich: Das Geburtsdatum von {animal} ist nicht bestätigt.",
   "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Annahme nicht möglich: Die E-Mail-Adresse des Kunden ist nicht bestätigt.",
   "La date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
-  "La date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht."
+  "La date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben."
 };
