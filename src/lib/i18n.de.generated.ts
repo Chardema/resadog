@@ -187,7 +187,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Refaire ma demande": "Meine Anfrage erneut senden",
   "Réponse en principe sous 48 h, une fois votre dossier complet.": "Antwort in der Regel innerhalb von 48 Std., sobald Ihre Unterlagen vollständig sind.",
   "Rien n’a été débité.": "Es wurde nichts abgebucht.",
-  "Adresse à confirmer": "E-Mail-Adresse bestätigen",
+  "Adresse à confirmer": "E-Mail-Adresse noch nicht bestätigt",
   "Confirmer mon adresse": "E-Mail-Adresse bestätigen",
   "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Die Zahlungsautorisierung auf Ihrer Karte gilt etwa 7 Tage ab Ihrer Anfrage. Danach ist die Anfrage geschlossen und es wird nichts abgebucht.",
   "Demande pour {animal}": "Anfrage für {animal}",
@@ -2862,5 +2862,6 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Le prix a changé : le total est maintenant de": "Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt",
   "Saisissez l'adresse de la prestation pour continuer.": "Geben Sie die Adresse für die Betreuung ein, um fortzufahren.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag wird freigegeben oder die Zahlung vollständig erstattet.",
-  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht."
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht.",
+  "Votre adresse e-mail n’est pas encore confirmée. Confirmez-la pour vous connecter et pour que Mégane puisse accepter votre demande.": "Ihre E-Mail-Adresse ist noch nicht bestätigt. Bitte bestätigen Sie die Adresse, damit Sie sich anmelden können und Mégane Ihre Anfrage annehmen kann."
 };

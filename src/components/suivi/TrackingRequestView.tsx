@@ -80,6 +80,7 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
   // Fiche de l'animal à compléter (connexion demandée par la page de la fiche, C34).
   const completeItem = view.missing.find((item) => item.kind !== "verification");
   const pending = view.state === "ADDRESS" || view.state === "TO_COMPLETE" || view.state === "COMPLETE";
+  const addressUnconfirmed = pending && !view.emailConfirmed;
   const balanceLine = view.balance
     ? getPaymentPlanSummary(
         { depositAmount: view.chargedAtAcceptance ?? 0, balanceAmount: view.balance.amount, balanceDueDate: view.balance.dueDate },
@@ -182,8 +183,17 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
         </div>
       )}
 
-      {view.state === "ADDRESS" && (
-        // Chemin existant : la connexion propose « Renvoyer l'email » d'un
+      {addressUnconfirmed && (
+        // T33
+        <div className="flex gap-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>Votre adresse e-mail n’est pas encore confirmée. Confirmez-la pour vous connecter et pour que Mégane puisse accepter votre demande.</p>
+        </div>
+      )}
+
+      {(view.state === "ADDRESS" || (addressUnconfirmed && onlyVerification)) && (
+        // « Adresse à confirmer », ou vérification seule (aucun « Compléter le
+        // dossier » : sans ce bouton, aucun chemin depuis la page). Chemin existant : la connexion propose « Renvoyer l'email » d'un
         // compte non vérifié. /auth/verify-email/sent demande l'adresse dans
         // l'URL : la page de suivi ne la connaît pas (C31).
         <Link href="/auth/signin" className={primaryButton}>Confirmer mon adresse</Link>

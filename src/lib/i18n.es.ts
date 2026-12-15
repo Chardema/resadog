@@ -1126,6 +1126,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "{montant} € débités à l’acceptation.": "{montant} € cobrados al aceptarse la solicitud.",
   "Rien n’a été débité.": "No se ha cobrado nada.",
   "Adresse à confirmer": "Dirección por confirmar",
+  "Votre adresse e-mail n’est pas encore confirmée. Confirmez-la pour vous connecter et pour que Mégane puisse accepter votre demande.": "Su dirección de correo electrónico aún no está confirmada. Confírmela para poder iniciar sesión y para que Mégane pueda aceptar su solicitud.",
   "Confirmer mon adresse": "Confirmar mi dirección",
   "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "La autorización en su tarjeta dura unos 7 días a partir de su solicitud. Pasado ese momento, la solicitud se cierra y no se cobra nada.",
   "Demande pour {animal}": "Solicitud para {animal}",

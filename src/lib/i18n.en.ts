@@ -1069,6 +1069,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "{montant} € débités à l’acceptation.": "{montant} € charged on acceptance.",
   "Rien n’a été débité.": "Nothing has been charged.",
   "Adresse à confirmer": "Email address to confirm",
+  "Votre adresse e-mail n’est pas encore confirmée. Confirmez-la pour vous connecter et pour que Mégane puisse accepter votre demande.": "Your email address has not been confirmed yet. Confirm it so you can sign in and Mégane can accept your request.",
   "Confirmer mon adresse": "Confirm my email address",
   "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Your card authorisation lasts about 7 days from your request. After that, the request is closed and nothing is charged.",
   "Demande pour {animal}": "Request for {animal}",
