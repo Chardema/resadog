@@ -335,12 +335,20 @@ describe("champs interdits absents (C31)", () => {
     expect(buildTrackingView(unverified as never)).toMatchObject({ state: "ADDRESS", missing: [] });
   });
 
-  it("raison de l'expiration : seulement si le dossier était incomplet", async () => {
+  it("raison de l'expiration : seulement s'il restait quelque chose à faire côté client", async () => {
     const { buildTrackingView } = await import("@/lib/booking-tracking-view");
     const noProof = { ...completePet, birthDateVerifiedAt: null, birthDateProofUrl: null, birthDateProofKey: null, weight: null };
     const expired = (overrides: Record<string, unknown>) => buildTrackingView(makeBooking({ status: "EXPIRED", ...overrides }) as never);
     expect(expired({ pet: noProof, pets: [noProof] }).expiredIncomplete).toBe(true);
     expect(expired({}).expiredIncomplete).toBe(false);
+    // Il ne manque que la vérification par Mégane : rien à faire côté client.
+    const awaitingVerification = { ...completePet, birthDateVerifiedAt: null };
+    const { getTrackingMissingItems } = await import("@/lib/booking-tracking-view");
+    expect(getTrackingMissingItems(makeBooking({ pet: awaitingVerification, pets: [awaitingVerification] }) as never).map((i) => i.kind)).toEqual(["verification"]);
+    const onlyVerification = expired({ pet: awaitingVerification, pets: [awaitingVerification] });
+    expect(onlyVerification.expiredIncomplete).toBe(false);
+    // Adresse non confirmée : incomplet, même si la fiche l'est.
+    expect(expired({ client: { ...makeBooking().client, emailVerified: null } }).expiredIncomplete).toBe(true);
   });
 });
 

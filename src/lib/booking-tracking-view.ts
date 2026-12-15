@@ -111,6 +111,10 @@ export function getTrackingMissingItems(booking: Pick<TrackingBooking, "pet" | "
   });
 }
 
+// Action côté client : fiche ou justificatif. La vérification de la date de
+// naissance relève de Mégane et ne compte pas comme un manque côté client.
+export const isClientActionItem = (item: TrackingMissingItem) => item.kind !== "verification";
+
 function trackingState(booking: TrackingBooking, missing: TrackingMissingItem[]): TrackingState {
   if (ACCEPTED_STATUSES.has(booking.status)) return "ACCEPTED";
   if (booking.status === "EXPIRED") return "EXPIRED";
@@ -148,7 +152,7 @@ export function buildTrackingView(booking: TrackingBooking): TrackingView {
     totalPrice: booking.totalPrice,
     chargedAtAcceptance: charged,
     balance: hasBalance ? { amount: booking.balanceAmount as number, dueDate: getTodayDateKey(booking.balanceDueAt as Date) } : null,
-    expiredIncomplete: state === "EXPIRED" && (missing.length > 0 || !booking.client.emailVerified),
+    expiredIncomplete: state === "EXPIRED" && (missing.some(isClientActionItem) || !booking.client.emailVerified),
     nothingCharged: closed && booking.status !== "CANCELLING" && (booking.payment?.capturedAmount ?? 0) === 0,
     missing: state === "TO_COMPLETE" ? missing : [],
   };
