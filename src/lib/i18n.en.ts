@@ -1045,6 +1045,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
   "Me connecter (nouvel onglet)": "Sign in (new tab)",
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
+  // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
+  "Justificatif ajouté": "Proof added",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "The proof could not be saved. Please add it again.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

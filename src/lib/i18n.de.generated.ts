@@ -1108,7 +1108,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Le forfait garderie n’est pas appliqué : une autre remise est plus intéressante pour vous.": "Das Kita-Paket gilt nicht: Ein anderer Rabatt ist für Sie interessanter.",
   "Le fournisseur d'identité n'a pas pu confirmer la connexion. Aucun accès n'a été accordé.": "Der Identitätsanbieter konnte die Verbindung nicht bestätigen. Es wurde kein Zugriff gewährt.",
   "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "Der Nachweis wurde gesendet und muss nun vom Team validiert werden.",
-  "Le justificatif n’a pas pu être vérifié. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht geprüft werden. Bitte fügen Sie ihn erneut hinzu.",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",
   "Le message n'a pas pu être envoyé.": "Die Nachricht konnte nicht gesendet werden.",
   "Le mot de passe doit contenir au moins 12 caractères": "Das Passwort muss mindestens 12 Zeichen enthalten",
   "Le mot de passe est trop long": "Das Passwort ist zu lang",

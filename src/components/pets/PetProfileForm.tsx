@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Camera,
   Cat,
+  CheckCircle2,
   Dog,
   FileText,
   HeartPulse,
@@ -53,6 +54,13 @@ export type PetFormData = {
   vetInfo: string;
   emergencyContact: string;
 };
+
+/** Code renvoyé par l’API quand le justificatif n’a pas pu être enregistré : le formulaire le retire pour qu’il soit ajouté à nouveau. */
+export const BIRTH_DATE_PROOF_NOT_SAVED = "BIRTH_DATE_PROOF_NOT_SAVED";
+
+export function withoutBirthDateProof(formData: PetFormData): PetFormData {
+  return { ...formData, birthDateProofUrl: "", birthDateProofKey: "", birthDateProofToken: "" };
+}
 
 export const emptyPetFormData: PetFormData = {
   name: "",
@@ -335,22 +343,15 @@ export function PetProfileForm({
                             Voir le justificatif
                           </a>
                         ) : (
-                          <p className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md border border-amber-200 bg-white px-3 py-2 text-sm font-bold text-amber-900">
-                            <FileText className="h-4 w-4" />
+                          <p className="inline-flex min-h-10 flex-1 items-center gap-2 text-sm font-semibold text-emerald-800">
+                            <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-600" />
                             Justificatif ajouté
                           </p>
                         )}
                         {!birthDateVerified && (
                           <button
                             type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                birthDateProofUrl: "",
-                                birthDateProofKey: "",
-                                birthDateProofToken: "",
-                              }))
-                            }
+                            onClick={() => setFormData(withoutBirthDateProof)}
                             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50"
                           >
                             <X className="h-4 w-4" />

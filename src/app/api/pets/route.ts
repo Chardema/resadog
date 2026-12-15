@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     });
     if (proofInput.kind === "invalid") {
       return NextResponse.json(
-        { error: "Le justificatif n’a pas pu être vérifié. Ajoutez-le à nouveau." },
+        { error: "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.", code: "BIRTH_DATE_PROOF_NOT_SAVED" },
         { status: 400 }
       );
     }

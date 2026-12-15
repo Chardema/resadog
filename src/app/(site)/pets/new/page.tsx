@@ -20,6 +20,8 @@ import {
   PetProfileForm,
   toPetPayload,
   type PetFormData,
+  BIRTH_DATE_PROOF_NOT_SAVED,
+  withoutBirthDateProof,
 } from "@/components/pets/PetProfileForm";
 
 function NewPetContent() {
@@ -82,6 +84,8 @@ function NewPetContent() {
       const data = await response.json();
 
       if (!response.ok) {
+        // Justificatif non enregistré : on le retire pour que le bouton « Ajouter le justificatif » revienne.
+        if (data.code === BIRTH_DATE_PROOF_NOT_SAVED) setFormData(withoutBirthDateProof);
         setError(data.error || "Une erreur est survenue");
         return;
       }

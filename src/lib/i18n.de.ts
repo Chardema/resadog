@@ -1541,6 +1541,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   "périodes de 24 h commencées.": "angefangenen 24-Stunden-Zeiträumen.",
   "périodes)": "Zeiträumen)",
   // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
+  // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
+  "Justificatif ajouté": "Nachweis hinzugefügt",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

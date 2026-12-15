@@ -115,7 +115,7 @@ describe("création : le justificatif est une clé envoyée par ce compte", () =
     const response = await POST(jsonRequest("POST", { ...petFields, birthDateProofKey: "cle-d-un-autre" }));
 
     expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe("Le justificatif n’a pas pu être vérifié. Ajoutez-le à nouveau.");
+    expect(await response.json()).toEqual({ error: "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.", code: "BIRTH_DATE_PROOF_NOT_SAVED" });
     expect(mockPet.create).not.toHaveBeenCalled();
   });
 

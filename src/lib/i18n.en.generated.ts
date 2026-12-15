@@ -1207,7 +1207,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Le délai avant la prestation a changé. Vérifiez le supplément de dernière minute de 10 € dans le récapitulatif, puis validez à nouveau.": "The time remaining before your service has changed. Check the 10 € last-minute fee in the summary, then confirm again.",
   "Le fournisseur d'identité n'a pas pu confirmer la connexion. Aucun accès n'a été accordé.": "The identity provider could not confirm the connection. No access was granted.",
   "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "The proof has been sent and must now be validated by the team.",
-  "Le justificatif n’a pas pu être vérifié. Ajoutez-le à nouveau.": "The proof could not be verified. Please add it again.",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "The proof could not be saved. Please add it again.",
   "Le message n'a pas pu être envoyé.": "The message could not be sent.",
   "Le mot de passe doit contenir au moins 8 caractères": "Password must contain at least 8 characters",
   "Le nom doit contenir au moins 2 caractères": "The name must contain at least 2 characters",
