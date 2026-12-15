@@ -1773,7 +1773,7 @@ export const sendPetBirthDateVerifiedPendingRequestEmail = async (
   const titleEn = "Date of birth verified";
   const greetingFr = `Bonjour ${userName},`;
   const greetingEn = `Hello ${userName},`;
-  const sentenceFr = `La date de naissance ${deAnimal(petName)} est vérifiée.${dossierComplete ? " Votre dossier est complet : Mégane peut maintenant répondre à votre demande." : ""}`;
+  const sentenceFr = `La date de naissance ${deAnimal(petName)} est vérifiée.${dossierComplete ? " Votre dossier est complet : Mégane peut maintenant répondre à votre demande." : ""}`;
   const sentenceEn = `${petName}’s date of birth has been verified.${dossierComplete ? " Your file is complete: Mégane can now reply to your request." : ""}`;
   const paragraph = (text: string, first = false) =>
     `<p style="margin:${first ? "0" : "16px 0 0"}; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(text)}</p>`;
@@ -1782,7 +1782,7 @@ export const sendPetBirthDateVerifiedPendingRequestEmail = async (
     to: email,
     subject: `${titleFr} / ${titleEn}`,
     text: bilingualPlainTextEmail({
-      fr: { title: titleFr, greeting: greetingFr, body: [sentenceFr, `Suivre ma demande : ${trackingUrl}`] },
+      fr: { title: titleFr, greeting: greetingFr, body: [sentenceFr, `Suivre ma demande : ${trackingUrl}`] },
       en: { title: titleEn, greeting: greetingEn, body: [sentenceEn, `Follow my request: ${trackingUrl}`] },
     }),
     html: bilingualEmailLayout({
@@ -1893,7 +1893,7 @@ export const sendEmailVerificationEmail = async (
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
           Confirmez votre adresse pour accéder à votre espace et préparer votre première garde.
         </p>
-        ${actionButton("Confirmer mon adresse email", verificationUrl, "#c66a2d")}
+        ${actionButton("Confirmer mon adresse email", verificationUrl, "#b4470c")}
         ${resumeNote ? linkNote(resumeNote.fr) : ""}
         <div style="margin:24px 0 0; padding:16px 18px; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa;">
           <p style="margin:0; color:#9a3412; font-size:15px; line-height:1.6;"><strong>Zone d'intervention et lieu de prise en charge</strong></p>
@@ -1930,7 +1930,7 @@ export const sendEmailVerificationEmail = async (
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
           Confirm your address to open your account and prepare your first booking.
         </p>
-        ${actionButton("Confirm my email address", verificationUrl, "#c66a2d")}
+        ${actionButton("Confirm my email address", verificationUrl, "#b4470c")}
         ${resumeNote ? linkNote(resumeNote.en) : ""}
         <div style="margin:24px 0 0; padding:16px 18px; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa;">
           <p style="margin:0; color:#9a3412; font-size:15px; line-height:1.6;"><strong>Service area and drop-off location</strong></p>
@@ -2056,8 +2056,8 @@ export function buildGoogleReviewEmail(userName: string, petName: string) {
     html: bilingualEmailLayout({
       previewFr: "Votre retour compte beaucoup pour moi.", previewEn: "Your feedback means a lot to me.",
       titleFr, titleEn, subtitleFr: `Bonjour ${userName},`, subtitleEn: `Hello ${userName},`, accent: "#b7791f",
-      childrenFr: paragraphs(fr) + actionButton("Partager mon expérience sur Google", GOOGLE_REVIEW_URL, "#b7791f") + paragraphs([signFr, "Mégane · La Patte Dorée 🐾"]),
-      childrenEn: paragraphs(en) + actionButton("Share my experience on Google", GOOGLE_REVIEW_URL, "#b7791f") + paragraphs([signEn, "Mégane · La Patte Dorée 🐾"]),
+      childrenFr: paragraphs(fr) + actionButton("Partager mon expérience sur Google", GOOGLE_REVIEW_URL, "#92400e") + paragraphs([signFr, "Mégane · La Patte Dorée 🐾"]),
+      childrenEn: paragraphs(en) + actionButton("Share my experience on Google", GOOGLE_REVIEW_URL, "#92400e") + paragraphs([signEn, "Mégane · La Patte Dorée 🐾"]),
     }),
   };
 }
@@ -2244,7 +2244,7 @@ export const sendDossierCompleteAdminEmail = async (
     fr: "Carte réservée environ 7 jours à partir de la demande.",
     en: "Card authorisation lasts about 7 days from the request.",
   };
-  const titleFr = `Dossier complet : ${details.clientName}, ${petFr}`;
+  const titleFr = `Dossier complet : ${details.clientName}, ${petFr}`;
   const titleEn = `File complete: ${details.clientName}, ${petEn}`;
   const url = `${APP_URL}/admin/bookings`;
   const paragraph = (text: string, first = false) =>
@@ -2255,7 +2255,7 @@ export const sendDossierCompleteAdminEmail = async (
     replyTo: details.clientEmail,
     subject: `${titleFr} / ${titleEn}`,
     text: bilingualPlainTextEmail({
-      fr: { title: titleFr, greeting: "Bonjour,", body: [sentence.fr, card.fr, `Traiter la demande : ${url}`] },
+      fr: { title: titleFr, greeting: "Bonjour,", body: [sentence.fr, card.fr, `Traiter la demande : ${url}`] },
       en: { title: titleEn, greeting: "Hello,", body: [sentence.en, card.en, `Review the request: ${url}`] },
     }),
     html: bilingualEmailLayout({

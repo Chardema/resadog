@@ -118,12 +118,12 @@ describe("E4 : dossier complété (C36)", () => {
     });
     const [mail] = readOutbox();
     expect(mail.to).toBe("megane@example.test");
-    expect(mail.subject).toBe("Dossier complet : Jeanne Dupont, Rex / File complete: Jeanne Dupont, Rex");
+    expect(mail.subject).toBe("Dossier complet : Jeanne Dupont, Rex / File complete: Jeanne Dupont, Rex");
     expect(mail.text).toContain("Le dossier de Rex est complet. Vous pouvez répondre à la demande du ");
     expect(mail.text).toContain("Carte réservée environ 7 jours à partir de la demande.");
     expect(mail.text).toContain("Rex’s file is complete. You can reply to the request for ");
     expect(mail.text).toContain("Card authorisation lasts about 7 days from the request.");
-    expect(mail.text).toContain("Traiter la demande : http://localhost:3101/admin/bookings");
+    expect(mail.text).toContain("Traiter la demande : http://localhost:3101/admin/bookings");
     expect(mail.text).toContain("Review the request: http://localhost:3101/admin/bookings");
   });
 
@@ -135,7 +135,7 @@ describe("E4 : dossier complété (C36)", () => {
     expect(await alertDossierCompleted(incompletePet as never)).toBe(1);
 
     const [mail] = readOutbox();
-    expect(mail.subject).toBe("Dossier complet : Jeanne Dupont, Rex et Mina / File complete: Jeanne Dupont, Rex and Mina");
+    expect(mail.subject).toBe("Dossier complet : Jeanne Dupont, Rex et Mina / File complete: Jeanne Dupont, Rex and Mina");
     expect(mail.text).toContain("Le dossier de Rex et Mina est complet.");
     expect(mail.text).toContain("Rex and Mina’s file is complete.");
     // La phrase est dans le corps, plus dans le sous-titre gris de l'en-tête.
@@ -207,8 +207,8 @@ describe("E8 : date de naissance vérifiée", () => {
     const mails = readOutbox();
     const e8 = mails.find((mail) => mail.to === "jeanne@example.test");
     expect(e8.subject).toBe("Date de naissance vérifiée / Date of birth verified");
-    expect(e8.text).toContain("Votre dossier est complet : Mégane peut maintenant répondre à votre demande.");
-    expect(e8.text).toMatch(/Suivre ma demande : http:\/\/localhost:3101\/suivi#[A-Za-z0-9_-]{43}/);
+    expect(e8.text).toContain("Votre dossier est complet : Mégane peut maintenant répondre à votre demande.");
+    expect(e8.text).toMatch(/Suivre ma demande : http:\/\/localhost:3101\/suivi#[A-Za-z0-9_-]{43}/);
     expect(e8.html).toContain("Suivre ma demande");
     expect(prismaMock.bookingTrackingLink.upsert).toHaveBeenCalledTimes(1);
     expect(mails.some((mail) => mail.to === "megane@example.test")).toBe(true);
@@ -244,7 +244,7 @@ describe("E8 : date de naissance vérifiée", () => {
     // Le dossier n'est pas complet : on ne dit pas que Mégane peut répondre.
     expect(e8.text).not.toContain("Votre dossier est complet");
     expect(e8.text).not.toContain("Your file is complete");
-    expect(e8.text).toMatch(/Suivre ma demande : http:\/\/localhost:3101\/suivi#[A-Za-z0-9_-]{43}/);
+    expect(e8.text).toMatch(/Suivre ma demande : http:\/\/localhost:3101\/suivi#[A-Za-z0-9_-]{43}/);
   });
 
   it("salutation dans le corps, plus dans l'en-tête", async () => {
@@ -388,6 +388,27 @@ describe("e-mail de bienvenue : étape 4 dans la liste", () => {
       const button = mail.html.match(new RegExp(`<a[^>]*>\\s*${label}\\s*</a>`))?.[0] ?? "";
       expect(button).toContain("#b4470c");
       expect(button).not.toContain("#c66a2d");
+    }
+  });
+
+  it("vérification d'adresse : boutons « Confirmer mon adresse email » / « Confirm my email address » en #b4470c", async () => {
+    const { sendEmailVerificationEmail } = await import("@/lib/email");
+    await sendEmailVerificationEmail("jeanne@example.test", "Jeanne", "http://localhost:3101/verify?token=abc");
+    const [mail] = readOutbox();
+    for (const label of ["Confirmer mon adresse email", "Confirm my email address"]) {
+      const button = mail.html.match(new RegExp(`<a[^>]*>\\s*${label}\\s*</a>`))?.[0] ?? "";
+      expect(button).toContain("#b4470c");
+      expect(button).not.toContain("#c66a2d");
+    }
+  });
+
+  it("avis Google : boutons « Partager mon expérience sur Google » / « Share my experience on Google » en #92400e", async () => {
+    const { buildGoogleReviewEmail } = await import("@/lib/email");
+    const { html } = buildGoogleReviewEmail("Jeanne", "Rex");
+    for (const label of ["Partager mon expérience sur Google", "Share my experience on Google"]) {
+      const button = html.match(new RegExp(`<a[^>]*>\\s*${label}\\s*</a>`))?.[0] ?? "";
+      expect(button).toContain("#92400e");
+      expect(button).not.toContain("#b7791f");
     }
   });
 });
