@@ -1565,9 +1565,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Rien n’a été débité.": "Es wurde nichts abgebucht.",
   "Adresse à confirmer": "E-Mail-Adresse bestätigen",
   "Confirmer mon adresse": "E-Mail-Adresse bestätigen",
-  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.",
-  "Demande pour {animal}": "Demande pour {animal}",
-  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "Le dossier n’était pas complet avant la fin de la réservation de votre carte.",
+  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Die Zahlungsautorisierung auf Ihrer Karte gilt etwa 7 Tage ab Ihrer Anfrage. Danach ist die Anfrage geschlossen und es wird nichts abgebucht.",
+  "Demande pour {animal}": "Anfrage für {animal}",
+  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "Die Unterlagen waren nicht vollständig, bevor die Zahlungsautorisierung auf Ihrer Karte ablief.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que
