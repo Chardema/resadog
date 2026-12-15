@@ -8,7 +8,7 @@ import { hoursProposalFormatters } from "@/components/booking/HoursProposalView"
 import { formatBookingAmount, formatClockTime } from "@/lib/booking-locale-format";
 import type { TrackingMissingItem, TrackingState, TrackingView } from "@/lib/booking-tracking-view";
 import { LEGAL_INFORMATION } from "@/lib/legal";
-import { getPaymentPlanSummary, toPaymentPlanLocale } from "@/lib/payment-plan-text";
+import { formatPlanAmount, getPaymentPlanSummary, toPaymentPlanLocale } from "@/lib/payment-plan-text";
 import { getServiceLabel } from "@/lib/services";
 
 // Page privée de suivi (maquettes 07b et 07c). Lecture seule : aucun bouton ne
@@ -166,7 +166,7 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
 
       {view.state === "ACCEPTED" && view.chargedAtAcceptance !== null && (
         <p className="text-sm text-gray-700" data-no-translate>
-          {t("{montant} € débités à l’acceptation.").replace("{montant} €", formatBookingAmount(view.chargedAtAcceptance, locale))}
+          {t("{montant} € débités à l’acceptation.").replace("{montant} €", formatPlanAmount(view.chargedAtAcceptance ?? 0, toPaymentPlanLocale(locale)))}
         </p>
       )}
       {balanceLine && <p className="text-sm text-gray-700" data-no-translate>{balanceLine}</p>}
