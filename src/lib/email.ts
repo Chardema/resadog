@@ -1746,6 +1746,39 @@ export const sendPetBirthDateVerifiedEmail = async (
   }, options?.idempotencyKey);
 };
 
+// E9 : renvoi du lien privé de suivi (lot 2a). Textes FR et EN de la spec ;
+// pas d'ES ni de DE, comme les autres e-mails (bilingues FR / EN).
+export const sendTrackingLinkEmail = async (email: string, link: string, expiresAt: Date) => {
+  const date = (locale: string) =>
+    expiresAt.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+  const fr = (url: string) => `Voici le lien pour suivre votre demande : ${url}. Il reste valable jusqu’au ${date("fr-FR")}.`;
+  const en = (url: string) => `Here is the link to follow your request: ${url}. It stays valid until ${date("en-GB")}.`;
+  // Lien cliquable au milieu de la phrase.
+  const marker = "\u0000";
+  const paragraph = (sentence: (url: string) => string) => {
+    const [before, after] = escapeHtml(sentence(marker)).split(marker);
+    const anchor = `<a href="${escapeHtml(link)}" style="color:#9a3412; word-break:break-all;">${escapeHtml(link)}</a>`;
+    return `<p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">${before}${anchor}${after}</p>`;
+  };
+  await sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to: email,
+    subject: "Votre lien de suivi / Your link to follow your request",
+    text: [fr(link), "", "────────── ENGLISH ──────────", "", en(link)].join("\n"),
+    html: bilingualEmailLayout({
+      previewFr: "Votre lien de suivi",
+      previewEn: "Your link to follow your request",
+      titleFr: "Votre lien de suivi",
+      titleEn: "Your link to follow your request",
+      subtitleFr: "La Patte Dorée",
+      subtitleEn: "La Patte Dorée",
+      childrenFr: paragraph(fr),
+      childrenEn: paragraph(en),
+    }),
+    replyTo: SUPPORT_EMAIL,
+  });
+};
+
 export const sendEmailVerificationEmail = async (
   email: string,
   userName: string,
