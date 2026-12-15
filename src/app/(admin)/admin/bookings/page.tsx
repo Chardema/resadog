@@ -919,10 +919,9 @@ export default function AdminBookingsPage() {
                               type="button"
                               onClick={() => openActionDialog(booking, "CANCELLED")}
                               disabled={isWorking}
-                              variant="destructive"
-                              className="h-11"
+                              variant="outline"
+                              className="h-11 font-semibold text-gray-950"
                             >
-                              <XCircle className="h-4 w-4" />
                               Refuser
                             </Button>
                           </div>
