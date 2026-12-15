@@ -1484,7 +1484,7 @@ export const sendWelcomeEmail = async (
           body: [
             "Merci de nous avoir rejoints. La Patte Dorée propose des gardes pour chiens et chats près de Disneyland Paris : garderie de jour, hébergement familial sans box, visites à domicile, garde chez vous et promenades.",
             `Zone / adresse de prise en charge : ${SERVICE_LOCATION}. Pour la garderie et l'hébergement, les détails d'arrivée sont confirmés avec la réservation.`,
-            "Comment réserver : 1) ajoutez votre animal et complétez son profil ; 2) choisissez le service et les dates ; 3) vérifiez le tarif puis enregistrez votre carte ; 4) Réponse en principe sous 48 h, une fois votre dossier complet. Votre carte n'est débitée qu'après acceptation.",
+            "Comment réserver : 1) ajoutez votre animal et complétez son profil ; 2) choisissez le service et les dates ; 3) vérifiez le tarif puis enregistrez votre carte ; 4) attendez notre réponse. Réponse en principe sous 48 h, une fois votre dossier complet. Votre carte n'est débitée qu'après acceptation.",
             "À préparer : identification par puce ou tatouage, vaccins à jour, informations de santé et de comportement, habitudes de repas et contact d'urgence.",
             "À savoir pour la garderie et l'hébergement : deux chats vivent avec nous. Si la cohabitation avec votre animal n'est pas sereine, ils restent dans un espace séparé.",
             "Fidélité : chaque euro dépensé rapporte 1 Patte.",
@@ -1499,7 +1499,7 @@ export const sendWelcomeEmail = async (
           body: [
             "Thank you for joining us. La Patte Dorée offers dog and cat care: day care, cage-free family boarding, home visits, pet sitting in your home and dog walking.",
             `Service area / drop-off location: ${SERVICE_LOCATION_EN}. For day care and boarding, arrival details are confirmed with your booking.`,
-            "How to book: 1) add your pet and complete their profile; 2) choose the service and dates; 3) review the price and register your card; 4) You will normally get a reply within 48 h, once your file is complete. Your card is charged only after acceptance.",
+            "How to book: 1) add your pet and complete their profile; 2) choose the service and dates; 3) review the price and register your card; 4) wait for our reply. You will normally get a reply within 48 h, once your file is complete. Your card is charged only after acceptance.",
             "Please prepare: microchip or tattoo identification, up-to-date vaccinations, health and behaviour information, feeding routine and an emergency contact.",
             "For day care and boarding: two cats live with us. If they are not comfortable sharing the space with your pet, they are kept in a separate area.",
             "Loyalty: every euro spent earns 1 Paw point.",

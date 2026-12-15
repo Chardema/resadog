@@ -31,7 +31,7 @@ describe.skipIf(!target)("rendu des e-mails du dossier", () => {
     });
     await email.sendBookingAuthorizationReminderEmail("jeanne@example.test", "Jeanne", {
       petName: "Rex",
-      missing: [{ kind: "profile", animal: "Rex" }, { kind: "proof", animal: "Rex" }],
+      missing: [{ kind: "profile", animal: "Rex", petId: "pet-1" }, { kind: "proof", animal: "Rex", petId: "pet-1" }],
     });
     await email.sendBookingAuthorizationExpiredEmail("jeanne@example.test", "Jeanne", "Rex");
     await email.sendPetBirthDateVerifiedPendingRequestEmail("jeanne@example.test", "Jeanne", "Rex", "http://localhost:3101/suivi#EXEMPLE");

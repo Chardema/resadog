@@ -12,7 +12,7 @@ const pendingBookingInclude = {
   client: { select: { name: true, email: true, role: true, emailVerified: true } },
   pet: true,
   pets: true,
-  payment: { select: { capturedAmount: true } },
+  payment: { select: { capturedAmount: true, status: true } },
 } as const;
 
 type PendingBooking = Awaited<ReturnType<typeof findPendingBookingsForPet>>[number];

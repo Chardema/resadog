@@ -225,7 +225,7 @@ describe("E6 et E7 : rendus", () => {
     const { sendBookingAuthorizationReminderEmail } = await import("@/lib/email");
     await sendBookingAuthorizationReminderEmail("jeanne@example.test", "Jeanne", {
       petName: "Rex",
-      missing: [{ kind: "profile", animal: "Rex" }, { kind: "proof", animal: "Rex" }],
+      missing: [{ kind: "profile", animal: "Rex", petId: "pet-1" }, { kind: "proof", animal: "Rex", petId: "pet-1" }],
     });
     const [mail] = readOutbox();
     expect(mail.text).toContain("http://localhost:3101/pets");
