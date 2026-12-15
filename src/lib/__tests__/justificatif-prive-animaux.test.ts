@@ -7,6 +7,7 @@ const { mockAuth, mockPet, mockBookingCount, mockSendProofEmail, mockDeleteFiles
   mockAuth: vi.fn(),
   mockPet: {
     findUnique: vi.fn(),
+    findMany: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -74,6 +75,7 @@ beforeEach(() => {
   vi.stubEnv("AUTH_SECRET", "secret-de-test-justificatif-0123456789");
   mockAuth.mockReset().mockResolvedValue(CLIENT);
   Object.values(mockPet).forEach((fn) => fn.mockReset());
+  mockPet.findMany.mockResolvedValue([]);
   mockBookingCount.mockReset().mockResolvedValue(0);
   mockSendProofEmail.mockReset().mockResolvedValue(undefined);
   mockDeleteFiles.mockReset().mockResolvedValue({ success: true, deletedCount: 1 });
@@ -307,6 +309,20 @@ describe("suppression de la fiche : le justificatif part chez UploadThing (C51)"
     await DELETE(new Request("https://example.test/api/pets/pet-1", { method: "DELETE" }), params);
 
     expect(mockDeleteFiles).toHaveBeenCalledWith(["ancienne-cle"]);
+  });
+
+  it("fichier encore référencé par un autre animal (ancienne adresse copiée) : jamais supprimé", async () => {
+    mockPet.findUnique.mockResolvedValue({
+      ...storedPet,
+      birthDateProofKey: null,
+      birthDateProofUrl: "https://utfs.io/f/cle-de-la-victime",
+    });
+    mockPet.findMany.mockResolvedValue([{ birthDateProofKey: "cle-de-la-victime", birthDateProofUrl: null }]);
+
+    const response = await DELETE(new Request("https://example.test/api/pets/pet-1", { method: "DELETE" }), params);
+
+    expect(response.status).toBe(200);
+    expect(mockDeleteFiles).not.toHaveBeenCalled();
   });
 
   it("échec UploadThing : journalisé, la suppression de la fiche reste confirmée", async () => {

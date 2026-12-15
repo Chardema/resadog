@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { BIRTH_DATE_PROOF_SIGNED_URL_TTL_SECONDS, getBirthDateProofFileKey } from "@/lib/pet-birth-date-proof";
+import { findBirthDateProofKeysReferencedElsewhere } from "@/lib/pet-birth-date-proof-files";
 import { getUploadThingApi } from "@/lib/uploadthing-server";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -38,6 +39,16 @@ export async function GET(
     const key = getBirthDateProofFileKey(pet);
     if (!key) {
       return NextResponse.json({ error: "Justificatif introuvable" }, { status: 404, headers: NO_STORE });
+    }
+
+    // Avant la clé, n'importe quelle adresse était acceptée : un client ne lit
+    // jamais un fichier qu'un animal d'un autre compte référence aussi.
+    if (!isAdmin) {
+      const sharedKeys = await findBirthDateProofKeysReferencedElsewhere([key], { excludeOwnerId: pet.ownerId });
+      if (sharedKeys.has(key)) {
+        console.warn("pet_birth_date_proof_shared_key_refused", { petId: id });
+        return NextResponse.json({ error: "Justificatif introuvable" }, { status: 404, headers: NO_STORE });
+      }
     }
 
     const { ufsUrl } = await getUploadThingApi().generateSignedURL(key, {

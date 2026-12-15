@@ -195,29 +195,50 @@ describe("suppression des justificatifs (C51)", () => {
   });
 
   it("compte supprimé : toutes les clés de ses animaux (dont anciennes adresses), sans doublon", async () => {
-    mockPetFindMany.mockResolvedValue([
-      { birthDateProofKey: "cle-1", birthDateProofUrl: null },
-      { birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-2" },
-      { birthDateProofKey: "cle-1", birthDateProofUrl: null },
-      { birthDateProofKey: null, birthDateProofUrl: null },
-    ]);
+    mockPetFindMany
+      .mockResolvedValueOnce([
+        { birthDateProofKey: "cle-1", birthDateProofUrl: null },
+        { birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-2" },
+        { birthDateProofKey: "cle-1", birthDateProofUrl: null },
+        { birthDateProofKey: null, birthDateProofUrl: null },
+      ])
+      .mockResolvedValueOnce([]);
 
-    await expect(deleteUserBirthDateProofFiles("owner-1")).resolves.toEqual({ keys: ["cle-1", "cle-2"], deletedCount: 2 });
-    expect(mockPetFindMany).toHaveBeenCalledWith({
+    await expect(deleteUserBirthDateProofFiles("owner-1"))
+      .resolves.toEqual({ keys: ["cle-1", "cle-2"], kept: [], deletedCount: 2 });
+    expect(mockPetFindMany).toHaveBeenNthCalledWith(1, {
       where: { ownerId: "owner-1" },
       select: { birthDateProofKey: true, birthDateProofUrl: true },
     });
+    // Contrôle des autres comptes avant suppression.
+    expect(mockPetFindMany.mock.calls[1][0].where.ownerId).toEqual({ not: "owner-1" });
     expect(mockDeleteFiles).toHaveBeenCalledWith(["cle-1", "cle-2"]);
+  });
+
+  it("fichier aussi référencé par un autre compte (ancienne adresse copiée) : gardé", async () => {
+    mockPetFindMany
+      .mockResolvedValueOnce([
+        { birthDateProofKey: "cle-1", birthDateProofUrl: null },
+        { birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-victime" },
+      ])
+      .mockResolvedValueOnce([{ birthDateProofKey: null, birthDateProofUrl: "https://app1.ufs.sh/f/cle-victime" }]);
+
+    await expect(deleteUserBirthDateProofFiles("owner-1"))
+      .resolves.toMatchObject({ keys: ["cle-1"], kept: ["cle-victime"] });
+    expect(mockDeleteFiles).toHaveBeenCalledWith(["cle-1"]);
   });
 
   it("aucun justificatif : aucun appel à UploadThing", async () => {
     await expect(deleteBirthDateProofFiles([{ birthDateProofKey: null, birthDateProofUrl: null }]))
-      .resolves.toEqual({ keys: [], deletedCount: 0 });
+      .resolves.toEqual({ keys: [], kept: [], deletedCount: 0 });
     expect(mockDeleteFiles).not.toHaveBeenCalled();
+    expect(mockPetFindMany).not.toHaveBeenCalled();
   });
 
   it("erreur UploadThing propagée : le compte ne doit pas être supprimé tant qu'elle n'est pas résolue", async () => {
-    mockPetFindMany.mockResolvedValue([{ birthDateProofKey: "cle-1", birthDateProofUrl: null }]);
+    mockPetFindMany
+      .mockResolvedValueOnce([{ birthDateProofKey: "cle-1", birthDateProofUrl: null }])
+      .mockResolvedValueOnce([]);
     mockDeleteFiles.mockRejectedValue(new Error("UploadThing indisponible"));
 
     await expect(deleteUserBirthDateProofFiles("owner-1")).rejects.toThrow("UploadThing indisponible");

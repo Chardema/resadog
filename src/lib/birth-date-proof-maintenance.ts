@@ -31,6 +31,7 @@ export function isApplyRequested(argv: readonly string[]) {
 
 export type PetProofRow = {
   id: string;
+  ownerId: string;
   birthDateProofUrl: string | null;
   birthDateProofKey: string | null;
 };
@@ -39,12 +40,28 @@ export type KeyBackfillPlan = {
   updates: { id: string; key: string }[];
   // Adresse qui n'a pas la forme d'un fichier UploadThing : à regarder à la main.
   unrecognized: { id: string }[];
+  // Même fichier référencé par des animaux de comptes différents (l'ancien
+  // champ acceptait n'importe quelle adresse) : jamais écrit, à regarder à la main.
+  shared: { id: string; key: string }[];
   // Clé déjà remplie : jamais touchée.
   alreadyKeyed: number;
 };
 
+function proofKeyOf(row: PetProofRow) {
+  return row.birthDateProofKey || extractUploadThingKeyFromUrl(row.birthDateProofUrl);
+}
+
 export function planBirthDateProofKeyBackfill(rows: readonly PetProofRow[]): KeyBackfillPlan {
-  const plan: KeyBackfillPlan = { updates: [], unrecognized: [], alreadyKeyed: 0 };
+  const ownersByKey = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const key = proofKeyOf(row);
+    if (!key) continue;
+    const owners = ownersByKey.get(key) ?? new Set<string>();
+    owners.add(row.ownerId);
+    ownersByKey.set(key, owners);
+  }
+
+  const plan: KeyBackfillPlan = { updates: [], unrecognized: [], shared: [], alreadyKeyed: 0 };
   for (const row of rows) {
     if (row.birthDateProofKey) {
       plan.alreadyKeyed += 1;
@@ -52,15 +69,16 @@ export function planBirthDateProofKeyBackfill(rows: readonly PetProofRow[]): Key
     }
     if (!row.birthDateProofUrl) continue;
     const key = extractUploadThingKeyFromUrl(row.birthDateProofUrl);
-    if (key) plan.updates.push({ id: row.id, key });
-    else plan.unrecognized.push({ id: row.id });
+    if (!key) plan.unrecognized.push({ id: row.id });
+    else if ((ownersByKey.get(key)?.size ?? 0) > 1) plan.shared.push({ id: row.id, key });
+    else plan.updates.push({ id: row.id, key });
   }
   return plan;
 }
 
 export type KeyBackfillStore = {
-  /** Animaux avec une adresse de justificatif (clé vide ou non). */
-  findRowsWithProofUrl(): Promise<PetProofRow[]>;
+  /** Tous les animaux avec un justificatif (clé ou adresse), propriétaire compris. */
+  findRowsWithProof(): Promise<PetProofRow[]>;
   /** Écrit la clé seulement si elle est encore vide ; rend le nombre de lignes écrites (0 ou 1). */
   setKeyIfEmpty(id: string, key: string): Promise<number>;
 };
@@ -72,7 +90,7 @@ export async function runBirthDateProofKeyBackfill({
   apply: boolean;
   store: KeyBackfillStore;
 }) {
-  const plan = planBirthDateProofKeyBackfill(await store.findRowsWithProofUrl());
+  const plan = planBirthDateProofKeyBackfill(await store.findRowsWithProof());
   let written = 0;
   if (apply) {
     for (const { id, key } of plan.updates) {
@@ -84,6 +102,7 @@ export async function runBirthDateProofKeyBackfill({
     toWrite: plan.updates.length,
     written,
     unrecognized: plan.unrecognized.map(({ id }) => id),
+    shared: plan.shared,
     alreadyKeyed: plan.alreadyKeyed,
   };
 }

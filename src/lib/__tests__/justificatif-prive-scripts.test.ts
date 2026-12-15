@@ -14,10 +14,10 @@ import {
 // sans base ni UploadThing réels : les accès sont simulés.
 
 const rows: PetProofRow[] = [
-  { id: "a", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-a" },
-  { id: "b", birthDateProofKey: "cle-b", birthDateProofUrl: "https://utfs.io/f/cle-b" },
-  { id: "c", birthDateProofKey: null, birthDateProofUrl: "https://exemple.test/carnet.pdf" },
-  { id: "d", birthDateProofKey: null, birthDateProofUrl: "https://app1.ufs.sh/f/cle-d" },
+  { id: "a", ownerId: "o1", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-a" },
+  { id: "b", ownerId: "o2", birthDateProofKey: "cle-b", birthDateProofUrl: "https://utfs.io/f/cle-b" },
+  { id: "c", ownerId: "o3", birthDateProofKey: null, birthDateProofUrl: "https://exemple.test/carnet.pdf" },
+  { id: "d", ownerId: "o4", birthDateProofKey: null, birthDateProofUrl: "https://app1.ufs.sh/f/cle-d" },
 ];
 
 describe("confirmation explicite et mode à blanc", () => {
@@ -45,18 +45,31 @@ describe("script de clés", () => {
     expect(planBirthDateProofKeyBackfill(rows)).toEqual({
       updates: [{ id: "a", key: "cle-a" }, { id: "d", key: "cle-d" }],
       unrecognized: [{ id: "c" }],
+      shared: [],
       alreadyKeyed: 1,
     });
+  });
+
+  it("fichier référencé par des comptes différents : jamais écrit, listé", () => {
+    const plan = planBirthDateProofKeyBackfill([
+      { id: "victime", ownerId: "o1", birthDateProofKey: "cle-v", birthDateProofUrl: null },
+      { id: "copie", ownerId: "o2", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-v" },
+      { id: "meme-compte-1", ownerId: "o3", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-m" },
+      { id: "meme-compte-2", ownerId: "o3", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-m" },
+    ]);
+
+    expect(plan.shared).toEqual([{ id: "copie", key: "cle-v" }]);
+    expect(plan.updates).toEqual([{ id: "meme-compte-1", key: "cle-m" }, { id: "meme-compte-2", key: "cle-m" }]);
   });
 
   it("à blanc : compte, n'écrit rien", async () => {
     const setKeyIfEmpty = vi.fn();
     const summary = await runBirthDateProofKeyBackfill({
       apply: false,
-      store: { findRowsWithProofUrl: async () => rows, setKeyIfEmpty },
+      store: { findRowsWithProof: async () => rows, setKeyIfEmpty },
     });
 
-    expect(summary).toEqual({ apply: false, toWrite: 2, written: 0, unrecognized: ["c"], alreadyKeyed: 1 });
+    expect(summary).toEqual({ apply: false, toWrite: 2, written: 0, unrecognized: ["c"], shared: [], alreadyKeyed: 1 });
     expect(setKeyIfEmpty).not.toHaveBeenCalled();
   });
 
@@ -64,7 +77,7 @@ describe("script de clés", () => {
     const setKeyIfEmpty = vi.fn().mockResolvedValue(1);
     const summary = await runBirthDateProofKeyBackfill({
       apply: true,
-      store: { findRowsWithProofUrl: async () => rows, setKeyIfEmpty },
+      store: { findRowsWithProof: async () => rows, setKeyIfEmpty },
     });
 
     expect(setKeyIfEmpty.mock.calls).toEqual([["a", "cle-a"], ["d", "cle-d"]]);
@@ -74,7 +87,7 @@ describe("script de clés", () => {
   it("rejouable : un second passage sur des clés remplies n'écrit rien", async () => {
     const table = rows.map((row) => ({ ...row }));
     const store = {
-      findRowsWithProofUrl: async () => table.map((row) => ({ ...row })),
+      findRowsWithProof: async () => table.map((row) => ({ ...row })),
       setKeyIfEmpty: vi.fn(async (id: string, key: string) => {
         const row = table.find((candidate) => candidate.id === id);
         if (!row || row.birthDateProofKey) return 0;
@@ -92,7 +105,7 @@ describe("script de clés", () => {
   it("clé écrite entre la lecture et l'écriture : non comptée (écriture conditionnelle)", async () => {
     const summary = await runBirthDateProofKeyBackfill({
       apply: true,
-      store: { findRowsWithProofUrl: async () => rows, setKeyIfEmpty: vi.fn().mockResolvedValue(0) },
+      store: { findRowsWithProof: async () => rows, setKeyIfEmpty: vi.fn().mockResolvedValue(0) },
     });
     expect(summary.written).toBe(0);
   });
@@ -100,10 +113,10 @@ describe("script de clés", () => {
 
 describe("script de bascule en privé", () => {
   const keyedRows: PetProofRow[] = [
-    { id: "a", birthDateProofKey: "cle-a", birthDateProofUrl: "https://utfs.io/f/cle-a" },
-    { id: "b", birthDateProofKey: "cle-b", birthDateProofUrl: null },
-    { id: "c", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-c" },
-    { id: "d", birthDateProofKey: "cle-a", birthDateProofUrl: null },
+    { id: "a", ownerId: "o1", birthDateProofKey: "cle-a", birthDateProofUrl: "https://utfs.io/f/cle-a" },
+    { id: "b", ownerId: "o2", birthDateProofKey: "cle-b", birthDateProofUrl: null },
+    { id: "c", ownerId: "o3", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle-c" },
+    { id: "d", ownerId: "o1", birthDateProofKey: "cle-a", birthDateProofUrl: null },
   ];
 
   it("à blanc : compte les clés, n'appelle pas UploadThing, liste les animaux sans clé", async () => {

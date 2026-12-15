@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // C50 : le justificatif ne se lit que par la route, propriétaire connecté ou
 // administration, jamais par le lien privé de suivi. UploadThing et Prisma simulés.
-const { mockAuth, mockFindUnique, mockGenerateSignedURL } = vi.hoisted(() => ({
+const { mockAuth, mockFindUnique, mockFindMany, mockGenerateSignedURL } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   mockFindUnique: vi.fn(),
+  mockFindMany: vi.fn(),
   mockGenerateSignedURL: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }));
-vi.mock("@/lib/db/prisma", () => ({ prisma: { pet: { findUnique: mockFindUnique } } }));
+vi.mock("@/lib/db/prisma", () => ({
+  prisma: { pet: { findUnique: mockFindUnique, findMany: mockFindMany } },
+}));
 vi.mock("@/lib/uploadthing-server", () => ({
   getUploadThingApi: () => ({ generateSignedURL: mockGenerateSignedURL }),
 }));
@@ -33,6 +36,7 @@ describe("route de lecture du justificatif", () => {
   beforeEach(() => {
     mockAuth.mockReset();
     mockFindUnique.mockReset();
+    mockFindMany.mockReset().mockResolvedValue([]);
     mockGenerateSignedURL.mockReset();
     mockFindUnique.mockResolvedValue({ ...pet });
     mockGenerateSignedURL.mockResolvedValue({ ufsUrl: SIGNED_URL });
@@ -136,6 +140,29 @@ describe("route de lecture du justificatif", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("location")).toBeNull();
     expect(mockGenerateSignedURL).not.toHaveBeenCalled();
+  });
+
+  it("fichier aussi référencé par l'animal d'un autre compte : refusé au client, ouvert à l'administration", async () => {
+    // Avant la clé, n'importe quelle adresse était acceptée : on a pu
+    // enregistrer l'adresse du fichier d'un autre client.
+    mockFindUnique.mockResolvedValue({
+      ...pet,
+      birthDateProofKey: null,
+      birthDateProofUrl: "https://utfs.io/f/cle-de-la-victime",
+    });
+    mockFindMany.mockResolvedValue([{ birthDateProofKey: "cle-de-la-victime", birthDateProofUrl: null }]);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    mockAuth.mockResolvedValue({ user: { id: "owner-1", role: "CLIENT" } });
+    const clientResponse = await read();
+    expect(clientResponse.status).toBe(404);
+    expect(mockGenerateSignedURL).not.toHaveBeenCalled();
+    expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ ownerId: { not: "owner-1" } }),
+    }));
+
+    mockAuth.mockResolvedValue({ user: { id: "admin-1", role: "ADMIN" } });
+    expect((await read()).status).toBe(302);
   });
 
   it("aucun justificatif : 404", async () => {

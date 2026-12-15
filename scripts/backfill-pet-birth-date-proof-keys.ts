@@ -1,7 +1,9 @@
 /**
  * Remplit Pet.birthDateProofKey à partir de l'adresse déjà enregistrée
  * (Pet.birthDateProofUrl), seulement pour les lignes dont la clé est vide.
- * Rejouable : une ligne déjà remplie n'est jamais touchée.
+ * Rejouable : une ligne déjà remplie n'est jamais touchée. Un fichier que des
+ * animaux de comptes différents référencent (l'ancien champ acceptait
+ * n'importe quelle adresse) n'est jamais écrit : il est listé.
  *
  * À BLANC PAR DÉFAUT : compte et affiche ce qui serait écrit. --apply écrit.
  * Refuse de tourner sans CONFIRM_PET_PROOF_KEY_BACKFILL=oui.
@@ -41,10 +43,10 @@ async function main() {
     const summary = await runBirthDateProofKeyBackfill({
       apply,
       store: {
-        findRowsWithProofUrl: () =>
+        findRowsWithProof: () =>
           prisma.pet.findMany({
-            where: { birthDateProofUrl: { not: null } },
-            select: { id: true, birthDateProofUrl: true, birthDateProofKey: true },
+            where: { OR: [{ birthDateProofKey: { not: null } }, { birthDateProofUrl: { not: null } }] },
+            select: { id: true, ownerId: true, birthDateProofUrl: true, birthDateProofKey: true },
             orderBy: { createdAt: "asc" },
           }),
         setKeyIfEmpty: async (id, key) => {
@@ -63,6 +65,8 @@ async function main() {
     console.log(`Clés déjà remplies (non touchées) : ${summary.alreadyKeyed}`);
     console.log(`Adresses non reconnues (à regarder à la main) : ${summary.unrecognized.length}`);
     for (const id of summary.unrecognized) console.log(`  - animal ${id}`);
+    console.log(`Fichiers partagés entre comptes (non écrits, à regarder à la main) : ${summary.shared.length}`);
+    for (const { id, key } of summary.shared) console.log(`  - animal ${id}, clé ${key}`);
   } finally {
     await prisma.$disconnect();
     await pool.end();

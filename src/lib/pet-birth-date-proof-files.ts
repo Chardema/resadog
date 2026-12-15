@@ -8,14 +8,58 @@ type PetProofFields = {
 };
 
 /**
- * Supprime chez UploadThing les justificatifs de ces animaux (clé enregistrée,
- * sinon clé tirée de l'ancienne adresse). Sans fichier : aucun appel.
+ * Clés parmi `keys` encore référencées par un animal (clé enregistrée ou
+ * ancienne adresse qui finit par la clé), hors animaux de `excludeOwnerId`.
+ *
+ * Avant la clé, le champ acceptait n'importe quelle adresse : un compte a pu
+ * enregistrer l'adresse du fichier d'un autre. Une clé référencée ailleurs
+ * n'est donc jamais supprimée, ni servie à un client qui n'est pas seul à la
+ * référencer.
  */
-export async function deleteBirthDateProofFiles(pets: PetProofFields[]) {
-  const keys = [...new Set(pets.map(getBirthDateProofFileKey).filter((key): key is string => Boolean(key)))];
-  if (keys.length === 0) return { keys, deletedCount: 0 };
+export async function findBirthDateProofKeysReferencedElsewhere(
+  keys: readonly string[],
+  { excludeOwnerId, excludePetId }: { excludeOwnerId?: string; excludePetId?: string } = {}
+) {
+  if (keys.length === 0) return new Set<string>();
+  const rows = await prisma.pet.findMany({
+    where: {
+      ...(excludeOwnerId ? { ownerId: { not: excludeOwnerId } } : {}),
+      ...(excludePetId ? { id: { not: excludePetId } } : {}),
+      OR: keys.flatMap((key) => [
+        { birthDateProofKey: key },
+        { birthDateProofUrl: { endsWith: `/${key}` } },
+      ]),
+    },
+    select: { birthDateProofKey: true, birthDateProofUrl: true },
+  });
+  const wanted = new Set(keys);
+  const referenced = new Set<string>();
+  for (const row of rows) {
+    for (const key of [row.birthDateProofKey, getBirthDateProofFileKey({ birthDateProofUrl: row.birthDateProofUrl })]) {
+      if (key && wanted.has(key)) referenced.add(key);
+    }
+  }
+  return referenced;
+}
+
+/**
+ * Supprime chez UploadThing les justificatifs de ces animaux (clé enregistrée,
+ * sinon clé tirée de l'ancienne adresse), sauf ceux qu'un autre animal
+ * référence encore (gardés, rendus dans `kept`). Sans fichier : aucun appel.
+ * Les animaux passés doivent déjà être supprimés, ou exclus par
+ * `excludeOwnerId` (suppression d'un compte).
+ */
+export async function deleteBirthDateProofFiles(
+  pets: PetProofFields[],
+  options: { excludeOwnerId?: string } = {}
+) {
+  const candidates = [...new Set(pets.map(getBirthDateProofFileKey).filter((key): key is string => Boolean(key)))];
+  const referenced = await findBirthDateProofKeysReferencedElsewhere(candidates, options);
+  const keys = candidates.filter((key) => !referenced.has(key));
+  const kept = candidates.filter((key) => referenced.has(key));
+  if (keys.length === 0) return { keys, kept, deletedCount: 0 };
   const result = await getUploadThingApi().deleteFiles(keys);
-  return { keys, deletedCount: result.deletedCount };
+  return { keys, kept, deletedCount: result.deletedCount };
 }
 
 /**
@@ -29,5 +73,5 @@ export async function deleteUserBirthDateProofFiles(userId: string) {
     where: { ownerId: userId },
     select: { birthDateProofKey: true, birthDateProofUrl: true },
   });
-  return deleteBirthDateProofFiles(pets);
+  return deleteBirthDateProofFiles(pets, { excludeOwnerId: userId });
 }

@@ -55,7 +55,7 @@ async function main() {
         findRowsWithProof: () =>
           prisma.pet.findMany({
             where: { OR: [{ birthDateProofKey: { not: null } }, { birthDateProofUrl: { not: null } }] },
-            select: { id: true, birthDateProofUrl: true, birthDateProofKey: true },
+            select: { id: true, ownerId: true, birthDateProofUrl: true, birthDateProofKey: true },
             orderBy: { createdAt: "asc" },
           }),
       },
