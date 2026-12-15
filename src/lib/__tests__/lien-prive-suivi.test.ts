@@ -102,6 +102,9 @@ function makeBooking(overrides: Record<string, unknown> = {}) {
     endTime: "18:00",
     totalPrice: 90,
     depositAmount: null,
+    paymentPlan: "FULL",
+    balanceAmount: null,
+    balanceDueAt: null,
     cancellationOrigin: null,
     cancelledAt: null,
     updatedAt: new Date(),
@@ -117,7 +120,7 @@ function makeBooking(overrides: Record<string, unknown> = {}) {
     },
     pet: completePet,
     pets: [completePet],
-    payment: { capturedAmount: 0, cardLast4: "4242" },
+    payment: { capturedAmount: 0, status: "PENDING", cardLast4: "4242" },
     ...overrides,
   };
 }
@@ -294,7 +297,7 @@ describe("champs interdits absents (C31)", () => {
 
   it.each([
     ["en attente, dossier complet", {}],
-    ["acceptée", { status: "CONFIRMED", depositAmount: 27, payment: { capturedAmount: 27, cardLast4: "4242" } }],
+    ["acceptée", { status: "CONFIRMED", depositAmount: 27, payment: { capturedAmount: 27, status: "SUCCEEDED", cardLast4: "4242" } }],
     ["refusée", { status: "CANCELLED", cancellationOrigin: "TEAM", cancelledAt: new Date() }],
   ])("%s : seule la liste blanche sort", async (_label, overrides) => {
     const { createBookingTrackingLink } = await import("@/lib/booking-tracking-link");
@@ -302,8 +305,8 @@ describe("champs interdits absents (C31)", () => {
     const { token } = await createBookingTrackingLink("b1");
     const { body } = await postTracking(JSON.stringify({ token }));
     expect(Object.keys(body.view).sort()).toEqual([
-      "chargedAtAcceptance", "endDate", "endTime", "missing", "nothingCharged", "petNames", "serviceType",
-      "startDate", "startTime", "state", "totalPrice",
+      "balance", "chargedAtAcceptance", "endDate", "endTime", "expiredIncomplete", "missing", "nothingCharged",
+      "petNames", "serviceType", "startDate", "startTime", "state", "totalPrice",
     ]);
     const json = JSON.stringify(body);
     for (const value of FORBIDDEN) expect(json, value).not.toContain(value);
@@ -316,12 +319,84 @@ describe("champs interdits absents (C31)", () => {
     const noProof = { ...completePet, birthDateVerifiedAt: null, birthDateProofUrl: null, birthDateProofKey: null, weight: null };
     const view = (overrides: Record<string, unknown>) => buildTrackingView(makeBooking(overrides) as never);
     expect(view({}).state).toBe("COMPLETE");
-    expect(view({ pet: toVerify, pets: [toVerify] })).toMatchObject({ state: "TO_COMPLETE", missing: [{ kind: "verification", animal: "Rex" }] });
-    expect(view({ pet: noProof, pets: [noProof] }).missing).toEqual([{ kind: "profile", animal: "Rex" }, { kind: "proof", animal: "Rex" }]);
-    expect(view({ status: "CONFIRMED", depositAmount: 27 })).toMatchObject({ state: "ACCEPTED", chargedAtAcceptance: 27 });
+    expect(view({ pet: toVerify, pets: [toVerify] })).toMatchObject({ state: "TO_COMPLETE", missing: [{ kind: "verification", animal: "Rex", petId: "pet-1" }] });
+    expect(view({ pet: noProof, pets: [noProof] }).missing).toEqual([
+      { kind: "profile", animal: "Rex", petId: "pet-1" },
+      { kind: "proof", animal: "Rex", petId: "pet-1" },
+    ]);
     expect(view({ status: "CANCELLED", cancellationOrigin: "TEAM" })).toMatchObject({ state: "DECLINED", nothingCharged: true });
     expect(view({ status: "CANCELLED", cancellationOrigin: "CLIENT" }).state).toBe("CANCELLED");
     expect(view({ status: "EXPIRED" })).toMatchObject({ state: "EXPIRED", nothingCharged: true, missing: [] });
+  });
+
+  it("dossier complet mais adresse non confirmée : « Adresse à confirmer », sans liste", async () => {
+    const { buildTrackingView } = await import("@/lib/booking-tracking-view");
+    const unverified = makeBooking({ client: { ...makeBooking().client, emailVerified: null } });
+    expect(buildTrackingView(unverified as never)).toMatchObject({ state: "ADDRESS", missing: [] });
+  });
+
+  it("raison de l'expiration : seulement si le dossier était incomplet", async () => {
+    const { buildTrackingView } = await import("@/lib/booking-tracking-view");
+    const noProof = { ...completePet, birthDateVerifiedAt: null, birthDateProofUrl: null, birthDateProofKey: null, weight: null };
+    const expired = (overrides: Record<string, unknown>) => buildTrackingView(makeBooking({ status: "EXPIRED", ...overrides }) as never);
+    expect(expired({ pet: noProof, pets: [noProof] }).expiredIncomplete).toBe(true);
+    expect(expired({}).expiredIncomplete).toBe(false);
+  });
+});
+
+// Argent : le chiffre « débités à l'acceptation » est le montant capturé
+// enregistré (Payment.capturedAmount, paiement encaissé), jamais le montant prévu.
+describe("montant affiché à l'acceptation", () => {
+  const accepted = async (overrides: Record<string, unknown>) => {
+    const { buildTrackingView } = await import("@/lib/booking-tracking-view");
+    return buildTrackingView(makeBooking({ status: "CONFIRMED", ...overrides }) as never);
+  };
+
+  it("acompte encaissé : le montant capturé, avec le solde et sa date", async () => {
+    const view = await accepted({
+      paymentPlan: "DEPOSIT_BALANCE",
+      depositAmount: 27,
+      balanceAmount: 63,
+      balanceDueAt: new Date("2027-01-13T10:00:00Z"),
+      payment: { capturedAmount: 27, status: "SUCCEEDED" },
+    });
+    expect(view.chargedAtAcceptance).toBe(27);
+    expect(view.balance).toEqual({ amount: 63, dueDate: "2027-01-13" });
+  });
+
+  it("paiement total encaissé : le total capturé, aucun solde", async () => {
+    const view = await accepted({ depositAmount: 90, payment: { capturedAmount: 90, status: "SUCCEEDED" } });
+    expect(view.chargedAtAcceptance).toBe(90);
+    expect(view.balance).toBeNull();
+  });
+
+  it.each([
+    ["aucun paiement", null],
+    ["autorisation non capturée", { capturedAmount: 0, status: "PENDING" }],
+    ["montant capturé à zéro", { capturedAmount: 0, status: "SUCCEEDED" }],
+    ["paiement échoué", { capturedAmount: 27, status: "FAILED" }],
+  ])("rien d'encaissé (%s) : aucun chiffre, ni solde", async (_label, payment) => {
+    const view = await accepted({
+      paymentPlan: "DEPOSIT_BALANCE",
+      depositAmount: 27,
+      balanceAmount: 63,
+      balanceDueAt: new Date("2027-01-13T10:00:00Z"),
+      payment,
+    });
+    expect(view.chargedAtAcceptance).toBeNull();
+    expect(view.balance).toBeNull();
+  });
+
+  it("le montant capturé prime sur l'acompte prévu ; le solde n'est pas affiché s'il ne correspond pas", async () => {
+    const view = await accepted({
+      paymentPlan: "DEPOSIT_BALANCE",
+      depositAmount: 27,
+      balanceAmount: 63,
+      balanceDueAt: new Date("2027-01-13T10:00:00Z"),
+      payment: { capturedAmount: 30, status: "SUCCEEDED" },
+    });
+    expect(view.chargedAtAcceptance).toBe(30);
+    expect(view.balance).toBeNull();
   });
 });
 

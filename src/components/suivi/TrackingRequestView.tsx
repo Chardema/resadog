@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, Clock3, Mail, Phone, X } from "lucide-react";
+import { AlertTriangle, Check, Clock3, Loader2, Mail, Phone, X } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { hoursProposalFormatters } from "@/components/booking/HoursProposalView";
 import { formatBookingAmount, formatClockTime } from "@/lib/booking-locale-format";
 import type { TrackingMissingItem, TrackingState, TrackingView } from "@/lib/booking-tracking-view";
 import { LEGAL_INFORMATION } from "@/lib/legal";
+import { getPaymentPlanSummary, toPaymentPlanLocale } from "@/lib/payment-plan-text";
 import { getServiceLabel } from "@/lib/services";
 
 // Page privée de suivi (maquettes 07b et 07c). Lecture seule : aucun bouton ne
@@ -18,6 +19,7 @@ import { getServiceLabel } from "@/lib/services";
 // puis data-no-translate.
 
 const BADGES: Record<TrackingState, { label: string; className: string; icon: "clock" | "check" | "x" }> = {
+  ADDRESS: { label: "Adresse à confirmer", className: "bg-amber-100 text-amber-900", icon: "clock" },
   TO_COMPLETE: { label: "Dossier à compléter", className: "bg-amber-100 text-amber-900", icon: "clock" },
   COMPLETE: { label: "Dossier complet, en attente de Mégane", className: "bg-emerald-50 text-emerald-800", icon: "check" },
   ACCEPTED: { label: "Demande acceptée", className: "bg-emerald-50 text-emerald-800", icon: "check" },
@@ -32,15 +34,38 @@ const MISSING_LABELS: Record<TrackingMissingItem["kind"], string> = {
   verification: "vérification par Mégane",
 };
 
-const primaryButton = "flex min-h-12 w-full items-center justify-center rounded-xl bg-orange-700 px-4 py-3 text-center font-bold text-white hover:bg-orange-800";
-const secondaryButton = "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-3 text-center font-bold text-gray-900 hover:border-orange-300";
+// Contour de focus net : gris foncé, plus de 3:1 sur le blanc et sur le fond crème.
+const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900";
 
-function CallMegane() {
+const primaryButton = `flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 text-center font-bold text-white hover:bg-orange-800 disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`;
+const secondaryButton = `flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-3 text-center font-bold text-gray-900 hover:border-orange-300 ${focusRing}`;
+
+export function CallMegane() {
   return (
     <a href={`tel:${LEGAL_INFORMATION.phoneE164}`} className={secondaryButton}>
       <Phone className="h-4 w-4" aria-hidden="true" />
       Appeler Mégane
     </a>
+  );
+}
+
+// T14 : « écrivez à Mégane » est le lien pour écrire (adresse du pied de page).
+// La phrase vient du dictionnaire ; le verbe et « Mégane » sont repérés dans
+// la langue courante.
+function FooterHelp() {
+  const { t } = useLanguage();
+  const text = t("Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.");
+  const match = /(?:écrivez à|write to|escriba a|schreiben Sie) Mégane|Mégane/.exec(text);
+  return (
+    <p className="text-sm leading-6 text-gray-600">
+      {match ? text.slice(0, match.index) : text}
+      {match && (
+        <a href={`mailto:${LEGAL_INFORMATION.contactEmail}`} className={`font-semibold text-orange-800 underline ${focusRing}`}>
+          {match[0]}
+        </a>
+      )}
+      {match && text.slice(match.index + match[0].length)}
+    </p>
   );
 }
 
@@ -52,7 +77,15 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
   const BadgeIcon = badge.icon === "check" ? Check : badge.icon === "x" ? X : Clock3;
   const closed = view.state === "DECLINED" || view.state === "CANCELLED" || view.state === "EXPIRED";
   const onlyVerification = view.missing.length > 0 && view.missing.every((item) => item.kind === "verification");
-  const canComplete = view.missing.some((item) => item.kind !== "verification");
+  // Fiche de l'animal à compléter (connexion demandée par la page de la fiche, C34).
+  const completeItem = view.missing.find((item) => item.kind !== "verification");
+  const pending = view.state === "ADDRESS" || view.state === "TO_COMPLETE" || view.state === "COMPLETE";
+  const balanceLine = view.balance
+    ? getPaymentPlanSummary(
+        { depositAmount: view.chargedAtAcceptance ?? 0, balanceAmount: view.balance.amount, balanceDueDate: view.balance.dueDate },
+        toPaymentPlanLocale(locale),
+      ).lines[1]
+    : null;
   // « ven. 18 déc., 9 h » ; sans heure (anciennes demandes) : le jour seul.
   const moment = (dateKey: string, time: string | null) =>
     time ? `${format.shortDay(dateKey)}, ${formatClockTime(time, locale)}` : format.shortDay(dateKey);
@@ -64,13 +97,27 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
   return (
     <div className="space-y-4">
       <div>
-        <div className="flex items-center gap-3">
-          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${badge.className}`}>
-            <BadgeIcon className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <h1 className="text-2xl font-extrabold text-gray-950">{badge.label}</h1>
-        </div>
-        {(view.state === "TO_COMPLETE" || view.state === "COMPLETE") && (
+        {onlyVerification ? (
+          // 07b D : l'état en petite pastille, la demande en titre.
+          <div className="space-y-3">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${badge.className}`}>
+              <BadgeIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {badge.label}
+            </span>
+            <h1 className="text-2xl font-extrabold leading-8 text-gray-950" data-no-translate>
+              {t("Demande pour {animal}").replace(/\{animal\}/g, animal)}
+            </h1>
+          </div>
+        ) : (
+          // Icône alignée sur la première ligne du titre (32 px = leading-8).
+          <div className="flex items-start gap-3">
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${badge.className}`}>
+              <BadgeIcon className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-extrabold leading-8 text-gray-950">{badge.label}</h1>
+          </div>
+        )}
+        {(view.state === "ADDRESS" || view.state === "TO_COMPLETE" || view.state === "COMPLETE") && (
           <p className="mt-2 font-semibold text-gray-900">Réponse en principe sous 48 h, une fois votre dossier complet.</p>
         )}
       </div>
@@ -103,7 +150,7 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
         </div>
       </section>
 
-      {view.missing.length > 0 && (
+      {view.missing.length > 0 && !onlyVerification && (
         <section className="rounded-xl border border-stone-200 bg-white p-4">
           <h2 className="text-sm font-bold text-gray-950" data-no-translate>{missingPrefix}</h2>
           <ul className="mt-2 space-y-1.5 text-sm font-semibold text-gray-900" data-no-translate>
@@ -122,19 +169,34 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
           {t("{montant} € débités à l’acceptation.").replace("{montant} €", formatBookingAmount(view.chargedAtAcceptance, locale))}
         </p>
       )}
+      {balanceLine && <p className="text-sm text-gray-700" data-no-translate>{balanceLine}</p>}
+      {view.state === "EXPIRED" && view.expiredIncomplete && (
+        <p className="text-sm text-gray-700">Le dossier n’était pas complet avant la fin de la réservation de votre carte.</p>
+      )}
       {closed && view.nothingCharged && <p className="text-sm text-gray-700">Rien n’a été débité.</p>}
 
-      {canComplete && (
-        // Espace client : la connexion reste demandée, le lien n'ouvre
+      {pending && (
+        <div className="flex gap-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <Clock3 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.</p>
+        </div>
+      )}
+
+      {view.state === "ADDRESS" && (
+        // Chemin existant : la connexion propose « Renvoyer l'email » d'un
+        // compte non vérifié. /auth/verify-email/sent demande l'adresse dans
+        // l'URL : la page de suivi ne la connaît pas (C31).
+        <Link href="/auth/signin" className={primaryButton}>Confirmer mon adresse</Link>
+      )}
+      {completeItem && (
+        // Fiche de l'animal : la connexion reste demandée, le lien n'ouvre
         // aucune session (C34).
-        <Link href="/pets" className={primaryButton}>Compléter le dossier</Link>
+        <Link href={`/pets/${encodeURIComponent(completeItem.petId)}/edit`} className={primaryButton}>Compléter le dossier</Link>
       )}
       {closed && <Link href={rebookHref} className={primaryButton}>Refaire ma demande</Link>}
       <CallMegane />
 
-      <p className="text-sm leading-6 text-gray-600">
-        Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.
-      </p>
+      <FooterHelp />
     </div>
   );
 }
@@ -145,6 +207,12 @@ type ResendState = "idle" | "form" | "sending" | "sent" | "error";
 // n'indique si le lien a existé. Renvoi (T16) : même réponse pour toute adresse.
 export function InvalidTrackingLink({ initialState = "idle" }: { initialState?: ResendState }) {
   const [state, setState] = useState<ResendState>(initialState);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const formOpen = state === "form";
+  // Le curseur arrive dans le champ à l'ouverture du formulaire.
+  useEffect(() => {
+    if (formOpen) emailRef.current?.focus();
+  }, [formOpen]);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -181,15 +249,17 @@ export function InvalidTrackingLink({ initialState = "idle" }: { initialState?: 
           <label className="block text-sm font-semibold text-gray-900" htmlFor="suivi-email">E-mail</label>
           <input
             id="suivi-email"
+            ref={emailRef}
             type="email"
             required
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="min-h-12 w-full rounded-xl border border-stone-300 bg-white px-4 text-base text-gray-950 focus:border-orange-500 focus:outline-none"
+            className="min-h-12 w-full rounded-xl border border-stone-300 bg-white px-4 text-base text-gray-950 focus:border-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
           />
           {error && <p className="text-sm font-semibold text-red-700" role="alert">{error}</p>}
-          <button type="submit" className={primaryButton} disabled={state === "sending"}>
+          <button type="submit" className={primaryButton} disabled={state === "sending"} aria-busy={state === "sending"}>
+            {state === "sending" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Recevoir un nouveau lien
           </button>
         </form>
