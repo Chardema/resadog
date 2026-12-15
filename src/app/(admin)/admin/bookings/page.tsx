@@ -904,7 +904,16 @@ export default function AdminBookingsPage() {
                         {booking.status === "PENDING" && <ScheduleAlertNotice days={scheduleAlerts.get(booking.id) || []} />}
                         {booking.status === "PENDING" && booking.acceptanceGate && <AcceptanceGateNotice gate={booking.acceptanceGate} bookingId={booking.id} />}
                         {booking.status === "PENDING" && (
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="grid grid-cols-[1fr_1.4fr] gap-2">
+                            <Button
+                              type="button"
+                              onClick={() => openActionDialog(booking, "CANCELLED")}
+                              disabled={isWorking}
+                              variant="outline"
+                              className="h-11 font-semibold text-gray-950"
+                            >
+                              Refuser
+                            </Button>
                             <Button
                               type="button"
                               onClick={() => openActionDialog(booking, "CONFIRMED")}
@@ -914,15 +923,6 @@ export default function AdminBookingsPage() {
                             >
                               <CheckCircle2 className="h-4 w-4" />
                               Accepter
-                            </Button>
-                            <Button
-                              type="button"
-                              onClick={() => openActionDialog(booking, "CANCELLED")}
-                              disabled={isWorking}
-                              variant="outline"
-                              className="h-11 font-semibold text-gray-950"
-                            >
-                              Refuser
                             </Button>
                           </div>
                         )}

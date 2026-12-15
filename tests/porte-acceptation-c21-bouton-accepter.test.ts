@@ -10,6 +10,9 @@ import {
 import { curatedDeCatalogue } from "@/lib/i18n.de";
 import { enDictionary } from "@/lib/i18n.en";
 import { esDictionary } from "@/lib/i18n.es";
+import { generatedEnCatalogue } from "@/lib/i18n.en.generated";
+import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
+import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 
 // Bouton Accepter désactivé : la raison du blocage est reliée au bouton
 // (aria-describedby) et rappelée par un texte court sous le bloc. Rendu
@@ -56,6 +59,27 @@ describe("lien entre la raison du blocage et le bouton Accepter", () => {
     for (const dictionary of [enDictionary, esDictionary, curatedDeCatalogue]) {
       expect(dictionary[hint]).toBeTruthy();
       expect(dictionary[hint]).not.toMatch(/[—–]/);
+    }
+  });
+
+  it("alerte chiot : espace insécable avant les deux-points à l'affichage, catalogues à la main et générés identiques", () => {
+    for (const text of [ACCEPTANCE_GATE_TEXTS.puppySurchargeDue, ACCEPTANCE_GATE_TEXTS.puppySurchargeNotDue]) {
+      // Clé source inchangée (espace simple), comme toutes les clés des dictionnaires.
+      expect(text).toContain("a indiqué : le");
+      for (const [hand, generated] of [[enDictionary, generatedEnCatalogue], [esDictionary, generatedEsCatalogue], [curatedDeCatalogue, generatedDeCatalogue]] as const) {
+        expect(hand[text]).toBeTruthy();
+        expect(generated[text]).toBe(hand[text]);
+        expect(hand[text]).not.toMatch(/ :/);
+      }
+    }
+    for (const surchargeDue of [true, false]) {
+      const html = renderToStaticMarkup(createElement(AcceptanceGateNotice, {
+        gate: { ...okGate, puppySurchargeMismatches: [{ petName: "Filou", surchargeDue }] },
+        bookingId: "resa-1",
+      }));
+      expect(html).toContain("Filou</span>\u00a0: ");
+      expect(html).toContain("a indiqué\u00a0: le supplément chiot");
+      expect(html).not.toContain("a indiqué : le");
     }
   });
 });

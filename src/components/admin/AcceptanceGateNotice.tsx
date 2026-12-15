@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, ClipboardCheck, CreditCard, XCircle } from "lucide-react";
+import { applyFrenchTypography } from "@/lib/i18n-core";
 import { ACCEPTANCE_GATE_TEXTS, getAcceptanceGateReasonsId, type PuppySurchargeMismatch } from "@/lib/booking-acceptance-gate";
 
 export type AdminAcceptanceGate = {
@@ -63,8 +64,8 @@ export function AcceptanceGateNotice({ gate, bookingId }: { gate: AdminAcceptanc
             <p key={mismatch.petName} className="flex gap-2">
               <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <span>
-                <span className="font-bold">{mismatch.petName}</span> :{" "}
-                {mismatch.surchargeDue ? ACCEPTANCE_GATE_TEXTS.puppySurchargeDue : ACCEPTANCE_GATE_TEXTS.puppySurchargeNotDue}
+                <span className="font-bold">{mismatch.petName}</span>{"\u00a0: "}
+                {applyFrenchTypography(mismatch.surchargeDue ? ACCEPTANCE_GATE_TEXTS.puppySurchargeDue : ACCEPTANCE_GATE_TEXTS.puppySurchargeNotDue)}
               </span>
             </p>
           ))}
