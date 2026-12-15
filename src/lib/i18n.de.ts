@@ -209,6 +209,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Sélectionnez un seul animal pour l’hébergement, ou choisissez un autre service.": "Wählen Sie für die Übernachtung nur ein Tier aus oder wählen Sie eine andere Leistung.",
   "À partir de": "Ab",
   "Dès": "Ab",
+  "Dès 40 € / jour (chat)": "Ab 40 € / Tag (Katze)",
+  "45 € (chien)": "45 € (Hund)",
+  // Lot libellés 15/12 : « Haltbarkeit » et « Persönliche Daten und Dienste Dritter » (catalogue généré) remplacés.
+  "5. Durées de conservation": "5. Aufbewahrungsfristen",
+  "8. Données personnelles et services tiers": "8. Personenbezogene Daten und Drittdienste",
   "Jusqu’à 6 h": "Bis 6\u00a0Std.",
   "Plus de 6 h et jusqu’à 10 h": "Über 6 bis 10\u00a0Std.",
   "Plus de 10 h": "Über 10\u00a0Std.",
