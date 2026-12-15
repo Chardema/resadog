@@ -33,7 +33,8 @@ describe("dates de l'étape 2 comme Design, sans majuscules parasites", () => {
   });
 
   it("plus de classe capitalize (ni text-transform) sur les dates du tunnel", () => {
-    const page = readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+    const page = readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8")
+      + readFileSync(path.join(process.cwd(), "src/components/booking/DateSelector.tsx"), "utf8");
     expect(page).not.toMatch(/capitalize|bookingDateCaseClass/);
   });
 
@@ -41,7 +42,7 @@ describe("dates de l'étape 2 comme Design, sans majuscules parasites", () => {
   // accrochée à la fin de la 1re date (jamais seule sur une ligne). inline-block
   // et pas whitespace-nowrap, une date allemande longue passe encore à la ligne.
   it("chaque date des résumés dans une span inline-block, sans whitespace-nowrap", () => {
-    const page = readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+    const page = readFileSync(path.join(process.cwd(), "src/components/booking/DateSelector.tsx"), "utf8");
     const stay = page.split("\n").find((line) => line.includes("formatStayMoment(config.startDate"));
     expect(stay).toContain('<span className="inline-block">{formatStayMoment(config.startDate, config.startTime, locale)}{"\\u00a0→"}</span> <span className="inline-block">{formatStayMoment(config.endDate, config.endTime, locale)}</span>');
     const days = page.split("\n").find((line) => line.includes("formatTunnelDate(config.startDate"));

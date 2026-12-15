@@ -131,7 +131,8 @@ describe("tunnel : total et disponibilité attendent l'heure de reprise", () => 
   });
 
   it("cadre « journée sélectionnée » : vert seulement une fois la reprise choisie", () => {
-    const dayCareBlock = page.slice(page.indexOf('  if (serviceType === "DAY_CARE") {'), page.indexOf("  const stayDurationMinutes"));
+    const selector = fs.readFileSync("src/components/booking/DateSelector.tsx", "utf8");
+    const dayCareBlock = selector.slice(selector.indexOf('  if (serviceType === "DAY_CARE") {'), selector.indexOf("  const stayDurationMinutes"));
     expect(dayCareBlock).toContain('${pickupChosen ? "border-emerald-200 bg-emerald-50 text-emerald-950" : "border-gray-200 bg-white text-gray-800"}');
     expect(dayCareBlock).toContain("{pickupChosen ? <CheckCircle2 className=\"size-4\" /> : <CalendarDays");
   });

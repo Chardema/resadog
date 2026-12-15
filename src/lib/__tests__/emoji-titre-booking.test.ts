@@ -20,7 +20,7 @@ describe("✨ du titre de /booking accroché au dernier mot", () => {
   });
 
   it("le titre passe par BreakableText (withWordBreaks)", () => {
-    const page = readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+    const page = readFileSync(path.join(process.cwd(), "src/components/booking/BookingHeader.tsx"), "utf8");
     expect(page).toContain("<h1 className=\"text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2\"><BreakableText>Nouvelle Réservation ✨</BreakableText></h1>");
   });
 });

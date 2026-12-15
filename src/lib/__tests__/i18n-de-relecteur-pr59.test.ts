@@ -11,7 +11,7 @@ const source = (file: string) => readFileSync(path.join(process.cwd(), file), "u
 const seo = source("src/lib/seo.ts");
 const localPage = source("src/app/(site)/(local-seo)/_components/LocalSeoPage.tsx");
 const tarifs = source("src/app/(site)/tarifs/page.tsx");
-const booking = source("src/app/(site)/booking/page.tsx");
+const booking = source("src/app/(site)/booking/page.tsx") + source("src/components/booking/DateSelector.tsx");
 // Mot-joint (U+2060) de part et d'autre de chaque trait d'union.
 const TOGETHER = "Bussy\u2060-\u2060Saint\u2060-\u2060Georges";
 

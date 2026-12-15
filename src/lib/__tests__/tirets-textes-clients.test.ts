@@ -198,7 +198,7 @@ const LINE_EXCEPTIONS: Record<string, string[]> = {
     "`${slot.startTime}\u2013${slot.endTime}${NBSP}Uhr`",
   ],
   // E9 récapitulatif de la garderie (les helpers « 08:00 à 13:00 » relèvent de E1)
-  "src/app/(site)/booking/page.tsx": ["{config.startTime}\u2013{config.endTime}"],
+  "src/components/booking/DateSelector.tsx": ["{config.startTime}\u2013{config.endTime}"],
   // E10 listes « non traduites » des dictionnaires
   "src/lib/i18n.en.ts": [JSON.stringify(ICAL_CALENDAR_NAME)],
   "src/lib/i18n.es.ts": [JSON.stringify(ICAL_CALENDAR_NAME)],
