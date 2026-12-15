@@ -87,7 +87,7 @@ function makeBooking(pet: Record<string, unknown>, overrides: Record<string, unk
 }
 
 let outbox: string;
-const readOutbox = () => fs.readdirSync(outbox).map((file) => JSON.parse(fs.readFileSync(path.join(outbox, file), "utf8")));
+const readOutbox = () => fs.readdirSync(outbox).sort().map((file) => JSON.parse(fs.readFileSync(path.join(outbox, file), "utf8")));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -333,8 +333,11 @@ describe("E6 et E7 : rendus", () => {
       petName: "Rex",
       missing: [{ kind: "profile", animal: "Rex", petId: "pet-1" }],
     });
+    // Un e-mail à la fois : l'ordre des fichiers de la boîte locale n'est pas garanti (Linux).
+    const [e6] = readOutbox();
+    fs.rmSync(outbox, { recursive: true, force: true });
     await sendBookingAuthorizationExpiredEmail("jeanne@example.test", "Jeanne", "Rex", { dossierComplete: true });
-    const [e6, e7] = readOutbox();
+    const [e7] = readOutbox();
     expect(e6.html).toContain("<title>Mégane ne peut pas encore répondre à votre demande pour Rex.</title>");
     expect(e7.html).toContain("<title>La demande pour Rex est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane.</title>");
     for (const mail of [e6, e7]) {

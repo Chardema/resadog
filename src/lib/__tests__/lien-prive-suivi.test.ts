@@ -477,7 +477,7 @@ describe("renvoi du lien (T16, C32)", () => {
       vi.spyOn(console, "info").mockImplementation(() => {});
     });
     afterEach(() => fs.rmSync(outbox, { recursive: true, force: true }));
-    const readOutbox = () => fs.readdirSync(outbox).map((file) => JSON.parse(fs.readFileSync(path.join(outbox, file), "utf8")));
+    const readOutbox = () => fs.readdirSync(outbox).sort().map((file) => JSON.parse(fs.readFileSync(path.join(outbox, file), "utf8")));
 
     it("un e-mail par demande dont le lien est encore valable ; rien pour une adresse inconnue", async () => {
       bookings.set("active", makeBooking());
