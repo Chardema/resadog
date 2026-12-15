@@ -36,13 +36,16 @@ const trackingBookingSelect = {
   endTime: true,
   totalPrice: true,
   depositAmount: true,
+  paymentPlan: true,
+  balanceAmount: true,
+  balanceDueAt: true,
   cancellationOrigin: true,
   cancelledAt: true,
   updatedAt: true,
   client: { select: { role: true, emailVerified: true } },
   pet: true,
   pets: true,
-  payment: { select: { capturedAmount: true } },
+  payment: { select: { capturedAmount: true, status: true } },
 } as const;
 
 // Crée le lien d'une demande, ou le remplace : l'ancien jeton cesse aussitôt
