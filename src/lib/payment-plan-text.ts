@@ -1,5 +1,6 @@
 import type { TrackingMissingItem } from "@/lib/booking-tracking-view";
 import { formatPlanDate, type BalanceMandateTerms } from "@/lib/payment-plan";
+import { withDe } from "@/lib/schedule-alert";
 
 // Textes du plan acompte + solde, rédigés directement en FR/EN/ES/DE : ils
 // portent des montants et une date (consentement MIT) qui ne doivent pas passer
@@ -220,35 +221,48 @@ export function getDepositConfirmationSection(schedule: DepositConfirmationSched
   });
 }
 
-// E7 (lot 2a) : demande fermée faute de dossier complet avant la fin de la
-// réservation de la carte. Textes de la spec 07, sans sous-titre.
-const AUTHORIZATION_EXPIRED: Record<PlanEmailLocale, (petName: string) => PlanEmailSection> = {
-  fr: (petName) => ({
+// « de Rex » ou « d’Alba » : élision devant une voyelle ou un h (fonction du site,
+// avec l'apostrophe typographique des e-mails).
+export const deAnimal = (animal: string) => withDe(animal).replace("d'", "d’");
+
+// E7 (lot 2a) : demande fermée avant la réponse de Mégane. Deux variantes selon
+// l'état du dossier à l'expiration. Textes de la spec 07, sans sous-titre.
+// dossierComplete : le client n'avait plus rien à faire (Mégane n'a pas répondu).
+export type AuthorizationExpiredInput = { petName: string; dossierComplete: boolean };
+
+const AUTHORIZATION_EXPIRED: Record<PlanEmailLocale, (input: AuthorizationExpiredInput) => PlanEmailSection> = {
+  fr: ({ petName, dossierComplete }) => ({
     title: "Votre demande est fermée",
     subtitle: "",
     paragraphs: [
-      `La demande pour ${petName} est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité.`,
-      `Vos dates et la fiche de ${petName} sont gardées.`,
+      dossierComplete
+        ? `La demande pour ${petName} est fermée : la réservation de votre carte s’est terminée avant la réponse de Mégane. Rien n’a été débité.`
+        : `La demande pour ${petName} est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité.`,
+      `La fiche ${deAnimal(petName)} est gardée.`,
     ],
     rows: [],
     buttonLabel: "Refaire ma demande",
   }),
-  en: (petName) => ({
+  en: ({ petName, dossierComplete }) => ({
     title: "Your request is closed",
     subtitle: "",
     paragraphs: [
-      `The request for ${petName} is closed: the file was not complete before your card authorisation ended. Nothing has been charged.`,
-      `Your dates and ${petName}’s profile are saved.`,
+      dossierComplete
+        ? `The request for ${petName} is closed: your card authorisation ended before Mégane replied. Nothing has been charged.`
+        : `The request for ${petName} is closed: the file was not complete before your card authorisation ended. Nothing has been charged.`,
+      `${petName}’s profile is saved.`,
     ],
     rows: [],
     buttonLabel: "Submit my request again",
   }),
-  es: (petName) => ({
+  es: ({ petName, dossierComplete }) => ({
     title: "Su solicitud está cerrada",
     subtitle: "",
     paragraphs: [
-      `La solicitud para ${petName} está cerrada: el expediente no estaba completo antes de que terminara la autorización en su tarjeta. No se ha cobrado nada.`,
-      `Sus fechas y la ficha de ${petName} se conservan.`,
+      dossierComplete
+        ? `La solicitud para ${petName} está cerrada: la autorización en su tarjeta terminó antes de la respuesta de Mégane. No se ha cobrado nada.`
+        : `La solicitud para ${petName} está cerrada: el expediente no estaba completo antes de que terminara la autorización en su tarjeta. No se ha cobrado nada.`,
+      `La ficha de ${petName} se conserva.`,
     ],
     rows: [],
     buttonLabel: "Volver a enviar mi solicitud",
@@ -258,36 +272,37 @@ const AUTHORIZATION_EXPIRED: Record<PlanEmailLocale, (petName: string) => PlanEm
 // Un objet par langue dans le même objet, comme les autres e-mails FR / EN / ES.
 export const AUTHORIZATION_EXPIRED_SUBJECT = "Votre demande est fermée / Your request is closed / Su solicitud está cerrada";
 
-export const getAuthorizationExpiredSection = (petName: string, locale: PlanEmailLocale) =>
-  AUTHORIZATION_EXPIRED[locale](petName);
+export const getAuthorizationExpiredSection = (input: AuthorizationExpiredInput, locale: PlanEmailLocale) =>
+  AUTHORIZATION_EXPIRED[locale](input);
 
 // E6 (lot 2a) : relance du client dont le dossier n'est pas complet, quand la
 // réservation de la carte se termine bientôt. Aucune date ni heure (la date
 // exacte n'est enregistrée qu'avec le lot sans compte).
+// Seulement ce que le client peut faire : la « vérification par Mégane » n'y figure pas.
+export type ReminderMissingItem = TrackingMissingItem & { kind: "profile" | "proof" };
 export type AuthorizationReminderInput = {
   petName: string;
-  missing: TrackingMissingItem[];
+  missing: ReminderMissingItem[];
 };
 
-const MISSING_ITEM_LABELS: Record<PlanEmailLocale, Record<TrackingMissingItem["kind"], (animal: string) => string>> = {
+export const isClientActionItem = (item: TrackingMissingItem): item is ReminderMissingItem => item.kind !== "verification";
+
+const MISSING_ITEM_LABELS: Record<PlanEmailLocale, Record<ReminderMissingItem["kind"], (animal: string) => string>> = {
   fr: {
-    profile: (animal) => `fiche de ${animal} à compléter`,
+    profile: (animal) => `fiche ${deAnimal(animal)} à compléter`,
     proof: () => "justificatif de date de naissance",
-    verification: () => "vérification par Mégane",
   },
   en: {
     profile: (animal) => `${animal}’s profile to complete`,
     proof: () => "proof of date of birth",
-    verification: () => "check by Mégane",
   },
   es: {
     profile: (animal) => `ficha de ${animal} por completar`,
     proof: () => "prueba de fecha de nacimiento",
-    verification: () => "verificación por parte de Mégane",
   },
 };
 
-const missingList = (missing: TrackingMissingItem[], locale: PlanEmailLocale) =>
+const missingList = (missing: ReminderMissingItem[], locale: PlanEmailLocale) =>
   missing.map((item) => MISSING_ITEM_LABELS[locale][item.kind](item.animal)).join(", ");
 
 const AUTHORIZATION_REMINDER: Record<PlanEmailLocale, (input: AuthorizationReminderInput) => PlanEmailSection> = {

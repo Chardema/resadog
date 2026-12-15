@@ -39,10 +39,14 @@ function withPreviousPet(booking: PendingBooking, previousPet: PetSnapshot): Pen
   return { ...booking, pet: booking.pet ? swap(booking.pet) : null, pets: booking.pets.map(swap) };
 }
 
-// Première demande en attente dont le dossier est complet (E8, texte « demande en attente »).
-export async function findCompletePendingBooking(petId: string, ownerId: string) {
+// E8 : la demande en attente à suivre, avec l'état de son dossier. La première
+// dont le dossier est complet, sinon la plus récente (un autre animal reste à
+// compléter) ; null quand aucune demande n'est en attente.
+export async function findPendingBookingForEmail(petId: string, ownerId: string) {
   const bookings = await findPendingBookingsForPet(petId, ownerId);
-  return bookings.find(isDossierComplete) ?? null;
+  const complete = bookings.find(isDossierComplete);
+  if (complete) return { booking: complete, dossierComplete: true };
+  return bookings[0] ? { booking: bookings[0], dossierComplete: false } : null;
 }
 
 /**
@@ -73,7 +77,7 @@ export async function alertDossierCompleted(previousPet: PetSnapshot & { ownerId
             bookingId: booking.id,
             clientName: booking.client.name || "Client",
             clientEmail: booking.client.email,
-            petName: (booking.pets.length > 0 ? booking.pets : booking.pet ? [booking.pet] : []).map((pet) => pet.name).join(", ") || previousPet.name,
+            petNames: (booking.pets.length > 0 ? booking.pets : booking.pet ? [booking.pet] : []).map((pet) => pet.name),
             startDate: booking.startDate,
             endDate: booking.endDate,
           },

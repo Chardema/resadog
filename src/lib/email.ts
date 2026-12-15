@@ -14,6 +14,7 @@ import {
   BALANCE_EMAIL_SUBJECTS,
   DEPOSIT_CONFIRMATION_SUBJECT,
   PAYMENT_PLAN_LOCALES,
+  deAnimal,
   getAuthorizationExpiredSection,
   getAuthorizationReminderSection,
   getBalanceEmailSection,
@@ -476,7 +477,7 @@ function bilingualEmailLayout({
   return emailLayout({
     preview: `${previewFr} / ${previewEn}`,
     title: titleFr,
-    subtitle: `${subtitleFr} · English version below`,
+    subtitle: subtitleFr ? `${subtitleFr} · English version below` : "English version below",
     accent,
     bilingualFooter: true,
     children: `
@@ -486,8 +487,8 @@ function bilingualEmailLayout({
       <div style="margin:32px 0; border-top:2px solid #eadfce;"></div>
       <section lang="en">
         ${germanPointerHtml}
-        <h2 style="margin:0; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(titleEn)}</h2>
-        <p style="margin:10px 0 22px; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(subtitleEn)}</p>
+        <h2 style="margin:0${subtitleEn ? "" : " 0 16px"}; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(titleEn)}</h2>
+        ${subtitleEn ? `<p style="margin:10px 0 22px; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(subtitleEn)}</p>` : ""}
         ${childrenEn}
       </section>
     `,
@@ -1529,7 +1530,7 @@ export const sendWelcomeEmail = async (
             <li>Ajoutez votre animal et complétez son profil.</li>
             <li>Choisissez le service, les dates et vérifiez le tarif.</li>
             <li>Enregistrez votre carte : elle n'est pas débitée à ce stade.</li>
-            <li>Réponse en principe sous 48 h, une fois votre dossier complet. Le paiement est validé uniquement si la garde est acceptée.</li>
+            <li>Attendez notre réponse. Réponse en principe sous 48 h, une fois votre dossier complet. Le paiement est validé uniquement si la garde est acceptée.</li>
           </ol>
           ${detailRows(ratesFr)}
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
@@ -1561,7 +1562,7 @@ export const sendWelcomeEmail = async (
             <li>Add your pet and complete their profile.</li>
             <li>Choose a service and dates, then review the price.</li>
             <li>Register your card: it is not charged at this stage.</li>
-            <li>You will normally get a reply within 48 h, once your file is complete. Payment is confirmed only if the booking is accepted.</li>
+            <li>Wait for our reply. You will normally get a reply within 48 h, once your file is complete. Payment is confirmed only if the booking is accepted.</li>
           </ol>
           ${detailRows(ratesEn, "en")}
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
@@ -1749,39 +1750,45 @@ export const sendPetBirthDateVerifiedEmail = async (
   }, options?.idempotencyKey);
 };
 
-// E8, cas « demande en attente » : la date de naissance est vérifiée et le
-// dossier de la demande est complet. Le bouton (T31) ouvre la page privée de
-// suivi au lieu de /booking. Sans demande en attente : sendPetBirthDateVerifiedEmail.
+// E8, cas « demande en attente » : la date de naissance est vérifiée et une
+// demande est en attente. Le bouton (T31) ouvre la page privée de suivi au lieu
+// de /booking. dossierComplete faux (un autre animal reste à compléter) : seule la
+// première phrase, sans dire que Mégane peut répondre. Sans demande en attente :
+// sendPetBirthDateVerifiedEmail.
 export const sendPetBirthDateVerifiedPendingRequestEmail = async (
   email: string,
   userName: string,
   petName: string,
   trackingUrl: string,
-  options?: { idempotencyKey?: string }
+  options?: { idempotencyKey?: string; dossierComplete?: boolean }
 ) => {
+  const dossierComplete = options?.dossierComplete ?? true;
   const titleFr = "Date de naissance vérifiée";
   const titleEn = "Date of birth verified";
-  const sentenceFr = `La date de naissance de ${petName} est vérifiée. Votre dossier est complet : Mégane peut maintenant répondre à votre demande.`;
-  const sentenceEn = `${petName}’s date of birth has been verified. Your file is complete: Mégane can now reply to your request.`;
-  const paragraph = (text: string) => `<p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(text)}</p>`;
+  const greetingFr = `Bonjour ${userName},`;
+  const greetingEn = `Hello ${userName},`;
+  const sentenceFr = `La date de naissance ${deAnimal(petName)} est vérifiée.${dossierComplete ? " Votre dossier est complet : Mégane peut maintenant répondre à votre demande." : ""}`;
+  const sentenceEn = `${petName}’s date of birth has been verified.${dossierComplete ? " Your file is complete: Mégane can now reply to your request." : ""}`;
+  const paragraph = (text: string, first = false) =>
+    `<p style="margin:${first ? "0" : "16px 0 0"}; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(text)}</p>`;
   await sendTransactionalEmail({
     from: EMAIL_FROM,
     to: email,
     subject: `${titleFr} / ${titleEn}`,
     text: bilingualPlainTextEmail({
-      fr: { title: titleFr, greeting: `Bonjour ${userName},`, body: [sentenceFr, `Suivre ma demande : ${trackingUrl}`] },
-      en: { title: titleEn, greeting: `Hello ${userName},`, body: [sentenceEn, `Follow my request: ${trackingUrl}`] },
+      fr: { title: titleFr, greeting: greetingFr, body: [sentenceFr, `Suivre ma demande : ${trackingUrl}`] },
+      en: { title: titleEn, greeting: greetingEn, body: [sentenceEn, `Follow my request: ${trackingUrl}`] },
     }),
     html: bilingualEmailLayout({
       previewFr: sentenceFr,
       previewEn: sentenceEn,
       titleFr,
       titleEn,
-      subtitleFr: `Bonjour ${userName},`,
-      subtitleEn: `Hello ${userName},`,
+      subtitleFr: "",
+      subtitleEn: "",
       accent: "#15803d",
-      childrenFr: `${paragraph(sentenceFr)}${actionButton("Suivre ma demande", trackingUrl, "#15803d")}`,
-      childrenEn: `${paragraph(sentenceEn)}${actionButton("Follow my request", trackingUrl, "#15803d")}`,
+      childrenFr: `${paragraph(greetingFr, true)}${paragraph(sentenceFr)}${actionButton("Suivre ma demande", trackingUrl, "#15803d")}`,
+      childrenEn: `${paragraph(greetingEn, true)}${paragraph(sentenceEn)}${actionButton("Follow my request", trackingUrl, "#15803d")}`,
     }),
     replyTo: SUPPORT_EMAIL,
   }, options?.idempotencyKey);
@@ -2069,6 +2076,8 @@ const PLAN_SUPPORT_LINE: Record<PlanEmailLocale, string> = {
 };
 const PLAN_SECTION_HEADER: Record<PlanEmailLocale, string> = { fr: "", en: "ENGLISH", es: "ESPAÑOL" };
 
+const firstSentence = (text: string) => text.split(/(?<=[.!?])\s+/)[0];
+
 export function buildPaymentPlanEmail({
   subject,
   userName,
@@ -2103,7 +2112,7 @@ export function buildPaymentPlanEmail({
   const sectionHtml = (locale: PlanEmailLocale) => {
     const section = sections[locale];
     const heading = locale === "fr" ? "" : `
-      <h2 style="margin:0; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(section.title)}</h2>
+      <h2 style="margin:0${section.subtitle ? "" : " 0 16px"}; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(section.title)}</h2>
       ${section.subtitle ? `<p style="margin:10px 0 22px; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(section.subtitle)}</p>` : ""}
     `;
     return `
@@ -2119,7 +2128,8 @@ export function buildPaymentPlanEmail({
   };
 
   const html = emailLayout({
-    preview: sections.fr.subtitle || sections.fr.title,
+    // Aperçu : la première phrase du texte, pas l'objet de l'e-mail.
+    preview: firstSentence(sections.fr.subtitle || sections.fr.paragraphs[0] || sections.fr.title),
     title: sections.fr.title,
     subtitle: sections.fr.subtitle ? `${sections.fr.subtitle} · English and Spanish below` : "English and Spanish below",
     accent,
@@ -2133,6 +2143,9 @@ export function buildPaymentPlanEmail({
     html,
   };
 }
+
+// Fond des boutons de E6 et E7 : blanc dessus >= 4,5:1 (le #c66a2d du site donne environ 3,8:1).
+const PLAN_NOTICE_ACCENT = "#b4470c";
 
 const planSections = <T,>(build: (input: T, locale: PlanEmailLocale) => PlanEmailSection, input: T) =>
   Object.fromEntries(PAYMENT_PLAN_LOCALES.map((locale) => [locale, build(input, locale)])) as Record<PlanEmailLocale, PlanEmailSection>;
@@ -2156,11 +2169,12 @@ export const sendBookingDepositConfirmationEmail = async (
 }, options?.idempotencyKey);
 
 // Demande dont l'autorisation bancaire a expiré avant acceptation (rien n'est débité).
+// dossierComplete : le dossier était complet, Mégane n'avait pas encore répondu.
 export const sendBookingAuthorizationExpiredEmail = async (
   email: string,
   userName: string,
   petName: string,
-  options?: { idempotencyKey?: string }
+  options?: { idempotencyKey?: string; dossierComplete?: boolean }
 ) => sendTransactionalEmail({
   from: EMAIL_FROM,
   to: email,
@@ -2168,14 +2182,15 @@ export const sendBookingAuthorizationExpiredEmail = async (
   ...buildPaymentPlanEmail({
     subject: AUTHORIZATION_EXPIRED_SUBJECT,
     userName,
-    sections: planSections(getAuthorizationExpiredSection, petName),
+    sections: planSections(getAuthorizationExpiredSection, { petName, dossierComplete: options?.dossierComplete ?? false }),
     url: `${APP_URL}/booking`,
-    accent: "#c66a2d",
+    accent: PLAN_NOTICE_ACCENT,
   }),
 }, options?.idempotencyKey);
 
 // E6 : relance du client dont le dossier n'est pas complet quand la réservation
-// de la carte se termine bientôt. Le bouton ouvre la liste des animaux (retour=dossier).
+// de la carte se termine bientôt. Le bouton ouvre la fiche de l'animal à
+// compléter (même route que « Compléter le dossier » de la page de suivi).
 export const sendBookingAuthorizationReminderEmail = async (
   email: string,
   userName: string,
@@ -2189,10 +2204,16 @@ export const sendBookingAuthorizationReminderEmail = async (
     subject: AUTHORIZATION_REMINDER_SUBJECT,
     userName,
     sections: planSections(getAuthorizationReminderSection, input),
-    url: `${APP_URL}/pets`,
-    accent: "#c66a2d",
+    url: input.missing[0] ? `${APP_URL}/pets/${encodeURIComponent(input.missing[0].petId)}/edit` : `${APP_URL}/pets`,
+    accent: PLAN_NOTICE_ACCENT,
   }),
 }, options?.idempotencyKey);
+
+// « Rex et Mina », « Rex, Mina et Luna » / « Rex and Mina », « Rex, Mina and Luna ».
+const joinNames = (names: string[], locale: "fr" | "en") => {
+  const and = locale === "fr" ? "et" : "and";
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}` : names[0] ?? "";
+};
 
 // E4 : le dossier d'une demande en attente vient d'être complété (équipe, FR / EN).
 export const sendDossierCompleteAdminEmail = async (
@@ -2200,25 +2221,28 @@ export const sendDossierCompleteAdminEmail = async (
     bookingId: string;
     clientName: string;
     clientEmail: string;
-    petName: string;
+    petNames: string[];
     startDate: Date;
     endDate: Date;
   },
   options?: { idempotencyKey?: string }
 ) => {
+  const petFr = joinNames(details.petNames, "fr");
+  const petEn = joinNames(details.petNames, "en");
   const day = (date: Date, locale: "fr" | "en") => formatShortDateWithYear(date.toISOString().slice(0, 10), locale);
   const sentence = {
-    fr: `Le dossier de ${details.petName} est complet. Vous pouvez répondre à la demande du ${day(details.startDate, "fr")} au ${day(details.endDate, "fr")}.`,
-    en: `${details.petName}’s file is complete. You can reply to the request for ${day(details.startDate, "en")} to ${day(details.endDate, "en")}.`,
+    fr: `Le dossier ${deAnimal(petFr)} est complet. Vous pouvez répondre à la demande du ${day(details.startDate, "fr")} au ${day(details.endDate, "fr")}.`,
+    en: `${petEn}’s file is complete. You can reply to the request for ${day(details.startDate, "en")} to ${day(details.endDate, "en")}.`,
   };
   const card = {
     fr: "Carte réservée environ 7 jours à partir de la demande.",
     en: "Card authorisation lasts about 7 days from the request.",
   };
-  const titleFr = `Dossier complet : ${details.clientName}, ${details.petName}`;
-  const titleEn = `File complete: ${details.clientName}, ${details.petName}`;
+  const titleFr = `Dossier complet : ${details.clientName}, ${petFr}`;
+  const titleEn = `File complete: ${details.clientName}, ${petEn}`;
   const url = `${APP_URL}/admin/bookings`;
-  const paragraph = (text: string) => `<p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(text)}</p>`;
+  const paragraph = (text: string, first = false) =>
+    `<p style="margin:${first ? "0" : "16px 0 0"}; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(text)}</p>`;
   await sendTransactionalEmail({
     from: EMAIL_FROM,
     to: ADMIN_EMAIL,
@@ -2233,11 +2257,11 @@ export const sendDossierCompleteAdminEmail = async (
       previewEn: sentence.en,
       titleFr,
       titleEn,
-      subtitleFr: sentence.fr,
-      subtitleEn: sentence.en,
+      subtitleFr: "",
+      subtitleEn: "",
       accent: "#15803d",
-      childrenFr: `${paragraph(card.fr)}${actionButton("Traiter la demande", url, "#15803d")}`,
-      childrenEn: `${paragraph(card.en)}${actionButton("Review the request", url, "#15803d")}`,
+      childrenFr: `${paragraph(sentence.fr, true)}${paragraph(card.fr)}${actionButton("Traiter la demande", url, "#15803d")}`,
+      childrenEn: `${paragraph(sentence.en, true)}${paragraph(card.en)}${actionButton("Review the request", url, "#15803d")}`,
     }),
   }, options?.idempotencyKey);
 };

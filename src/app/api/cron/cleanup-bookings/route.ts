@@ -115,7 +115,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Autorisations expirées avant acceptation (spec 07, lot 4) : null quand
-    // isPaymentPlanEnabled() est faux (production), la réponse reste alors identique.
+    // isPaymentPlanEnabled() est faux. En production il vaut true
+    // (PAYMENT_PLAN_ENABLED_IN_PRODUCTION) : le passage s'exécute, relance E6 et
+    // e-mail E7 compris.
     const authorizationExpiry = await scanBookingAuthorizations({ now });
 
     // Modifications d’horaires en attente : l’expiration est aussi constatée à

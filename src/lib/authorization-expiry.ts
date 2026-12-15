@@ -8,6 +8,7 @@ import {
   sendBookingAuthorizationReminderEmail,
 } from "@/lib/email";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
+import { isClientActionItem } from "@/lib/payment-plan-text";
 import { stripe } from "@/lib/stripe/config";
 
 // Lot 4 de la spec 07 : une autorisation carte non capturée expire (7 jours,
@@ -15,8 +16,11 @@ import { stripe } from "@/lib/stripe/config";
 // une « Empreinte active » morte que l'équipe ne peut plus accepter.
 //
 // Le traitement couvre les deux plans (FULL et DEPOSIT_BALANCE) mais reste
-// derrière isPaymentPlanEnabled() : plan fermé (production), rien ne change par
-// rapport à main (pas de nouveau statut, pas d'e-mail, pas d'appel Stripe).
+// derrière isPaymentPlanEnabled(). En production, cette fonction renvoie
+// PAYMENT_PLAN_ENABLED_IN_PRODUCTION, qui vaut true : le traitement est donc
+// actif, et la relance E6 comme l'e-mail E7 partent réellement. Seul un plan
+// refermé (constante à false, ou environnement hors production sans le drapeau
+// d'aperçu) laisse tout comme avant (pas de nouveau statut, d'e-mail ni d'appel Stripe).
 // Le parcours nominal (acceptation avant l'expiration) n'est jamais touché.
 
 export const isAuthorizationExpiryEnabled = () => isPaymentPlanEnabled();
@@ -121,6 +125,8 @@ export async function expireBookingAuthorization(
     && shouldNotifyClientOfExpiry({ canceledAt, startDate: booking.startDate, now });
   const details = getBookingEmailDetails(booking);
   const notifyErrors: string[] = [];
+  // E7 : « dossier complet » = rien à faire côté client (comme E6) ; Mégane n'avait pas répondu.
+  const dossierComplete = !getTrackingMissingItems(booking).some(isClientActionItem);
 
   if (clientNotified) {
     try {
@@ -128,7 +134,7 @@ export async function expireBookingAuthorization(
         booking.client.email,
         booking.client.name || "Client",
         details.petName,
-        { idempotencyKey: `booking-authorization-expired-${booking.id}` }
+        { idempotencyKey: `booking-authorization-expired-${booking.id}`, dossierComplete }
       );
     } catch (error) {
       notifyErrors.push(`client: ${errorMessage(error)}`);
@@ -180,6 +186,7 @@ export type AuthorizationScanResult = {
 
 // E6 : relance unique du client dont la demande n'est pas complète, quand la
 // réservation de sa carte se termine bientôt. Jamais pour un dossier complet (C38)
+// ni quand il ne reste que la vérification par Mégane (rien à faire côté client),
 // ni pour une adresse non confirmée. Le marqueur est posé avant l'envoi (une
 // seule relance, même si deux passages se chevauchent) et retiré si l'envoi échoue.
 async function remindClientOfMissingDossier(
@@ -190,7 +197,7 @@ async function remindClientOfMissingDossier(
   now: Date
 ) {
   if (booking.clientReminderSentAt || !booking.client.emailVerified) return false;
-  const missing = getTrackingMissingItems(booking);
+  const missing = getTrackingMissingItems(booking).filter(isClientActionItem);
   if (missing.length === 0) return false;
 
   const claimed = await prisma.booking.updateMany({

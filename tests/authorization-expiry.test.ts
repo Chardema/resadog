@@ -131,7 +131,7 @@ describe("expireBookingAuthorization", () => {
       "client@example.test",
       "Client",
       "Rex",
-      { idempotencyKey: "booking-authorization-expired-booking_1" }
+      { idempotencyKey: "booking-authorization-expired-booking_1", dossierComplete: false }
     );
     expect(emailMock.sendBookingAuthorizationAlertAdminEmail).toHaveBeenCalledWith(
       "EXPIRED",
@@ -176,8 +176,39 @@ describe("expireBookingAuthorization", () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
     expect(emailMock.sendBookingAuthorizationExpiredEmail).toHaveBeenCalledWith(
       expect.anything(), expect.anything(), expect.anything(),
-      { idempotencyKey: "booking-authorization-expired-booking_1" }
+      { idempotencyKey: "booking-authorization-expired-booking_1", dossierComplete: false }
     );
+  });
+
+  describe("E7 : variante selon l'état du dossier à l'expiration", () => {
+    const completePet = {
+      id: "pet-1", name: "Rex", breed: "Labrador", birthDate: new Date("2020-03-01"),
+      birthDateProofUrl: "https://storage.example.test/proof.pdf", birthDateProofKey: "proofs/key.pdf",
+      birthDateVerifiedAt: new Date("2026-12-01"), weight: 30, gender: "MALE", spayedNeutered: true,
+      medicalInfo: "Aucune", medications: "Aucun", behaviorNotes: "Calme", feedingSchedule: "Matin et soir",
+      vetInfo: "Clinique", emergencyContact: "Voisin 0611223344",
+    };
+    const expireWith = async (pet: Record<string, unknown>) => {
+      prismaMock.payment.findFirst.mockResolvedValue({ ...makePayment(), booking: makeBooking({ pet, pets: [pet] }) });
+      await expireBookingAuthorization(canceledIntent(), { now: NOW });
+      return emailMock.sendBookingAuthorizationExpiredEmail.mock.calls[0][3];
+    };
+
+    it("dossier incomplet : variante « le dossier n'était pas complet »", async () => {
+      expect(await expireWith({ ...completePet, weight: null })).toEqual({
+        idempotencyKey: "booking-authorization-expired-booking_1", dossierComplete: false,
+      });
+    });
+
+    it("dossier complet (Mégane n'a pas répondu) : variante « avant la réponse de Mégane »", async () => {
+      expect(await expireWith(completePet)).toEqual({
+        idempotencyKey: "booking-authorization-expired-booking_1", dossierComplete: true,
+      });
+    });
+
+    it("seule la vérification par Mégane manque : rien à faire côté client, variante dossier complet", async () => {
+      expect(await expireWith({ ...completePet, birthDateVerifiedAt: null })).toMatchObject({ dossierComplete: true });
+    });
   });
 
   it("C40 : E7 n'est pas envoyé à une adresse non confirmée, l'équipe en est informée", async () => {
@@ -402,6 +433,28 @@ describe("scanBookingAuthorizations : relance E6 (C37 à C39)", () => {
     expect(result).toEqual({ checked: 1, expired: 0, alerted: 1, reminded: 0, errors: [] });
     expect(emailMock.sendBookingAuthorizationReminderEmail).not.toHaveBeenCalled();
     expect(prismaMock.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("E6 : seule la vérification par Mégane manque, aucune relance et aucun marqueur", async () => {
+    const awaitingCheck = { ...completePet, birthDateVerifiedAt: null };
+    prismaMock.booking.findMany.mockResolvedValue([expiringBooking({ pet: awaitingCheck, pets: [awaitingCheck] })]);
+
+    const result = await scanBookingAuthorizations({ now: NOW });
+
+    expect(result?.reminded).toBe(0);
+    expect(emailMock.sendBookingAuthorizationReminderEmail).not.toHaveBeenCalled();
+    expect(prismaMock.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("E6 : fiche à compléter et vérification en attente, la liste ne garde que la fiche", async () => {
+    const pet = { ...completePet, weight: null, birthDateVerifiedAt: null };
+    const other = { ...completePet, id: "pet-2", name: "Mina", birthDateVerifiedAt: null };
+    prismaMock.booking.findMany.mockResolvedValue([expiringBooking({ pet, pets: [pet, other] })]);
+
+    await scanBookingAuthorizations({ now: NOW });
+
+    const input = emailMock.sendBookingAuthorizationReminderEmail.mock.calls[0][2];
+    expect(input.missing.map((item: { kind: string }) => item.kind)).toEqual(["profile"]);
   });
 
   it("adresse non confirmée : aucune relance", async () => {
