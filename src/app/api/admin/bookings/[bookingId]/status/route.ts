@@ -187,7 +187,7 @@ export async function PATCH(
             });
           }
           return NextResponse.json(
-            { error: error.message, blockedDates: error.blockedDates },
+            { error: error.message, code: error.code, blockedDates: error.blockedDates },
             { status: error.code === "NOT_FOUND" ? 404 : 409 }
           );
         }
