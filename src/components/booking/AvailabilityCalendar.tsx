@@ -46,7 +46,7 @@ export function AvailabilityCalendar({ availability, mode, startDate, endDate, t
     return (
       <div className="flex gap-3 rounded-xl border border-orange-100 bg-orange-50/60 px-4 py-3 text-sm text-gray-800" data-calendar-state={"unavailable"}>
         <CalendarDays className="mt-0.5 size-5 shrink-0 text-gray-500" aria-hidden="true" />
-        <p>{t("Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.")}</p>
+        <p>{t("Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.")}</p>
       </div>
     );
   }

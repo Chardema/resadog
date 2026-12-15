@@ -1544,7 +1544,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Wählen Sie Ihre Termine. Ausgegraute Tage sind nicht verfügbar.",
   "Libre": "Frei",
-  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "Der Kalender ist im Moment nicht verfügbar. Ihre Termine können Sie im nächsten Schritt wählen.",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "Der Kalender ist im Moment nicht verfügbar. Sie können Ihre Termine unten eingeben.",
   "Chargement des dates libres": "Freie Termine werden geladen",
   "Votre choix": "Ihre Auswahl",
   "Mois précédent": "Vorheriger Monat",

@@ -2827,7 +2827,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sin importar cuánto falte para el inicio. La autorización en su tarjeta se libera o el pago se reembolsa íntegramente.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sin importar cuánto falte para el inicio. La autorización del anticipo se libera o el anticipo se reembolsa íntegramente, y el saldo no se cobra.",
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Elija sus fechas. Los días en gris no están disponibles.",
-  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "El calendario no está disponible en este momento. Puede elegir sus fechas en el paso siguiente.",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "El calendario no está disponible en este momento. Puede indicar sus fechas más abajo.",
   "Chargement des dates libres": "Cargando fechas libres",
   "Mois précédent": "Mes anterior",
   "Mois suivant": "Mes siguiente",

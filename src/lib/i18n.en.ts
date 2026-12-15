@@ -1048,7 +1048,7 @@ const curatedEnCatalogue: Record<string, string> = {
   // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Choose your dates. Greyed-out days are not available.",
   "Libre": "Available",
-  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "The calendar is not available at the moment. You can choose your dates in the next step.",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "The calendar is not available at the moment. You can enter your dates below.",
   "Chargement des dates libres": "Loading available dates",
   "Votre choix": "Your selection",
   "Mois précédent": "Previous month",
