@@ -46,7 +46,8 @@ describe("reprise sans l'adresse : T6a amené à l'écran avec le focus", () => 
   });
 
   it("la page réutilise revealStepTitle sur T6a, avec tabIndex={-1}, une seule fois", () => {
-    const page = readSource("src/app/(site)/booking/page.tsx");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const page = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readSource(file)).join("\n");
     expect(page).toMatch(/pendingAddressNoticeRef\.current = shouldRevealAddressNotice\(\{\s*resuming: searchParams\.get\("reprise"\) === "1",/);
     expect(page).toMatch(/pendingAddressNoticeRef\.current = false;\s*revealStepTitle\(notice\);/);
     expect(page).toMatch(/<RetourNotice\s+ref=\{addressNoticeRef\}\s+tabIndex=\{-1\}[^>]*>\s*\{RETOUR_TEXTS\.T6a\}/);

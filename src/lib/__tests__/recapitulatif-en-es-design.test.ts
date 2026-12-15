@@ -8,7 +8,8 @@ import { formatBookingAmount, formatShortBookingDate, MULTIPLICATION_SIGN } from
 
 // Revue Design de la PR #52 (récapitulatif EN et ES, tarifs ES) : dates
 // courtes d'un seul tenant, titre « Guardería de día », signe « × ».
-const booking = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+// Les étapes et la barre du bas sont sorties de la page dans components/booking.
+const booking = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => fs.readFileSync(path.join(process.cwd(), file), "utf8")).join("\n");
 
 describe("dates courtes du récapitulatif", () => {
   it("« 13 Dec », « 13 dic » et « 13 déc. » ne se coupent pas", () => {

@@ -52,7 +52,8 @@ describe("étape 2 : phrase sous « Voir le récapitulatif → » quand seule l'
   });
 
   it("la page grise le bouton et affiche la phrase avec ces fonctions, sans recopier la condition", () => {
-    const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const page = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => fs.readFileSync(file, "utf8")).join("\n");
     expect(page).toContain("const step2CanContinue = canContinueStep2(step2State);");
     expect(page).toContain("const step2AddressOnlyBlocker = isAddressOnlyStep2Blocker(step2State);");
     expect(page).not.toContain("serviceAddress.trim().length >= 8");

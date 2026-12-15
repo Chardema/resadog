@@ -1,5 +1,5 @@
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
-import type { Species } from "@/lib/pricing";
+import type { PriceLine, Species } from "@/lib/pricing";
 import type { AppServiceType } from "@/lib/services";
 
 export interface Pet {
@@ -53,4 +53,11 @@ export type ServerDepositPlan = {
   formKey: string;
   bookingIds: string[];
   terms: BalanceMandateTerms;
+};
+
+export type DisplayPriceLine = PriceLine & {
+  unitPrice?: number;
+  quantity?: number;
+  total?: number;
+  dateKeys?: string[];
 };

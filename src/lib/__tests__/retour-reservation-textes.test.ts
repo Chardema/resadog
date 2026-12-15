@@ -89,7 +89,8 @@ describe("textes T1 à T9 (test 21)", () => {
     expect(signin).toContain('afterVerificationLink && returnKeyFromCallbackUrl(callbackUrl) === "reservation"');
     expect(signin).toMatch(/resumingBooking\s*\?\s*RETOUR_TEXTS\.T2/);
     expect(signin).toMatch(/searchParams\.get\("verification"\) === "invalid" && \(\s*<span[^>]*>\{RETOUR_TEXTS\.T7\}/);
-    const page = readSource("src/app/(site)/booking/page.tsx");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const page = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readSource(file)).join("\n");
     expect(page).toContain('if (!hasSimulation && searchParams.get("reprise") === "1") setMissingSimulationNotice(true);');
     expect(page).toContain("{missingSimulationNotice && step === 1 && (");
     expect(page).toContain("{RETOUR_TEXTS.T4}");
