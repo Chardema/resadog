@@ -205,6 +205,14 @@ Authorization: Bearer ${CRON_SECRET}
 
 Verifier dans Vercel que les crons sont actifs apres deploiement.
 
+### Limiteur de debit (`RateLimitBucket`)
+
+- La cle stockee n'est plus en clair : prefixe lisible non personnel (nom de la limite, par exemple `login-ip:`) suivi du HMAC-SHA256 du reste (adresse IP, e-mail, identifiant). Forme : `login-ip:<64 caracteres hexadecimaux>`.
+- Le secret du HMAC est `AUTH_SECRET`, sinon `NEXTAUTH_SECRET` : aucune nouvelle variable Vercel. Changer ce secret remet simplement les compteurs a zero.
+- Si aucun des deux secrets n'est present a l'execution, le limiteur ne plante pas : il utilise un secret aleatoire propre a l'instance (jamais un hachage sans secret). La limite n'est alors plus partagee de facon fiable entre instances. En production, `npm run check:env` exige deja ce secret.
+- La meme cle hachee sert pour PostgreSQL, Upstash (production uniquement) et le repli en memoire.
+- Purge : la tache quotidienne `/api/cron/cleanup-bookings` (4 h) supprime les lignes dont la fenetre est finie depuis plus de 24 h. Duree de conservation : environ 48 heures (fenetres de 1 min a 1 h : au plus 49 h, car la purge ne passe qu'une fois par jour ; la seule fenetre de 24 h, `resend-verification-address`, va jusqu'a 72 h). Les anciennes cles en clair disparaissent de la meme facon. Si la purge echoue, le reste de la tache continue.
+
 ## 7. UploadThing
 
 Verifier :
