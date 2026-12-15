@@ -1540,7 +1540,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "par tranche supplémentaire de 30 minutes commencée. Promenade de chat : sur demande.": "pro weiteren angefangenen 30-Minuten-Zeitraum. Spaziergang mit Katze: auf Anfrage.",
   "périodes de 24 h commencées.": "angefangenen 24-Stunden-Zeiträumen.",
   "périodes)": "Zeiträumen)",
-  // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
+  // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».,
+  // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Wählen Sie Ihre Termine. Ausgegraute Tage sind nicht verfügbar.",
+  "Libre": "Frei",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "Der Kalender ist im Moment nicht verfügbar. Ihre Termine können Sie im nächsten Schritt wählen.",
+  "Chargement des dates libres": "Freie Termine werden geladen",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

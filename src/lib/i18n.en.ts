@@ -1045,6 +1045,11 @@ const curatedEnCatalogue: Record<string, string> = {
   "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
   "Me connecter (nouvel onglet)": "Sign in (new tab)",
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
+  // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Choose your dates. Greyed-out days are not available.",
+  "Libre": "Available",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "The calendar is not available at the moment. You can choose your dates in the next step.",
+  "Chargement des dates libres": "Loading available dates",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

@@ -2835,5 +2835,11 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Le prix a changé : le total est maintenant de": "Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt",
   "Saisissez l'adresse de la prestation pour continuer.": "Geben Sie die Adresse für die Betreuung ein, um fortzufahren.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag wird freigegeben oder die Zahlung vollständig erstattet.",
-  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht."
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht.",
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Wählen Sie Ihre Termine. Ausgegraute Tage sind nicht verfügbar.",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "Der Kalender ist im Moment nicht verfügbar. Ihre Termine können Sie im nächsten Schritt wählen.",
+  "Chargement des dates libres": "Freie Termine werden geladen",
+  "Mois précédent": "Mois précédent",
+  "Mois suivant": "Mois suivant",
+  "Votre choix": "Votre choix"
 };

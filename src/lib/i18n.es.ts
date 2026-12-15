@@ -1102,6 +1102,11 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Ya no tiene la sesión iniciada. Lo que ha escrito sigue en esta página, manténgala abierta. Inicie sesión en una pestaña nueva y vuelva aquí para validar.",
   "Me connecter (nouvel onglet)": "Iniciar sesión (pestaña nueva)",
   "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
+  // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Elija sus fechas. Los días en gris no están disponibles.",
+  "Libre": "Libre",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "El calendario no está disponible en este momento. Puede elegir sus fechas en el paso siguiente.",
+  "Chargement des dates libres": "Cargando fechas libres",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

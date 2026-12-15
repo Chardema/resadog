@@ -2825,5 +2825,11 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Le prix a changé : le total est maintenant de": "The price has changed: the total is now",
   "Saisissez l'adresse de la prestation pour continuer.": "Enter the address of the service to continue.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "This request has not been accepted yet: cancelling it is free, no matter how soon it starts. The card authorisation is released or the payment is refunded in full.",
-  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "This request has not been accepted yet: cancelling it is free, no matter how soon it starts. The deposit authorisation is released or the deposit is refunded in full, and the balance is not charged."
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "This request has not been accepted yet: cancelling it is free, no matter how soon it starts. The deposit authorisation is released or the deposit is refunded in full, and the balance is not charged.",
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Choose your dates. Greyed-out days are not available.",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "The calendar is not available at the moment. You can choose your dates in the next step.",
+  "Chargement des dates libres": "Loading available dates",
+  "Mois précédent": "Mois précédent",
+  "Mois suivant": "Mois suivant",
+  "Votre choix": "Votre choix"
 };
