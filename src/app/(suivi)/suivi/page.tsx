@@ -51,7 +51,7 @@ export default function TrackingPage() {
   }, []);
 
   return (
-    <main className="min-h-[70vh] bg-[#FDFBF7] px-4 py-10">
+    <main className="min-h-[70vh] bg-[#FDFBF7] px-4 pb-10 pt-28 md:pt-32">
       <div className="mx-auto max-w-xl">
         {state.kind === "loading" && <p className="text-center text-gray-600" role="status">Chargement...</p>}
         {state.kind === "error" && (
