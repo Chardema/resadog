@@ -1119,6 +1119,8 @@ export default function BookingPage() {
       };
   };
 
+  // La validation du code (/api/coupons/validate) et ses effets restent ici :
+  // ils lisent à chaque rendu les montants calculés dans la page.
   const postCouponValidation = (code: string, signal?: AbortSignal) => fetch("/api/coupons/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
