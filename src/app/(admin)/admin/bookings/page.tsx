@@ -910,7 +910,7 @@ export default function AdminBookingsPage() {
                               onClick={() => openActionDialog(booking, "CONFIRMED")}
                               disabled={isWorking || Boolean(booking.acceptanceGate?.failures.length)}
                               aria-describedby={getAcceptButtonDescribedBy(booking.id, booking.acceptanceGate?.failures.length ?? 0)}
-                              className="bg-emerald-600 text-white hover:bg-emerald-700"
+                              className="h-11 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                               <CheckCircle2 className="h-4 w-4" />
                               Accepter
@@ -920,6 +920,7 @@ export default function AdminBookingsPage() {
                               onClick={() => openActionDialog(booking, "CANCELLED")}
                               disabled={isWorking}
                               variant="destructive"
+                              className="h-11"
                             >
                               <XCircle className="h-4 w-4" />
                               Refuser
