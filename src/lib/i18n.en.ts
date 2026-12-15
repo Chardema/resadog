@@ -1050,7 +1050,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "The proof could not be saved. Please add it again.",
   // Lien privé de suivi (PR 3 du lot 2a, T3, T14 à T16, T22 à T25 ; en français quand la traduction manque).
   "Réponse en principe sous 48 h, une fois votre dossier complet.": "You will normally get a reply within 48 h, once your file is complete.",
-  "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "To cancel or change your request, write to Mégane. This link is for following your request: please do not share it.",
+  "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "To cancel or change your request, write to Mégane. This link is for following your request: please do not share it.",
   "Ce lien n’est plus valable.": "This link is no longer valid.",
   "Recevoir un nouveau lien": "Get a new link",
   "Si une demande existe pour cette adresse, un e-mail vient de partir.": "If a request exists for this email address, an email has just been sent.",
@@ -1062,7 +1062,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Demande annulée": "Request cancelled",
   "Compléter le dossier": "Complete my file",
   "Refaire ma demande": "Submit my request again",
-  "Il manque : {liste}.": "Missing: {liste}.",
+  "Il manque : {liste}.": "Missing: {liste}.",
   "fiche de {animal} à compléter": "{animal}'s profile to complete",
   "vérification par Mégane": "check by Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "File sent. Mégane still has to check the document.",

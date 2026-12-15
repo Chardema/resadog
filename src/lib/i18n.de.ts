@@ -1546,7 +1546,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",
   // Lien privé de suivi (PR 3 du lot 2a, T3, T14 à T16, T22 à T25 ; en français quand la traduction manque).
   "Réponse en principe sous 48 h, une fois votre dossier complet.": "Antwort in der Regel innerhalb von 48 Std., sobald Ihre Unterlagen vollständig sind.",
-  "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "Um Ihre Anfrage zu stornieren oder zu ändern, schreiben Sie Mégane. Mit diesem Link verfolgen Sie Ihre Anfrage: Bitte geben Sie ihn nicht weiter.",
+  "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "Um Ihre Anfrage zu stornieren oder zu ändern, schreiben Sie Mégane. Mit diesem Link verfolgen Sie Ihre Anfrage: Bitte geben Sie ihn nicht weiter.",
   "Ce lien n’est plus valable.": "Dieser Link ist nicht mehr gültig.",
   "Recevoir un nouveau lien": "Neuen Link anfordern",
   "Si une demande existe pour cette adresse, un e-mail vient de partir.": "Falls zu dieser E-Mail-Adresse eine Anfrage besteht, haben wir soeben eine E-Mail gesendet.",
@@ -1557,7 +1557,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Demande annulée": "Anfrage storniert",
   "Compléter le dossier": "Unterlagen vervollständigen",
   "Refaire ma demande": "Meine Anfrage erneut senden",
-  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
+  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
   "fiche de {animal} à compléter": "Profil von {animal} vervollständigen",
   "vérification par Mégane": "Prüfung durch Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Unterlagen gesendet. Mégane muss den Nachweis noch prüfen.",

@@ -54,7 +54,7 @@ export function CallMegane() {
 // la langue courante.
 function FooterHelp() {
   const { t } = useLanguage();
-  const text = t("Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.");
+  const text = t("Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.");
   const match = /(?:écrivez à|write to|escriba a|schreiben Sie) Mégane|Mégane/.exec(text);
   return (
     <p className="text-sm leading-6 text-gray-600">
@@ -89,7 +89,7 @@ export function TrackingRequestView({ view }: { view: TrackingView }) {
   // « ven. 18 déc., 9 h » ; sans heure (anciennes demandes) : le jour seul.
   const moment = (dateKey: string, time: string | null) =>
     time ? `${format.shortDay(dateKey)}, ${formatClockTime(time, locale)}` : format.shortDay(dateKey);
-  const missingPrefix = t("Il manque : {liste}.").split("{liste}")[0].trim();
+  const missingPrefix = t("Il manque : {liste}.").split("{liste}")[0].trim();
   // « Refaire ma demande » : /booking ne lit aujourd'hui que la prestation
   // (?service=). Dates et animal : PR 9 (C41).
   const rebookHref = `/booking?service=${encodeURIComponent(view.serviceType)}`;

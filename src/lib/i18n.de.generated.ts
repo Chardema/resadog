@@ -181,7 +181,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Unterlagen gesendet. Mégane muss den Nachweis noch prüfen.",
   "E-mail": "E-Mail",
   "fiche de {animal} à compléter": "Profil von {animal} vervollständigen",
-  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
+  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
   "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "Um Ihre Anfrage zu stornieren oder zu ändern, schreiben Sie Mégane. Mit diesem Link verfolgen Sie Ihre Anfrage: Bitte geben Sie ihn nicht weiter.",
   "Recevoir un nouveau lien": "Neuen Link anfordern",
   "Refaire ma demande": "Meine Anfrage erneut senden",
