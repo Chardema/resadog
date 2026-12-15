@@ -16,36 +16,55 @@ export function formatRatingOutOfFive(value: number, locale: Locale) {
   return `${formatRating(value, locale)}${RATING_SCALE_SUFFIX}`;
 }
 
-// Nombre d'avis affiché sur l'accueil. Origine : fiche Google Business, relevé du
-// 14 et du 15/12/2026, 5,0 / 5 et 30 avis. Constante unique, à mettre à jour à la
-// main tant que la lecture automatique de Google n'alimente pas ce texte.
+// Paire affichée quand Google ne répond pas. Origine : fiche Google Business,
+// relevé du 14 et du 15/12/2026, 5,0 / 5 et 30 avis. À mettre à jour à la main,
+// la note et le nombre ensemble, jamais l'un sans l'autre.
+export const GOOGLE_RATING_FALLBACK = 5.0;
 export const GOOGLE_REVIEW_COUNT = 30;
 
+export type GoogleRatingPair = { rating: number; reviewCount: number; live: boolean };
+
+/**
+ * Note et nombre d'avis affichés à côté de « sur Google », toujours ensemble :
+ * la paire de Google quand il répond, sinon la paire fixe du relevé du 15/12.
+ * La moyenne des avis Rover ou AlloVoisins n'est jamais utilisée ici.
+ */
+export function resolveGoogleRatingPair(
+  place: { rating: number; reviewCount: number } | null | undefined,
+): GoogleRatingPair {
+  if (place && place.rating > 0 && place.reviewCount > 0) {
+    return { rating: place.rating, reviewCount: place.reviewCount, live: true };
+  }
+  return { rating: GOOGLE_RATING_FALLBACK, reviewCount: GOOGLE_REVIEW_COUNT, live: false };
+}
+
 /** Ligne sous la note des avis : « sur Google · 30 avis » (quatre langues). */
-export function formatGoogleReviewsLine(locale: Locale) {
+export function formatGoogleReviewsLine(locale: Locale, reviewCount: number = GOOGLE_REVIEW_COUNT) {
+  const count = reviewCount.toLocaleString(BOOKING_DATE_LOCALES[locale]);
   switch (locale) {
     case "en":
-      return `on Google · ${GOOGLE_REVIEW_COUNT} reviews`;
+      return `on Google · ${count} reviews`;
     case "es":
-      return `en Google · ${GOOGLE_REVIEW_COUNT} opiniones`;
+      return `en Google · ${count} opiniones`;
     case "de":
-      return `auf Google · ${GOOGLE_REVIEW_COUNT} Bewertungen`;
+      return `auf Google · ${count} Bewertungen`;
     default:
-      return `sur Google · ${GOOGLE_REVIEW_COUNT} avis`;
+      return `sur Google · ${count} avis`;
   }
 }
 
 /** Étiquette pour lecteur d'écran : « 5,0 sur 5 sur Google, 30 avis » (quatre langues). */
-export function formatGoogleRatingLabel(value: number, locale: Locale) {
+export function formatGoogleRatingLabel(value: number, locale: Locale, reviewCount: number = GOOGLE_REVIEW_COUNT) {
   const rating = formatRating(value, locale);
+  const count = reviewCount.toLocaleString(BOOKING_DATE_LOCALES[locale]);
   switch (locale) {
     case "en":
-      return `${rating} out of 5 on Google, ${GOOGLE_REVIEW_COUNT} reviews`;
+      return `${rating} out of 5 on Google, ${count} reviews`;
     case "es":
-      return `${rating} sobre 5 en Google, ${GOOGLE_REVIEW_COUNT} opiniones`;
+      return `${rating} sobre 5 en Google, ${count} opiniones`;
     case "de":
-      return `${rating} von 5 auf Google, ${GOOGLE_REVIEW_COUNT} Bewertungen`;
+      return `${rating} von 5 auf Google, ${count} Bewertungen`;
     default:
-      return `${rating} sur 5 sur Google, ${GOOGLE_REVIEW_COUNT} avis`;
+      return `${rating} sur 5 sur Google, ${count} avis`;
   }
 }

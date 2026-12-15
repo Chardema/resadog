@@ -6,7 +6,7 @@ import { ArrowUpRight, MessageCircle, Star } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { GOOGLE_MAPS_PLACE_URL, GOOGLE_REVIEW_URL } from "@/lib/google-reviews";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
-import { formatGoogleRatingLabel, formatGoogleReviewsLine, formatRating, RATING_SCALE_SUFFIX } from "@/lib/rating-format";
+import { formatGoogleRatingLabel, formatGoogleReviewsLine, formatRating, RATING_SCALE_SUFFIX, resolveGoogleRatingPair } from "@/lib/rating-format";
 
 export type Review = SerializedReview;
 export type GooglePlaceSummary = PublicGooglePlaceSummary;
@@ -149,13 +149,9 @@ export function ReviewsSection({
     return () => controller.abort();
   }, [locale, initialLocale, hasInitialReviews, initialReviews, initialGooglePlace]);
 
-  const hasGoogleRating = Boolean(googlePlace && googlePlace.reviewCount > 0 && googlePlace.rating > 0);
-  const hasReviews = reviews.length > 0;
-  const averageRating = hasGoogleRating
-    ? googlePlace!.rating
-    : hasReviews
-      ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length
-      : 5.0;
+  // Note et nombre d'avis Google toujours ensemble : en direct si Google répond,
+  // sinon la paire fixe du relevé du 15/12 (jamais la moyenne Rover ou AlloVoisins).
+  const googleRating = resolveGoogleRatingPair(googlePlace);
 
   return (
     <section id="avis" aria-labelledby="reviews-title" className="scroll-mt-28 border-y border-orange-100 bg-orange-50/40 py-16 md:py-20">
@@ -167,12 +163,8 @@ export function ReviewsSection({
             <p className="mt-4 leading-7 text-gray-600">Des témoignages partagés sur La Patte Dorée, Rover ou Google Maps. La source est indiquée sur chaque avis.</p>
           </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5 lg:max-w-sm">
-            {hasGoogleRating || hasReviews ? (
-              <>
-                <div className="flex items-center gap-3"><span data-no-translate aria-hidden="true" className="text-3xl font-extrabold text-gray-900">{formatRating(averageRating, locale)}<span className="text-base font-normal text-gray-500">{RATING_SCALE_SUFFIX}</span></span><StarRating rating={averageRating} label={formatGoogleRatingLabel(averageRating, locale)} /></div>
-                <p data-no-translate aria-hidden="true" className="mt-2 text-sm text-gray-600">{formatGoogleReviewsLine(locale)}</p>
-              </>
-            ) : <p className="mt-2 text-sm leading-6 text-gray-600">Consultez notre fiche et les avis directement sur Google Maps.</p>}
+            <div className="flex items-center gap-3"><span data-no-translate aria-hidden="true" className="text-3xl font-extrabold text-gray-900">{formatRating(googleRating.rating, locale)}<span className="text-base font-normal text-gray-500">{RATING_SCALE_SUFFIX}</span></span><StarRating rating={googleRating.rating} label={formatGoogleRatingLabel(googleRating.rating, locale, googleRating.reviewCount)} /></div>
+            <p data-no-translate aria-hidden="true" className="mt-2 text-sm text-gray-600">{formatGoogleReviewsLine(locale, googleRating.reviewCount)}</p>
             <a href={googlePlace?.googleMapsUri || GOOGLE_MAPS_PLACE_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-orange-800 hover:underline">Voir les avis Google<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a>
           </div>
         </div>
