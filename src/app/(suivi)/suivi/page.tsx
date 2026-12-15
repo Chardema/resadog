@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { InvalidTrackingLink, TrackingRequestView } from "@/components/suivi/TrackingRequestView";
+import { CallMegane, InvalidTrackingLink, TrackingRequestView } from "@/components/suivi/TrackingRequestView";
 import type { TrackingView } from "@/lib/booking-tracking-view";
 
 // Page privée de suivi (C29 à C34). Le jeton est dans le fragment (#), que le
@@ -54,7 +54,12 @@ export default function TrackingPage() {
     <main className="min-h-[70vh] bg-[#FDFBF7] px-4 py-10">
       <div className="mx-auto max-w-xl">
         {state.kind === "loading" && <p className="text-center text-gray-600" role="status">Chargement...</p>}
-        {state.kind === "error" && <p className="text-center font-semibold text-red-700" role="alert">Une erreur est survenue</p>}
+        {state.kind === "error" && (
+          <div className="space-y-4">
+            <p className="text-center font-semibold text-red-700" role="alert">Une erreur est survenue</p>
+            <CallMegane />
+          </div>
+        )}
         {state.kind === "invalid" && <InvalidTrackingLink />}
         {state.kind === "valid" && <TrackingRequestView view={state.view} />}
       </div>
