@@ -17,6 +17,7 @@ import { submitPetForm } from "@/lib/pet-form-session";
 import {
   emptyPetFormData,
   PetProfileForm,
+  isPetProfileSaveBlocked,
   toPetPayload,
   type PetFormData,
   BIRTH_DATE_PROOF_NOT_SAVED,
@@ -32,6 +33,7 @@ export default function EditPetPage() {
   // Cas D : 403, 404, 500 ou réseau au chargement de la fiche.
   const [unavailable, setUnavailable] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [proofUploading, setProofUploading] = useState(false);
   const [error, setError] = useState("");
   // Profil incomplet : message écrit dans la langue de la page.
   const [missingFields, setMissingFields] = useState<ReturnType<typeof getPetProfileCompletion>["missingFields"]>([]);
@@ -96,6 +98,8 @@ export default function EditPetPage() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    // Entrée au clavier pendant l'envoi du justificatif : on attend sa fin.
+    if (proofUploading) return;
     setError("");
     setMissingFields([]);
     const payload = toPetPayload(formData);
@@ -204,6 +208,7 @@ export default function EditPetPage() {
             birthDateProofRequired={birthDateProofRequired}
             petId={petId}
             onUploadError={handleUploadError}
+            onProofUploadingChange={setProofUploading}
           />
 
           {sessionLost && <SessionLostNotice noticeRef={noticeRef} />}
@@ -212,7 +217,7 @@ export default function EditPetPage() {
             <Button type="button" variant="outline" onClick={() => router.push("/pets")} className="h-12 rounded-md border-gray-300">
               Annuler
             </Button>
-            <Button type="submit" disabled={isSaving} className="h-12 rounded-md bg-gray-950 text-white hover:bg-orange-800">
+            <Button type="submit" disabled={isPetProfileSaveBlocked({ saving: isSaving, proofUploading })} className="h-12 rounded-md bg-gray-950 text-white hover:bg-orange-800">
               {isSaving ? "Sauvegarde..." : "Enregistrer"}
             </Button>
           </div>

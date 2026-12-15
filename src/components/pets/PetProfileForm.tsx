@@ -124,7 +124,17 @@ type PetProfileFormProps = {
   petId?: string;
   /** Envoi de fichier raté (message de l'alerte habituelle). Par défaut : alert(). */
   onUploadError?: (message: string) => void;
+  /** Envoi du justificatif en cours : la page bloque « Enregistrer » jusqu'à la fin. */
+  onProofUploadingChange?: (uploading: boolean) => void;
 };
+
+/**
+ * « Enregistrer » reste bloqué pendant la sauvegarde et tant que le
+ * justificatif part : sinon la fiche s'enregistre sans lui.
+ */
+export function isPetProfileSaveBlocked({ saving, proofUploading }: { saving: boolean; proofUploading: boolean }): boolean {
+  return saving || proofUploading;
+}
 
 export function PetProfileForm({
   formData,
@@ -134,6 +144,7 @@ export function PetProfileForm({
   birthDateProofRequired = true,
   petId,
   onUploadError = (message) => alert(message),
+  onProofUploadingChange,
 }: PetProfileFormProps) {
   const birthDateLocked = birthDateVerified && birthDateProofRequired;
   const hasProof = Boolean(formData.birthDateProofKey || formData.birthDateProofUrl);
@@ -149,7 +160,11 @@ export function PetProfileForm({
   // les boutons, le profil s'enregistre sans photo ni justificatif.
   const uploadsEnabled = isProductionDeployment();
   const proofInputRef = useRef<HTMLInputElement>(null);
-  const [proofUploading, setProofUploading] = useState(false);
+  const [proofUploading, setProofUploadingState] = useState(false);
+  const setProofUploading = (uploading: boolean) => {
+    setProofUploadingState(uploading);
+    onProofUploadingChange?.(uploading);
+  };
   // Justificatif : envoi au bucket privé par la route serveur, qui vérifie
   // session, taille et type. Clé et jeton seulement en retour : le fichier
   // est privé, aucune adresse.
@@ -430,10 +445,13 @@ export function PetProfileForm({
                           disabled={proofUploading}
                           aria-busy={proofUploading}
                           onClick={() => proofInputRef.current?.click()}
-                          className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md bg-amber-700 px-4 py-2 text-sm font-bold text-white hover:bg-amber-800 disabled:cursor-wait disabled:bg-amber-800"
+                          className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-amber-700 px-4 py-2 text-sm font-bold text-white hover:bg-amber-800 disabled:cursor-wait disabled:bg-amber-800"
                         >
-                          {proofUploading && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-                          Ajouter le justificatif
+                          {/* Place de la roue réservée des deux côtés : le libellé reste centré et ne bouge pas quand elle apparaît. */}
+                          <span className="relative inline-flex items-center px-6">
+                            {proofUploading && <Loader2 aria-hidden="true" className="absolute left-0 h-4 w-4 animate-spin" />}
+                            Ajouter le justificatif
+                          </span>
                         </button>
                         <p className="text-xs text-gray-500">{BIRTH_DATE_PROOF_HINT}</p>
                       </div>

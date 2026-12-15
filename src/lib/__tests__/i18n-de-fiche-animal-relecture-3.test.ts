@@ -259,7 +259,8 @@ describe("D4 : textes du bouton d'envoi et placeholders atteints par la traducti
     expect(form).toContain('allowedContent: "Image JPG, PNG ou WebP",');
     expect(form).toContain("button: uploadButtonLabel,");
     // Justificatif : champ fichier vers le bucket privé, mêmes textes.
-    expect(form).toMatch(/[>}]\s*Ajouter le justificatif\s*<\/button>/);
+    // Le libellé est dans un span qui réserve la place de la roue, toujours en texte.
+    expect(form).toMatch(/[>}]\s*Ajouter le justificatif\s*(<\/span>\s*)?<\/button>/);
     expect(form).toContain('const BIRTH_DATE_PROOF_HINT = "Image ou PDF · 4 Mo maximum";');
     expect(form).toContain("{BIRTH_DATE_PROOF_HINT}");
     expect(form).not.toContain("data-no-translate");
