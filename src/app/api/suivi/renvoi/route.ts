@@ -47,13 +47,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Adresse email invalide." }, { status: 400, headers: NO_STORE });
   }
   const ip = getClientIp(request);
-  // 3 par heure pour une même IP et une même adresse (C32), et un plafond par
-  // IP contre l'essai d'adresses en série. Comptées avant toute recherche.
-  const [ipAndEmail, ipOnly] = await Promise.all([
+  // 3 par heure pour une même IP et une même adresse (C32), un plafond par IP
+  // contre l'essai d'adresses en série, et un plafond par adresse, quelle que
+  // soit l'IP : chaque renvoi remplace le lien, un tiers qui change d'IP ne
+  // peut ni inonder la boîte ni invalider le lien en boucle. Comptées avant
+  // toute recherche.
+  const [ipAndEmail, ipOnly, emailOnly] = await Promise.all([
     distributedRateLimit(`suivi-renvoi:${ip}:${email}`, { maxRequests: 3, windowSeconds: 3600 }),
     distributedRateLimit(`suivi-renvoi-ip:${ip}`, { maxRequests: 10, windowSeconds: 3600 }),
+    distributedRateLimit(`suivi-renvoi-dest:${email}`, { maxRequests: 6, windowSeconds: 3600 }),
   ]);
-  if (!ipAndEmail.success || !ipOnly.success) {
+  if (!ipAndEmail.success || !ipOnly.success || !emailOnly.success) {
     return NextResponse.json({ error: HOURLY_LIMIT_MESSAGE }, { status: 429, headers: NO_STORE });
   }
 

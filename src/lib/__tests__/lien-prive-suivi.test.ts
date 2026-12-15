@@ -358,6 +358,11 @@ describe("renvoi du lien (T16, C32)", () => {
     expect((await resend("a10@example.test", "192.0.2.50")).status).toBe(429);
   });
 
+  it("au plus 6 renvois par heure pour une même adresse, toutes IP confondues", async () => {
+    for (let i = 0; i < 6; i++) expect((await resend("cible@example.test", `203.0.113.${i}`)).status).toBe(200);
+    expect((await resend("cible@example.test", "203.0.113.99")).status).toBe(429);
+  });
+
   it("adresse invalide : 400", async () => {
     expect((await resend("pas-une-adresse")).status).toBe(400);
   });
