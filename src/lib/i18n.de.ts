@@ -1546,6 +1546,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Libre": "Frei",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "Der Kalender ist im Moment nicht verfügbar. Ihre Termine können Sie im nächsten Schritt wählen.",
   "Chargement des dates libres": "Freie Termine werden geladen",
+  "Votre choix": "Ihre Auswahl",
+  "Mois précédent": "Vorheriger Monat",
+  "Mois suivant": "Nächster Monat",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

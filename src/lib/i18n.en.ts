@@ -1050,6 +1050,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Libre": "Available",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "The calendar is not available at the moment. You can choose your dates in the next step.",
   "Chargement des dates libres": "Loading available dates",
+  "Votre choix": "Your selection",
+  "Mois précédent": "Previous month",
+  "Mois suivant": "Next month",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

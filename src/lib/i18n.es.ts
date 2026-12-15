@@ -1107,6 +1107,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "Libre": "Libre",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "El calendario no está disponible en este momento. Puede elegir sus fechas en el paso siguiente.",
   "Chargement des dates libres": "Cargando fechas libres",
+  "Votre choix": "Su selección",
+  "Mois précédent": "Mes anterior",
+  "Mois suivant": "Mes siguiente",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

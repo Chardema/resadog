@@ -2839,7 +2839,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Wählen Sie Ihre Termine. Ausgegraute Tage sind nicht verfügbar.",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "Der Kalender ist im Moment nicht verfügbar. Ihre Termine können Sie im nächsten Schritt wählen.",
   "Chargement des dates libres": "Freie Termine werden geladen",
-  "Mois précédent": "Mois précédent",
-  "Mois suivant": "Mois suivant",
-  "Votre choix": "Votre choix"
+  "Mois précédent": "Vorheriger Monat",
+  "Mois suivant": "Nächster Monat",
+  "Votre choix": "Ihre Auswahl"
 };

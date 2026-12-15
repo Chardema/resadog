@@ -2829,7 +2829,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Elija sus fechas. Los días en gris no están disponibles.",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "El calendario no está disponible en este momento. Puede elegir sus fechas en el paso siguiente.",
   "Chargement des dates libres": "Cargando fechas libres",
-  "Mois précédent": "Mois précédent",
-  "Mois suivant": "Mois suivant",
-  "Votre choix": "Votre choix"
+  "Mois précédent": "Mes anterior",
+  "Mois suivant": "Mes siguiente",
+  "Votre choix": "Su selección"
 };
