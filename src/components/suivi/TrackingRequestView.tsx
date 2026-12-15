@@ -54,7 +54,7 @@ export function CallMegane() {
 // la langue courante.
 function FooterHelp() {
   const { t } = useLanguage();
-  const text = t("Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.");
+  const text = t("Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.");
   const match = /(?:écrivez à|write to|escriba a|schreiben Sie) Mégane|Mégane/.exec(text);
   return (
     <p className="text-sm leading-6 text-gray-600">
