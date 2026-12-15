@@ -7,6 +7,7 @@ import { DirectBookingActions } from "@/components/admin/DirectBookingActions";
 import { DayCareHoursEditor } from "@/components/admin/DayCareHoursEditor";
 import { ScheduleAlertNotice } from "@/components/admin/ScheduleAlertNotice";
 import { AcceptanceGateNotice, type AdminAcceptanceGate } from "@/components/admin/AcceptanceGateNotice";
+import { getAcceptButtonDescribedBy } from "@/lib/booking-acceptance-gate";
 import { getScheduleAlert, type ScheduleAlertDay, type ScheduleBooking } from "@/lib/schedule-alert";
 import { calculateServiceDurationMinutes } from "@/lib/pricing";
 import { isDirectPayment, DIRECT_METHODS } from "@/lib/direct-booking";
@@ -901,13 +902,14 @@ export default function AdminBookingsPage() {
                         {direct ? (session?.user?.role === "ADMIN" ? <DirectBookingActions booking={booking} onUpdated={fetchBookings} /> : <p className="text-sm">Le paiement direct est suivi par l’administration.</p>) : <BookingAttendanceActions booking={booking} onUpdated={fetchBookings} />}
                         <DayCareHoursEditor booking={booking} onUpdated={async (message) => { setError(""); setNotice(message); await fetchBookings(); }} />
                         {booking.status === "PENDING" && <ScheduleAlertNotice days={scheduleAlerts.get(booking.id) || []} />}
-                        {booking.status === "PENDING" && booking.acceptanceGate && <AcceptanceGateNotice gate={booking.acceptanceGate} />}
+                        {booking.status === "PENDING" && booking.acceptanceGate && <AcceptanceGateNotice gate={booking.acceptanceGate} bookingId={booking.id} />}
                         {booking.status === "PENDING" && (
                           <div className="grid grid-cols-2 gap-2">
                             <Button
                               type="button"
                               onClick={() => openActionDialog(booking, "CONFIRMED")}
                               disabled={isWorking || Boolean(booking.acceptanceGate?.failures.length)}
+                              aria-describedby={getAcceptButtonDescribedBy(booking.id, booking.acceptanceGate?.failures.length ?? 0)}
                               className="bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                               <CheckCircle2 className="h-4 w-4" />

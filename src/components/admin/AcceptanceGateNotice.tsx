@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, ClipboardCheck, CreditCard, XCircle } from "lucide-react";
-import { ACCEPTANCE_GATE_TEXTS, type PuppySurchargeMismatch } from "@/lib/booking-acceptance-gate";
+import { ACCEPTANCE_GATE_TEXTS, getAcceptanceGateReasonsId, type PuppySurchargeMismatch } from "@/lib/booking-acceptance-gate";
 
 export type AdminAcceptanceGate = {
   emailConfirmed: boolean;
@@ -28,10 +28,11 @@ function GateLine({ ok, label }: { ok: boolean; label: string }) {
  * L'alerte supplément chiot (T21) n'empêche pas d'accepter et ne change
  * jamais le prix.
  */
-export function AcceptanceGateNotice({ gate }: { gate: AdminAcceptanceGate }) {
+export function AcceptanceGateNotice({ gate, bookingId }: { gate: AdminAcceptanceGate; bookingId: string }) {
   const blocked = gate.failures.length > 0;
 
   return (
+    <>
     <div
       role="note"
       className={`rounded-lg border p-3 text-sm ${blocked ? "border-red-200 bg-red-50 text-red-950" : "border-gray-200 bg-gray-50 text-gray-800"}`}
@@ -52,7 +53,7 @@ export function AcceptanceGateNotice({ gate }: { gate: AdminAcceptanceGate }) {
         {ACCEPTANCE_GATE_TEXTS.cardAuthorization}
       </p>
       {blocked && (
-        <ul className="mt-2 space-y-0.5 font-semibold text-red-900">
+        <ul id={getAcceptanceGateReasonsId(bookingId)} className="mt-2 space-y-0.5 font-semibold text-red-900">
           {gate.failures.map((failure) => <li key={failure}>{failure}</li>)}
         </ul>
       )}
@@ -70,5 +71,9 @@ export function AcceptanceGateNotice({ gate }: { gate: AdminAcceptanceGate }) {
         </div>
       )}
     </div>
+    {blocked && (
+      <p className="text-sm font-semibold text-red-800">{ACCEPTANCE_GATE_TEXTS.blockedHint}</p>
+    )}
+    </>
   );
 }

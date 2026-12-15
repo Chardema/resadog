@@ -26,9 +26,20 @@ export const ACCEPTANCE_GATE_TEXTS = {
   profileIncomplete: "Impossible d’accepter : la fiche de {animal} n’est pas complète.",
   birthDateUnverified: "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.",
   emailUnconfirmed: "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.",
+  blockedHint: "Impossible d’accepter : voir les points en rouge ci-dessus.",
   puppySurchargeDue: "La date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.",
   puppySurchargeNotDue: "La date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.",
 } as const;
+
+// Identifiant du bloc des raisons, unique par demande : le bouton Accepter
+// désactivé le référence avec aria-describedby.
+export function getAcceptanceGateReasonsId(bookingId: string) {
+  return `acceptance-gate-reasons-${bookingId}`;
+}
+
+export function getAcceptButtonDescribedBy(bookingId: string, failureCount: number) {
+  return failureCount > 0 ? getAcceptanceGateReasonsId(bookingId) : undefined;
+}
 
 export function formatAcceptanceGateText(text: string, petName: string) {
   return text.replace(/\{animal\}/g, petName);
