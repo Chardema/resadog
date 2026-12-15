@@ -1070,9 +1070,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Rien n’a été débité.": "Nothing has been charged.",
   "Adresse à confirmer": "Email address to confirm",
   "Confirmer mon adresse": "Confirm my email address",
-  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.",
-  "Demande pour {animal}": "Demande pour {animal}",
-  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "Le dossier n’était pas complet avant la fin de la réservation de votre carte.",
+  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Your card authorisation lasts about 7 days from your request. After that, the request is closed and nothing is charged.",
+  "Demande pour {animal}": "Request for {animal}",
+  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "The file was not complete before your card authorisation ended.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
