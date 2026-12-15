@@ -148,7 +148,11 @@ export type LegacyCopyStore = {
    * l'adresse sont encore celles de `row` ; rend le nombre de lignes écrites.
    */
   replaceWithStorageKey(row: PetProofRow, storageKey: string): Promise<number>;
-  /** Nombre d'animaux qui référencent encore cette ancienne clé (clé ou adresse). */
+  /**
+   * Nombre de références restantes à cette ancienne clé, dans tous les champs
+   * qui peuvent porter une adresse UploadThing (justificatif, photo, avatar,
+   * pièces jointes), pas seulement le justificatif.
+   */
   countLegacyReferences(legacyKey: string): Promise<number>;
 };
 

@@ -138,6 +138,36 @@ async function main() {
   const pool = new Pool({ connectionString });
   const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
+  // L'ancien champ acceptait n'importe quelle adresse UploadThing : la même clé
+  // peut servir ailleurs (photo d'animal, avatar, pièce jointe d'un message ou
+  // du journal). Toute référence, quel que soit le champ, empêche la suppression.
+  let journalKeys: Set<string> | undefined;
+  const urlEndsWith = (legacyKey: string) => ({ endsWith: `/${legacyKey}` });
+  async function countLegacyReferences(legacyKey: string) {
+    const [pets, users, messages] = await Promise.all([
+      prisma.pet.count({
+        where: {
+          OR: [
+            { birthDateProofKey: legacyKey },
+            { birthDateProofUrl: urlEndsWith(legacyKey) },
+            { imageUrl: urlEndsWith(legacyKey) },
+          ],
+        },
+      }),
+      prisma.user.count({ where: { image: urlEndsWith(legacyKey) } }),
+      prisma.message.count({ where: { mediaUrl: urlEndsWith(legacyKey) } }),
+    ]);
+    if (!journalKeys) {
+      // Tableau d'adresses : lu une fois, réduit au dernier segment de chaque adresse.
+      const entries = await prisma.journalEntry.findMany({
+        where: { mediaUrls: { isEmpty: false } },
+        select: { mediaUrls: true },
+      });
+      journalKeys = new Set(entries.flatMap((entry) => entry.mediaUrls.map((url) => url.split("/").pop() ?? "")));
+    }
+    return pets + users + messages + (journalKeys.has(legacyKey) ? 1 : 0);
+  }
+
   try {
     const summary = await runBirthDateProofLegacyCopy({
       apply,
@@ -158,10 +188,7 @@ async function main() {
           });
           return count;
         },
-        countLegacyReferences: (legacyKey) =>
-          prisma.pet.count({
-            where: { OR: [{ birthDateProofKey: legacyKey }, { birthDateProofUrl: { endsWith: `/${legacyKey}` } }] },
-          }),
+        countLegacyReferences,
       },
     });
 

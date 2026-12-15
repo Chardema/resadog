@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   BACKFILL_CONFIRMATION_VARIABLE,
@@ -359,5 +361,22 @@ describe("script de copie vers le bucket privé", () => {
     expect(isStorageAlreadyExistsError({ statusCode: "409", message: "Duplicate" })).toBe(true);
     expect(isStorageAlreadyExistsError({ message: "The resource already exists" })).toBe(true);
     expect(isStorageAlreadyExistsError({ statusCode: "403", message: "Forbidden" })).toBe(false);
+  });
+});
+
+describe("script de copie : références avant suppression", () => {
+  // L'ancien champ acceptait toute adresse UploadThing : une photo, un avatar
+  // ou une pièce jointe peut porter la même clé. Aucun de ces champs ne doit
+  // être oublié avant de supprimer l'ancien fichier.
+  const script = readFileSync(join(process.cwd(), "scripts/copy-pet-birth-date-proofs-to-storage.ts"), "utf8");
+
+  it("compte aussi la photo, l'avatar et les pièces jointes", () => {
+    expect(script).toContain("{ birthDateProofKey: legacyKey }");
+    expect(script).toContain("{ birthDateProofUrl: urlEndsWith(legacyKey) }");
+    expect(script).toContain("{ imageUrl: urlEndsWith(legacyKey) }");
+    expect(script).toContain("prisma.user.count({ where: { image: urlEndsWith(legacyKey) } })");
+    expect(script).toContain("prisma.message.count({ where: { mediaUrl: urlEndsWith(legacyKey) } })");
+    expect(script).toContain("prisma.journalEntry.findMany(");
+    expect(script).toContain("journalKeys.has(legacyKey)");
   });
 });
