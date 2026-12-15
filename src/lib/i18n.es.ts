@@ -1112,6 +1112,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "Ya no tiene la sesión iniciada. Lo que ha escrito sigue en esta página, manténgala abierta. Inicie sesión en una pestaña nueva y vuelva aquí para validar.",
   "Me connecter (nouvel onglet)": "Iniciar sesión (pestaña nueva)",
   "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
+  "Voir la grille tarifaire": "Ver precios",
+  "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "Todos los detalles prácticos y organizativos de la estancia de su mascota se le comunicarán",
+  "par téléphone": "por teléfono",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

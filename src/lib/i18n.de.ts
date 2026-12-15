@@ -1545,6 +1545,7 @@ export const curatedDeCatalogue: Record<string, string> = {
   "par tranche supplémentaire de 30 minutes commencée. Promenade de chat : sur demande.": "pro weiteren angefangenen 30-Minuten-Zeitraum. Spaziergang mit Katze: auf Anfrage.",
   "périodes de 24 h commencées.": "angefangenen 24-Stunden-Zeiträumen.",
   "périodes)": "Zeiträumen)",
+  "Voir la grille tarifaire": "Preise ansehen",
   // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
 };
 
