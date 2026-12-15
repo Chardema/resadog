@@ -1544,6 +1544,25 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Nachweis hinzugefügt",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",
+  // Lien privé de suivi (PR 3 du lot 2a, T3, T14 à T16, T22 à T25 ; en français quand la traduction manque).
+  "Réponse en principe sous 48 h, une fois votre dossier complet.": "Antwort in der Regel innerhalb von 48 Std., sobald Ihre Unterlagen vollständig sind.",
+  "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "Um Ihre Anfrage zu stornieren oder zu ändern, schreiben Sie Mégane. Mit diesem Link verfolgen Sie Ihre Anfrage: Bitte geben Sie ihn nicht weiter.",
+  "Ce lien n’est plus valable.": "Dieser Link ist nicht mehr gültig.",
+  "Recevoir un nouveau lien": "Neuen Link anfordern",
+  "Si une demande existe pour cette adresse, un e-mail vient de partir.": "Falls zu dieser E-Mail-Adresse eine Anfrage besteht, haben wir soeben eine E-Mail gesendet.",
+  "Dossier à compléter": "Unterlagen vervollständigen",
+  "Dossier complet, en attente de Mégane": "Unterlagen vollständig, Antwort von Mégane steht aus",
+  "Demande acceptée": "Anfrage angenommen",
+  "Demande refusée": "Anfrage abgelehnt",
+  "Demande annulée": "Demande annulée",
+  "Compléter le dossier": "Unterlagen vervollständigen",
+  "Refaire ma demande": "Meine Anfrage erneut senden",
+  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
+  "fiche de {animal} à compléter": "Profil von {animal} vervollständigen",
+  "vérification par Mégane": "Prüfung durch Mégane",
+  "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Unterlagen gesendet. Mégane muss den Nachweis noch prüfen.",
+  "{montant} € débités à l’acceptation.": "{montant} € débités à l’acceptation.",
+  "Rien n’a été débité.": "Rien n’a été débité.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

@@ -1105,6 +1105,26 @@ const curatedEsCatalogue: Record<string, string> = {
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Justificante añadido",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "No se ha podido guardar el justificante. Vuelva a añadirlo.",
+  // Lien privé de suivi (PR 3 du lot 2a, T3, T14 à T16, T22 à T25 ; en français quand la traduction manque).
+  "Réponse en principe sous 48 h, une fois votre dossier complet.": "Normalmente recibirá respuesta en 48 h, una vez completo su expediente.",
+  "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "Para cancelar o modificar su solicitud, escriba a Mégane. Este enlace sirve para seguir su solicitud: no lo comparta.",
+  "Ce lien n’est plus valable.": "Este enlace ya no es válido.",
+  "Recevoir un nouveau lien": "Recibir un nuevo enlace",
+  "Si une demande existe pour cette adresse, un e-mail vient de partir.": "Si existe una solicitud para esta dirección, acabamos de enviar un correo electrónico.",
+  "Dossier à compléter": "Expediente por completar",
+  "Dossier complet, en attente de Mégane": "Expediente completo, a la espera de Mégane",
+  "Demande acceptée": "Solicitud aceptada",
+  "Demande refusée": "Solicitud rechazada",
+  "Demande expirée": "Solicitud caducada",
+  "Demande annulée": "Demande annulée",
+  "Compléter le dossier": "Completar el expediente",
+  "Refaire ma demande": "Volver a enviar mi solicitud",
+  "Il manque : {liste}.": "Falta: {liste}.",
+  "fiche de {animal} à compléter": "ficha de {animal} por completar",
+  "vérification par Mégane": "verificación por parte de Mégane",
+  "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Expediente enviado. Mégane todavía tiene que verificar el justificante.",
+  "{montant} € débités à l’acceptation.": "{montant} € débités à l’acceptation.",
+  "Rien n’a été débité.": "Rien n’a été débité.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
