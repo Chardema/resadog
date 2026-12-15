@@ -180,6 +180,17 @@ describe("Google Analytics / Ads en production (inchangé)", () => {
     expect(isGoogleAnalyticsExcludedPath("/admin/dashboard")).toBe(true);
   });
 
+  it("ne charge jamais gtag.js sur la page privée de suivi (C33)", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ANALYTICS_ID", undefined);
+
+    const { appended, commands } = runBootstrap(getGoogleConsentBootstrap(), "/suivi");
+    expect(appended).toHaveLength(0);
+    expect(commands.some(([cmd]) => cmd === "config")).toBe(false);
+    expect(isGoogleAnalyticsExcludedPath("/suivi")).toBe(true);
+    expect(isGoogleAnalyticsExcludedPath("/suivis")).toBe(false);
+  });
+
   it("navigateur en prod : loadGoogleTag ne délègue pas sur /admin", () => {
     const load = vi.fn();
     vi.stubGlobal("window", { __lpdLoadGoogleTag: load, location: { pathname: "/admin/bookings" } });
