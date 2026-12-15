@@ -1,21 +1,32 @@
-import { extractUploadThingKeyFromUrl, isUploadThingKey } from "@/lib/pet-birth-date-proof";
+import {
+  extractUploadThingKeyFromUrl,
+  isBirthDateProofStorageKey,
+  isMigratedBirthDateProofKey,
+  isUploadThingKey,
+} from "@/lib/pet-birth-date-proof";
+import {
+  BIRTH_DATE_PROOF_MAX_BYTES,
+  createMigratedBirthDateProofKey,
+  detectBirthDateProofFileType,
+} from "@/lib/pet-birth-date-proof-upload";
 
 /**
- * Logique des deux scripts de mise en production du justificatif privé (C50),
- * sans base ni UploadThing : les accès sont passés en paramètres (tests
+ * Logique des deux scripts de reprise du justificatif privé (C50), sans base,
+ * UploadThing ni Supabase : les accès sont passés en paramètres (tests
  * simulés, scripts réels dans scripts/).
  *
  * 1. scripts/backfill-pet-birth-date-proof-keys.ts : remplit la clé à partir de
- *    l'adresse enregistrée, seulement là où la clé est vide.
- * 2. scripts/make-pet-birth-date-proofs-private.ts : bascule les fichiers en
- *    accès privé (updateACL).
+ *    l'adresse enregistrée, seulement là où la clé est vide (facultatif : la
+ *    copie lit aussi l'adresse).
+ * 2. scripts/copy-pet-birth-date-proofs-to-storage.ts : copie les anciens
+ *    fichiers UploadThing dans le bucket privé Supabase.
  *
  * Les deux sont à blanc par défaut (--apply pour agir) et refusent de tourner
  * sans leur variable de confirmation.
  */
 
 export const BACKFILL_CONFIRMATION_VARIABLE = "CONFIRM_PET_PROOF_KEY_BACKFILL";
-export const ACL_CONFIRMATION_VARIABLE = "CONFIRM_PET_PROOF_ACL_PRIVATE";
+export const COPY_CONFIRMATION_VARIABLE = "CONFIRM_PET_PROOF_COPY_TO_STORAGE";
 export const CONFIRMATION_VALUE = "oui";
 
 /** Message d'erreur si la variable n'est pas posée à « oui », sinon null. */
@@ -27,6 +38,11 @@ export function getMissingConfirmation(env: Record<string, string | undefined>, 
 
 export function isApplyRequested(argv: readonly string[]) {
   return argv.includes("--apply");
+}
+
+/** Suppression des anciens fichiers UploadThing : option séparée, avec --apply seulement. */
+export function isDeleteLegacyRequested(argv: readonly string[]) {
+  return argv.includes("--delete-legacy");
 }
 
 export type PetProofRow = {
@@ -107,48 +123,210 @@ export async function runBirthDateProofKeyBackfill({
   };
 }
 
-export type AclStore = {
-  /** Animaux avec un justificatif (clé ou adresse). */
+// Copie des anciens fichiers UploadThing vers le bucket privé Supabase.
+//
+// Pour chaque animal dont le justificatif est encore chez UploadThing (clé
+// UploadThing, ou ancienne adresse quand la clé est vide) : télécharger,
+// vérifier taille et type sur les octets, envoyer au bucket sous
+// « legacy/<ownerId>/<petId>.<ext> » (upsert: false), relire la copie et la
+// comparer octet par octet, puis seulement enregistrer la nouvelle clé et
+// effacer l'ancienne adresse (écriture conditionnelle : ligne inchangée).
+// L'ancien fichier UploadThing n'est supprimé qu'avec --delete-legacy, après
+// la relecture et l'écriture, et seulement quand plus aucun animal ne le
+// référence. Un fichier référencé par des comptes différents n'est jamais
+// copié ni supprimé : il est listé. Rejouable : les animaux déjà dans le
+// bucket sont ignorés ; une copie déjà faite (arrêt avant l'écriture) est
+// retrouvée par sa clé fixe et comparée au lieu d'être dupliquée.
+// Les journaux ne portent que des identifiants d'animaux, jamais de clé ni
+// d'adresse de fichier (une ancienne clé UploadThing donne accès au fichier).
+
+export type LegacyCopyStore = {
+  /** Animaux avec un justificatif (clé ou adresse), propriétaire compris. */
   findRowsWithProof(): Promise<PetProofRow[]>;
+  /**
+   * Écrit la nouvelle clé et efface l'adresse, seulement si la clé et
+   * l'adresse sont encore celles de `row` ; rend le nombre de lignes écrites.
+   */
+  replaceWithStorageKey(row: PetProofRow, storageKey: string): Promise<number>;
+  /** Nombre d'animaux qui référencent encore cette ancienne clé (clé ou adresse). */
+  countLegacyReferences(legacyKey: string): Promise<number>;
 };
 
-export type AclApi = {
-  updateACL(keys: string[], acl: "private"): Promise<{ success: boolean }>;
+export type LegacyFileApi = {
+  /** Octets de l'ancien fichier ; peut s'arrêter au-delà de `maxBytes` (la taille est revérifiée). */
+  download(legacyKey: string, maxBytes: number): Promise<Uint8Array>;
+  deleteFiles(legacyKeys: string[]): Promise<{ success: boolean; deletedCount: number }>;
 };
 
-export async function runBirthDateProofAclSwitch({
+export type StorageBucketApi = {
+  /** « created », ou « exists » si l'objet existe déjà (upsert: false). Autre erreur : exception. */
+  upload(path: string, bytes: Uint8Array, contentType: string): Promise<"created" | "exists">;
+  download(path: string): Promise<Uint8Array>;
+  remove(path: string): Promise<void>;
+};
+
+/** Erreur Supabase Storage « objet déjà présent » (envoi avec upsert: false). */
+export function isStorageAlreadyExistsError(error: { message?: string; statusCode?: string; status?: number }) {
+  return error.statusCode === "409" || error.status === 409 || /already exists/i.test(error.message ?? "");
+}
+
+export type LegacyCopyPlan = {
+  copies: { row: PetProofRow; legacyKey: string }[];
+  // Clé ou adresse qui n'a pas la forme d'un fichier UploadThing : à regarder à la main.
+  unrecognized: string[];
+  // Même fichier référencé par des animaux de comptes différents : jamais copié ni supprimé.
+  shared: string[];
+  // Déjà dans le bucket : jamais touché.
+  alreadyInStorage: number;
+};
+
+function legacyKeyOf(row: PetProofRow) {
+  if (isBirthDateProofStorageKey(row.birthDateProofKey)) return null;
+  if (row.birthDateProofKey) return isUploadThingKey(row.birthDateProofKey) ? row.birthDateProofKey : null;
+  return extractUploadThingKeyFromUrl(row.birthDateProofUrl);
+}
+
+export function planBirthDateProofLegacyCopy(rows: readonly PetProofRow[]): LegacyCopyPlan {
+  const ownersByKey = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const key = legacyKeyOf(row);
+    if (!key) continue;
+    const owners = ownersByKey.get(key) ?? new Set<string>();
+    owners.add(row.ownerId);
+    ownersByKey.set(key, owners);
+  }
+
+  const plan: LegacyCopyPlan = { copies: [], unrecognized: [], shared: [], alreadyInStorage: 0 };
+  for (const row of rows) {
+    if (isBirthDateProofStorageKey(row.birthDateProofKey)) {
+      plan.alreadyInStorage += 1;
+      continue;
+    }
+    if (!row.birthDateProofKey && !row.birthDateProofUrl) continue;
+    const legacyKey = legacyKeyOf(row);
+    if (!legacyKey) plan.unrecognized.push(row.id);
+    else if ((ownersByKey.get(legacyKey)?.size ?? 0) > 1) plan.shared.push(row.id);
+    else plan.copies.push({ row, legacyKey });
+  }
+  return plan;
+}
+
+function sameBytes(left: Uint8Array, right: Uint8Array) {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+export type LegacyCopyIssue = { id: string; reason: string };
+
+export async function runBirthDateProofLegacyCopy({
   apply,
+  deleteLegacy,
   store,
-  api,
-  batchSize = 50,
+  legacy,
+  bucket,
 }: {
   apply: boolean;
-  store: AclStore;
-  api: AclApi;
-  batchSize?: number;
+  deleteLegacy: boolean;
+  store: LegacyCopyStore;
+  legacy: LegacyFileApi;
+  bucket: StorageBucketApi;
 }) {
-  const rows = await store.findRowsWithProof();
-  const keys = [...new Set(
-    rows.map((row) => row.birthDateProofKey).filter((key): key is string => isUploadThingKey(key))
-  )];
-  // Sans clé : le script de clés doit passer avant, sinon le fichier basculé
-  // ne serait plus lisible que par une clé tirée de l'adresse.
-  const withoutKey = rows.filter((row) => !row.birthDateProofKey).map((row) => row.id);
+  if (deleteLegacy && !apply) {
+    throw new Error("--delete-legacy demande --apply : la suppression suit une copie relue et enregistrée.");
+  }
+  const plan = planBirthDateProofLegacyCopy(await store.findRowsWithProof());
+  const rejected: LegacyCopyIssue[] = [];
+  const failed: LegacyCopyIssue[] = [];
+  let copied = 0;
+  let legacyDeleted = 0;
+  let legacyKept = 0;
 
-  const failedKeys: string[] = [];
-  let switched = 0;
   if (apply) {
-    for (let index = 0; index < keys.length; index += batchSize) {
-      const batch = keys.slice(index, index + batchSize);
+    for (const { row, legacyKey } of plan.copies) {
+      let bytes: Uint8Array;
       try {
-        const result = await api.updateACL(batch, "private");
-        if (result.success) switched += batch.length;
-        else failedKeys.push(...batch);
+        bytes = await legacy.download(legacyKey, BIRTH_DATE_PROOF_MAX_BYTES);
       } catch {
-        failedKeys.push(...batch);
+        failed.push({ id: row.id, reason: "téléchargement UploadThing impossible" });
+        continue;
+      }
+      if (bytes.length === 0 || bytes.length > BIRTH_DATE_PROOF_MAX_BYTES) {
+        rejected.push({ id: row.id, reason: "taille hors limite (vide ou plus de 4 Mo)" });
+        continue;
+      }
+      const fileType = detectBirthDateProofFileType(bytes);
+      if (!fileType) {
+        rejected.push({ id: row.id, reason: "type non accepté (ni JPEG, PNG, WebP, HEIC, ni PDF)" });
+        continue;
+      }
+      const storageKey = createMigratedBirthDateProofKey(row.ownerId, row.id, fileType.extension);
+      if (!isMigratedBirthDateProofKey(storageKey)) {
+        rejected.push({ id: row.id, reason: "identifiant d'animal ou de compte inattendu" });
+        continue;
+      }
+
+      // Retire une copie créée par ce passage quand elle ne sera pas enregistrée.
+      const discard = async (created: boolean) => {
+        if (created) await bucket.remove(storageKey).catch(() => undefined);
+      };
+
+      let created = false;
+      try {
+        created = (await bucket.upload(storageKey, bytes, fileType.contentType)) === "created";
+        const copy = await bucket.download(storageKey);
+        if (!sameBytes(bytes, copy)) {
+          await discard(created);
+          failed.push({ id: row.id, reason: "copie relue différente de l'original" });
+          continue;
+        }
+      } catch {
+        failed.push({ id: row.id, reason: "envoi ou relecture dans le bucket impossible" });
+        continue;
+      }
+
+      let written = 0;
+      try {
+        written = await store.replaceWithStorageKey(row, storageKey);
+      } catch {
+        // Copie gardée : l'écriture a pu passer. Un nouveau passage la retrouve.
+        failed.push({ id: row.id, reason: "écriture en base incertaine, à relancer" });
+        continue;
+      }
+      if (written === 0) {
+        // Fiche modifiée entre la lecture et l'écriture : rien n'est enregistré.
+        await discard(created);
+        failed.push({ id: row.id, reason: "fiche modifiée pendant la copie, à relancer" });
+        continue;
+      }
+      copied += 1;
+
+      if (!deleteLegacy) continue;
+      try {
+        if ((await store.countLegacyReferences(legacyKey)) > 0) {
+          // Encore référencé (autre animal du même compte pas encore copié) :
+          // supprimé au passage du dernier.
+          legacyKept += 1;
+          continue;
+        }
+        const result = await legacy.deleteFiles([legacyKey]);
+        if (result.success) legacyDeleted += 1;
+        else failed.push({ id: row.id, reason: "copie faite, ancien fichier UploadThing non supprimé" });
+      } catch {
+        failed.push({ id: row.id, reason: "copie faite, ancien fichier UploadThing non supprimé" });
       }
     }
   }
 
-  return { apply, toSwitch: keys.length, switched, failedKeys, withoutKey };
+  return {
+    apply,
+    deleteLegacy,
+    toCopy: plan.copies.length,
+    copied,
+    alreadyInStorage: plan.alreadyInStorage,
+    unrecognized: plan.unrecognized,
+    shared: plan.shared,
+    rejected,
+    failed,
+    legacyDeleted,
+    legacyKept,
+  };
 }

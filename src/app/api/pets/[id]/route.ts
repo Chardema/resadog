@@ -299,7 +299,8 @@ export async function DELETE(
       where: { id },
     });
 
-    // Le justificatif n'a plus de raison d'être conservé chez UploadThing.
+    // Le justificatif n'a plus de raison d'être conservé (bucket privé, ou
+    // UploadThing pour un ancien fichier pas encore copié).
     // Échec journalisé : la fiche est déjà supprimée.
     try {
       await deleteBirthDateProofFiles([existingPet]);

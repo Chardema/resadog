@@ -48,7 +48,10 @@ if (target === "production") {
     "RESEND_FROM",
     "RESEND_BUG_FROM",
     "DEV_EMAIL",
-    "TWO_FACTOR_ENCRYPTION_KEY"
+    "TWO_FACTOR_ENCRYPTION_KEY",
+    // Bucket privé des justificatifs de naissance : serveur seulement.
+    "SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY"
   );
 }
 

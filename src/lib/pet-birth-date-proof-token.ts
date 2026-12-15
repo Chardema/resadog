@@ -1,9 +1,11 @@
 import { createHmac, timingSafeEqual } from "crypto";
-import { isUploadThingKey } from "@/lib/pet-birth-date-proof";
+import { isBirthDateProofUploadKey } from "@/lib/pet-birth-date-proof";
 
 /**
  * Preuve sans état qu'une clé de justificatif vient d'un envoi de ce compte
- * (C50, serveur seulement). À la fin de l'envoi, le serveur rend un jeton
+ * (C50, serveur seulement). Seules les clés d'envoi du bucket
+ * (« <userId>/<uuid>.<ext> », userId de ce compte) sont signées ou acceptées.
+ * À la fin de l'envoi (POST /api/pets/birth-date-proof), le serveur rend un jeton
  * « <expiration en ms>.<HMAC-SHA256 base64url> » signé avec AUTH_SECRET (ou
  * NEXTAUTH_SECRET) sur « pet-birth-date-proof:<userId>:<clé>:<expiration> ».
  * Les routes des animaux refusent toute clé nouvelle sans ce jeton : une
@@ -25,7 +27,7 @@ function sign(secret: string, userId: string, key: string, expiresAt: number) {
 /** Jeton rendu à la fin de l'envoi ; null sans secret (aucune clé acceptée). */
 export function signBirthDateProofUpload(userId: string, key: string, now = Date.now()) {
   const secret = getSecret();
-  if (!secret || !isUploadThingKey(key)) return null;
+  if (!secret || !isBirthDateProofUploadKey(key, userId)) return null;
   const expiresAt = now + BIRTH_DATE_PROOF_UPLOAD_TTL_MS;
   return `${expiresAt}.${sign(secret, userId, key, expiresAt)}`;
 }
@@ -33,7 +35,7 @@ export function signBirthDateProofUpload(userId: string, key: string, now = Date
 /** Vrai si la clé a été envoyée par ce compte et que le jeton n'a pas expiré. */
 export function isBirthDateProofUploadValid(token: unknown, userId: string, key: unknown, now = Date.now()) {
   const secret = getSecret();
-  if (!secret || typeof token !== "string" || !isUploadThingKey(key)) return false;
+  if (!secret || typeof token !== "string" || !isBirthDateProofUploadKey(key, userId)) return false;
   const match = /^(\d{1,15})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!match) return false;
   const expiresAt = Number(match[1]);

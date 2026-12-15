@@ -1,9 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// C50 : envoi en accès privé, clé + jeton rendus (jamais d'adresse), jeton
-// lié au compte et à la clé ; e-mail à l'équipe vers la route de lecture ;
-// C51 : fichiers d'un compte supprimés chez UploadThing. Tout est simulé.
-const { mockAuth, mockSend, mockEmailLogCreate, mockPetFindMany, mockDeleteFiles, ResendMock } = vi.hoisted(() => {
+// C50 : envoi dans le bucket privé Supabase par la route d'envoi, clé + jeton
+// rendus (jamais d'adresse), jeton lié au compte et à la clé ; e-mail à
+// l'équipe vers la route de lecture ; C51 : fichiers d'un compte supprimés
+// dans le bon stockage (bucket ou ancien UploadThing). Tout est simulé.
+const {
+  mockAuth,
+  mockSend,
+  mockEmailLogCreate,
+  mockPetFindMany,
+  mockDeleteFiles,
+  mockUpload,
+  mockRemove,
+  ResendMock,
+} = vi.hoisted(() => {
   const mockSend = vi.fn();
   return {
     mockAuth: vi.fn(),
@@ -11,6 +21,8 @@ const { mockAuth, mockSend, mockEmailLogCreate, mockPetFindMany, mockDeleteFiles
     mockEmailLogCreate: vi.fn(),
     mockPetFindMany: vi.fn(),
     mockDeleteFiles: vi.fn(),
+    mockUpload: vi.fn(),
+    mockRemove: vi.fn(),
     ResendMock: vi.fn(function ResendMock() {
       return { emails: { send: mockSend } };
     }),
@@ -25,15 +37,21 @@ vi.mock("@/lib/db/prisma", () => ({
 vi.mock("@/lib/uploadthing-server", () => ({
   getUploadThingApi: () => ({ deleteFiles: mockDeleteFiles }),
 }));
+vi.mock("@/lib/birth-date-proof-storage", () => ({
+  getBirthDateProofBucket: () => ({ upload: mockUpload, remove: mockRemove }),
+}));
 
 import { ourFileRouter } from "@/app/api/uploadthing/core";
+import { POST } from "@/app/api/pets/birth-date-proof/route";
 import { sendPetBirthDateProofSubmittedAdminEmail } from "@/lib/email";
 import {
+  BIRTH_DATE_PROOF_MAX_BYTES,
   extractUploadThingKeyFromUrl,
   getBirthDateProofFileKey,
   getBirthDateProofPath,
   getOwnerReadableBirthDateProofKey,
   hasBirthDateProof,
+  isBirthDateProofUploadKey,
 } from "@/lib/pet-birth-date-proof";
 import {
   BIRTH_DATE_PROOF_UPLOAD_TTL_MS,
@@ -41,8 +59,19 @@ import {
   resolveBirthDateProofInput,
   signBirthDateProofUpload,
 } from "@/lib/pet-birth-date-proof-token";
+import { detectBirthDateProofFileType } from "@/lib/pet-birth-date-proof-upload";
 import { deleteBirthDateProofFiles, deleteUserBirthDateProofFiles } from "@/lib/pet-birth-date-proof-files";
 import { getPetProfileCompletion } from "@/lib/pets";
+import { UPLOADS_DISABLED_MESSAGE } from "@/lib/runtime-env";
+
+const KEY_A = "owner-1/0f8e1c2a-3b4d-4e5f-8a6b-7c8d9e0f1a2b.pdf";
+const KEY_B = "owner-1/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d.png";
+
+const PDF = new TextEncoder().encode("%PDF-1.7\ncarnet de santé");
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
+const WEBP = new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ");
+const HEIC = new Uint8Array([0, 0, 0, 0x18, ...new TextEncoder().encode("ftypheic"), 0, 0, 0, 0]);
 
 beforeEach(() => {
   vi.stubEnv("AUTH_SECRET", "secret-de-test-justificatif-0123456789");
@@ -54,24 +83,138 @@ afterEach(() => {
 });
 
 describe("routeur UploadThing", () => {
-  it("justificatif : image et PDF en accès privé ; photo de l'animal inchangée (publique)", () => {
-    const proofConfig = ourFileRouter.petAgeProof.routerConfig as Record<string, { acl?: string }>;
-    expect(proofConfig.image?.acl).toBe("private");
-    expect(proofConfig.pdf?.acl).toBe("private");
+  it("le justificatif n'y passe plus ; photo de l'animal inchangée (publique)", () => {
+    expect(Object.keys(ourFileRouter)).toEqual(["petImage"]);
     const imageConfig = ourFileRouter.petImage.routerConfig as Record<string, { acl?: string }>;
     expect(imageConfig.image?.acl).toBeUndefined();
   });
+});
 
-  it("fin d'envoi du justificatif : clé et jeton valable pour ce compte, aucune adresse", async () => {
-    const result = await ourFileRouter.petAgeProof.onUploadComplete({
-      metadata: { userId: "owner-1" },
-      file: { key: "cle-privee", url: "https://app.ufs.sh/f/cle-privee", ufsUrl: "https://app.ufs.sh/f/cle-privee" },
-    } as never);
+describe("route d'envoi du justificatif (bucket privé)", () => {
+  function send(files: { bytes: Uint8Array; name?: string; type?: string }[], headers?: Record<string, string>) {
+    const form = new FormData();
+    for (const { bytes, name = "carnet.pdf", type = "application/pdf" } of files) {
+      form.append("file", new File([new Uint8Array(bytes)], name, { type }));
+    }
+    return POST(new Request("https://example.test/api/pets/birth-date-proof", { method: "POST", body: form, headers }));
+  }
 
-    expect(result).toEqual({ uploadedBy: "owner-1", key: "cle-privee", proofToken: expect.any(String) });
-    expect(JSON.stringify(result)).not.toContain("https://");
-    expect(isBirthDateProofUploadValid(result.proofToken, "owner-1", "cle-privee")).toBe(true);
-    expect(isBirthDateProofUploadValid(result.proofToken, "autre-client", "cle-privee")).toBe(false);
+  beforeEach(() => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    mockAuth.mockReset().mockResolvedValue({ user: { id: "owner-1", role: "CLIENT" } });
+    mockUpload.mockReset().mockResolvedValue({ data: { path: "x" }, error: null });
+  });
+
+  it("hors production : refusé avant toute session, rien n'est envoyé", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const response = await send([{ bytes: PDF }]);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: UPLOADS_DISABLED_MESSAGE });
+    expect(mockAuth).not.toHaveBeenCalled();
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("sans session : 401, rien n'est envoyé", async () => {
+    mockAuth.mockResolvedValue(null);
+    const response = await send([{ bytes: PDF }]);
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("plus de 4 Mo : 413, rien n'est envoyé", async () => {
+    const big = new Uint8Array(BIRTH_DATE_PROOF_MAX_BYTES + 1);
+    big.set(PDF);
+    const response = await send([{ bytes: big }]);
+
+    expect(response.status).toBe(413);
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("taille annoncée trop grande : 413 sans lire le corps", async () => {
+    const response = await send([{ bytes: PDF }], { "content-length": String(BIRTH_DATE_PROOF_MAX_BYTES * 2) });
+
+    expect(response.status).toBe(413);
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("mauvais type lu sur les octets (nom et type annoncés trompeurs) : 415", async () => {
+    const response = await send([{ bytes: new TextEncoder().encode("<html>"), name: "carnet.pdf", type: "application/pdf" }]);
+
+    expect(response.status).toBe(415);
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("deux fichiers : 400 ; aucun fichier : 400 ; fichier vide : 400", async () => {
+    expect((await send([{ bytes: PDF }, { bytes: PNG }])).status).toBe(400);
+    expect((await send([])).status).toBe(400);
+    expect((await send([{ bytes: new Uint8Array() }])).status).toBe(400);
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+
+  it("succès : chemin <userId>/<uuid>.<ext> tiré au hasard, sans écrasement, type lu sur les octets, jeton valide", async () => {
+    const response = await send([{ bytes: PDF, name: "../../autre-compte/secret.png", type: "image/png" }]);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const body = (await response.json()) as { key: string; proofToken: string };
+    expect(Object.keys(body).sort()).toEqual(["key", "proofToken"]);
+    expect(body.key).toMatch(/^owner-1\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/);
+    expect(isBirthDateProofUploadKey(body.key, "owner-1")).toBe(true);
+    expect(JSON.stringify(body)).not.toContain("https://");
+    expect(isBirthDateProofUploadValid(body.proofToken, "owner-1", body.key)).toBe(true);
+    expect(isBirthDateProofUploadValid(body.proofToken, "autre-client", body.key)).toBe(false);
+
+    expect(mockUpload).toHaveBeenCalledTimes(1);
+    const [path, bytes, options] = mockUpload.mock.calls[0];
+    expect(path).toBe(body.key);
+    expect(bytes).toEqual(PDF);
+    expect(options).toEqual({ contentType: "application/pdf", upsert: false });
+  });
+
+  it("deux envois : deux chemins différents", async () => {
+    const first = (await (await send([{ bytes: PDF }])).json()) as { key: string };
+    const second = (await (await send([{ bytes: PDF }])).json()) as { key: string };
+    expect(first.key).not.toBe(second.key);
+  });
+
+  it("erreur du bucket : 502, aucune clé rendue", async () => {
+    mockUpload.mockResolvedValue({ data: null, error: { message: "refusé" } });
+    const response = await send([{ bytes: PDF }]);
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).not.toHaveProperty("key");
+  });
+
+  it("sans secret serveur : 500 et rien n'est envoyé (la clé ne serait jamais acceptée)", async () => {
+    vi.stubEnv("AUTH_SECRET", "");
+    vi.stubEnv("NEXTAUTH_SECRET", "");
+    const response = await send([{ bytes: PDF }]);
+
+    expect(response.status).toBe(500);
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
+});
+
+describe("type du fichier lu sur les premiers octets", () => {
+  it.each([
+    ["JPEG", JPEG, "jpg", "image/jpeg"],
+    ["PNG", PNG, "png", "image/png"],
+    ["WebP", WEBP, "webp", "image/webp"],
+    ["HEIC", HEIC, "heic", "image/heic"],
+    ["PDF", PDF, "pdf", "application/pdf"],
+  ])("%s", (_label, bytes, extension, contentType) => {
+    expect(detectBirthDateProofFileType(bytes)).toEqual({ extension, contentType });
+  });
+
+  it.each([
+    ["texte", new TextEncoder().encode("bonjour")],
+    ["GIF", new TextEncoder().encode("GIF89a")],
+    ["vide", new Uint8Array()],
+  ])("%s : refusé", (_label, bytes) => {
+    expect(detectBirthDateProofFileType(bytes)).toBeNull();
   });
 });
 
@@ -79,30 +222,33 @@ describe("jeton d'envoi", () => {
   const now = Date.UTC(2026, 11, 15, 10, 0, 0);
 
   it("lié au compte, à la clé et limité dans le temps", () => {
-    const token = signBirthDateProofUpload("owner-1", "cle-a", now);
-    expect(isBirthDateProofUploadValid(token, "owner-1", "cle-a", now)).toBe(true);
-    expect(isBirthDateProofUploadValid(token, "owner-2", "cle-a", now)).toBe(false);
-    expect(isBirthDateProofUploadValid(token, "owner-1", "cle-b", now)).toBe(false);
-    expect(isBirthDateProofUploadValid(token, "owner-1", "cle-a", now + BIRTH_DATE_PROOF_UPLOAD_TTL_MS + 1)).toBe(false);
-    expect(isBirthDateProofUploadValid("123.faux", "owner-1", "cle-a", now)).toBe(false);
-    expect(isBirthDateProofUploadValid(undefined, "owner-1", "cle-a", now)).toBe(false);
+    const token = signBirthDateProofUpload("owner-1", KEY_A, now);
+    expect(isBirthDateProofUploadValid(token, "owner-1", KEY_A, now)).toBe(true);
+    expect(isBirthDateProofUploadValid(token, "owner-2", KEY_A, now)).toBe(false);
+    expect(isBirthDateProofUploadValid(token, "owner-1", KEY_B, now)).toBe(false);
+    expect(isBirthDateProofUploadValid(token, "owner-1", KEY_A, now + BIRTH_DATE_PROOF_UPLOAD_TTL_MS + 1)).toBe(false);
+    expect(isBirthDateProofUploadValid("123.faux", "owner-1", KEY_A, now)).toBe(false);
+    expect(isBirthDateProofUploadValid(undefined, "owner-1", KEY_A, now)).toBe(false);
   });
 
   it("sans secret serveur : aucun jeton, aucune clé acceptée", () => {
-    const token = signBirthDateProofUpload("owner-1", "cle-a", now);
+    const token = signBirthDateProofUpload("owner-1", KEY_A, now);
     vi.stubEnv("AUTH_SECRET", "");
     vi.stubEnv("NEXTAUTH_SECRET", "");
-    expect(signBirthDateProofUpload("owner-1", "cle-a", now)).toBeNull();
-    expect(isBirthDateProofUploadValid(token, "owner-1", "cle-a", now)).toBe(false);
+    expect(signBirthDateProofUpload("owner-1", KEY_A, now)).toBeNull();
+    expect(isBirthDateProofUploadValid(token, "owner-1", KEY_A, now)).toBe(false);
   });
 
-  it("une adresse n'est jamais une clé acceptable", () => {
-    expect(signBirthDateProofUpload("owner-1", "https://utfs.io/f/cle")).toBeNull();
-    expect(resolveBirthDateProofInput({
-      key: "https://utfs.io/f/cle",
-      token: "x",
-      userId: "owner-1",
-    })).toEqual({ kind: "invalid" });
+  it.each([
+    ["adresse", "https://utfs.io/f/cle"],
+    ["ancienne clé UploadThing", "cle-uploadthing"],
+    ["clé d'un autre compte", "owner-2/0f8e1c2a-3b4d-4e5f-8a6b-7c8d9e0f1a2b.pdf"],
+    ["copie du script de reprise", "legacy/owner-1/pet-1.pdf"],
+    ["remontée de dossier", "owner-1/../owner-2/0f8e1c2a-3b4d-4e5f-8a6b-7c8d9e0f1a2b.pdf"],
+    ["extension non acceptée", "owner-1/0f8e1c2a-3b4d-4e5f-8a6b-7c8d9e0f1a2b.html"],
+  ])("%s : jamais une clé acceptable", (_label, key) => {
+    expect(signBirthDateProofUpload("owner-1", key)).toBeNull();
+    expect(resolveBirthDateProofInput({ key, token: "x", userId: "owner-1" })).toEqual({ kind: "invalid" });
   });
 
   it("champ absent : inchangé ; vide : retiré ; même clé : inchangé", () => {
@@ -134,17 +280,22 @@ describe("clé tirée d'une ancienne adresse", () => {
     expect(extractUploadThingKeyFromUrl(url)).toBeNull();
   });
 
-  it("clé enregistrée prioritaire, sinon clé de l'adresse", () => {
+  it("clé enregistrée prioritaire (bucket ou ancienne clé), sinon clé de l'adresse", () => {
     expect(getBirthDateProofFileKey({ birthDateProofKey: "cle", birthDateProofUrl: "https://utfs.io/f/autre" })).toBe("cle");
+    expect(getBirthDateProofFileKey({ birthDateProofKey: KEY_A, birthDateProofUrl: null })).toBe(KEY_A);
+    expect(getBirthDateProofFileKey({ birthDateProofKey: "legacy/o1/p1.pdf", birthDateProofUrl: null })).toBe("legacy/o1/p1.pdf");
     expect(getBirthDateProofFileKey({ birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/autre" })).toBe("autre");
     expect(hasBirthDateProof({ birthDateProofKey: null, birthDateProofUrl: null })).toBe(false);
     expect(getBirthDateProofPath("pet-1")).toBe("/api/pets/pet-1/birth-date-proof");
   });
 
-  it("lisible par le propriétaire : seulement une clé sans ancienne adresse (envoi à jeton)", () => {
-    expect(getOwnerReadableBirthDateProofKey({ birthDateProofKey: "cle", birthDateProofUrl: null })).toBe("cle");
-    expect(getOwnerReadableBirthDateProofKey({ birthDateProofKey: "cle", birthDateProofUrl: "https://utfs.io/f/cle" })).toBeNull();
-    expect(getOwnerReadableBirthDateProofKey({ birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle" })).toBeNull();
+  it("lisible par le propriétaire : seulement une clé d'envoi de son compte, sans ancienne adresse", () => {
+    expect(getOwnerReadableBirthDateProofKey({ ownerId: "owner-1", birthDateProofKey: KEY_A, birthDateProofUrl: null })).toBe(KEY_A);
+    expect(getOwnerReadableBirthDateProofKey({ ownerId: "owner-2", birthDateProofKey: KEY_A, birthDateProofUrl: null })).toBeNull();
+    expect(getOwnerReadableBirthDateProofKey({ ownerId: "owner-1", birthDateProofKey: KEY_A, birthDateProofUrl: "https://utfs.io/f/cle" })).toBeNull();
+    expect(getOwnerReadableBirthDateProofKey({ ownerId: "o1", birthDateProofKey: "legacy/o1/p1.pdf", birthDateProofUrl: null })).toBeNull();
+    expect(getOwnerReadableBirthDateProofKey({ ownerId: "owner-1", birthDateProofKey: "cle", birthDateProofUrl: null })).toBeNull();
+    expect(getOwnerReadableBirthDateProofKey({ ownerId: "owner-1", birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle" })).toBeNull();
   });
 
   it("profil complet avec une clé seule (nouveaux fichiers) ou une adresse seule (anciens)", () => {
@@ -163,7 +314,7 @@ describe("clé tirée d'une ancienne adresse", () => {
       emergencyContact: "06",
     };
     const options = { requireBirthDateProof: true };
-    expect(getPetProfileCompletion({ ...base, birthDateProofKey: "cle" }, options).isComplete).toBe(true);
+    expect(getPetProfileCompletion({ ...base, birthDateProofKey: KEY_A }, options).isComplete).toBe(true);
     expect(getPetProfileCompletion({ ...base, birthDateProofUrl: "https://utfs.io/f/cle" }, options).isComplete).toBe(true);
     expect(getPetProfileCompletion({ ...base }, options).missingFields.map(({ key }) => key)).toEqual(["birthDateProofUrl"]);
   });
@@ -180,7 +331,7 @@ describe("e-mail à l'équipe : lien vers la route, jamais vers le fichier", () 
       petName: "Sasha",
       species: "DOG",
       birthDate: new Date("2020-01-01T00:00:00.000Z"),
-      proofReference: "cle-tres-privee",
+      proofReference: KEY_A,
       userName: "Camille",
       userEmail: "client@example.com",
     });
@@ -189,8 +340,8 @@ describe("e-mail à l'équipe : lien vers la route, jamais vers le fichier", () 
     const payload = mockSend.mock.calls[0][0] as { text: string; html: string };
     for (const body of [payload.text, payload.html]) {
       expect(body).toContain("/api/pets/pet-1/birth-date-proof");
-      expect(body).not.toContain("cle-tres-privee");
-      expect(body).not.toMatch(/utfs\.io|ufs\.sh|uploadthing\.com/);
+      expect(body).not.toContain(KEY_A);
+      expect(body).not.toMatch(/utfs\.io|ufs\.sh|uploadthing\.com|supabase/);
     }
   });
 });
@@ -198,10 +349,11 @@ describe("e-mail à l'équipe : lien vers la route, jamais vers le fichier", () 
 describe("suppression des justificatifs (C51)", () => {
   beforeEach(() => {
     mockDeleteFiles.mockReset().mockResolvedValue({ success: true, deletedCount: 2 });
+    mockRemove.mockReset().mockResolvedValue({ data: [{ name: "x" }], error: null });
     mockPetFindMany.mockReset();
   });
 
-  it("compte supprimé : toutes les clés de ses animaux (dont anciennes adresses), sans doublon", async () => {
+  it("compte supprimé : anciennes clés chez UploadThing, sans doublon ; bucket non appelé", async () => {
     mockPetFindMany
       .mockResolvedValueOnce([
         { birthDateProofKey: "cle-1", birthDateProofUrl: null },
@@ -220,6 +372,21 @@ describe("suppression des justificatifs (C51)", () => {
     // Contrôle des autres comptes avant suppression.
     expect(mockPetFindMany.mock.calls[1][0].where.ownerId).toEqual({ not: "owner-1" });
     expect(mockDeleteFiles).toHaveBeenCalledWith(["cle-1", "cle-2"]);
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it("chaque clé vers son stockage : bucket (envoi et copie du script) par remove(), ancienne clé chez UploadThing", async () => {
+    mockRemove.mockResolvedValue({ data: [{ name: "a" }, { name: "b" }], error: null });
+    mockDeleteFiles.mockResolvedValue({ success: true, deletedCount: 1 });
+    mockPetFindMany.mockResolvedValueOnce([]);
+
+    await expect(deleteBirthDateProofFiles([
+      { birthDateProofKey: KEY_A, birthDateProofUrl: null },
+      { birthDateProofKey: "legacy/o1/p1.png", birthDateProofUrl: null },
+      { birthDateProofKey: "cle-ancienne", birthDateProofUrl: null },
+    ])).resolves.toEqual({ keys: [KEY_A, "legacy/o1/p1.png", "cle-ancienne"], kept: [], deletedCount: 3 });
+    expect(mockRemove).toHaveBeenCalledWith([KEY_A, "legacy/o1/p1.png"]);
+    expect(mockDeleteFiles).toHaveBeenCalledWith(["cle-ancienne"]);
   });
 
   it("fichier aussi référencé par un autre compte (ancienne adresse copiée) : gardé", async () => {
@@ -235,10 +402,20 @@ describe("suppression des justificatifs (C51)", () => {
     expect(mockDeleteFiles).toHaveBeenCalledWith(["cle-1"]);
   });
 
-  it("aucun justificatif : aucun appel à UploadThing", async () => {
+  it("clé du bucket encore référencée par un autre compte : gardée, remove() non appelé", async () => {
+    mockPetFindMany
+      .mockResolvedValueOnce([{ birthDateProofKey: KEY_A, birthDateProofUrl: null }])
+      .mockResolvedValueOnce([{ birthDateProofKey: KEY_A, birthDateProofUrl: null }]);
+
+    await expect(deleteUserBirthDateProofFiles("owner-1")).resolves.toEqual({ keys: [], kept: [KEY_A], deletedCount: 0 });
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it("aucun justificatif : aucun appel au stockage", async () => {
     await expect(deleteBirthDateProofFiles([{ birthDateProofKey: null, birthDateProofUrl: null }]))
       .resolves.toEqual({ keys: [], kept: [], deletedCount: 0 });
     expect(mockDeleteFiles).not.toHaveBeenCalled();
+    expect(mockRemove).not.toHaveBeenCalled();
     expect(mockPetFindMany).not.toHaveBeenCalled();
   });
 
@@ -249,5 +426,14 @@ describe("suppression des justificatifs (C51)", () => {
     mockDeleteFiles.mockRejectedValue(new Error("UploadThing indisponible"));
 
     await expect(deleteUserBirthDateProofFiles("owner-1")).rejects.toThrow("UploadThing indisponible");
+  });
+
+  it("erreur du bucket propagée", async () => {
+    mockPetFindMany
+      .mockResolvedValueOnce([{ birthDateProofKey: KEY_A, birthDateProofUrl: null }])
+      .mockResolvedValueOnce([]);
+    mockRemove.mockResolvedValue({ data: null, error: { message: "bucket indisponible" } });
+
+    await expect(deleteUserBirthDateProofFiles("owner-1")).rejects.toThrow("bucket indisponible");
   });
 });

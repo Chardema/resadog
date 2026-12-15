@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // C50 (clé du justificatif, e-mails à l'équipe), C19 (validation retirée ou
 // refusée après changement) et C51 (fichier supprimé avec la fiche).
-// Prisma, e-mails et UploadThing simulés.
-const { mockAuth, mockPet, mockBookingCount, mockSendProofEmail, mockDeleteFiles } = vi.hoisted(() => ({
+// Prisma, e-mails, UploadThing et bucket Supabase simulés.
+const { mockAuth, mockPet, mockBookingCount, mockSendProofEmail, mockDeleteFiles, mockRemove } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   mockPet: {
     findUnique: vi.fn(),
@@ -15,6 +15,7 @@ const { mockAuth, mockPet, mockBookingCount, mockSendProofEmail, mockDeleteFiles
   mockBookingCount: vi.fn(),
   mockSendProofEmail: vi.fn(),
   mockDeleteFiles: vi.fn(),
+  mockRemove: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }));
@@ -25,12 +26,20 @@ vi.mock("@/lib/email", () => ({ sendPetBirthDateProofSubmittedAdminEmail: mockSe
 vi.mock("@/lib/uploadthing-server", () => ({
   getUploadThingApi: () => ({ deleteFiles: mockDeleteFiles }),
 }));
+vi.mock("@/lib/birth-date-proof-storage", () => ({
+  getBirthDateProofBucket: () => ({ remove: mockRemove }),
+}));
 
 import { POST } from "@/app/api/pets/route";
 import { DELETE, PUT } from "@/app/api/pets/[id]/route";
 import { signBirthDateProofUpload } from "@/lib/pet-birth-date-proof-token";
 
 const CLIENT = { user: { id: "owner-1", role: "CLIENT" } };
+
+// Clés d'envoi du bucket (« <userId>/<uuid>.<ext> »).
+const NEW_KEY = "owner-1/0f8e1c2a-3b4d-4e5f-8a6b-7c8d9e0f1a2b.pdf";
+const MY_OTHER_KEY = "owner-1/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d.jpg";
+const OTHER_KEY = "autre-client/2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e.pdf";
 
 const petFields = {
   name: "Sasha",
@@ -79,6 +88,7 @@ beforeEach(() => {
   mockBookingCount.mockReset().mockResolvedValue(0);
   mockSendProofEmail.mockReset().mockResolvedValue(undefined);
   mockDeleteFiles.mockReset().mockResolvedValue({ success: true, deletedCount: 1 });
+  mockRemove.mockReset().mockResolvedValue({ data: [], error: null });
   mockPet.create.mockImplementation(async ({ data }) => ({
     id: "pet-new",
     ...data,
@@ -96,23 +106,23 @@ afterEach(() => {
 
 describe("création : le justificatif est une clé envoyée par ce compte", () => {
   it("clé avec le jeton rendu à ce compte : acceptée, seule la clé est enregistrée", async () => {
-    const token = signBirthDateProofUpload("owner-1", "nouvelle-cle");
+    const token = signBirthDateProofUpload("owner-1", NEW_KEY);
     const response = await POST(jsonRequest("POST", {
       ...petFields,
-      birthDateProofKey: "nouvelle-cle",
+      birthDateProofKey: NEW_KEY,
       birthDateProofToken: token,
       birthDateProofUrl: "https://exemple.test/n-importe-quoi.pdf",
     }));
 
     expect(response.status).toBe(201);
     const data = mockPet.create.mock.calls[0][0].data;
-    expect(data.birthDateProofKey).toBe("nouvelle-cle");
+    expect(data.birthDateProofKey).toBe(NEW_KEY);
     expect(data).not.toHaveProperty("birthDateProofUrl");
     expect(data).not.toHaveProperty("birthDateProofToken");
   });
 
   it("clé sans jeton : refusée, rien n'est créé", async () => {
-    const response = await POST(jsonRequest("POST", { ...petFields, birthDateProofKey: "cle-d-un-autre" }));
+    const response = await POST(jsonRequest("POST", { ...petFields, birthDateProofKey: OTHER_KEY }));
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.", code: "BIRTH_DATE_PROOF_NOT_SAVED" });
@@ -120,10 +130,10 @@ describe("création : le justificatif est une clé envoyée par ce compte", () =
   });
 
   it("clé envoyée par un autre compte (jeton signé pour lui) : refusée", async () => {
-    const token = signBirthDateProofUpload("autre-client", "cle-d-un-autre");
+    const token = signBirthDateProofUpload("autre-client", OTHER_KEY);
     const response = await POST(jsonRequest("POST", {
       ...petFields,
-      birthDateProofKey: "cle-d-un-autre",
+      birthDateProofKey: OTHER_KEY,
       birthDateProofToken: token,
     }));
 
@@ -132,10 +142,10 @@ describe("création : le justificatif est une clé envoyée par ce compte", () =
   });
 
   it("jeton d'une autre clé : refusé", async () => {
-    const token = signBirthDateProofUpload("owner-1", "ma-cle");
+    const token = signBirthDateProofUpload("owner-1", MY_OTHER_KEY);
     const response = await POST(jsonRequest("POST", {
       ...petFields,
-      birthDateProofKey: "cle-d-un-autre",
+      birthDateProofKey: OTHER_KEY,
       birthDateProofToken: token,
     }));
 
@@ -155,12 +165,12 @@ describe("création : le justificatif est une clé envoyée par ce compte", () =
   });
 
   it("e-mail à l'équipe : identifiant de l'animal et clé, aucune adresse de fichier", async () => {
-    const token = signBirthDateProofUpload("owner-1", "nouvelle-cle");
-    await POST(jsonRequest("POST", { ...petFields, birthDateProofKey: "nouvelle-cle", birthDateProofToken: token }));
+    const token = signBirthDateProofUpload("owner-1", NEW_KEY);
+    await POST(jsonRequest("POST", { ...petFields, birthDateProofKey: NEW_KEY, birthDateProofToken: token }));
 
     expect(mockSendProofEmail).toHaveBeenCalledTimes(1);
     const args = mockSendProofEmail.mock.calls[0][0];
-    expect(args).toMatchObject({ petId: "pet-new", proofReference: "nouvelle-cle" });
+    expect(args).toMatchObject({ petId: "pet-new", proofReference: NEW_KEY });
     expect(args).not.toHaveProperty("proofUrl");
     expect(JSON.stringify(args)).not.toMatch(/https?:\/\//);
   });
@@ -181,11 +191,11 @@ describe("modification : clé et validation (C19)", () => {
 
   it("clé d'un autre compte : refusée, rien n'est modifié", async () => {
     mockPet.findUnique.mockResolvedValue({ ...storedPet });
-    const token = signBirthDateProofUpload("autre-client", "cle-d-un-autre");
+    const token = signBirthDateProofUpload("autre-client", OTHER_KEY);
 
     const response = await PUT(jsonRequest("PUT", {
       ...petFields,
-      birthDateProofKey: "cle-d-un-autre",
+      birthDateProofKey: OTHER_KEY,
       birthDateProofToken: token,
     }), params);
 
@@ -199,20 +209,20 @@ describe("modification : clé et validation (C19)", () => {
       birthDateProofKey: null,
       birthDateProofUrl: "https://utfs.io/f/ancienne-cle",
     });
-    const token = signBirthDateProofUpload("owner-1", "nouvelle-cle");
+    const token = signBirthDateProofUpload("owner-1", NEW_KEY);
 
     const response = await PUT(jsonRequest("PUT", {
       ...petFields,
-      birthDateProofKey: "nouvelle-cle",
+      birthDateProofKey: NEW_KEY,
       birthDateProofToken: token,
     }), params);
 
     expect(response.status).toBe(200);
     const data = mockPet.update.mock.calls[0][0].data;
-    expect(data).toMatchObject({ birthDateProofKey: "nouvelle-cle", birthDateProofUrl: null, birthDateVerifiedAt: null });
+    expect(data).toMatchObject({ birthDateProofKey: NEW_KEY, birthDateProofUrl: null, birthDateVerifiedAt: null });
     expect(mockSendProofEmail).toHaveBeenCalledWith(expect.objectContaining({
       petId: "pet-1",
-      proofReference: "nouvelle-cle",
+      proofReference: NEW_KEY,
     }));
     expect(mockSendProofEmail.mock.calls[0][0]).not.toHaveProperty("proofUrl");
   });
@@ -248,11 +258,11 @@ describe("modification : clé et validation (C19)", () => {
 
   it("C19 : nouveau justificatif après validation (client) : refusé, la validation reste", async () => {
     mockPet.findUnique.mockResolvedValue({ ...storedPet, birthDateVerifiedAt: new Date("2026-11-01T10:00:00.000Z") });
-    const token = signBirthDateProofUpload("owner-1", "nouvelle-cle");
+    const token = signBirthDateProofUpload("owner-1", NEW_KEY);
 
     const response = await PUT(jsonRequest("PUT", {
       ...petFields,
-      birthDateProofKey: "nouvelle-cle",
+      birthDateProofKey: NEW_KEY,
       birthDateProofToken: token,
     }), params);
 
@@ -288,8 +298,20 @@ describe("modification : clé et validation (C19)", () => {
   });
 });
 
-describe("suppression de la fiche : le justificatif part chez UploadThing (C51)", () => {
-  it("clé enregistrée : fichier supprimé après la fiche", async () => {
+describe("suppression de la fiche : le justificatif part avec elle, dans son stockage (C51)", () => {
+  it("clé du bucket : remove() dans le bucket privé après la fiche, UploadThing non appelé", async () => {
+    mockPet.findUnique.mockResolvedValue({ ...storedPet, birthDateProofKey: NEW_KEY });
+    mockRemove.mockResolvedValue({ data: [{ name: NEW_KEY }], error: null });
+
+    const response = await DELETE(new Request("https://example.test/api/pets/pet-1", { method: "DELETE" }), params);
+
+    expect(response.status).toBe(200);
+    expect(mockPet.delete).toHaveBeenCalledWith({ where: { id: "pet-1" } });
+    expect(mockRemove).toHaveBeenCalledWith([NEW_KEY]);
+    expect(mockDeleteFiles).not.toHaveBeenCalled();
+  });
+
+  it("ancienne clé UploadThing : fichier supprimé chez UploadThing après la fiche, bucket non appelé", async () => {
     mockPet.findUnique.mockResolvedValue({ ...storedPet });
 
     const response = await DELETE(new Request("https://example.test/api/pets/pet-1", { method: "DELETE" }), params);
@@ -297,6 +319,7 @@ describe("suppression de la fiche : le justificatif part chez UploadThing (C51)"
     expect(response.status).toBe(200);
     expect(mockPet.delete).toHaveBeenCalledWith({ where: { id: "pet-1" } });
     expect(mockDeleteFiles).toHaveBeenCalledWith(["cle-enregistree"]);
+    expect(mockRemove).not.toHaveBeenCalled();
   });
 
   it("ancien fichier sans clé : clé tirée de l'adresse", async () => {

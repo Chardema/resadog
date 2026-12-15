@@ -4,6 +4,8 @@
  * Rejouable : une ligne déjà remplie n'est jamais touchée. Un fichier que des
  * animaux de comptes différents référencent (l'ancien champ acceptait
  * n'importe quelle adresse) n'est jamais écrit : il est listé.
+ * Facultatif : la copie vers le bucket privé
+ * (scripts/copy-pet-birth-date-proofs-to-storage.ts) lit aussi l'adresse.
  *
  * À BLANC PAR DÉFAUT : compte et affiche ce qui serait écrit. --apply écrit.
  * Refuse de tourner sans CONFIRM_PET_PROOF_KEY_BACKFILL=oui.

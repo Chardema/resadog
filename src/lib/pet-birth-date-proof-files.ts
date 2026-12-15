@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
-import { getBirthDateProofFileKey } from "@/lib/pet-birth-date-proof";
+import { getBirthDateProofBucket } from "@/lib/birth-date-proof-storage";
+import { getBirthDateProofFileKey, isBirthDateProofStorageKey } from "@/lib/pet-birth-date-proof";
 import { getUploadThingApi } from "@/lib/uploadthing-server";
 
 type PetProofFields = {
@@ -43,10 +44,11 @@ export async function findBirthDateProofKeysReferencedElsewhere(
 }
 
 /**
- * Supprime chez UploadThing les justificatifs de ces animaux (clé enregistrée,
- * sinon clé tirée de l'ancienne adresse), sauf ceux qu'un autre animal
- * référence encore (gardés, rendus dans `kept`). Sans fichier : aucun appel.
- * Les animaux passés doivent déjà être supprimés, ou exclus par
+ * Supprime les justificatifs de ces animaux (clé enregistrée, sinon clé tirée
+ * de l'ancienne adresse), sauf ceux qu'un autre animal référence encore
+ * (gardés, rendus dans `kept`). Clé du bucket : remove() dans le bucket privé ;
+ * ancienne clé UploadThing : deleteFiles() chez UploadThing. Sans fichier :
+ * aucun appel. Les animaux passés doivent déjà être supprimés, ou exclus par
  * `excludeOwnerId` (suppression d'un compte).
  */
 export async function deleteBirthDateProofFiles(
@@ -57,15 +59,25 @@ export async function deleteBirthDateProofFiles(
   const referenced = await findBirthDateProofKeysReferencedElsewhere(candidates, options);
   const keys = candidates.filter((key) => !referenced.has(key));
   const kept = candidates.filter((key) => referenced.has(key));
-  if (keys.length === 0) return { keys, kept, deletedCount: 0 };
-  const result = await getUploadThingApi().deleteFiles(keys);
-  return { keys, kept, deletedCount: result.deletedCount };
+  const storageKeys = keys.filter((key) => isBirthDateProofStorageKey(key));
+  const legacyKeys = keys.filter((key) => !isBirthDateProofStorageKey(key));
+
+  let deletedCount = 0;
+  if (storageKeys.length > 0) {
+    const { data, error } = await getBirthDateProofBucket().remove(storageKeys);
+    if (error) throw new Error(error.message);
+    deletedCount += data.length;
+  }
+  if (legacyKeys.length > 0) {
+    deletedCount += (await getUploadThingApi().deleteFiles(legacyKeys)).deletedCount;
+  }
+  return { keys, kept, deletedCount };
 }
 
 /**
  * Suppression d'un compte (C51) : à appeler AVANT de supprimer l'utilisateur
- * (ses animaux partent avec lui, les clés seraient perdues). Une erreur
- * UploadThing est propagée : ne pas supprimer le compte tant qu'elle n'est pas
+ * (ses animaux partent avec lui, les clés seraient perdues). Une erreur du
+ * stockage est propagée : ne pas supprimer le compte tant qu'elle n'est pas
  * résolue, sinon les fichiers restent sans propriétaire.
  */
 export async function deleteUserBirthDateProofFiles(userId: string) {
