@@ -66,6 +66,7 @@ import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
 import Stripe from "stripe";
+import { pickDates } from "./calendrier-dates.mjs";
 
 const PORT = Number(process.env.PORT) || 3109;
 const LOCALES = (process.env.LOCALES || "fr,de").split(",");
@@ -573,12 +574,10 @@ async function runTunnel(facade, page, client, { tag, locale, service, start, en
 
   // Étape 2 : dates et heures.
   if (service === "DAY_CARE") {
-    await page.locator("#day-care-start-date").fill(start);
-    await page.locator("#day-care-end-date").fill(end);
+    await pickDates(page, start, end);
     await pickParkDay(page);
   } else {
-    await page.locator("#boarding-start-date").fill(start);
-    await page.locator("#boarding-end-date").fill(end);
+    await pickDates(page, start, end);
   }
   await page.waitForTimeout(800);
   await shot(page, step("2", "dates"), { full: true });
@@ -763,8 +762,7 @@ async function caseFive(locale) {
   await waitBarEnabled(page);
   await nextButton(page).click();
   const start = day(3);
-  await page.locator("#day-care-start-date").fill(start);
-  await page.locator("#day-care-end-date").fill(start);
+  await pickDates(page, start, start);
   await pickParkDay(page);
   await waitBarEnabled(page);
   await nextButton(page).click();

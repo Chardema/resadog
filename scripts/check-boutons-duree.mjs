@@ -90,6 +90,10 @@ function day(offset) {
   return date.toISOString().slice(0, 10);
 }
 
+// Section du planning : repérée par ses boutons de durée (les champs de date
+// n'existent plus quand le calendrier public est affiché).
+const PLANNING_SECTION = "[data-no-translate] > section label + div.grid.grid-cols-3";
+
 const DRAFTS = {
   BOARDING: { startDate: day(20), endDate: day(22), startTime: "10:00", endTime: "10:00" },
   HOUSE_SITTING: { startDate: day(20), endDate: day(21), startTime: "09:30", endTime: "19:30" },
@@ -124,7 +128,9 @@ export async function openDateStep(browser, locale, viewport, serviceType, { bro
   }, [locale, { isSimulationManual: true, serviceType, ...DRAFTS[serviceType], visitSlots: [], step: 2 }]);
   const page = await context.newPage();
   await page.goto(`${baseUrl}/booking`, { waitUntil: "networkidle" });
-  await page.waitForSelector("[data-no-translate] > section input[type=date]", { timeout: 20_000 });
+  await page.waitForSelector(PLANNING_SECTION, { timeout: 20_000 });
+  // Calendrier chargé (ou repli sur les champs de date) : la mise en page est stable.
+  await page.waitForSelector("[data-calendar-state]:not([data-calendar-state=loading])", { timeout: 20_000 });
   if (locale !== "fr") {
     await page.waitForFunction((value) => document.documentElement.lang === value, locale, { timeout: 20_000 });
   }
@@ -138,7 +144,7 @@ export async function openDateStep(browser, locale, viewport, serviceType, { bro
 // changement de classes.
 function markPlanning(page) {
   return page.evaluate(() => {
-    const root = [...document.querySelectorAll("div[data-no-translate]")].find((element) => element.querySelector(":scope > section input[type=date]"));
+    const root = [...document.querySelectorAll("div[data-no-translate]")].find((element) => element.querySelector(":scope > section label + div.grid.grid-cols-3"));
     if (!root) return;
     root.setAttribute("data-check-root", "");
     root.parentElement.setAttribute("data-check-frame", "");
