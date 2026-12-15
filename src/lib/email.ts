@@ -10,14 +10,17 @@ import { getCouponDiscountLabel } from "@/lib/offers";
 import { translateFrenchText } from "@/lib/i18n";
 import {
   AUTHORIZATION_EXPIRED_SUBJECT,
+  AUTHORIZATION_REMINDER_SUBJECT,
   BALANCE_EMAIL_SUBJECTS,
   DEPOSIT_CONFIRMATION_SUBJECT,
   PAYMENT_PLAN_LOCALES,
   getAuthorizationExpiredSection,
+  getAuthorizationReminderSection,
   getBalanceEmailSection,
   getDepositConfirmationSection,
   getDepositRequestPaymentRow,
   getDepositRequestSchedule,
+  type AuthorizationReminderInput,
   type BalanceEmailInput,
   type BalanceEmailKind,
   type DepositConfirmationSchedule,
@@ -25,7 +28,7 @@ import {
   type PlanEmailSection,
 } from "@/lib/payment-plan-text";
 import { isProductionDeployment } from "@/lib/runtime-env";
-import { formatBookingAmount, formatClockTime } from "@/lib/booking-locale-format";
+import { formatBookingAmount, formatClockTime, formatShortDateWithYear } from "@/lib/booking-locale-format";
 import { getBirthDateProofPath } from "@/lib/pet-birth-date-proof";
 
 let resend: Resend | null | undefined;
@@ -1481,7 +1484,7 @@ export const sendWelcomeEmail = async (
           body: [
             "Merci de nous avoir rejoints. La Patte Dorée propose des gardes pour chiens et chats près de Disneyland Paris : garderie de jour, hébergement familial sans box, visites à domicile, garde chez vous et promenades.",
             `Zone / adresse de prise en charge : ${SERVICE_LOCATION}. Pour la garderie et l'hébergement, les détails d'arrivée sont confirmés avec la réservation.`,
-            "Comment réserver : 1) ajoutez votre animal et complétez son profil ; 2) choisissez le service et les dates ; 3) vérifiez le tarif puis enregistrez votre carte ; 4) nous validons la demande sous 48 h. Votre carte n'est débitée qu'après acceptation.",
+            "Comment réserver : 1) ajoutez votre animal et complétez son profil ; 2) choisissez le service et les dates ; 3) vérifiez le tarif puis enregistrez votre carte ; 4) Réponse en principe sous 48 h, une fois votre dossier complet. Votre carte n'est débitée qu'après acceptation.",
             "À préparer : identification par puce ou tatouage, vaccins à jour, informations de santé et de comportement, habitudes de repas et contact d'urgence.",
             "À savoir pour la garderie et l'hébergement : deux chats vivent avec nous. Si la cohabitation avec votre animal n'est pas sereine, ils restent dans un espace séparé.",
             "Fidélité : chaque euro dépensé rapporte 1 Patte.",
@@ -1496,7 +1499,7 @@ export const sendWelcomeEmail = async (
           body: [
             "Thank you for joining us. La Patte Dorée offers dog and cat care: day care, cage-free family boarding, home visits, pet sitting in your home and dog walking.",
             `Service area / drop-off location: ${SERVICE_LOCATION_EN}. For day care and boarding, arrival details are confirmed with your booking.`,
-            "How to book: 1) add your pet and complete their profile; 2) choose the service and dates; 3) review the price and register your card; 4) we confirm your request within 48 hours. Your card is charged only after acceptance.",
+            "How to book: 1) add your pet and complete their profile; 2) choose the service and dates; 3) review the price and register your card; 4) You will normally get a reply within 48 h, once your file is complete. Your card is charged only after acceptance.",
             "Please prepare: microchip or tattoo identification, up-to-date vaccinations, health and behaviour information, feeding routine and an emergency contact.",
             "For day care and boarding: two cats live with us. If they are not comfortable sharing the space with your pet, they are kept in a separate area.",
             "Loyalty: every euro spent earns 1 Paw point.",
@@ -1526,7 +1529,7 @@ export const sendWelcomeEmail = async (
             <li>Ajoutez votre animal et complétez son profil.</li>
             <li>Choisissez le service, les dates et vérifiez le tarif.</li>
             <li>Enregistrez votre carte : elle n'est pas débitée à ce stade.</li>
-            <li>Nous répondons sous 48 h. Le paiement est validé uniquement si la garde est acceptée.</li>
+            <li>Réponse en principe sous 48 h, une fois votre dossier complet. Le paiement est validé uniquement si la garde est acceptée.</li>
           </ol>
           ${detailRows(ratesFr)}
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
@@ -1558,7 +1561,7 @@ export const sendWelcomeEmail = async (
             <li>Add your pet and complete their profile.</li>
             <li>Choose a service and dates, then review the price.</li>
             <li>Register your card: it is not charged at this stage.</li>
-            <li>We reply within 48 hours. Payment is confirmed only if the booking is accepted.</li>
+            <li>You will normally get a reply within 48 h, once your file is complete. Payment is confirmed only if the booking is accepted.</li>
           </ol>
           ${detailRows(ratesEn, "en")}
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
@@ -1746,6 +1749,44 @@ export const sendPetBirthDateVerifiedEmail = async (
   }, options?.idempotencyKey);
 };
 
+// E8, cas « demande en attente » : la date de naissance est vérifiée et le
+// dossier de la demande est complet. Le bouton (T31) ouvre la page privée de
+// suivi au lieu de /booking. Sans demande en attente : sendPetBirthDateVerifiedEmail.
+export const sendPetBirthDateVerifiedPendingRequestEmail = async (
+  email: string,
+  userName: string,
+  petName: string,
+  trackingUrl: string,
+  options?: { idempotencyKey?: string }
+) => {
+  const titleFr = "Date de naissance vérifiée";
+  const titleEn = "Date of birth verified";
+  const sentenceFr = `La date de naissance de ${petName} est vérifiée. Votre dossier est complet : Mégane peut maintenant répondre à votre demande.`;
+  const sentenceEn = `${petName}’s date of birth has been verified. Your file is complete: Mégane can now reply to your request.`;
+  const paragraph = (text: string) => `<p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(text)}</p>`;
+  await sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to: email,
+    subject: `${titleFr} / ${titleEn}`,
+    text: bilingualPlainTextEmail({
+      fr: { title: titleFr, greeting: `Bonjour ${userName},`, body: [sentenceFr, `Suivre ma demande : ${trackingUrl}`] },
+      en: { title: titleEn, greeting: `Hello ${userName},`, body: [sentenceEn, `Follow my request: ${trackingUrl}`] },
+    }),
+    html: bilingualEmailLayout({
+      previewFr: sentenceFr,
+      previewEn: sentenceEn,
+      titleFr,
+      titleEn,
+      subtitleFr: `Bonjour ${userName},`,
+      subtitleEn: `Hello ${userName},`,
+      accent: "#15803d",
+      childrenFr: `${paragraph(sentenceFr)}${actionButton("Suivre ma demande", trackingUrl, "#15803d")}`,
+      childrenEn: `${paragraph(sentenceEn)}${actionButton("Follow my request", trackingUrl, "#15803d")}`,
+    }),
+    replyTo: SUPPORT_EMAIL,
+  }, options?.idempotencyKey);
+};
+
 // E9 : renvoi du lien privé de suivi (lot 2a). Textes FR et EN de la spec ;
 // pas d'ES ni de DE, comme les autres e-mails (bilingues FR / EN).
 export const sendTrackingLinkEmail = async (email: string, link: string, expiresAt: Date) => {
@@ -1801,7 +1842,7 @@ export const sendEmailVerificationEmail = async (
             `Lien d'activation : ${verificationUrl}`,
             ...(resumeNote ? [resumeNote.fr] : []),
             `La Patte Dorée propose de l'hébergement familial, de la garde à votre domicile, de la garderie de jour, des visites et des promenades dans le ${SERVICE_LOCATION}.`,
-            "Comment ça marche : complétez le profil de votre animal, choisissez un service et vos dates, vérifiez le prix puis envoyez votre demande. Nous répondons sous 48 h et votre carte n'est débitée qu'après acceptation.",
+            "Comment ça marche : complétez le profil de votre animal, choisissez un service et vos dates, vérifiez le prix puis envoyez votre demande. Réponse en principe sous 48 h, une fois votre dossier complet. Votre carte n'est débitée qu'après acceptation.",
             "Votre animal doit être identifié, à jour de ses vaccins et son profil doit préciser ses besoins de santé, de comportement et d'alimentation.",
             "À savoir pour la garderie et l'hébergement : deux chats vivent avec nous. Si la cohabitation avec votre animal n'est pas sereine, ils restent dans un espace séparé.",
             "Fidélité : chaque euro dépensé rapporte 1 Patte.",
@@ -1818,7 +1859,7 @@ export const sendEmailVerificationEmail = async (
             `Activation link: ${verificationUrl}`,
             ...(resumeNote ? [resumeNote.en] : []),
             `La Patte Dorée offers family boarding, pet sitting in your home, day care, home visits and dog walking in the ${SERVICE_LOCATION_EN}.`,
-            "How it works: complete your pet's profile, choose a service and dates, review the price and submit your request. We reply within 48 hours, and your card is charged only after acceptance.",
+            "How it works: complete your pet's profile, choose a service and dates, review the price and submit your request. You will normally get a reply within 48 h, once your file is complete. Your card is charged only after acceptance.",
             "Your pet must be identified, have up-to-date vaccinations, and their profile must include health, behaviour and feeding information.",
             "For day care and boarding: two cats live with us. If they are not comfortable sharing the space with your pet, they are kept in a separate area.",
             "Loyalty: every euro spent earns 1 Paw point.",
@@ -1850,7 +1891,7 @@ export const sendEmailVerificationEmail = async (
           <li>Ajoutez votre animal et complétez son profil.</li>
           <li>Choisissez la prestation et les dates.</li>
           <li>Vérifiez le tarif et enregistrez votre carte sans débit immédiat.</li>
-          <li>Nous répondons sous 48 h ; le paiement est validé seulement si la garde est acceptée.</li>
+          <li>Réponse en principe sous 48 h, une fois votre dossier complet. Le paiement est validé seulement si la garde est acceptée.</li>
         </ol>
         <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
           Prévoyez son identification, ses vaccins à jour, ses informations de santé et de comportement, ses habitudes de repas et un contact d'urgence.
@@ -1887,7 +1928,7 @@ export const sendEmailVerificationEmail = async (
           <li>Add your pet and complete their profile.</li>
           <li>Choose the service and dates.</li>
           <li>Review the price and register your card with no immediate charge.</li>
-          <li>We reply within 48 hours; payment is confirmed only if the booking is accepted.</li>
+          <li>You will normally get a reply within 48 h, once your file is complete. Payment is confirmed only if the booking is accepted.</li>
         </ol>
         <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
           Please provide identification, up-to-date vaccinations, health and behaviour details, feeding instructions and an emergency contact.
@@ -2049,8 +2090,7 @@ export function buildPaymentPlanEmail({
       section.title,
       "",
       PLAN_GREETING[locale](userName),
-      "",
-      section.subtitle,
+      ...(section.subtitle ? ["", section.subtitle] : []),
       ...section.paragraphs.flatMap((line) => ["", line]),
       ...(section.rows.length > 0 ? ["", ...section.rows.map((row) => `${row.label}${rowColon(locale)} ${row.value}`)] : []),
       "",
@@ -2064,7 +2104,7 @@ export function buildPaymentPlanEmail({
     const section = sections[locale];
     const heading = locale === "fr" ? "" : `
       <h2 style="margin:0; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(section.title)}</h2>
-      <p style="margin:10px 0 22px; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(section.subtitle)}</p>
+      ${section.subtitle ? `<p style="margin:10px 0 22px; color:#5f6b76; font-size:16px; line-height:1.6;">${escapeHtml(section.subtitle)}</p>` : ""}
     `;
     return `
       <section lang="${locale}">
@@ -2079,9 +2119,9 @@ export function buildPaymentPlanEmail({
   };
 
   const html = emailLayout({
-    preview: sections.fr.subtitle,
+    preview: sections.fr.subtitle || sections.fr.title,
     title: sections.fr.title,
-    subtitle: `${sections.fr.subtitle} · English and Spanish below`,
+    subtitle: sections.fr.subtitle ? `${sections.fr.subtitle} · English and Spanish below` : "English and Spanish below",
     accent,
     bilingualFooter: true,
     children: PAYMENT_PLAN_LOCALES.map(sectionHtml).join(`<div style="margin:32px 0; border-top:2px solid #eadfce;"></div>`),
@@ -2133,6 +2173,74 @@ export const sendBookingAuthorizationExpiredEmail = async (
     accent: "#c66a2d",
   }),
 }, options?.idempotencyKey);
+
+// E6 : relance du client dont le dossier n'est pas complet quand la réservation
+// de la carte se termine bientôt. Le bouton ouvre la liste des animaux (retour=dossier).
+export const sendBookingAuthorizationReminderEmail = async (
+  email: string,
+  userName: string,
+  input: AuthorizationReminderInput,
+  options?: { idempotencyKey?: string }
+) => sendTransactionalEmail({
+  from: EMAIL_FROM,
+  to: email,
+  replyTo: SUPPORT_EMAIL,
+  ...buildPaymentPlanEmail({
+    subject: AUTHORIZATION_REMINDER_SUBJECT,
+    userName,
+    sections: planSections(getAuthorizationReminderSection, input),
+    url: `${APP_URL}/pets`,
+    accent: "#c66a2d",
+  }),
+}, options?.idempotencyKey);
+
+// E4 : le dossier d'une demande en attente vient d'être complété (équipe, FR / EN).
+export const sendDossierCompleteAdminEmail = async (
+  details: {
+    bookingId: string;
+    clientName: string;
+    clientEmail: string;
+    petName: string;
+    startDate: Date;
+    endDate: Date;
+  },
+  options?: { idempotencyKey?: string }
+) => {
+  const day = (date: Date, locale: "fr" | "en") => formatShortDateWithYear(date.toISOString().slice(0, 10), locale);
+  const sentence = {
+    fr: `Le dossier de ${details.petName} est complet. Vous pouvez répondre à la demande du ${day(details.startDate, "fr")} au ${day(details.endDate, "fr")}.`,
+    en: `${details.petName}’s file is complete. You can reply to the request for ${day(details.startDate, "en")} to ${day(details.endDate, "en")}.`,
+  };
+  const card = {
+    fr: "Carte réservée environ 7 jours à partir de la demande.",
+    en: "Card authorisation lasts about 7 days from the request.",
+  };
+  const titleFr = `Dossier complet : ${details.clientName}, ${details.petName}`;
+  const titleEn = `File complete: ${details.clientName}, ${details.petName}`;
+  const url = `${APP_URL}/admin/bookings`;
+  const paragraph = (text: string) => `<p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(text)}</p>`;
+  await sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to: ADMIN_EMAIL,
+    replyTo: details.clientEmail,
+    subject: `${titleFr} / ${titleEn}`,
+    text: bilingualPlainTextEmail({
+      fr: { title: titleFr, greeting: "Bonjour,", body: [sentence.fr, card.fr, `Traiter la demande : ${url}`] },
+      en: { title: titleEn, greeting: "Hello,", body: [sentence.en, card.en, `Review the request: ${url}`] },
+    }),
+    html: bilingualEmailLayout({
+      previewFr: sentence.fr,
+      previewEn: sentence.en,
+      titleFr,
+      titleEn,
+      subtitleFr: sentence.fr,
+      subtitleEn: sentence.en,
+      accent: "#15803d",
+      childrenFr: `${paragraph(card.fr)}${actionButton("Traiter la demande", url, "#15803d")}`,
+      childrenEn: `${paragraph(card.en)}${actionButton("Review the request", url, "#15803d")}`,
+    }),
+  }, options?.idempotencyKey);
+};
 
 export type AuthorizationAlertDetails = {
   bookingId: string;

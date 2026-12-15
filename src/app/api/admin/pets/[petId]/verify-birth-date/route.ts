@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
-import { sendPetBirthDateVerifiedEmail } from "@/lib/email";
+import { sendPetBirthDateVerifiedEmail, sendPetBirthDateVerifiedPendingRequestEmail } from "@/lib/email";
+import { alertDossierCompleted, findCompletePendingBooking } from "@/lib/booking-dossier";
+import { createBookingTrackingLink } from "@/lib/booking-tracking-link";
 import { calculatePetAge, getPetProfileCompletion, isValidPetBirthDate } from "@/lib/pets";
 
 async function requireAdmin() {
@@ -84,12 +86,16 @@ export async function POST(
       .slice(0, 16);
 
     try {
-      await sendPetBirthDateVerifiedEmail(
-        pet.owner.email,
-        pet.owner.name || "Client",
-        pet.name,
-        { idempotencyKey: `pet-age-verified-${pet.id}-${proofFingerprint}` }
-      );
+      const idempotencyKey = `pet-age-verified-${pet.id}-${proofFingerprint}`;
+      // E8 : avec une demande en attente dont le dossier est complet, le bouton
+      // mène à la page privée de suivi ; sinon, texte et bouton d'avant.
+      const pendingBooking = await findCompletePendingBooking(pet.id, pet.ownerId);
+      if (pendingBooking) {
+        const link = await createBookingTrackingLink(pendingBooking.id);
+        await sendPetBirthDateVerifiedPendingRequestEmail(pet.owner.email, pet.owner.name || "Client", pet.name, link.url, { idempotencyKey });
+      } else {
+        await sendPetBirthDateVerifiedEmail(pet.owner.email, pet.owner.name || "Client", pet.name, { idempotencyKey });
+      }
     } catch (emailError) {
       await prisma.pet.update({
         where: { id: petId },
@@ -107,6 +113,9 @@ export async function POST(
         { status: 502 }
       );
     }
+
+    // E4 : la vérification a pu compléter le dossier d'une demande en attente.
+    await alertDossierCompleted(pet);
 
     console.info("[admin/pets/verify-birth-date] birth date verified and owner emailed", { petId });
     return NextResponse.json({

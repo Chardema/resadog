@@ -1,3 +1,4 @@
+import type { TrackingMissingItem } from "@/lib/booking-tracking-view";
 import { formatPlanDate, type BalanceMandateTerms } from "@/lib/payment-plan";
 
 // Textes du plan acompte + solde, rédigés directement en FR/EN/ES/DE : ils
@@ -219,43 +220,114 @@ export function getDepositConfirmationSection(schedule: DepositConfirmationSched
   });
 }
 
+// E7 (lot 2a) : demande fermée faute de dossier complet avant la fin de la
+// réservation de la carte. Textes de la spec 07, sans sous-titre.
 const AUTHORIZATION_EXPIRED: Record<PlanEmailLocale, (petName: string) => PlanEmailSection> = {
   fr: (petName) => ({
-    title: "Demande expirée",
-    subtitle: `Votre demande de réservation pour ${petName} n'a pas pu être validée à temps.`,
+    title: "Votre demande est fermée",
+    subtitle: "",
     paragraphs: [
-      "L'autorisation bancaire posée lors de votre demande a expiré avant que notre équipe ne puisse l'accepter. Aucune somme n'a été débitée et l'autorisation est libérée par votre banque.",
-      "Si vous souhaitez toujours confier votre animal à La Patte Dorée, vous pouvez refaire une demande en ligne. Nous vous prions de nous excuser pour ce contretemps.",
+      `La demande pour ${petName} est fermée : le dossier n’était pas complet avant la fin de la réservation de votre carte. Rien n’a été débité.`,
+      `Vos dates et la fiche de ${petName} sont gardées.`,
     ],
     rows: [],
-    buttonLabel: "Refaire une demande",
+    buttonLabel: "Refaire ma demande",
   }),
   en: (petName) => ({
-    title: "Request expired",
-    subtitle: `Your booking request for ${petName} could not be confirmed in time.`,
+    title: "Your request is closed",
+    subtitle: "",
     paragraphs: [
-      "The card authorisation placed with your request expired before our team could accept it. Nothing has been charged and your bank releases the authorisation.",
-      "If you would still like to entrust your pet to La Patte Dorée, you can submit a new request online. We apologise for the inconvenience.",
+      `The request for ${petName} is closed: the file was not complete before your card authorisation ended. Nothing has been charged.`,
+      `Your dates and ${petName}’s profile are saved.`,
     ],
     rows: [],
-    buttonLabel: "Submit a new request",
+    buttonLabel: "Submit my request again",
   }),
   es: (petName) => ({
-    title: "Solicitud caducada",
-    subtitle: `Su solicitud de reserva para ${petName} no pudo validarse a tiempo.`,
+    title: "Su solicitud está cerrada",
+    subtitle: "",
     paragraphs: [
-      "La autorización bancaria realizada con su solicitud caducó antes de que nuestro equipo pudiera aceptarla. No se ha cobrado ningún importe y su banco libera la autorización.",
-      "Si todavía desea confiar su animal a La Patte Dorée, puede enviar una nueva solicitud en línea. Le pedimos disculpas por las molestias.",
+      `La solicitud para ${petName} está cerrada: el expediente no estaba completo antes de que terminara la autorización en su tarjeta. No se ha cobrado nada.`,
+      `Sus fechas y la ficha de ${petName} se conservan.`,
     ],
     rows: [],
-    buttonLabel: "Enviar una nueva solicitud",
+    buttonLabel: "Volver a enviar mi solicitud",
   }),
 };
 
-export const AUTHORIZATION_EXPIRED_SUBJECT = "Demande expirée / Request expired / Solicitud caducada - La Patte Dorée";
+// Un objet par langue dans le même objet, comme les autres e-mails FR / EN / ES.
+export const AUTHORIZATION_EXPIRED_SUBJECT = "Votre demande est fermée / Your request is closed / Su solicitud está cerrada";
 
 export const getAuthorizationExpiredSection = (petName: string, locale: PlanEmailLocale) =>
   AUTHORIZATION_EXPIRED[locale](petName);
+
+// E6 (lot 2a) : relance du client dont le dossier n'est pas complet, quand la
+// réservation de la carte se termine bientôt. Aucune date ni heure (la date
+// exacte n'est enregistrée qu'avec le lot sans compte).
+export type AuthorizationReminderInput = {
+  petName: string;
+  missing: TrackingMissingItem[];
+};
+
+const MISSING_ITEM_LABELS: Record<PlanEmailLocale, Record<TrackingMissingItem["kind"], (animal: string) => string>> = {
+  fr: {
+    profile: (animal) => `fiche de ${animal} à compléter`,
+    proof: () => "justificatif de date de naissance",
+    verification: () => "vérification par Mégane",
+  },
+  en: {
+    profile: (animal) => `${animal}’s profile to complete`,
+    proof: () => "proof of date of birth",
+    verification: () => "check by Mégane",
+  },
+  es: {
+    profile: (animal) => `ficha de ${animal} por completar`,
+    proof: () => "prueba de fecha de nacimiento",
+    verification: () => "verificación por parte de Mégane",
+  },
+};
+
+const missingList = (missing: TrackingMissingItem[], locale: PlanEmailLocale) =>
+  missing.map((item) => MISSING_ITEM_LABELS[locale][item.kind](item.animal)).join(", ");
+
+const AUTHORIZATION_REMINDER: Record<PlanEmailLocale, (input: AuthorizationReminderInput) => PlanEmailSection> = {
+  fr: ({ petName, missing }) => ({
+    title: "Il reste peu de temps pour compléter votre dossier",
+    subtitle: "",
+    paragraphs: [
+      `Mégane ne peut pas encore répondre à votre demande pour ${petName}. Il manque : ${missingList(missing, "fr")}.`,
+      "Votre carte est réservée environ 7 jours à partir de votre demande, et cette réservation se termine bientôt. Passé ce moment, la demande est fermée et rien n’est débité.",
+    ],
+    rows: [],
+    buttonLabel: "Compléter le dossier",
+  }),
+  en: ({ petName, missing }) => ({
+    title: "Not much time left to complete your file",
+    subtitle: "",
+    paragraphs: [
+      `Mégane cannot reply to your request for ${petName} yet. Missing: ${missingList(missing, "en")}.`,
+      "Your card authorisation lasts about 7 days from your request, and it will end soon. After that, the request is closed and nothing is charged.",
+    ],
+    rows: [],
+    buttonLabel: "Complete my file",
+  }),
+  es: ({ petName, missing }) => ({
+    title: "Queda poco tiempo para completar su expediente",
+    subtitle: "",
+    paragraphs: [
+      `Mégane todavía no puede responder a su solicitud para ${petName}. Falta: ${missingList(missing, "es")}.`,
+      "La autorización en su tarjeta dura unos 7 días a partir de su solicitud y terminará pronto. Pasado ese momento, la solicitud se cierra y no se cobra nada.",
+    ],
+    rows: [],
+    buttonLabel: "Completar el expediente",
+  }),
+};
+
+export const AUTHORIZATION_REMINDER_SUBJECT =
+  "Il reste peu de temps pour compléter votre dossier / Not much time left to complete your file / Queda poco tiempo para completar su expediente";
+
+export const getAuthorizationReminderSection = (input: AuthorizationReminderInput, locale: PlanEmailLocale) =>
+  AUTHORIZATION_REMINDER[locale](input);
 
 // ---------------------------------------------------------------------------
 // Solde (lot 5) : rappel J-14, échec + lien de reprise, relances, solde réglé,

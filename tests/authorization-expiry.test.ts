@@ -21,6 +21,7 @@ const { flags, prismaMock, txMock, stripeMock, emailMock } = vi.hoisted(() => {
     emailMock: {
       sendBookingAuthorizationExpiredEmail: vi.fn(),
       sendBookingAuthorizationAlertAdminEmail: vi.fn(),
+      sendBookingAuthorizationReminderEmail: vi.fn(),
     },
   };
 });
@@ -66,7 +67,7 @@ const makeBooking = (overrides: Record<string, unknown> = {}) => ({
   endTime: "18:00",
   specialRequests: null,
   createdAt: new Date("2026-11-26T10:00:00.000Z"),
-  client: { email: "client@example.test", name: "Client" },
+  client: { email: "client@example.test", name: "Client", role: "CLIENT", emailVerified: new Date("2026-11-01T00:00:00.000Z") },
   pets: [{ name: "Rex" }],
   pet: null,
   ...overrides,
@@ -99,6 +100,8 @@ beforeEach(() => {
   txMock.payment.deleteMany.mockResolvedValue({ count: 0 });
   emailMock.sendBookingAuthorizationExpiredEmail.mockResolvedValue({ id: "email_1" });
   emailMock.sendBookingAuthorizationAlertAdminEmail.mockResolvedValue({ id: "email_2" });
+  emailMock.sendBookingAuthorizationReminderEmail.mockResolvedValue({ id: "email_3" });
+  prismaMock.booking.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("expireBookingAuthorization", () => {
@@ -175,6 +178,19 @@ describe("expireBookingAuthorization", () => {
       expect.anything(), expect.anything(), expect.anything(),
       { idempotencyKey: "booking-authorization-expired-booking_1" }
     );
+  });
+
+  it("C40 : E7 n'est pas envoyé à une adresse non confirmée, l'équipe en est informée", async () => {
+    prismaMock.payment.findFirst.mockResolvedValue({
+      ...makePayment(),
+      booking: makeBooking({ client: { email: "inconnu@example.test", name: "Client", role: "CLIENT", emailVerified: null } }),
+    });
+
+    const result = await expireBookingAuthorization(canceledIntent(), { now: NOW });
+
+    expect(result.outcome).toBe("EXPIRED");
+    expect(result.clientNotified).toBe(false);
+    expect(emailMock.sendBookingAuthorizationExpiredEmail).not.toHaveBeenCalled();
   });
 
   it("vieille demande zombie : close sans e-mail client, l'équipe est prévenue", async () => {
@@ -257,7 +273,7 @@ describe("scanBookingAuthorizations (cron quotidien)", () => {
 
     const result = await scanBookingAuthorizations({ now: NOW });
 
-    expect(result).toEqual({ checked: 3, expired: 1, alerted: 1, errors: [] });
+    expect(result).toEqual({ checked: 3, expired: 1, alerted: 1, reminded: 1, errors: [] });
     expect(prismaMock.booking.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: {
         status: "PENDING",
@@ -288,6 +304,134 @@ describe("scanBookingAuthorizations (cron quotidien)", () => {
 
     expect(result?.expired).toBe(1);
     expect(result?.errors).toEqual(["booking_a: Stripe indisponible"]);
+  });
+});
+
+describe("scanBookingAuthorizations : relance E6 (C37 à C39)", () => {
+  const completePet = {
+    id: "pet-1",
+    name: "Rex",
+    breed: "Labrador",
+    birthDate: new Date("2020-03-01"),
+    birthDateProofUrl: "https://storage.example.test/proof.pdf",
+    birthDateProofKey: "proofs/key.pdf",
+    birthDateVerifiedAt: new Date("2026-12-01"),
+    weight: 30,
+    gender: "MALE",
+    spayedNeutered: true,
+    medicalInfo: "Aucune",
+    medications: "Aucun",
+    behaviorNotes: "Calme",
+    feedingSchedule: "Matin et soir",
+    vetInfo: "Clinique",
+    emergencyContact: "Voisin 0611223344",
+  };
+  const expiringIntent = (id: string) => ({
+    id,
+    status: "requires_capture",
+    metadata: { bookingIds: id },
+    latest_charge: { payment_method_details: { card: { capture_before: seconds(new Date(NOW.getTime() + 20 * 3_600_000)) } } },
+  });
+  const expiringBooking = (overrides: Record<string, unknown> = {}) => ({
+    ...makeBooking({ id: "booking_r", ...overrides }),
+    clientReminderSentAt: null,
+    payment: makePayment({ stripePaymentId: "pi_r" }),
+  });
+
+  beforeEach(() => {
+    stripeMock.paymentIntents.retrieve.mockResolvedValue(expiringIntent("pi_r"));
+  });
+
+  it("C37 : dossier incomplet, relance envoyée une fois avec le marqueur posé", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([expiringBooking()]);
+
+    const result = await scanBookingAuthorizations({ now: NOW });
+
+    expect(result?.reminded).toBe(1);
+    expect(prismaMock.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: "booking_r", clientReminderSentAt: null },
+      data: { clientReminderSentAt: NOW },
+    });
+    expect(emailMock.sendBookingAuthorizationReminderEmail).toHaveBeenCalledTimes(1);
+    expect(emailMock.sendBookingAuthorizationReminderEmail).toHaveBeenCalledWith(
+      "client@example.test",
+      "Client",
+      expect.objectContaining({ petName: "Rex", missing: expect.any(Array) }),
+      { idempotencyKey: "booking-authorization-reminder-booking_r" }
+    );
+  });
+
+  it("C37 : marqueur déjà posé, aucune relance", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([{ ...expiringBooking(), clientReminderSentAt: new Date("2026-12-02T04:00:00.000Z") }]);
+
+    const result = await scanBookingAuthorizations({ now: NOW });
+
+    expect(result?.reminded).toBe(0);
+    expect(emailMock.sendBookingAuthorizationReminderEmail).not.toHaveBeenCalled();
+  });
+
+  it("C37 : un autre passage a déjà pris la relance (claim à 0), aucun envoi", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([expiringBooking()]);
+    prismaMock.booking.updateMany.mockResolvedValue({ count: 0 });
+
+    const result = await scanBookingAuthorizations({ now: NOW });
+
+    expect(result?.reminded).toBe(0);
+    expect(emailMock.sendBookingAuthorizationReminderEmail).not.toHaveBeenCalled();
+  });
+
+  it("C37 : envoi en échec, le marqueur est remis à null pour un nouvel essai", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([expiringBooking()]);
+    emailMock.sendBookingAuthorizationReminderEmail.mockRejectedValue(new Error("Resend indisponible"));
+
+    const result = await scanBookingAuthorizations({ now: NOW });
+
+    expect(result?.reminded).toBe(0);
+    expect(result?.errors).toEqual(["booking_r: relance client: Resend indisponible"]);
+    expect(prismaMock.booking.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "booking_r" },
+      data: { clientReminderSentAt: null },
+    });
+  });
+
+  it("C38 : dossier complet (cas C), aucune relance et aucun marqueur", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([expiringBooking({ pet: completePet, pets: [completePet] })]);
+
+    const result = await scanBookingAuthorizations({ now: NOW });
+
+    expect(result).toEqual({ checked: 1, expired: 0, alerted: 1, reminded: 0, errors: [] });
+    expect(emailMock.sendBookingAuthorizationReminderEmail).not.toHaveBeenCalled();
+    expect(prismaMock.booking.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("adresse non confirmée : aucune relance", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([
+      expiringBooking({ client: { email: "x@example.test", name: "X", role: "CLIENT", emailVerified: null } }),
+    ]);
+
+    const result = await scanBookingAuthorizations({ now: NOW });
+
+    expect(result?.reminded).toBe(0);
+    expect(emailMock.sendBookingAuthorizationReminderEmail).not.toHaveBeenCalled();
+  });
+
+  it("C39 : le passage ne lit que les demandes de plus de 48 h", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([]);
+
+    await scanBookingAuthorizations({ now: NOW });
+
+    expect(prismaMock.booking.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ createdAt: { lte: new Date(NOW.getTime() - 48 * 3_600_000) } }),
+    }));
+  });
+
+  it("aucun appel Stripe d'écriture : lecture seule du PaymentIntent", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([expiringBooking()]);
+
+    await scanBookingAuthorizations({ now: NOW });
+
+    expect(Object.keys(stripeMock)).toEqual(["paymentIntents"]);
+    expect(stripeMock.paymentIntents.retrieve).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -332,6 +476,6 @@ describe("cron cleanup-bookings", () => {
 
   it("drapeau activé : rapporte le traitement des autorisations", async () => {
     const body = await (await runCron()).json();
-    expect(body.authorizationExpiry).toEqual({ checked: 0, expired: 0, alerted: 0, errors: [] });
+    expect(body.authorizationExpiry).toEqual({ checked: 0, expired: 0, alerted: 0, reminded: 0, errors: [] });
   });
 });

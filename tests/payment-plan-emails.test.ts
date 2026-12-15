@@ -67,7 +67,7 @@ describe("e-mail de confirmation avec calendrier (FR / EN / ES)", () => {
 describe("e-mail « demande expirée » (FR / EN / ES)", () => {
   it.each(PAYMENT_PLAN_LOCALES)("%s : nomme l'animal et invite à refaire une demande", (locale) => {
     const section = getAuthorizationExpiredSection("Rex", locale);
-    expect(section.subtitle).toContain("Rex");
+    expect(section.paragraphs.join(" ")).toContain("Rex");
     expect(section.paragraphs.length).toBeGreaterThan(0);
     expect(section.buttonLabel.length).toBeGreaterThan(0);
   });

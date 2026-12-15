@@ -33,10 +33,11 @@ vi.mock("@/lib/email", () => ({ sendEmailVerificationEmail: mockSendVerification
 const readSource = (relPath: string) => fs.readFileSync(path.join(process.cwd(), relPath), "utf8");
 
 describe("clé de retour : liste fermée", () => {
-  it("garde seulement reservation, abonnement et animal", () => {
+  it("garde seulement reservation, abonnement, animal et dossier", () => {
     expect(parseReturnKey("reservation")).toBe("reservation");
     expect(parseReturnKey("abonnement")).toBe("abonnement");
     expect(parseReturnKey("animal")).toBe("animal");
+    expect(parseReturnKey("dossier")).toBe("dossier");
     for (const value of ["", "Reservation", "reservation ", "dashboard", "/booking", "https://exemple.com", "//exemple.com", "/\\exemple.com", null, undefined, 1, ["reservation"], { retour: "reservation" }]) {
       expect(parseReturnKey(value)).toBeNull();
     }
@@ -56,13 +57,14 @@ describe("clé de retour : liste fermée", () => {
     expect(returnKeyFromCallbackUrl("/booking?reprise=1")).toBe("reservation");
     expect(returnKeyFromCallbackUrl("/subscriptions")).toBe("abonnement");
     expect(returnKeyFromCallbackUrl("/pets/new")).toBe("animal");
+    expect(returnKeyFromCallbackUrl("/pets")).toBe("dossier");
     for (const value of ["/dashboard", "/booking/success", "/bookingx", "https://exemple.com/booking", "//exemple.com/booking", "/\\exemple.com/booking", "", null, undefined]) {
       expect(returnKeyFromCallbackUrl(value)).toBeNull();
     }
   });
 
   it("chemins d'arrivée fixés par le serveur", () => {
-    expect(RETURN_PATHS).toEqual({ reservation: "/booking?reprise=1", abonnement: "/subscriptions", animal: "/pets/new" });
+    expect(RETURN_PATHS).toEqual({ reservation: "/booking?reprise=1", abonnement: "/subscriptions", animal: "/pets/new", dossier: "/pets" });
     for (const target of Object.values(RETURN_PATHS)) expect(safeSitePath(target)).toBe(target);
   });
 });
@@ -118,6 +120,7 @@ describe("verify-email : callbackUrl ajouté pour tous les résultats", () => {
   it("lien invalide, déjà utilisé, limité ou en erreur : même callbackUrl (tests 14, 15, 20)", async () => {
     expect((await open(`email=client%40example.test&token=${token}&retour=abonnement`, false)).location.searchParams.get("callbackUrl")).toBe("/subscriptions");
     expect((await open(`email=client%40example.test&token=court&retour=animal`)).location.searchParams.get("callbackUrl")).toBe("/pets/new");
+    expect((await open(`email=client%40example.test&token=court&retour=dossier`)).location.searchParams.get("callbackUrl")).toBe("/pets");
     expect((await open(`email=client%40example.test&token=${token}&retour=reservation`, new Error("base"))).location.searchParams.get("verification")).toBe("error");
     mockRateLimit.mockResolvedValue({ success: false, remaining: 0, resetIn: 3600 });
     const limited = await open(`email=client%40example.test&token=${token}&retour=reservation`);
