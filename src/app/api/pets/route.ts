@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 import { sendPetBirthDateProofSubmittedAdminEmail } from "@/lib/email";
 import { calculatePetAge, isValidPetBirthDate, isPetBirthDateProofRequired } from "@/lib/pets";
+import { resolveBirthDateProofInput } from "@/lib/pet-birth-date-proof-token";
 
 const birthDateSchema = z.string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "La date de naissance est requise")
@@ -15,7 +16,10 @@ const createPetSchema = z.object({
   species: z.enum(["DOG", "CAT"]),
   breed: z.string().trim().min(1, "La race est requise"),
   birthDate: birthDateSchema,
-  birthDateProofUrl: z.string().url("Le justificatif de naissance est requis").max(500).optional().or(z.literal("")),
+  // Clé d'un justificatif envoyé par ce compte (jeton signé à la fin de
+  // l'envoi), jamais une adresse.
+  birthDateProofKey: z.string().max(255).optional(),
+  birthDateProofToken: z.string().max(255).optional(),
   weight: z.number().positive("Le poids est requis"),
   gender: z.enum(["MALE", "FEMALE"], { message: "Le sexe est requis" }),
   spayedNeutered: z.boolean({ message: "Indiquez si l'animal est stérilisé ou castré" }),
@@ -83,20 +87,39 @@ export async function POST(request: Request) {
     const body = await request.json();
     const validatedData = createPetSchema.parse(body);
     const birthDateProofRequired = isPetBirthDateProofRequired(session.user.role);
-    if (birthDateProofRequired && !validatedData.birthDateProofUrl) {
+    const {
+      imageUrl,
+      lastVetVisit,
+      birthDate,
+      birthDateProofKey: requestedProofKey,
+      birthDateProofToken,
+      ...petData
+    } = validatedData;
+    const proofInput = resolveBirthDateProofInput({
+      key: requestedProofKey,
+      token: birthDateProofToken,
+      userId: session.user.id,
+    });
+    if (proofInput.kind === "invalid") {
+      return NextResponse.json(
+        { error: "Le justificatif n’a pas pu être vérifié. Ajoutez-le à nouveau." },
+        { status: 400 }
+      );
+    }
+    const birthDateProofKey = proofInput.kind === "set" ? proofInput.key : null;
+    if (birthDateProofRequired && !birthDateProofKey) {
       return NextResponse.json(
         { error: "Le justificatif de naissance est requis" },
         { status: 400 }
       );
     }
 
-    const { imageUrl, lastVetVisit, birthDate, birthDateProofUrl, ...petData } = validatedData;
     const parsedBirthDate = new Date(`${birthDate}T00:00:00.000Z`);
     const cleanedData = {
       ...petData,
       birthDate: parsedBirthDate,
       age: calculatePetAge(parsedBirthDate),
-      ...(birthDateProofUrl ? { birthDateProofUrl } : {}),
+      ...(birthDateProofKey ? { birthDateProofKey } : {}),
       ...(!birthDateProofRequired ? { birthDateVerifiedAt: new Date() } : {}),
       ...(imageUrl ? { imageUrl } : {}),
       ...(lastVetVisit ? { lastVetVisit } : {}),
@@ -118,14 +141,15 @@ export async function POST(request: Request) {
     });
     const { owner, ...pet } = petWithOwner;
 
-    if (birthDateProofRequired && pet.birthDate && pet.birthDateProofUrl) {
+    if (birthDateProofRequired && pet.birthDate && pet.birthDateProofKey) {
       try {
+        // L'e-mail renvoie vers la route de lecture, jamais vers le fichier.
         await sendPetBirthDateProofSubmittedAdminEmail({
           petId: pet.id,
           petName: pet.name,
           species: pet.species,
           birthDate: pet.birthDate,
-          proofUrl: pet.birthDateProofUrl,
+          proofReference: pet.birthDateProofKey,
           userName: owner.name || "Client",
           userEmail: owner.email,
         });

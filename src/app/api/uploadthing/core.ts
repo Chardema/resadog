@@ -2,6 +2,7 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 import { auth } from "@/lib/auth";
 import { isProductionDeployment } from "@/lib/runtime-env";
+import { signBirthDateProofUpload } from "@/lib/pet-birth-date-proof-token";
 
 const f = createUploadthing();
 
@@ -24,13 +25,20 @@ export const ourFileRouter = {
     .onUploadComplete(async ({ metadata, file }) => {
       return { uploadedBy: metadata.userId, url: file.url };
     }),
+  // Justificatif de naissance (C50) : fichier privé, lisible seulement par la
+  // route /api/pets/[id]/birth-date-proof. On rend la clé et un jeton signé qui
+  // prouve que la clé vient d'un envoi de ce compte, jamais une adresse.
   petAgeProof: f({
-    image: { maxFileSize: "4MB", maxFileCount: 1 },
-    pdf: { maxFileSize: "4MB", maxFileCount: 1, contentDisposition: "attachment" },
+    image: { maxFileSize: "4MB", maxFileCount: 1, acl: "private" },
+    pdf: { maxFileSize: "4MB", maxFileCount: 1, contentDisposition: "attachment", acl: "private" },
   })
     .middleware(authorizeUpload)
     .onUploadComplete(async ({ metadata, file }) => {
-      return { uploadedBy: metadata.userId, url: file.url };
+      return {
+        uploadedBy: metadata.userId,
+        key: file.key,
+        proofToken: signBirthDateProofUpload(metadata.userId, file.key),
+      };
     }),
 } satisfies FileRouter;
 

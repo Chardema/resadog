@@ -4,6 +4,9 @@ import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 import { sendPetBirthDateProofSubmittedAdminEmail } from "@/lib/email";
 import { calculatePetAge, isValidPetBirthDate, isPetBirthDateProofRequired } from "@/lib/pets";
+import { hasBirthDateProof } from "@/lib/pet-birth-date-proof";
+import { resolveBirthDateProofInput } from "@/lib/pet-birth-date-proof-token";
+import { deleteBirthDateProofFiles } from "@/lib/pet-birth-date-proof-files";
 
 const birthDateSchema = z.string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "La date de naissance est requise")
@@ -14,7 +17,10 @@ const updatePetSchema = z.object({
   species: z.enum(["DOG", "CAT"]),
   breed: z.string().trim().min(1, "La race est requise"),
   birthDate: birthDateSchema,
-  birthDateProofUrl: z.string().url("Le justificatif de naissance est requis").max(500).or(z.literal("")),
+  // Clé d'un justificatif envoyé par ce compte (jeton signé à la fin de
+  // l'envoi), jamais une adresse. Vide : justificatif retiré.
+  birthDateProofKey: z.string().max(255),
+  birthDateProofToken: z.string().max(255),
   weight: z.number().positive("Le poids est requis"),
   gender: z.enum(["MALE", "FEMALE"], { message: "Le sexe est requis" }),
   spayedNeutered: z.boolean({ message: "Indiquez si l'animal est stérilisé ou castré" }),
@@ -131,7 +137,20 @@ export async function PUT(
     const body = await request.json();
     const validatedData = updatePetSchema.parse(body);
     const birthDateProofRequired = isPetBirthDateProofRequired(session.user.role);
-    if (birthDateProofRequired && validatedData.birthDateProofUrl === "") {
+    const { birthDateProofKey, birthDateProofToken, ...petFields } = validatedData;
+    const proofInput = resolveBirthDateProofInput({
+      key: birthDateProofKey,
+      token: birthDateProofToken,
+      userId: session.user.id,
+      currentKey: existingPet.birthDateProofKey,
+    });
+    if (proofInput.kind === "invalid") {
+      return NextResponse.json(
+        { error: "Le justificatif n’a pas pu être vérifié. Ajoutez-le à nouveau." },
+        { status: 400 }
+      );
+    }
+    if (birthDateProofRequired && proofInput.kind === "removed") {
       return NextResponse.json(
         { error: "Le justificatif de naissance est requis" },
         { status: 400 }
@@ -144,11 +163,14 @@ export async function PUT(
     const birthDateChanged = requestedBirthDate
       ? !existingPet.birthDate || requestedBirthDate.getTime() !== existingPet.birthDate.getTime()
       : false;
-    const requestedProofUrl = validatedData.birthDateProofUrl === undefined
-      ? undefined
-      : validatedData.birthDateProofUrl || null;
-    const proofChanged = requestedProofUrl !== undefined
-      && requestedProofUrl !== existingPet.birthDateProofUrl;
+    // Nouvelle clé : l'ancienne adresse est effacée. Retrait : les deux.
+    const proofData = proofInput.kind === "set"
+      ? { birthDateProofKey: proofInput.key, birthDateProofUrl: null }
+      : proofInput.kind === "removed"
+        ? { birthDateProofKey: null, birthDateProofUrl: null }
+        : {};
+    const proofChanged = proofInput.kind === "set"
+      || (proofInput.kind === "removed" && hasBirthDateProof(existingPet));
 
     if (birthDateProofRequired && existingPet.birthDateVerifiedAt && (birthDateChanged || proofChanged)) {
       return NextResponse.json(
@@ -159,9 +181,9 @@ export async function PUT(
 
     // Nettoyer les données - retirer imageUrl si vide
     const cleanedData = {
-      ...validatedData,
+      ...petFields,
       birthDate: requestedBirthDate,
-      birthDateProofUrl: requestedProofUrl,
+      ...proofData,
       ...(requestedBirthDate ? { age: calculatePetAge(requestedBirthDate) } : {}),
       ...(!birthDateProofRequired && (!existingPet.birthDateVerifiedAt || birthDateChanged)
         ? { birthDateVerifiedAt: new Date() }
@@ -177,14 +199,16 @@ export async function PUT(
       data: cleanedData,
     });
 
-    if (birthDateProofRequired && (birthDateChanged || proofChanged) && pet.birthDate && pet.birthDateProofUrl) {
+    const proofReference = pet.birthDateProofKey || pet.birthDateProofUrl;
+    if (birthDateProofRequired && (birthDateChanged || proofChanged) && pet.birthDate && proofReference) {
       try {
+        // L'e-mail renvoie vers la route de lecture, jamais vers le fichier.
         await sendPetBirthDateProofSubmittedAdminEmail({
           petId: pet.id,
           petName: pet.name,
           species: pet.species,
           birthDate: pet.birthDate,
-          proofUrl: pet.birthDateProofUrl,
+          proofReference,
           userName: existingPet.owner.name || "Client",
           userEmail: existingPet.owner.email,
         });
@@ -274,6 +298,17 @@ export async function DELETE(
     await prisma.pet.delete({
       where: { id },
     });
+
+    // Le justificatif n'a plus de raison d'être conservé chez UploadThing.
+    // Échec journalisé : la fiche est déjà supprimée.
+    try {
+      await deleteBirthDateProofFiles([existingPet]);
+    } catch (fileError) {
+      console.error("pet_birth_date_proof_file_delete_failed", {
+        petId: id,
+        error: fileError instanceof Error ? fileError.message : String(fileError),
+      });
+    }
 
     return NextResponse.json({
       message: "Animal supprimé avec succès",

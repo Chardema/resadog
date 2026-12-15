@@ -71,6 +71,7 @@ export default function EditPetPage() {
           breed: pet.breed || "",
           birthDate: pet.birthDate ? pet.birthDate.split("T")[0] : "",
           birthDateProofUrl: pet.birthDateProofUrl || "",
+          birthDateProofKey: pet.birthDateProofKey || "",
           weight: pet.weight?.toString() || "",
           gender: pet.gender || "UNKNOWN",
           spayedNeutered: pet.spayedNeutered ?? null,
@@ -197,6 +198,7 @@ export default function EditPetPage() {
             uploadButtonLabel="Modifier la photo"
             birthDateVerified={birthDateVerified}
             birthDateProofRequired={birthDateProofRequired}
+            petId={petId}
             onUploadError={handleUploadError}
           />
 

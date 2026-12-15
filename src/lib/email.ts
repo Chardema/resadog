@@ -26,6 +26,7 @@ import {
 } from "@/lib/payment-plan-text";
 import { isProductionDeployment } from "@/lib/runtime-env";
 import { formatBookingAmount, formatClockTime } from "@/lib/booking-locale-format";
+import { getBirthDateProofPath } from "@/lib/pet-birth-date-proof";
 
 let resend: Resend | null | undefined;
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'christo59@pm.me';
@@ -1590,7 +1591,7 @@ export const sendPetBirthDateProofSubmittedAdminEmail = async ({
   petName,
   species,
   birthDate,
-  proofUrl,
+  proofReference,
   userName,
   userEmail,
 }: {
@@ -1598,12 +1599,16 @@ export const sendPetBirthDateProofSubmittedAdminEmail = async ({
   petName: string;
   species: "DOG" | "CAT";
   birthDate: Date;
-  proofUrl: string;
+  /** Clé du fichier (ou ancienne adresse) : sert seulement à l'idempotence. */
+  proofReference: string;
   userName: string;
   userEmail: string;
 }) => {
+  // Le lien passe par la route de lecture (équipe connectée), jamais par
+  // l'adresse du fichier.
+  const proofUrl = getAppUrl(getBirthDateProofPath(petId));
   const proofFingerprint = createHash("sha256")
-    .update(`${birthDate.toISOString()}|${proofUrl}`)
+    .update(`${birthDate.toISOString()}|${proofReference}`)
     .digest("hex")
     .slice(0, 16);
   const birthDateLabel = new Intl.DateTimeFormat("fr-FR", {
