@@ -6,7 +6,7 @@ import { ArrowUpRight, MessageCircle, Star } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { GOOGLE_MAPS_PLACE_URL, GOOGLE_REVIEW_URL } from "@/lib/google-reviews";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
-import { formatRating, RATING_SCALE_SUFFIX } from "@/lib/rating-format";
+import { formatGoogleRatingLabel, formatGoogleReviewsLine, formatRating, RATING_SCALE_SUFFIX } from "@/lib/rating-format";
 
 export type Review = SerializedReview;
 export type GooglePlaceSummary = PublicGooglePlaceSummary;
@@ -24,11 +24,11 @@ const sourceConfig: Record<string, { label: string; color: string; url?: string 
   WEBSITE: { label: "La Patte Dorée", color: "bg-orange-50 text-orange-800" },
 };
 
-function StarRating({ rating }: { rating: number }) {
+function StarRating({ rating, label }: { rating: number; label?: string }) {
   const { t, locale } = useLanguage();
   const value = Math.min(5, Math.max(0, rating));
   return (
-    <div data-no-translate className="relative inline-flex text-amber-600" role="img" aria-label={`${new Intl.NumberFormat(locale).format(value)} ${t("étoiles sur 5")}`}>
+    <div data-no-translate className="relative inline-flex text-amber-600" role="img" aria-label={label ?? `${new Intl.NumberFormat(locale).format(value)} ${t("étoiles sur 5")}`}>
       <div aria-hidden="true" className="flex gap-1">{Array.from({ length: 5 }, (_, i) => <Star key={i} className="h-4 w-4" />)}</div>
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden" style={{ width: `${value * 20}%` }}><div className="flex w-max gap-1">{Array.from({ length: 5 }, (_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div></div>
     </div>
@@ -156,7 +156,6 @@ export function ReviewsSection({
     : hasReviews
       ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length
       : 5.0;
-  const verifiedReviewCount = hasGoogleRating ? googlePlace!.reviewCount : reviews.length;
 
   return (
     <section id="avis" aria-labelledby="reviews-title" className="scroll-mt-28 border-y border-orange-100 bg-orange-50/40 py-16 md:py-20">
@@ -168,17 +167,10 @@ export function ReviewsSection({
             <p className="mt-4 leading-7 text-gray-600">Des témoignages partagés sur La Patte Dorée, Rover ou Google Maps. La source est indiquée sur chaque avis.</p>
           </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5 lg:max-w-sm">
-            <p data-no-translate className="text-sm font-semibold text-gray-700">Google Maps</p>
             {hasGoogleRating || hasReviews ? (
               <>
-                <div className="mt-2 flex items-center gap-3"><span data-no-translate className="text-3xl font-extrabold text-gray-900">{formatRating(averageRating, locale)}<span className="text-base font-normal text-gray-500">{RATING_SCALE_SUFFIX}</span></span><StarRating rating={averageRating} /></div>
-                <p className="mt-2 text-sm text-gray-600">
-                  {hasGoogleRating ? (
-                    <><span data-no-translate>{verifiedReviewCount}</span> avis sur Google Maps</>
-                  ) : (
-                    <><span data-no-translate>{verifiedReviewCount}</span> avis vérifiés</>
-                  )}
-                </p>
+                <div className="flex items-center gap-3"><span data-no-translate aria-hidden="true" className="text-3xl font-extrabold text-gray-900">{formatRating(averageRating, locale)}<span className="text-base font-normal text-gray-500">{RATING_SCALE_SUFFIX}</span></span><StarRating rating={averageRating} label={formatGoogleRatingLabel(averageRating, locale)} /></div>
+                <p data-no-translate aria-hidden="true" className="mt-2 text-sm text-gray-600">{formatGoogleReviewsLine(locale)}</p>
               </>
             ) : <p className="mt-2 text-sm leading-6 text-gray-600">Consultez notre fiche et les avis directement sur Google Maps.</p>}
             <a href={googlePlace?.googleMapsUri || GOOGLE_MAPS_PLACE_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-orange-800 hover:underline">Voir les avis Google<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a>
