@@ -32,6 +32,7 @@ import {
   extractUploadThingKeyFromUrl,
   getBirthDateProofFileKey,
   getBirthDateProofPath,
+  getOwnerReadableBirthDateProofKey,
   hasBirthDateProof,
 } from "@/lib/pet-birth-date-proof";
 import {
@@ -138,6 +139,12 @@ describe("clé tirée d'une ancienne adresse", () => {
     expect(getBirthDateProofFileKey({ birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/autre" })).toBe("autre");
     expect(hasBirthDateProof({ birthDateProofKey: null, birthDateProofUrl: null })).toBe(false);
     expect(getBirthDateProofPath("pet-1")).toBe("/api/pets/pet-1/birth-date-proof");
+  });
+
+  it("lisible par le propriétaire : seulement une clé sans ancienne adresse (envoi à jeton)", () => {
+    expect(getOwnerReadableBirthDateProofKey({ birthDateProofKey: "cle", birthDateProofUrl: null })).toBe("cle");
+    expect(getOwnerReadableBirthDateProofKey({ birthDateProofKey: "cle", birthDateProofUrl: "https://utfs.io/f/cle" })).toBeNull();
+    expect(getOwnerReadableBirthDateProofKey({ birthDateProofKey: null, birthDateProofUrl: "https://utfs.io/f/cle" })).toBeNull();
   });
 
   it("profil complet avec une clé seule (nouveaux fichiers) ou une adresse seule (anciens)", () => {

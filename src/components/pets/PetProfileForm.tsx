@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import type { OurFileRouter } from "@/app/api/uploadthing/core";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { isProductionDeployment } from "@/lib/runtime-env";
-import { getBirthDateProofPath } from "@/lib/pet-birth-date-proof";
+import { getBirthDateProofPath, getOwnerReadableBirthDateProofKey } from "@/lib/pet-birth-date-proof";
 
 export type PetFormData = {
   name: string;
@@ -35,7 +35,8 @@ export type PetFormData = {
   breed: string;
   birthDate: string;
   // Ancienne adresse du justificatif (fichiers envoyés avant la clé) : lue
-  // seulement pour savoir qu'un justificatif existe, jamais affichée.
+  // seulement pour savoir qu'un justificatif existe et d'où vient la clé,
+  // jamais affichée.
   birthDateProofUrl: string;
   // Clé du justificatif privé (enregistrée ou nouvel envoi) et jeton rendu
   // par le serveur à la fin d'un nouvel envoi.
@@ -116,9 +117,12 @@ export function PetProfileForm({
 }: PetProfileFormProps) {
   const birthDateLocked = birthDateVerified && birthDateProofRequired;
   const hasProof = Boolean(formData.birthDateProofKey || formData.birthDateProofUrl);
-  // Justificatif enregistré (pas un envoi en cours) : lien vers la route de
-  // lecture. Nouvel envoi : fichier privé, pas encore lisible avant l'enregistrement.
-  const savedProofHref = petId && !formData.birthDateProofToken ? getBirthDateProofPath(petId) : null;
+  // Lien vers la route de lecture seulement pour une clé enregistrée par
+  // l'envoi privé (pas un envoi en cours, pas un ancien fichier : celui-ci
+  // n'est lisible que par l'équipe, voir getOwnerReadableBirthDateProofKey).
+  const savedProofHref = petId && !formData.birthDateProofToken && getOwnerReadableBirthDateProofKey(formData)
+    ? getBirthDateProofPath(petId)
+    : null;
   // alert() : boîte du navigateur, hors de portée du traducteur de la page.
   const { t } = useLanguage();
   // Hors production, le middleware UploadThing refuse tout envoi : on masque

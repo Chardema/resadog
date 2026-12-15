@@ -71,6 +71,16 @@ export function getBirthDateProofFileKey(pet: PetProofFields) {
   return extractUploadThingKeyFromUrl(pet.birthDateProofUrl);
 }
 
+/**
+ * Clé lisible par le propriétaire : seulement une clé écrite par l'envoi à
+ * jeton, qui efface l'ancienne adresse. Une clé accompagnée d'une adresse vient
+ * du script de clés : l'ancien champ acceptait n'importe quelle adresse, le
+ * fichier peut être celui d'un autre client. Lisible alors par l'équipe seule.
+ */
+export function getOwnerReadableBirthDateProofKey(pet: PetProofFields) {
+  return isUploadThingKey(pet.birthDateProofKey) && !pet.birthDateProofUrl ? pet.birthDateProofKey : null;
+}
+
 /** Route de lecture (propriétaire connecté ou administration). */
 export function getBirthDateProofPath(petId: string) {
   return `/api/pets/${encodeURIComponent(petId)}/birth-date-proof`;

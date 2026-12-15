@@ -113,8 +113,8 @@ describe("route de lecture du justificatif", () => {
     expect((await read("absent")).status).toBe(404);
   });
 
-  it("ancien fichier sans clé : adresse signée à partir de la clé tirée de l'adresse", async () => {
-    mockAuth.mockResolvedValue({ user: { id: "owner-1", role: "CLIENT" } });
+  it("ancien fichier sans clé, administration : adresse signée à partir de la clé tirée de l'adresse", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "admin-1", role: "ADMIN" } });
     mockFindUnique.mockResolvedValue({
       ...pet,
       birthDateProofKey: null,
@@ -126,6 +126,27 @@ describe("route de lecture du justificatif", () => {
     expect(response.status).toBe(302);
     expect(mockGenerateSignedURL).toHaveBeenCalledWith("ancienne-cle_carnet.pdf", expect.any(Object));
   });
+
+  it.each([
+    ["sans clé", null],
+    ["clé recopiée par le script de clés", "cle-de-la-victime"],
+  ])(
+    "ancien fichier (%s), client : 404, l'adresse a pu viser le fichier d'un autre client",
+    async (_label, birthDateProofKey) => {
+      // Avant la clé, n'importe quelle adresse était acceptée.
+      mockAuth.mockResolvedValue({ user: { id: "owner-1", role: "CLIENT" } });
+      mockFindUnique.mockResolvedValue({
+        ...pet,
+        birthDateProofKey,
+        birthDateProofUrl: "https://utfs.io/f/cle-de-la-victime",
+      });
+
+      const response = await read();
+
+      expect(response.status).toBe(404);
+      expect(mockGenerateSignedURL).not.toHaveBeenCalled();
+    }
+  );
 
   it("ancienne adresse qui n'est pas un fichier UploadThing : 404, jamais de redirection", async () => {
     mockAuth.mockResolvedValue({ user: { id: "admin-1", role: "ADMIN" } });
@@ -142,27 +163,16 @@ describe("route de lecture du justificatif", () => {
     expect(mockGenerateSignedURL).not.toHaveBeenCalled();
   });
 
-  it("fichier aussi référencé par l'animal d'un autre compte : refusé au client, ouvert à l'administration", async () => {
-    // Avant la clé, n'importe quelle adresse était acceptée : on a pu
-    // enregistrer l'adresse du fichier d'un autre client.
+  it("clé recopiée par le script de clés : l'administration la lit", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "admin-1", role: "ADMIN" } });
     mockFindUnique.mockResolvedValue({
       ...pet,
-      birthDateProofKey: null,
-      birthDateProofUrl: "https://utfs.io/f/cle-de-la-victime",
+      birthDateProofKey: "cle-recopiee",
+      birthDateProofUrl: "https://utfs.io/f/cle-recopiee",
     });
-    mockFindMany.mockResolvedValue([{ birthDateProofKey: "cle-de-la-victime", birthDateProofUrl: null }]);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    mockAuth.mockResolvedValue({ user: { id: "owner-1", role: "CLIENT" } });
-    const clientResponse = await read();
-    expect(clientResponse.status).toBe(404);
-    expect(mockGenerateSignedURL).not.toHaveBeenCalled();
-    expect(mockFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ ownerId: { not: "owner-1" } }),
-    }));
-
-    mockAuth.mockResolvedValue({ user: { id: "admin-1", role: "ADMIN" } });
     expect((await read()).status).toBe(302);
+    expect(mockGenerateSignedURL).toHaveBeenCalledWith("cle-recopiee", expect.any(Object));
   });
 
   it("aucun justificatif : 404", async () => {

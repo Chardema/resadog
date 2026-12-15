@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
-import { BIRTH_DATE_PROOF_SIGNED_URL_TTL_SECONDS, getBirthDateProofFileKey } from "@/lib/pet-birth-date-proof";
-import { findBirthDateProofKeysReferencedElsewhere } from "@/lib/pet-birth-date-proof-files";
+import {
+  BIRTH_DATE_PROOF_SIGNED_URL_TTL_SECONDS,
+  getBirthDateProofFileKey,
+  getOwnerReadableBirthDateProofKey,
+} from "@/lib/pet-birth-date-proof";
 import { getUploadThingApi } from "@/lib/uploadthing-server";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -32,23 +35,15 @@ export async function GET(
       return NextResponse.json({ error: "Animal non trouvé" }, { status: 404, headers: NO_STORE });
     }
 
-    // Clé enregistrée, sinon clé tirée de l'ancienne adresse (fichier envoyé
-    // avant le script de clés) : toujours une adresse signée courte, valable
-    // aussi après la bascule en privé. Jamais de redirection vers une adresse
-    // enregistrée qui ne serait pas un fichier UploadThing.
-    const key = getBirthDateProofFileKey(pet);
+    // Administration : clé enregistrée, sinon clé tirée de l'ancienne adresse.
+    // Client : seulement une clé envoyée par son compte (jeton vérifié, ancienne
+    // adresse effacée). Avant la clé, n'importe quelle adresse était acceptée :
+    // une clé tirée d'une adresse, même recopiée par le script de clés, peut être
+    // le fichier d'un autre client. Toujours une adresse signée courte, jamais
+    // de redirection vers une adresse enregistrée.
+    const key = isAdmin ? getBirthDateProofFileKey(pet) : getOwnerReadableBirthDateProofKey(pet);
     if (!key) {
       return NextResponse.json({ error: "Justificatif introuvable" }, { status: 404, headers: NO_STORE });
-    }
-
-    // Avant la clé, n'importe quelle adresse était acceptée : un client ne lit
-    // jamais un fichier qu'un animal d'un autre compte référence aussi.
-    if (!isAdmin) {
-      const sharedKeys = await findBirthDateProofKeysReferencedElsewhere([key], { excludeOwnerId: pet.ownerId });
-      if (sharedKeys.has(key)) {
-        console.warn("pet_birth_date_proof_shared_key_refused", { petId: id });
-        return NextResponse.json({ error: "Justificatif introuvable" }, { status: 404, headers: NO_STORE });
-      }
     }
 
     const { ufsUrl } = await getUploadThingApi().generateSignedURL(key, {

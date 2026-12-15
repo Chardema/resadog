@@ -13,18 +13,18 @@ type PetProofFields = {
  *
  * Avant la clé, le champ acceptait n'importe quelle adresse : un compte a pu
  * enregistrer l'adresse du fichier d'un autre. Une clé référencée ailleurs
- * n'est donc jamais supprimée, ni servie à un client qui n'est pas seul à la
- * référencer.
+ * n'est donc jamais supprimée (sinon un compte pourrait détruire le fichier
+ * d'un autre). La garder ne l'expose pas : un client ne lit jamais une clé
+ * tirée d'une adresse (getOwnerReadableBirthDateProofKey).
  */
 export async function findBirthDateProofKeysReferencedElsewhere(
   keys: readonly string[],
-  { excludeOwnerId, excludePetId }: { excludeOwnerId?: string; excludePetId?: string } = {}
+  { excludeOwnerId }: { excludeOwnerId?: string } = {}
 ) {
   if (keys.length === 0) return new Set<string>();
   const rows = await prisma.pet.findMany({
     where: {
       ...(excludeOwnerId ? { ownerId: { not: excludeOwnerId } } : {}),
-      ...(excludePetId ? { id: { not: excludePetId } } : {}),
       OR: keys.flatMap((key) => [
         { birthDateProofKey: key },
         { birthDateProofUrl: { endsWith: `/${key}` } },
