@@ -1059,15 +1059,20 @@ const curatedEnCatalogue: Record<string, string> = {
   "Demande acceptée": "Request accepted",
   "Demande refusée": "Request declined",
   "Demande expirée": "Request expired",
-  "Demande annulée": "Demande annulée",
+  "Demande annulée": "Request cancelled",
   "Compléter le dossier": "Complete my file",
   "Refaire ma demande": "Submit my request again",
   "Il manque : {liste}.": "Missing: {liste}.",
   "fiche de {animal} à compléter": "{animal}'s profile to complete",
   "vérification par Mégane": "check by Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "File sent. Mégane still has to check the document.",
-  "{montant} € débités à l’acceptation.": "{montant} € débités à l’acceptation.",
-  "Rien n’a été débité.": "Rien n’a été débité.",
+  "{montant} € débités à l’acceptation.": "{montant} € charged on acceptance.",
+  "Rien n’a été débité.": "Nothing has been charged.",
+  "Adresse à confirmer": "Email address to confirm",
+  "Confirmer mon adresse": "Confirm my email address",
+  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.",
+  "Demande pour {animal}": "Demande pour {animal}",
+  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "Le dossier n’était pas complet avant la fin de la réservation de votre carte.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

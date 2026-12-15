@@ -1554,15 +1554,20 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Dossier complet, en attente de Mégane": "Unterlagen vollständig, Antwort von Mégane steht aus",
   "Demande acceptée": "Anfrage angenommen",
   "Demande refusée": "Anfrage abgelehnt",
-  "Demande annulée": "Demande annulée",
+  "Demande annulée": "Anfrage storniert",
   "Compléter le dossier": "Unterlagen vervollständigen",
   "Refaire ma demande": "Meine Anfrage erneut senden",
   "Il manque : {liste}.": "Es fehlt noch: {liste}.",
   "fiche de {animal} à compléter": "Profil von {animal} vervollständigen",
   "vérification par Mégane": "Prüfung durch Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Unterlagen gesendet. Mégane muss den Nachweis noch prüfen.",
-  "{montant} € débités à l’acceptation.": "{montant} € débités à l’acceptation.",
-  "Rien n’a été débité.": "Rien n’a été débité.",
+  "{montant} € débités à l’acceptation.": "{montant} € bei Annahme der Anfrage abgebucht.",
+  "Rien n’a été débité.": "Es wurde nichts abgebucht.",
+  "Adresse à confirmer": "E-Mail-Adresse bestätigen",
+  "Confirmer mon adresse": "E-Mail-Adresse bestätigen",
+  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.",
+  "Demande pour {animal}": "Demande pour {animal}",
+  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "Le dossier n’était pas complet avant la fin de la réservation de votre carte.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

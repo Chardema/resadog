@@ -1116,15 +1116,20 @@ const curatedEsCatalogue: Record<string, string> = {
   "Demande acceptée": "Solicitud aceptada",
   "Demande refusée": "Solicitud rechazada",
   "Demande expirée": "Solicitud caducada",
-  "Demande annulée": "Demande annulée",
+  "Demande annulée": "Solicitud cancelada",
   "Compléter le dossier": "Completar el expediente",
   "Refaire ma demande": "Volver a enviar mi solicitud",
   "Il manque : {liste}.": "Falta: {liste}.",
   "fiche de {animal} à compléter": "ficha de {animal} por completar",
   "vérification par Mégane": "verificación por parte de Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Expediente enviado. Mégane todavía tiene que verificar el justificante.",
-  "{montant} € débités à l’acceptation.": "{montant} € débités à l’acceptation.",
-  "Rien n’a été débité.": "Rien n’a été débité.",
+  "{montant} € débités à l’acceptation.": "{montant} € cobrados al aceptarse la solicitud.",
+  "Rien n’a été débité.": "No se ha cobrado nada.",
+  "Adresse à confirmer": "Dirección por confirmar",
+  "Confirmer mon adresse": "Confirmar mi dirección",
+  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.",
+  "Demande pour {animal}": "Demande pour {animal}",
+  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "Le dossier n’était pas complet avant la fin de la réservation de votre carte.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
