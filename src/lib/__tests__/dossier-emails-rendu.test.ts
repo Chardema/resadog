@@ -17,7 +17,7 @@ vi.mock("resend", () => ({
 }));
 
 describe.skipIf(!target)("rendu des e-mails du dossier", () => {
-  it("écrit les e-mails (E4, E6, E7, E8, bienvenue) dans la boîte locale, un fichier par cas", async () => {
+  it("écrit les e-mails (E4, E6, E7, E8, bienvenue, vérification d'adresse, avis Google) dans la boîte locale, un fichier par cas", async () => {
     process.env.LOCAL_EMAIL_OUTBOX_DIR = target;
     vi.stubEnv("VERCEL_ENV", "preview");
     vi.spyOn(console, "info").mockImplementation(() => {});
@@ -50,5 +50,7 @@ describe.skipIf(!target)("rendu des e-mails du dossier", () => {
     await capture("E8-autre-animal-incomplet", () => email.sendPetBirthDateVerifiedPendingRequestEmail("jeanne@example.test", "Jeanne", "Rex", "http://localhost:3101/suivi#EXEMPLE", { dossierComplete: false }));
     await capture("E8-aucune-demande", () => email.sendPetBirthDateVerifiedEmail("jeanne@example.test", "Jeanne", "Rex"));
     await capture("bienvenue", () => email.sendWelcomeEmail("jeanne@example.test", "Jeanne"));
+    await capture("verification-adresse", () => email.sendEmailVerificationEmail("jeanne@example.test", "Jeanne", "http://localhost:3101/auth/verify?token=EXEMPLE"));
+    await capture("avis-google", () => email.sendGoogleReviewEmail("jeanne@example.test", "Jeanne", "Rex", "rendu-avis-google"));
   });
 });
