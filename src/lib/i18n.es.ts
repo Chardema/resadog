@@ -1196,6 +1196,12 @@ const curatedEsCatalogue: Record<string, string> = {
   "Une bonne visite vérifie aussi le comportement, l'eau, la litière, les accès et les petits signaux qui peuvent indiquer un problème.": "Una buena visita también revisa el comportamiento, el agua, el arenero, los accesos y las pequeñas señales que puedan indicar un problema.",
   "La visite commence à 30 minutes et peut aller jusqu'à 2 heures selon les besoins : repas, litière, présence, jeux ou soins simples.": "La visita dura a partir de 30 minutos y puede llegar a 2 horas según las necesidades: comida, arenero, compañía, juegos o cuidados sencillos.",
   "Elle comprend au minimum repas, eau, litière, contrôle visuel et présence. Des soins simples ou jeux peuvent être ajoutés selon les consignes.": "Incluye como mínimo comida, agua, arenero, control visual y compañía. Se pueden añadir cuidados sencillos o juegos según sus indicaciones.",
+  // Arenero relu par Traduction le 16/12 (page /garde-chat-77 et sa description).
+  "Nettoyage de la litière et contrôle de l'eau": "Limpieza del arenero y control del agua",
+  "Repas, eau, litière et soins simples": "Comida, agua, arenero y cuidados sencillos",
+  "Visites de chat à domicile dans le 77 : repas, litière, soins simples et photos, de 30 min à 2 h, 2 chats inclus. Garde chez vous ou hébergement possible.": "Visitas a gatos a domicilio en el 77: comida, arenero, cuidados sencillos y fotos, de 30 min a 2 h, 2 gatos incluidos. También cuidado en su casa o alojamiento.",
+  "Repas, litière, soins simples et photos chez vous, de 30 minutes à 2 heures, deux chats inclus par visite.": "Comida, arenero, cuidados sencillos y fotos en su casa, de 30 minutos a 2 horas, dos gatos incluidos por visita.",
+  "Pour un chat, rester dans son environnement est souvent la solution la plus confortable. La Patte Dorée passe chez vous en Seine-et-Marne pour les repas, la litière, les soins simples et la présence, avec des photos à chaque visite.": "Para un gato, quedarse en su entorno suele ser la opción más cómoda. La Patte Dorée va a su casa en Seine-et-Marne para las comidas, el arenero, los cuidados sencillos y la compañía, con fotos en cada visita.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
