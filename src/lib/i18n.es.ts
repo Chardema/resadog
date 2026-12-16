@@ -1120,6 +1120,11 @@ const curatedEsCatalogue: Record<string, string> = {
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Justificante añadido",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "No se ha podido guardar el justificante. Vuelva a añadirlo.",
+  // Glossaire de Traduction : « justificatif » se dit « justificante » (Design, 16/12).
+  "Justificatif de date de naissance": "Justificante de fecha de nacimiento",
+  "Ajouter le justificatif": "Añadir el justificante",
+  "Voir le justificatif": "Ver el justificante",
+  "Erreur lors de l’envoi du justificatif": "Error al enviar el justificante",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
