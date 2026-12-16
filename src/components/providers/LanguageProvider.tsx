@@ -194,6 +194,25 @@ export function LanguageProvider({
       if (document.title !== translatedTitle) document.title = translatedTitle;
     };
 
+    // Description de la page (balises meta), comme le titre de l'onglet. Les
+    // moteurs et les aperçus de lien lisent le HTML du serveur, en français.
+    const translateMetaDescriptions = () => {
+      document.head
+        .querySelectorAll('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
+        .forEach((element) => {
+          const current = element.getAttribute("content");
+          if (current === null) return;
+          const snapshots = attributeSnapshots.current.get(element) ?? {};
+          let snapshot = snapshots.content;
+          if (!snapshot || current !== snapshot.rendered) snapshot = { source: current, rendered: current };
+          const rendered = translateText(snapshot.source);
+          snapshot.rendered = rendered;
+          snapshots.content = snapshot;
+          attributeSnapshots.current.set(element, snapshots);
+          if (current !== rendered) element.setAttribute("content", rendered);
+        });
+    };
+
     const observeBody = () => observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: observedAttributes });
     const observer = new MutationObserver((mutations) => {
       observer.disconnect();
@@ -232,10 +251,12 @@ export function LanguageProvider({
 
     translateTree(document.body);
     translateTitle();
+    translateMetaDescriptions();
     observeBody();
     const headObserver = new MutationObserver(() => {
       headObserver.disconnect();
       translateTitle();
+      translateMetaDescriptions();
       headObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
     });
     headObserver.observe(document.head, { childList: true, subtree: true, characterData: true });

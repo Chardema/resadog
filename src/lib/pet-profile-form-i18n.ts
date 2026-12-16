@@ -54,7 +54,7 @@ const INCOMPLETE_PROFILE: Record<Exclude<Locale, "fr">, IncompleteProfileText> =
       name: "nombre",
       breed: "raza",
       birthDate: "fecha de nacimiento",
-      birthDateProofUrl: "comprobante de fecha de nacimiento",
+      birthDateProofUrl: "justificante de fecha de nacimiento",
       weight: "peso",
       gender: "sexo",
       spayedNeutered: "esterilizado/castrado",

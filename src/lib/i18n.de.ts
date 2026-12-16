@@ -4,6 +4,7 @@ import {
   DOG_DAY_CARE_RATE,
   EXTENDED_DAY_CARE_NOTICE,
   EXTRA_DURATION,
+  HOUSE_SITTING_DURATION_TIERS,
   LAST_MINUTE_DESCRIPTION,
   LAST_MINUTE_FEE,
   LAST_MINUTE_LABEL,
@@ -24,6 +25,18 @@ import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 // Restzahlung (solde), AGB (CGV), Hundebetreuung, Katzenbetreuung,
 // Tagesbetreuung (garderie), Übernachtung bei der Tiersitterin (hébergement, jamais « Pension » : évoque la pension à box), Gassirunde
 // (promenade), Hausbesuch (visite), Stornierung (annulation).
+// « 40 à 70 € / jour » des pages locales (src/lib/local-seo-prices.ts), pour chaque espèce.
+function houseSittingRangeEntries(): Record<string, string> {
+  const entries: Record<string, string> = {};
+  for (const species of ["DOG", "CAT"] as const) {
+    const prices = HOUSE_SITTING_DURATION_TIERS.map((tier) => tier.prices[species]);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    entries[`${min} à ${max} € / jour`] = `${min} bis ${max} € / Tag`;
+  }
+  return entries;
+}
+
 export const curatedDeCatalogue: Record<string, string> = {
   "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "Der Rabatt wird automatisch angewendet, wenn er günstiger ist als ein anderes Angebot.",
   "Report prioritaire": "Bevorzugte Verschiebung",
@@ -1599,6 +1612,54 @@ export const curatedDeCatalogue: Record<string, string> = {
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
   "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben.",
+  // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
+  "Voir tous les tarifs": "Alle Preise ansehen",
+  "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "Der Nachweis wurde gesendet und muss jetzt vom Team bestätigt werden.",
+  // Litière relue par Traduction le 16/12 (garde de chat, accueil) : bac à litière, pas des déchets.
+  "Pour un chat, rester dans son environnement est souvent la solution la plus confortable. La Patte Dorée passe chez vous en Seine-et-Marne pour les repas, la litière, les soins simples et la présence, avec des photos à chaque visite.": "Für eine Katze ist es oft am angenehmsten, in ihrer gewohnten Umgebung zu bleiben. La Patte Dorée kommt in Seine-et-Marne zu Ihnen nach Hause: für Fütterung, Katzenklo, einfache Pflege und Gesellschaft, mit Fotos bei jedem Besuch.",
+  "Une bonne visite vérifie aussi le comportement, l'eau, la litière, les accès et les petits signaux qui peuvent indiquer un problème.": "Bei einem guten Besuch werden auch Verhalten, Wasser, Katzenklo, Zugänge und kleine Anzeichen geprüft, die auf ein Problem hinweisen können.",
+  "Repas, eau, litière et soins simples": "Fütterung, Wasser, Katzenklo und einfache Pflege",
+  "Passage de 30 minutes à 2 heures pour nourriture, eau, litière, présence et surveillance.": "Besuch von 30 Minuten bis 2 Stunden für Futter, Wasser, Katzenklo, Gesellschaft und Aufsicht.",
+  "Elle comprend au minimum repas, eau, litière, contrôle visuel et présence. Des soins simples ou jeux peuvent être ajoutés selon les consignes.": "Dazu gehören mindestens Fütterung, Wasser, Katzenklo, eine Sichtkontrolle und Gesellschaft. Je nach Ihren Angaben kommen einfache Pflege oder Spiele dazu.",
+  "Repas, eau fraîche, litière, câlins et nouvelles en photo à chaque passage (2 chats inclus au tarif de base).": "Fütterung, frisches Wasser, Katzenklo, Streicheleinheiten und Neuigkeiten mit Foto bei jedem Besuch (2 Katzen im Grundpreis enthalten).",
+  // Page /garde-chat-77 relue en entier par Traduction le 16/12 (textes partagés avec d'autres pages compris).
+  "Garde et visite de chat à domicile en Seine-et-Marne (77)": "Katzenbetreuung und Hausbesuche in Seine-et-Marne (77)",
+  "Chat tigré détendu sur le canapé familial chez La Patte Dorée": "Entspannte getigerte Katze auf dem Familiensofa bei La Patte Dorée",
+  "Visite 2 h chat": "Katzenbesuch 2\u00a0Std.",
+  "Chat supplémentaire (au-delà de 2)": "Zusätzliche Katze (ab der dritten)",
+  "Garde à votre domicile (chat)": "Betreuung bei Ihnen zu Hause (Katze)",
+  "Voir tous les tarifs et conditions": "Alle Preise und Bedingungen ansehen",
+  "Visites de 30 min à 2 h": "Besuche von 30\u00a0Min. bis 2\u00a0Std.",
+  "Chat tigré détendu sur le canapé": "Entspannte getigerte Katze auf dem Sofa",
+  "Chat profitant du soleil dans l'herbe": "Katze genießt die Sonne im Gras",
+  "Visite chat à domicile": "Katzenbesuch zu Hause",
+  "Plusieurs chats au même domicile": "Mehrere Katzen im selben Haushalt",
+  "Deux chats sont inclus dans chaque visite ; au-delà, un petit supplément par chat s'applique et la durée reste commune.": "In jedem Besuch sind zwei Katzen inbegriffen; für jede weitere Katze gilt ein kleiner Aufpreis, und die Besuchsdauer gilt für alle gemeinsam.",
+  "Présence longue à domicile lorsque votre chat a besoin d'une surveillance plus soutenue.": "Längere Betreuung bei Ihnen zu Hause, wenn Ihre Katze mehr Aufsicht braucht.",
+  "Accueil possible pour les chats compatibles avec un changement d'environnement, après validation.": "Für Katzen, die einen Ortswechsel gut vertragen, ist nach Prüfung auch eine Aufnahme bei uns möglich.",
+  "Une garde chat sans casser ses habitudes": "Katzenbetreuung, bei der alles wie gewohnt bleibt",
+  "La plupart des chats supportent mieux l'absence de leurs humains quand leur territoire reste stable. Les visites permettent de garder les repères tout en assurant les besoins essentiels.": "Die meisten Katzen kommen mit der Abwesenheit ihrer Menschen besser zurecht, wenn ihr Revier unverändert bleibt. Bei den Besuchen behalten sie ihre gewohnte Orientierung, und alles Wichtige ist versorgt.",
+  "Nettoyage de la litière et contrôle de l'eau": "Reinigung des Katzenklos und Kontrolle des Wassers",
+  "Respect des horaires de repas et des consignes": "Einhaltung der Fütterungszeiten und Ihrer Anweisungen",
+  "Temps calme, jeu ou présence selon le caractère du chat": "Ruhezeit, Spiel oder Gesellschaft, je nach Charakter der Katze",
+  "Adaptation au chat sociable, discret ou craintif": "Rücksicht auf gesellige, zurückhaltende oder ängstliche Katzen",
+  "Secteur desservi": "Unser Einsatzgebiet",
+  "Communes desservies pour les visites de chats": "Orte, an denen wir Katzen besuchen",
+  "Chaque demande est confirmée selon les dates, la distance, le profil de l'animal et les disponibilités.": "Jede Anfrage wird je nach Termin, Entfernung, Tierprofil und Verfügbarkeit bestätigt.",
+  "Collégien": "Collégien",
+  "Que comprend une visite chat à domicile ?": "Was umfasst ein Katzenbesuch zu Hause?",
+  "Combien de chats sont inclus dans une visite ?": "Wie viele Katzen sind in einem Besuch inbegriffen?",
+  "Deux chats vivant au même domicile sont inclus dans chaque visite. Au-delà, un supplément par chat s'applique ; il est affiché sur la page des tarifs et avant la validation.": "In jedem Besuch sind zwei Katzen aus demselben Haushalt inbegriffen. Für jede weitere Katze gilt ein Aufpreis; er wird auf der Preisseite und vor der Bestätigung angezeigt.",
+  "Puis-je demander deux visites par jour ?": "Kann ich zwei Besuche pro Tag anfragen?",
+  "Oui, plusieurs passages peuvent être demandés selon les disponibilités et le besoin du chat.": "Ja, je nach Verfügbarkeit und Bedarf der Katze können mehrere Besuche angefragt werden.",
+  "Mon chat est peureux, est-ce un problème ?": "Meine Katze ist ängstlich, ist das ein Problem?",
+  "Envoyez-vous des nouvelles pendant la garde ?": "Schicken Sie während der Betreuung Neuigkeiten?",
+  "Organiser les visites de votre chat dans le 77": "Planen Sie die Besuche für Ihre Katze im Département 77",
+  "Pet-sitter Seine-et-Marne · Chiens et chats": "Tiersitterin in Seine-et-Marne · Hunde und Katzen",
+  "Chat tigré détendu sur le canapé familial chez La Patte Dorée en Seine-et-Marne (77)": "Entspannte getigerte Katze auf dem Familiensofa bei La Patte Dorée in Seine-et-Marne (77)",
+  "Chat profitant du soleil dans l'herbe pendant sa garde": "Katze genießt während ihrer Betreuung die Sonne im Gras",
+  // Fourchette de la garde à domicile, calculée depuis la grille (« à » ne doit pas rester en français).
+  ...houseSittingRangeEntries(),
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

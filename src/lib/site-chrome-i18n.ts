@@ -75,6 +75,8 @@ const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
   "Signaler un problème": { en: "Report a problem", es: "Informar de un problema", de: "Problem melden", nl: "Probleem melden" },
   "Tous droits réservés.": { en: "All rights reserved.", es: "Todos los derechos reservados.", de: "Alle Rechte vorbehalten.", nl: "Alle rechten voorbehouden." },
   "est une activité de": { en: "is a business of", es: "es una actividad de", de: "ist ein Angebot von", nl: "is een activiteit van" },
+  // Forme juridique de la dernière ligne (clé en minuscule, comme en français) ; en allemand le nom garde sa majuscule.
+  "entrepreneur individuel": { en: "sole trader", es: "empresa individual", de: "Einzelunternehmen", nl: "eenmanszaak" },
 };
 
 // Bouton principal de l'en-tête (à côté du menu) : sur mobile, la marque doit

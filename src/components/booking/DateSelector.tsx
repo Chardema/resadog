@@ -517,13 +517,13 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
           }))}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-              {calendarOn ? <p className="text-sm font-medium">{t("Arrivée")} <span data-no-translate className="font-bold">{config.startDate ? formatDate(config.startDate) : ""}</span></p> : <Label htmlFor="boarding-start-date">{t("Arrivée")}</Label>}
+              {calendarOn ? <p className="text-sm font-medium text-gray-900">{t("Arrivée")} <span data-no-translate className="font-bold">{config.startDate ? formatDate(config.startDate) : ""}</span></p> : <Label htmlFor="boarding-start-date">{t("Arrivée")}</Label>}
               {!calendarOn && <Input id="boarding-start-date" type="date" className="mt-1 bg-white" value={config.startDate} onChange={(event) => setBoardingStart(event.target.value)} min={today} />}
               <Label htmlFor="boarding-start-time" className="mt-3">{t("Heure d’arrivée")}</Label>
               <Input id="boarding-start-time" type="time" className="mt-1 bg-white" value={config.startTime} onChange={(event) => onChange({ ...config, startTime: event.target.value })} />
             </div>
             <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-              {calendarOn ? <p className="text-sm font-medium">{t("Départ")} <span data-no-translate className="font-bold">{config.endDate ? formatDate(config.endDate) : ""}</span></p> : <Label htmlFor="boarding-end-date">{t("Départ")}</Label>}
+              {calendarOn ? <p className="text-sm font-medium text-gray-900">{t("Départ")} <span data-no-translate className="font-bold">{config.endDate ? formatDate(config.endDate) : ""}</span></p> : <Label htmlFor="boarding-end-date">{t("Départ")}</Label>}
               {!calendarOn && <Input id="boarding-end-date" type="date" className="mt-1 bg-white" value={config.endDate} onChange={(event) => onChange({ ...config, endDate: event.target.value })} min={config.startDate ? addCalendarDays(config.startDate, 1) : tomorrow} />}
               <Label htmlFor="boarding-end-time" className="mt-3">{t("Heure de départ")}</Label>
               <Input id="boarding-end-time" type="time" className="mt-1 bg-white" value={config.endTime} onChange={(event) => onChange({ ...config, endTime: event.target.value })} />

@@ -3,6 +3,7 @@ import {
   DOG_24_HOUR_RATE,
   EXTENDED_DAY_CARE_NOTICE,
   EXTRA_DURATION,
+  HOUSE_SITTING_DURATION_TIERS,
   PUPPY_AGE_LABEL,
   PUPPY_SURCHARGE_NOTICE,
   YOUNG_ANIMAL_AGE_LABEL,
@@ -14,6 +15,18 @@ import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
 // demande (import dynamique) par le LanguageProvider : un visiteur français ne
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
+// « 40 à 70 € / jour » des pages locales (src/lib/local-seo-prices.ts), pour chaque espèce.
+function houseSittingRangeEntries(): Record<string, string> {
+  const entries: Record<string, string> = {};
+  for (const species of ["DOG", "CAT"] as const) {
+    const prices = HOUSE_SITTING_DURATION_TIERS.map((tier) => tier.prices[species]);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    entries[`${min} à ${max} € / jour`] = `De ${min} € a ${max} € / día`;
+  }
+  return entries;
+}
+
 const curatedEsCatalogue: Record<string, string> = {
   "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "El descuento se aplica automáticamente si es más ventajoso que otra oferta.",
   "Report prioritaire": "Aplazamiento prioritario",
@@ -124,7 +137,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "30 € / jusqu’à 10 h": "30 € / hasta 10 h",
   "16 € / 30 min": "16 € / 30 min",
   "15 € / 30 min": "15 € / 30 min",
-  "40 à 80 € / jour": "De 40 € a 80 € / día",
+  // Fourchette de la garde à domicile, calculée depuis la grille (chien et chat).
+  ...houseSittingRangeEntries(),
   "La dernière période est entamée et facturée en entier.": "El último periodo ha comenzado y se factura completo.",
   "Durée exacte, sans dépassement.": "Duración exacta, sin exceso.",
   "Choisissez l’arrivée et le départ. Le tarif est calculé depuis l’heure d’arrivée, par période de 24 h commencée.": "Elija la llegada y la salida. La tarifa se calcula desde la hora de llegada, por cada periodo de 24 h iniciado.",
@@ -1174,6 +1188,20 @@ const curatedEsCatalogue: Record<string, string> = {
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: no corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
   "Impossible d’accepter : voir les points en rouge ci-dessus.": "No se puede aceptar: consulte los puntos en rojo indicados arriba.",
+  // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
+  "Voir tous les tarifs": "Ver todos los precios",
+  "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "El justificante se ha enviado y ahora el equipo debe validarlo.",
+  // Litière relue par Traduction le 16/12 (garde de chat, accueil) : bac à litière, pas des déchets.
+  "Passage de 30 minutes à 2 heures pour nourriture, eau, litière, présence et surveillance.": "Visita de 30 minutos a 2 horas para la comida, el agua, el arenero, compañía y vigilancia.",
+  "Une bonne visite vérifie aussi le comportement, l'eau, la litière, les accès et les petits signaux qui peuvent indiquer un problème.": "Una buena visita también revisa el comportamiento, el agua, el arenero, los accesos y las pequeñas señales que puedan indicar un problema.",
+  "La visite commence à 30 minutes et peut aller jusqu'à 2 heures selon les besoins : repas, litière, présence, jeux ou soins simples.": "La visita dura a partir de 30 minutos y puede llegar a 2 horas según las necesidades: comida, arenero, compañía, juegos o cuidados sencillos.",
+  "Elle comprend au minimum repas, eau, litière, contrôle visuel et présence. Des soins simples ou jeux peuvent être ajoutés selon les consignes.": "Incluye como mínimo comida, agua, arenero, control visual y compañía. Se pueden añadir cuidados sencillos o juegos según sus indicaciones.",
+  // Arenero relu par Traduction le 16/12 (page /garde-chat-77 et sa description).
+  "Nettoyage de la litière et contrôle de l'eau": "Limpieza del arenero y control del agua",
+  "Repas, eau, litière et soins simples": "Comida, agua, arenero y cuidados sencillos",
+  "Visites de chat à domicile dans le 77 : repas, litière, soins simples et photos, de 30 min à 2 h, 2 chats inclus. Garde chez vous ou hébergement possible.": "Visitas a gatos a domicilio en el 77: comida, arenero, cuidados sencillos y fotos, de 30 min a 2 h, 2 gatos incluidos. También cuidado en su casa o alojamiento.",
+  "Repas, litière, soins simples et photos chez vous, de 30 minutes à 2 heures, deux chats inclus par visite.": "Comida, arenero, cuidados sencillos y fotos en su casa, de 30 minutos a 2 horas, dos gatos incluidos por visita.",
+  "Pour un chat, rester dans son environnement est souvent la solution la plus confortable. La Patte Dorée passe chez vous en Seine-et-Marne pour les repas, la litière, les soins simples et la présence, avec des photos à chaque visite.": "Para un gato, quedarse en su entorno suele ser la opción más cómoda. La Patte Dorée va a su casa en Seine-et-Marne para las comidas, el arenero, los cuidados sencillos y la compañía, con fotos en cada visita.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
