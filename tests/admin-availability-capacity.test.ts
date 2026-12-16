@@ -77,6 +77,49 @@ describe("GET /api/admin/availability : mois et année", () => {
   });
 });
 
+describe("GET /api/admin/availability : notes du jour réservées à l'équipe", () => {
+  const withNotes = [
+    { id: "av1", date: day("2026-12-10"), available: true, maxSlots: 2, notes: "Arrivée vers 9 h", serviceType: "DAY_CARE" },
+    { id: "av2", date: day("2026-12-11"), available: false, maxSlots: 1, notes: "Fermé le 11", serviceType: "DAY_CARE" },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prismaMock.availability.findMany.mockResolvedValue(withNotes);
+    prismaMock.booking.findMany.mockResolvedValue([]);
+  });
+
+  it.each(["ADMIN", "SITTER"])("%s connecté : les notes sont renvoyées", async (role) => {
+    mockAuth.mockResolvedValue({ user: { id: "equipe_1", role } });
+
+    const { status, body } = await get("month=12&year=2026&serviceType=DAY_CARE");
+
+    expect(status).toBe(200);
+    expect(body.availabilities.map((a: { notes: string | null }) => a.notes)).toEqual([
+      "Arrivée vers 9 h",
+      "Fermé le 11",
+    ]);
+  });
+
+  it.each([
+    ["sans connexion", null],
+    ["client connecté", { user: { id: "client_1", role: "CLIENT" } }],
+  ])("%s : aucune note, le reste de la réponse est inchangé", async (_label, session) => {
+    mockAuth.mockResolvedValue(session);
+
+    const { status, body } = await get("month=12&year=2026&serviceType=DAY_CARE");
+
+    expect(status).toBe(200);
+    expect(JSON.stringify(body)).not.toContain("Arrivée vers 9 h");
+    expect(JSON.stringify(body)).not.toContain("Fermé le 11");
+    expect(body.availabilities).toEqual([
+      { id: "av1", date: "2026-12-10T00:00:00.000Z", available: true, maxSlots: 2, notes: null, serviceType: "DAY_CARE" },
+      { id: "av2", date: "2026-12-11T00:00:00.000Z", available: false, maxSlots: 1, notes: null, serviceType: "DAY_CARE" },
+    ]);
+    expect(body.unavailableDates).toEqual([{ date: "2026-12-11", reason: expect.any(String) }]);
+  });
+});
+
 describe("GET /api/admin/availability : jours pleins selon la règle partagée", () => {
   beforeEach(() => {
     vi.clearAllMocks();

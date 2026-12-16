@@ -1,11 +1,11 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 import { auth } from "@/lib/auth";
-import { isProductionDeployment } from "@/lib/runtime-env";
+import { isProductionDeployment, UPLOADS_DISABLED_MESSAGE } from "@/lib/runtime-env";
 
 const f = createUploadthing();
 
-export const UPLOADS_DISABLED_MESSAGE = "Téléversement désactivé sur les environnements de test";
+export { UPLOADS_DISABLED_MESSAGE };
 
 // Le middleware s'exécute avant tout envoi vers UploadThing : hors production
 // (aperçus, local), aucun fichier n'atteint le compte UploadThing réel.
@@ -18,16 +18,10 @@ export async function authorizeUpload() {
   return { userId: session.user.id };
 }
 
+// Le justificatif de naissance (C50) n'est plus envoyé ici : bucket privé
+// Supabase, route POST /api/pets/birth-date-proof.
 export const ourFileRouter = {
   petImage: f({ image: { maxFileSize: "4MB", maxFileCount: 1 } })
-    .middleware(authorizeUpload)
-    .onUploadComplete(async ({ metadata, file }) => {
-      return { uploadedBy: metadata.userId, url: file.url };
-    }),
-  petAgeProof: f({
-    image: { maxFileSize: "4MB", maxFileCount: 1 },
-    pdf: { maxFileSize: "4MB", maxFileCount: 1, contentDisposition: "attachment" },
-  })
     .middleware(authorizeUpload)
     .onUploadComplete(async ({ metadata, file }) => {
       return { uploadedBy: metadata.userId, url: file.url };

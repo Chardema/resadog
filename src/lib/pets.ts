@@ -52,6 +52,7 @@ export type PetProfileData = {
   age?: number | null;
   birthDate?: Date | string | null;
   birthDateProofUrl?: string | null;
+  birthDateProofKey?: string | null;
   birthDateVerifiedAt?: Date | string | null;
   weight?: number | null;
   gender?: "MALE" | "FEMALE" | "UNKNOWN" | string | null;
@@ -147,6 +148,12 @@ function hasRequiredPetProfileValue(pet: PetProfileData, field: RequiredPetProfi
 
   if (field === "spayedNeutered") {
     return typeof value === "boolean";
+  }
+
+  // Justificatif : clé du fichier privé, ou ancienne adresse sans clé.
+  if (field === "birthDateProofUrl") {
+    return [pet.birthDateProofKey, pet.birthDateProofUrl]
+      .some((proof) => typeof proof === "string" && proof.trim().length > 0);
   }
 
   return typeof value === "string" && value.trim().length > 0;

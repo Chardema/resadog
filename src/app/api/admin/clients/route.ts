@@ -30,6 +30,7 @@ export async function GET() {
             species: true,
             birthDate: true,
             birthDateProofUrl: true,
+            birthDateProofKey: true,
             birthDateVerifiedAt: true,
           },
           orderBy: { createdAt: "asc" },

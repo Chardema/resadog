@@ -8,7 +8,16 @@ import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { NO_OFFERS, type DiscountSource } from "@/lib/offers";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { ACTIONABLE_BOOKING_WHERE, ADMIN_VISIBLE_BOOKING_WHERE } from "@/lib/admin-actionable-bookings";
+import { getAcceptanceGate, getBookingPets, getPuppySurchargeMismatches } from "@/lib/booking-acceptance-gate";
+import { isDirectPayment } from "@/lib/direct-booking";
 import type { Prisma } from "@prisma/client";
+
+// Champs de la fiche lus par la porte d'acceptation (jamais renvoyés tels quels).
+const ACCEPTANCE_PET_SELECT = {
+  id: true, name: true, breed: true, imageUrl: true, species: true, age: true, birthDate: true,
+  birthDateProofUrl: true, birthDateVerifiedAt: true, weight: true, gender: true, spayedNeutered: true,
+  medicalInfo: true, behaviorNotes: true, feedingSchedule: true, medications: true, vetInfo: true, emergencyContact: true,
+} satisfies Prisma.PetSelect;
 
 export const maxDuration = 60;
 
@@ -226,12 +235,8 @@ export async function GET(request: NextRequest) {
             reminderSentAt: true, clientNotifiedAt: true, closedByName: true, closeReason: true, lateRefundStatus: true, createdAt: true,
           },
         },
-        pet: {
-          select: { id: true, name: true, breed: true, imageUrl: true, species: true, age: true, birthDate: true },
-        },
-        pets: {
-          select: { id: true, name: true, breed: true, imageUrl: true, species: true, age: true, birthDate: true },
-        },
+        pet: { select: ACCEPTANCE_PET_SELECT },
+        pets: { select: ACCEPTANCE_PET_SELECT },
         client: {
           select: {
             id: true,
@@ -239,6 +244,8 @@ export async function GET(request: NextRequest) {
             email: true,
             phone: true,
             image: true,
+            role: true,
+            emailVerified: true,
             subscription: { select: { status: true } },
           },
         },
@@ -300,9 +307,34 @@ export async function GET(request: NextRequest) {
           : booking.pet
             ? [booking.pet]
             : []) as PricingPet[];
+        const { id, name, email, phone, image, subscription } = booking.client;
+        const client = { id, name, email, phone, image, subscription };
+        // Bloc « Avant d'accepter » : demandes en ligne à traiter seulement
+        // (la réservation directe reste hors de la porte).
+        const awaitsAcceptance = booking.status === "PENDING" && !isDirectPayment(booking.payment?.paymentMethod);
+        const acceptanceGate = awaitsAcceptance ? getAcceptanceGate(booking) : null;
 
         return {
           ...booking,
+          client,
+          acceptanceGate: acceptanceGate && {
+            emailConfirmed: acceptanceGate.emailConfirmed,
+            birthDateProofRequired: acceptanceGate.birthDateProofRequired,
+            incompletePetNames: acceptanceGate.incompletePetNames,
+            unverifiedPetNames: acceptanceGate.unverifiedPetNames,
+            failures: acceptanceGate.failures.map((failure) => failure.message),
+            puppySurchargeMismatches: getPuppySurchargeMismatches({
+              serviceType: booking.serviceType,
+              requestedAt: booking.createdAt,
+              startDate: booking.startDate,
+              endDate: booking.endDate,
+              startTime: booking.startTime,
+              endTime: booking.endTime,
+              priceBeforeDiscounts: booking.priceBeforeDiscounts,
+              visitSlots: serviceDetails?.visitSlots,
+              pets: getBookingPets(booking),
+            }),
+          },
           googleReviewSentAt: googleSentAt.get(`admin-google-review-${booking.id}`) || null,
           finance: financeReport?.bookings[booking.id] || null,
           pet: booking.pet ? {

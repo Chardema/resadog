@@ -1,9 +1,11 @@
 import type Stripe from "stripe";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { prisma } from "@/lib/db/prisma";
+import { getTrackingMissingItems, isClientActionItem, isClientDossierComplete } from "@/lib/booking-tracking-view";
 import {
   sendBookingAuthorizationAlertAdminEmail,
   sendBookingAuthorizationExpiredEmail,
+  sendBookingAuthorizationReminderEmail,
 } from "@/lib/email";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { stripe } from "@/lib/stripe/config";
@@ -13,8 +15,11 @@ import { stripe } from "@/lib/stripe/config";
 // une « Empreinte active » morte que l'équipe ne peut plus accepter.
 //
 // Le traitement couvre les deux plans (FULL et DEPOSIT_BALANCE) mais reste
-// derrière isPaymentPlanEnabled() : plan fermé (production), rien ne change par
-// rapport à main (pas de nouveau statut, pas d'e-mail, pas d'appel Stripe).
+// derrière isPaymentPlanEnabled(). En production, cette fonction renvoie
+// PAYMENT_PLAN_ENABLED_IN_PRODUCTION, qui vaut true : le traitement est donc
+// actif, et la relance E6 comme l'e-mail E7 partent réellement. Seul un plan
+// refermé (constante à false, ou environnement hors production sans le drapeau
+// d'aperçu) laisse tout comme avant (pas de nouveau statut, d'e-mail ni d'appel Stripe).
 // Le parcours nominal (acceptation avant l'expiration) n'est jamais touché.
 
 export const isAuthorizationExpiryEnabled = () => isPaymentPlanEnabled();
@@ -114,9 +119,14 @@ export async function expireBookingAuthorization(
   if (outcome === "IGNORED") return { outcome, bookingId: booking.id, notifyErrors: [] };
 
   const canceledAt = paymentIntent.canceled_at ? new Date(paymentIntent.canceled_at * 1000) : null;
-  const clientNotified = shouldNotifyClientOfExpiry({ canceledAt, startDate: booking.startDate, now });
+  // E7 : jamais pour une demande dont l'adresse n'a pas été confirmée (C40).
+  const clientNotified = Boolean(booking.client.emailVerified)
+    && shouldNotifyClientOfExpiry({ canceledAt, startDate: booking.startDate, now });
   const details = getBookingEmailDetails(booking);
   const notifyErrors: string[] = [];
+  // E7 : « dossier complet » = rien à faire côté client et adresse confirmée (même règle
+  // que /suivi) ; Mégane n'avait pas répondu.
+  const dossierComplete = isClientDossierComplete(booking);
 
   if (clientNotified) {
     try {
@@ -124,7 +134,7 @@ export async function expireBookingAuthorization(
         booking.client.email,
         booking.client.name || "Client",
         details.petName,
-        { idempotencyKey: `booking-authorization-expired-${booking.id}` }
+        { idempotencyKey: `booking-authorization-expired-${booking.id}`, dossierComplete }
       );
     } catch (error) {
       notifyErrors.push(`client: ${errorMessage(error)}`);
@@ -169,8 +179,46 @@ export type AuthorizationScanResult = {
   checked: number;
   expired: number;
   alerted: number;
+  // E6 : relances envoyées aux clients dont le dossier n'est pas complet.
+  reminded: number;
   errors: string[];
 };
+
+// E6 : relance unique du client dont la demande n'est pas complète, quand la
+// réservation de sa carte se termine bientôt. Jamais pour un dossier complet (C38)
+// ni quand il ne reste que la vérification par Mégane (rien à faire côté client),
+// ni pour une adresse non confirmée. Le marqueur est posé avant l'envoi (une
+// seule relance, même si deux passages se chevauchent) et retiré si l'envoi échoue.
+async function remindClientOfMissingDossier(
+  booking: Parameters<typeof getBookingEmailDetails>[0] & Parameters<typeof getTrackingMissingItems>[0] & {
+    clientReminderSentAt: Date | null;
+    client: { email: string; name: string | null; emailVerified: Date | null };
+  },
+  now: Date
+) {
+  if (booking.clientReminderSentAt || !booking.client.emailVerified) return false;
+  const missing = getTrackingMissingItems(booking).filter(isClientActionItem);
+  if (missing.length === 0) return false;
+
+  const claimed = await prisma.booking.updateMany({
+    where: { id: booking.id, clientReminderSentAt: null },
+    data: { clientReminderSentAt: now },
+  });
+  if (claimed.count !== 1) return false;
+
+  try {
+    await sendBookingAuthorizationReminderEmail(
+      booking.client.email,
+      booking.client.name || "Client",
+      { petName: getBookingEmailDetails(booking).petName, missing },
+      { idempotencyKey: `booking-authorization-reminder-${booking.id}` }
+    );
+    return true;
+  } catch (error) {
+    await prisma.booking.updateMany({ where: { id: booking.id }, data: { clientReminderSentAt: null } });
+    throw new Error(`relance client: ${errorMessage(error)}`);
+  }
+}
 
 /**
  * Filet de sécurité quotidien (cron cleanup-bookings) : relit Stripe pour les
@@ -182,7 +230,7 @@ export type AuthorizationScanResult = {
 export async function scanBookingAuthorizations({ now = new Date() }: { now?: Date } = {}): Promise<AuthorizationScanResult | null> {
   if (!isAuthorizationExpiryEnabled()) return null;
 
-  const result: AuthorizationScanResult = { checked: 0, expired: 0, alerted: 0, errors: [] };
+  const result: AuthorizationScanResult = { checked: 0, expired: 0, alerted: 0, reminded: 0, errors: [] };
   // Une erreur ici ne doit pas faire échouer le reste du nettoyage quotidien.
   const candidates = await prisma.booking.findMany({
     where: {
@@ -233,6 +281,8 @@ export async function scanBookingAuthorizations({ now = new Date() }: { now?: Da
         { idempotencyKey: `booking-authorization-expiring-${booking.id}` }
       );
       result.alerted += 1;
+
+      if (await remindClientOfMissingDossier(booking, now)) result.reminded += 1;
     } catch (error) {
       result.errors.push(`${booking.id}: ${errorMessage(error)}`);
     }

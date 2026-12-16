@@ -6,6 +6,8 @@ import Link from "next/link";
 import { DirectBookingActions } from "@/components/admin/DirectBookingActions";
 import { DayCareHoursEditor } from "@/components/admin/DayCareHoursEditor";
 import { ScheduleAlertNotice } from "@/components/admin/ScheduleAlertNotice";
+import { AcceptanceGateNotice, type AdminAcceptanceGate } from "@/components/admin/AcceptanceGateNotice";
+import { getAcceptButtonDescribedBy } from "@/lib/booking-acceptance-gate";
 import { getScheduleAlert, type ScheduleAlertDay, type ScheduleBooking } from "@/lib/schedule-alert";
 import { calculateServiceDurationMinutes } from "@/lib/pricing";
 import { isDirectPayment, DIRECT_METHODS } from "@/lib/direct-booking";
@@ -85,6 +87,8 @@ interface Booking {
   discountSource?: string | null;
   // Offre 1re réservation déjà consommée par une autre réservation du client.
   firstBookingConflictAt?: string | null;
+  // Demande en ligne à traiter : ce qui manque avant d'accepter (C21, C27).
+  acceptanceGate?: AdminAcceptanceGate | null;
   serviceDetails?: {
     serviceAddress?: string;
     visitSlots?: {
@@ -898,25 +902,27 @@ export default function AdminBookingsPage() {
                         {direct ? (session?.user?.role === "ADMIN" ? <DirectBookingActions booking={booking} onUpdated={fetchBookings} /> : <p className="text-sm">Le paiement direct est suivi par l’administration.</p>) : <BookingAttendanceActions booking={booking} onUpdated={fetchBookings} />}
                         <DayCareHoursEditor booking={booking} onUpdated={async (message) => { setError(""); setNotice(message); await fetchBookings(); }} />
                         {booking.status === "PENDING" && <ScheduleAlertNotice days={scheduleAlerts.get(booking.id) || []} />}
+                        {booking.status === "PENDING" && booking.acceptanceGate && <AcceptanceGateNotice gate={booking.acceptanceGate} bookingId={booking.id} />}
                         {booking.status === "PENDING" && (
-                          <div className="grid grid-cols-2 gap-2">
-                            <Button
-                              type="button"
-                              onClick={() => openActionDialog(booking, "CONFIRMED")}
-                              disabled={isWorking}
-                              className="bg-emerald-600 text-white hover:bg-emerald-700"
-                            >
-                              <CheckCircle2 className="h-4 w-4" />
-                              Accepter
-                            </Button>
+                          <div className="grid grid-cols-[1fr_1.4fr] gap-2">
                             <Button
                               type="button"
                               onClick={() => openActionDialog(booking, "CANCELLED")}
                               disabled={isWorking}
-                              variant="destructive"
+                              variant="outline"
+                              className="h-11 font-semibold text-gray-950"
                             >
-                              <XCircle className="h-4 w-4" />
                               Refuser
+                            </Button>
+                            <Button
+                              type="button"
+                              onClick={() => openActionDialog(booking, "CONFIRMED")}
+                              disabled={isWorking || Boolean(booking.acceptanceGate?.failures.length)}
+                              aria-describedby={getAcceptButtonDescribedBy(booking.id, booking.acceptanceGate?.failures.length ?? 0)}
+                              className="h-11 bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              Accepter
                             </Button>
                           </div>
                         )}

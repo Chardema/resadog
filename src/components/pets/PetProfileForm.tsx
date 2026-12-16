@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import Image from "next/image";
 import { UploadButton } from "@uploadthing/react";
 import {
@@ -8,9 +8,11 @@ import {
   CalendarDays,
   Camera,
   Cat,
+  CheckCircle2,
   Dog,
   FileText,
   HeartPulse,
+  Loader2,
   Mars,
   PawPrint,
   Phone,
@@ -27,13 +29,32 @@ import { Label } from "@/components/ui/label";
 import type { OurFileRouter } from "@/app/api/uploadthing/core";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { isProductionDeployment } from "@/lib/runtime-env";
+import {
+  BIRTH_DATE_PROOF_MAX_BYTES,
+  BIRTH_DATE_PROOF_UPLOAD_PATH,
+  getBirthDateProofPath,
+  getOwnerReadableBirthDateProofKey,
+} from "@/lib/pet-birth-date-proof";
+
+// Filtre du sélecteur de fichiers seulement : la route revérifie taille et octets.
+const BIRTH_DATE_PROOF_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf";
+// Texte validé de l'ancien bouton UploadThing, inchangé. Traduit à l'affichage
+// par les catalogues écrits à la main (i18n.en.ts, i18n.es.ts, i18n.de.ts).
+const BIRTH_DATE_PROOF_HINT = "Image ou PDF · 4 Mo maximum";
 
 export type PetFormData = {
   name: string;
   species: "DOG" | "CAT";
   breed: string;
   birthDate: string;
+  // Ancienne adresse du justificatif (fichiers envoyés avant la clé) : lue
+  // seulement pour savoir qu'un justificatif existe et d'où vient la clé,
+  // jamais affichée.
   birthDateProofUrl: string;
+  // Clé du justificatif privé (enregistrée ou nouvel envoi) et jeton rendu
+  // par le serveur à la fin d'un nouvel envoi.
+  birthDateProofKey: string;
+  birthDateProofToken: string;
   weight: string;
   gender: "MALE" | "FEMALE" | "UNKNOWN";
   spayedNeutered: boolean | null;
@@ -46,12 +67,21 @@ export type PetFormData = {
   emergencyContact: string;
 };
 
+/** Code renvoyé par l’API quand le justificatif n’a pas pu être enregistré : le formulaire le retire pour qu’il soit ajouté à nouveau. */
+export const BIRTH_DATE_PROOF_NOT_SAVED = "BIRTH_DATE_PROOF_NOT_SAVED";
+
+export function withoutBirthDateProof(formData: PetFormData): PetFormData {
+  return { ...formData, birthDateProofUrl: "", birthDateProofKey: "", birthDateProofToken: "" };
+}
+
 export const emptyPetFormData: PetFormData = {
   name: "",
   species: "DOG",
   breed: "",
   birthDate: "",
   birthDateProofUrl: "",
+  birthDateProofKey: "",
+  birthDateProofToken: "",
   weight: "",
   gender: "UNKNOWN",
   spayedNeutered: null,
@@ -67,9 +97,19 @@ export const emptyPetFormData: PetFormData = {
 export function toPetPayload(formData: PetFormData) {
   const parsedWeight = Number.parseFloat(formData.weight);
   const weight = Number.isNaN(parsedWeight) ? undefined : parsedWeight;
+  const { birthDateProofKey, birthDateProofToken, ...rest } = formData;
+  // Clé (avec le jeton si nouvel envoi) ; ancien justificatif sans clé gardé :
+  // rien envoyé ; aucun justificatif : clé vide. birthDateProofUrl reste dans
+  // l'objet pour le calcul de complétude, le serveur l'ignore.
+  const proof = birthDateProofKey
+    ? { birthDateProofKey, ...(birthDateProofToken ? { birthDateProofToken } : {}) }
+    : formData.birthDateProofUrl
+      ? {}
+      : { birthDateProofKey: "" };
 
   return {
-    ...formData,
+    ...rest,
+    ...proof,
     weight,
   };
 }
@@ -80,9 +120,21 @@ type PetProfileFormProps = {
   uploadButtonLabel: string;
   birthDateVerified?: boolean;
   birthDateProofRequired?: boolean;
+  /** Animal déjà enregistré : le justificatif se lit par sa route. */
+  petId?: string;
   /** Envoi de fichier raté (message de l'alerte habituelle). Par défaut : alert(). */
   onUploadError?: (message: string) => void;
+  /** Envoi du justificatif en cours : la page bloque « Enregistrer » jusqu'à la fin. */
+  onProofUploadingChange?: (uploading: boolean) => void;
 };
+
+/**
+ * « Enregistrer » reste bloqué pendant la sauvegarde et tant que le
+ * justificatif part : sinon la fiche s'enregistre sans lui.
+ */
+export function isPetProfileSaveBlocked({ saving, proofUploading }: { saving: boolean; proofUploading: boolean }): boolean {
+  return saving || proofUploading;
+}
 
 export function PetProfileForm({
   formData,
@@ -90,14 +142,61 @@ export function PetProfileForm({
   uploadButtonLabel,
   birthDateVerified = false,
   birthDateProofRequired = true,
+  petId,
   onUploadError = (message) => alert(message),
+  onProofUploadingChange,
 }: PetProfileFormProps) {
   const birthDateLocked = birthDateVerified && birthDateProofRequired;
+  const hasProof = Boolean(formData.birthDateProofKey || formData.birthDateProofUrl);
+  // Lien vers la route de lecture seulement pour une clé enregistrée par
+  // l'envoi privé (pas un envoi en cours, pas un ancien fichier : celui-ci
+  // n'est lisible que par l'équipe, voir getOwnerReadableBirthDateProofKey).
+  const savedProofHref = petId && !formData.birthDateProofToken && getOwnerReadableBirthDateProofKey(formData)
+    ? getBirthDateProofPath(petId)
+    : null;
   // alert() : boîte du navigateur, hors de portée du traducteur de la page.
   const { t } = useLanguage();
   // Hors production, le middleware UploadThing refuse tout envoi : on masque
   // les boutons, le profil s'enregistre sans photo ni justificatif.
   const uploadsEnabled = isProductionDeployment();
+  const proofInputRef = useRef<HTMLInputElement>(null);
+  const [proofUploading, setProofUploadingState] = useState(false);
+  const setProofUploading = (uploading: boolean) => {
+    setProofUploadingState(uploading);
+    onProofUploadingChange?.(uploading);
+  };
+  // Justificatif : envoi au bucket privé par la route serveur, qui vérifie
+  // session, taille et type. Clé et jeton seulement en retour : le fichier
+  // est privé, aucune adresse.
+  const uploadBirthDateProof = async (file: File) => {
+    const fail = () => onUploadError(t("Erreur lors de l’envoi du justificatif"));
+    if (file.size > BIRTH_DATE_PROOF_MAX_BYTES) {
+      fail();
+      return;
+    }
+    setProofUploading(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch(BIRTH_DATE_PROOF_UPLOAD_PATH, { method: "POST", body });
+      const uploaded = response.ok ? ((await response.json()) as { key?: unknown; proofToken?: unknown }) : null;
+      if (typeof uploaded?.key !== "string" || typeof uploaded.proofToken !== "string") {
+        fail();
+        return;
+      }
+      const { key, proofToken } = uploaded;
+      setFormData((prev) => ({
+        ...prev,
+        birthDateProofUrl: "",
+        birthDateProofKey: key,
+        birthDateProofToken: proofToken,
+      }));
+    } catch {
+      fail();
+    } finally {
+      setProofUploading(false);
+    }
+  };
   const updateField = <K extends keyof PetFormData>(field: K, value: PetFormData[K]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -292,21 +391,28 @@ export function PetProfileForm({
                       Carnet de santé, passeport ou certificat vétérinaire. Masquez l’adresse et les autres données personnelles inutiles.
                     </p>
 
-                    {formData.birthDateProofUrl ? (
+                    {hasProof ? (
                       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                        <a
-                          href={formData.birthDateProofUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md border border-amber-200 bg-white px-3 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100"
-                        >
-                          <FileText className="h-4 w-4" />
-                          Voir le justificatif
-                        </a>
+                        {savedProofHref ? (
+                          <a
+                            href={savedProofHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md border border-amber-200 bg-white px-3 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100"
+                          >
+                            <FileText className="h-4 w-4" />
+                            Voir le justificatif
+                          </a>
+                        ) : (
+                          <p className="inline-flex min-h-10 flex-1 items-center gap-2 text-sm font-semibold text-emerald-800">
+                            <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-600" />
+                            Justificatif ajouté
+                          </p>
+                        )}
                         {!birthDateVerified && (
                           <button
                             type="button"
-                            onClick={() => updateField("birthDateProofUrl", "")}
+                            onClick={() => setFormData(withoutBirthDateProof)}
                             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50"
                           >
                             <X className="h-4 w-4" />
@@ -319,25 +425,39 @@ export function PetProfileForm({
                         <UploadsDisabledNotice />
                       </div>
                     ) : (
-                      <div className="mt-3">
-                        <UploadButton<OurFileRouter, "petAgeProof">
-                          endpoint="petAgeProof"
-                          onClientUploadComplete={(res) => res?.[0] && updateField("birthDateProofUrl", res[0].url)}
-                          onUploadError={() => onUploadError(t("Erreur lors de l’envoi du justificatif"))}
-                          appearance={{
-                            container: "w-full",
-                            button: "w-full rounded-md bg-amber-700 px-4 py-2 text-sm font-bold text-white after:bg-amber-800 hover:bg-amber-800",
-                            allowedContent: "text-xs text-gray-500",
-                          }}
-                          content={{
-                            button: "Ajouter le justificatif",
-                            allowedContent: "Image ou PDF · 4 Mo maximum",
+                      <div className="mt-3 flex w-full flex-col items-center gap-1">
+                        <input
+                          ref={proofInputRef}
+                          type="file"
+                          accept={BIRTH_DATE_PROOF_ACCEPT}
+                          className="sr-only"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            // Même fichier choisi à nouveau après un échec : l'événement doit repartir.
+                            event.target.value = "";
+                            if (file) void uploadBirthDateProof(file);
                           }}
                         />
+                        <button
+                          type="button"
+                          disabled={proofUploading}
+                          aria-busy={proofUploading}
+                          onClick={() => proofInputRef.current?.click()}
+                          className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-amber-700 px-4 py-2 text-sm font-bold text-white hover:bg-amber-800 disabled:cursor-wait disabled:bg-amber-800"
+                        >
+                          {/* Place de la roue réservée des deux côtés : le libellé reste centré et ne bouge pas quand elle apparaît. */}
+                          <span className="relative inline-flex items-center px-6">
+                            {proofUploading && <Loader2 aria-hidden="true" className="absolute left-0 h-4 w-4 animate-spin" />}
+                            Ajouter le justificatif
+                          </span>
+                        </button>
+                        <p className="text-xs text-gray-500">{BIRTH_DATE_PROOF_HINT}</p>
                       </div>
                     )}
 
-                    {!birthDateVerified && formData.birthDateProofUrl && (
+                    {!birthDateVerified && hasProof && (
                       <p className="mt-2 text-xs font-semibold text-amber-800">En attente de vérification par l’équipe.</p>
                     )}
                   </div>

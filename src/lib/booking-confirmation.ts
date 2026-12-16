@@ -8,6 +8,7 @@ import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
 import { prisma } from "@/lib/db/prisma";
 import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
+import { getAcceptanceGate, type AcceptanceGateCode } from "@/lib/booking-acceptance-gate";
 
 const bookingForConfirmation = Prisma.validator<Prisma.BookingDefaultArgs>()({
   include: {
@@ -20,7 +21,7 @@ const bookingForConfirmation = Prisma.validator<Prisma.BookingDefaultArgs>()({
 
 export class BookingConfirmationError extends Error {
   constructor(
-    public readonly code: "NOT_FOUND" | "BUSY" | "INVALID_STATUS" | "INVALID_PAYMENT" | "UNAVAILABLE" | "FIRST_BOOKING_CONFLICT",
+    public readonly code: "NOT_FOUND" | "BUSY" | "INVALID_STATUS" | "INVALID_PAYMENT" | "UNAVAILABLE" | "FIRST_BOOKING_CONFLICT" | AcceptanceGateCode,
     message: string,
     public readonly blockedDates: string[] = []
   ) {
@@ -102,6 +103,16 @@ export async function claimBookingForConfirmation(bookingId: string) {
           ? "Cette réservation est déjà en cours de validation."
           : "Cette réservation ne peut pas être confirmée depuis son statut actuel."
       );
+    }
+
+    // Porte d'acceptation (spec 07, C21) : fiche complète, date de naissance
+    // vérifiée et adresse e-mail confirmée, relues sous le verrou, avant tout
+    // appel Stripe. La reprise d'une validation interrompue (ACCEPTING) n'y
+    // repasse pas : la capture a pu avoir lieu, et un refus laisserait la
+    // demande coincée en validation.
+    if (booking.status === "PENDING") {
+      const [failure] = getAcceptanceGate(booking).failures;
+      if (failure) throw new BookingConfirmationError(failure.code, failure.message);
     }
 
     await assertBookingCapacity(tx, booking);
