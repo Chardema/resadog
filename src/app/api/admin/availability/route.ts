@@ -5,9 +5,11 @@ import { SERVICE_TYPES, type AppServiceType } from "@/lib/services";
 import type { Prisma, ServiceType } from "@prisma/client";
 import { z } from "zod";
 import {
+  findUnavailableDates,
   getBookingSlotsForDate,
   getDateKeysInRange,
   getOccupiedDateKeys,
+  type UnavailableDate,
 } from "@/lib/booking-availability";
 import { CAPACITY_BOOKING_STATUSES } from "@/lib/booking-availability-server";
 
@@ -95,8 +97,25 @@ export async function GET(request: Request) {
       );
     }
 
-    const monthNumber = parseInt(month);
-    const yearNumber = parseInt(year);
+    const monthNumber = Number(month);
+    const yearNumber = Number(year);
+
+    // Un mois ou une année invalide donnait une date invalide, puis une erreur
+    // 500 de Prisma (repris de la PR 37).
+    if (
+      !Number.isInteger(monthNumber) ||
+      monthNumber < 1 ||
+      monthNumber > 12 ||
+      !Number.isInteger(yearNumber) ||
+      yearNumber < 2000 ||
+      yearNumber > 2100
+    ) {
+      return NextResponse.json(
+        { error: "Mois ou année invalide" },
+        { status: 400 }
+      );
+    }
+
     const startDate = new Date(Date.UTC(yearNumber, monthNumber - 1, 1, 0, 0, 0, 0));
     const endDate = new Date(Date.UTC(yearNumber, monthNumber, 0, 23, 59, 59, 999));
     const monthDateKeys = new Set(
@@ -134,6 +153,7 @@ export async function GET(request: Request) {
         timeLabel: string | null;
       }>;
     }> = {};
+    let unavailableDates: UnavailableDate[] = [];
 
     if (serviceType && SERVICE_TYPES.includes(serviceType as AppServiceType)) {
       const confirmedBookings = await prisma.booking.findMany({
@@ -182,9 +202,21 @@ export async function GET(request: Request) {
           }
         }
       }
+
+      // Jours où une nouvelle garde d'un jour serait refusée : même règle que la
+      // vérification du site, la création de la demande et l'acceptation
+      // (capacité par date, blocages manuels). Aucun calcul propre au calendrier.
+      // Visites et promenades : seul un blocage rend le jour plein, les autres
+      // passages se jugent à l'heure demandée.
+      const monthKeys = [...monthDateKeys].sort();
+      unavailableDates = findUnavailableDates(
+        { serviceType, dayKeys: monthKeys, occupiedKeys: monthKeys, slots: [] },
+        confirmedBookings,
+        availabilities
+      );
     }
 
-    return NextResponse.json({ availabilities, bookedDates });
+    return NextResponse.json({ availabilities, bookedDates, unavailableDates });
   } catch (error) {
     console.error("Erreur lors de la récupération des disponibilités:", error);
     return NextResponse.json(
@@ -233,6 +265,20 @@ export async function POST(request: Request) {
 
     let availability;
     if (existing) {
+      // Sans capacité envoyée, garder celle du jour : bloquer puis rouvrir ne doit
+      // pas ramener une capacité de 2 à 1. Un jour rouvert après un blocage par
+      // capacité 0 (vacances) repasse à 1.
+      const keptMaxSlots = validatedData.available
+        ? existing.maxSlots > 0 ? existing.maxSlots : 1
+        : existing.maxSlots;
+      // Sans note envoyée, garder celle du jour : bloquer ou débloquer ne doit
+      // rien effacer. Un jour de vacances rouvert à la main sort des vacances :
+      // il reprend la note qu'il avait avant, sinon le retrait des vacances
+      // écraserait ce choix.
+      const existingVacation = parseVacationMetadata(existing.notes);
+      const keptNotes = validatedData.available && existingVacation
+        ? existingVacation.previous?.notes ?? null
+        : existing.notes;
       // Mettre à jour
       availability = await prisma.availability.update({
         where: {
@@ -243,8 +289,8 @@ export async function POST(request: Request) {
         },
         data: {
           available: validatedData.available,
-          maxSlots: validatedData.maxSlots ?? 1,
-          notes: validatedData.notes ?? null,
+          maxSlots: validatedData.maxSlots ?? keptMaxSlots,
+          notes: validatedData.notes ?? keptNotes,
         },
       });
     } else {
