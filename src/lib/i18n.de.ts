@@ -1664,6 +1664,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Communes desservies pour la garde en journée": "Orte, an denen wir Tagesbetreuung anbieten",
   "La garde est organisée pour limiter le stress : présentation des habitudes, profil animal complet, consignes de repas et rythme de sortie.": "Die Betreuung ist so geplant, dass der Stress gering bleibt: Angaben zu den Gewohnheiten Ihres Hundes, vollständiges Tierprofil, Fütterungshinweise und Gassi-Rhythmus.",
   "Balade de quartier pour garder un rythme régulier et faire se dépenser votre chien.": "Eine Gassirunde in der Nachbarschaft, damit Ihr Hund einen regelmäßigen Rhythmus behält und sich austoben kann.",
+  "Pour une nuit ou pour un chat": "Für eine Nacht oder für eine Katze",
+  "Envoyez une demande avec votre adresse ou secteur. La faisabilité est confirmée selon la distance, les dates et les disponibilités.": "Senden Sie eine Anfrage mit Ihrer Adresse oder Wohngegend. Ob die Betreuung möglich ist, bestätigen wir je nach Entfernung, Terminen und Verfügbarkeit.",
+  "Repos au calme à l’intérieur, sans box": "Drinnen in Ruhe ausruhen, ohne Box",
+  "Repos au calme à l’intérieur, sans box ni cage, chez La Patte Dorée": "Drinnen in Ruhe ausruhen, ohne Box und ohne Käfig, bei La Patte Dorée",
+  "€ pour un chat.": "€ für eine Katze.",
   // Fourchette de la garde à domicile, calculée depuis la grille (« à » ne doit pas rester en français).
   ...houseSittingRangeEntries(),
 };
