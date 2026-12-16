@@ -183,7 +183,7 @@ export function Footer() {
         <div className="border-t border-gray-200 mt-12 pt-8 text-center text-sm text-gray-600">
           <p>© {currentYear} La Patte Dorée. {ct("Tous droits réservés.")}</p>
           <p data-no-translate className="mt-2">
-            La Patte Dorée {ct("est une activité de")} {LEGAL_INFORMATION.commercialName}, {LEGAL_INFORMATION.legalForm.toLowerCase()} · SIREN {LEGAL_INFORMATION.siren}
+            La Patte Dorée {ct("est une activité de")} {LEGAL_INFORMATION.commercialName}, {ct(LEGAL_INFORMATION.legalForm.toLowerCase())} · SIREN {LEGAL_INFORMATION.siren}
           </p>
         </div>
       </div>

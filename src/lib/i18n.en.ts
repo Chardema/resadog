@@ -3,6 +3,7 @@ import {
   DOG_24_HOUR_RATE,
   EXTENDED_DAY_CARE_NOTICE,
   EXTRA_DURATION,
+  HOUSE_SITTING_DURATION_TIERS,
   PUPPY_AGE_LABEL,
   PUPPY_SURCHARGE_NOTICE,
   YOUNG_ANIMAL_AGE_LABEL,
@@ -14,6 +15,18 @@ import { generatedEnCatalogue } from "@/lib/i18n.en.generated";
 // demande (import dynamique) par le LanguageProvider : un visiteur français ne
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
+// « 40 à 70 € / jour » des pages locales (src/lib/local-seo-prices.ts), pour chaque espèce.
+function houseSittingRangeEntries(): Record<string, string> {
+  const entries: Record<string, string> = {};
+  for (const species of ["DOG", "CAT"] as const) {
+    const prices = HOUSE_SITTING_DURATION_TIERS.map((tier) => tier.prices[species]);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    entries[`${min} à ${max} € / jour`] = `${min} € to ${max} € / day`;
+  }
+  return entries;
+}
+
 const curatedEnCatalogue: Record<string, string> = {
   "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "The discount is applied automatically if it is better than any other offer.",
   "Report prioritaire": "Priority rescheduling",
@@ -153,7 +166,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "30 € / jusqu’à 10 h": "30 € / up to 10 hours",
   "16 € / 30 min": "16 € / 30 min",
   "15 € / 30 min": "15 € / 30 min",
-  "40 à 80 € / jour": "40 € to 80 € / day",
+  // Fourchette de la garde à domicile, calculée depuis la grille (chien et chat).
+  ...houseSittingRangeEntries(),
   "La dernière période est entamée et facturée en entier.": "The final period has started and is charged in full.",
   "Durée exacte, sans dépassement.": "Exact duration, with no overrun.",
   "Choisissez l’arrivée et le départ. Le tarif est calculé depuis l’heure d’arrivée, par période de 24 h commencée.": "Choose arrival and departure. Pricing starts at the arrival time and is calculated per started 24-hour period.",
@@ -1145,6 +1159,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is due. The card authorisation amount does not change.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is not due. The card authorisation amount does not change.",
   "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above.",
+  // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
+  "Voir tous les tarifs": "See all prices",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
