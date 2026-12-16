@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -79,10 +79,21 @@ export default function AdminCalendarPage() {
     }
   }, [session, status, router]);
 
+  // Vue affichée (mois et service) et dernier chargement demandé : une réponse
+  // arrivée après un changement de vue ne doit pas réafficher l'ancienne.
+  const viewKey = `${selectedMonth.getFullYear()}-${selectedMonth.getMonth()}-${selectedServiceType}`;
+  const currentViewRef = useRef(viewKey);
+  const latestFetchRef = useRef(0);
+
+  useEffect(() => {
+    currentViewRef.current = viewKey;
+  }, [viewKey]);
+
   const fetchAvailabilities = useCallback(async (
     monthToFetch = selectedMonth,
     { silent = false }: { silent?: boolean } = {}
   ) => {
+    const fetchId = ++latestFetchRef.current;
     try {
       // En relecture discrète (après un clic sur un jour), on garde la grille
       // affichée : pas d'écran de chargement ni de saut de défilement.
@@ -93,6 +104,7 @@ export default function AdminCalendarPage() {
 
       if (response.ok) {
         const data = await response.json();
+        if (fetchId !== latestFetchRef.current) return;
         const availabilityMap: Record<string, Availability> = {};
 
         data.availabilities.forEach((availability: AvailabilityApiItem) => {
@@ -119,7 +131,7 @@ export default function AdminCalendarPage() {
     } catch (error) {
       console.error("Erreur lors du chargement des disponibilités:", error);
     } finally {
-      if (!silent) setIsLoading(false);
+      if (!silent && fetchId === latestFetchRef.current) setIsLoading(false);
     }
   }, [selectedMonth, selectedServiceType]);
 
@@ -182,6 +194,11 @@ export default function AdminCalendarPage() {
       [dateKey]: newAvailabilityData,
     });
 
+    // Si Mégane change de mois ou de service pendant l'enregistrement, la
+    // nouvelle vue a son propre chargement : ne rien réécrire par-dessus.
+    const clickViewKey = viewKey;
+    const isStillOnClickedView = () => currentViewRef.current === clickViewKey;
+
     // Sauvegarder dans la base de données
     try {
       const response = await fetch("/api/admin/availability", {
@@ -195,6 +212,8 @@ export default function AdminCalendarPage() {
           serviceType: selectedServiceType,
         }),
       });
+
+      if (!isStillOnClickedView()) return;
 
       if (response.ok) {
         // Relire le mois : jours pleins, compteurs et blocages viennent du serveur.
@@ -215,6 +234,7 @@ export default function AdminCalendarPage() {
         console.error("Erreur lors de la sauvegarde de la disponibilité");
       }
     } catch (error) {
+      if (!isStillOnClickedView()) return;
       // En cas d'erreur, annuler le changement optimiste
       if (currentAvailability) {
         setAvailabilities({
