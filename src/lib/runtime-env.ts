@@ -6,6 +6,10 @@
 //   figée dans le bundle au build).
 // NODE_ENV n'est volontairement pas utilisé : il vaut "production" aussi dans
 // les aperçus. Toute autre valeur (preview, development, absente…) = hors prod.
+
+/** Refus d'un envoi de fichier hors production (UploadThing et justificatif). */
+export const UPLOADS_DISABLED_MESSAGE = "Téléversement désactivé sur les environnements de test";
+
 export function isProductionDeployment(): boolean {
   if (typeof window === "undefined") {
     return process.env.VERCEL_ENV === "production";

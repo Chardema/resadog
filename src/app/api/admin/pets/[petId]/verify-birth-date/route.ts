@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
-import { sendPetBirthDateVerifiedEmail } from "@/lib/email";
+import { sendPetBirthDateVerifiedEmail, sendPetBirthDateVerifiedPendingRequestEmail } from "@/lib/email";
+import { alertDossierCompleted, findPendingBookingForEmail } from "@/lib/booking-dossier";
+import { createBookingTrackingLink } from "@/lib/booking-tracking-link";
 import { calculatePetAge, getPetProfileCompletion, isValidPetBirthDate } from "@/lib/pets";
 
 async function requireAdmin() {
@@ -36,11 +38,14 @@ export async function POST(
       console.warn("[admin/pets/verify-birth-date] POST refused: pet not found", { petId });
       return NextResponse.json({ error: "Animal non trouvé" }, { status: 404 });
     }
-    if (!pet.birthDate || !isValidPetBirthDate(pet.birthDate) || !pet.birthDateProofUrl) {
+    // Clé du fichier privé, sinon ancienne adresse (idempotence inchangée pour
+    // les anciens justificatifs).
+    const proofReference = pet.birthDateProofUrl || pet.birthDateProofKey;
+    if (!pet.birthDate || !isValidPetBirthDate(pet.birthDate) || !proofReference) {
       console.warn("[admin/pets/verify-birth-date] POST refused: incomplete verification data", {
         petId,
         hasBirthDate: Boolean(pet.birthDate),
-        hasProof: Boolean(pet.birthDateProofUrl),
+        hasProof: Boolean(proofReference),
       });
       return NextResponse.json(
         { error: "Une date de naissance valide et un justificatif sont requis avant validation." },
@@ -76,17 +81,25 @@ export async function POST(
     });
 
     const proofFingerprint = createHash("sha256")
-      .update(pet.birthDateProofUrl)
+      .update(proofReference)
       .digest("hex")
       .slice(0, 16);
 
     try {
-      await sendPetBirthDateVerifiedEmail(
-        pet.owner.email,
-        pet.owner.name || "Client",
-        pet.name,
-        { idempotencyKey: `pet-age-verified-${pet.id}-${proofFingerprint}` }
-      );
+      const idempotencyKey = `pet-age-verified-${pet.id}-${proofFingerprint}`;
+      // E8 : avec une demande en attente, le bouton mène à la page privée de
+      // suivi (jamais l'ancien « vous pouvez réserver ») ; sans demande, texte
+      // et bouton d'avant.
+      const pending = await findPendingBookingForEmail(pet.id, pet.ownerId);
+      if (pending) {
+        const link = await createBookingTrackingLink(pending.booking.id);
+        await sendPetBirthDateVerifiedPendingRequestEmail(pet.owner.email, pet.owner.name || "Client", pet.name, link.url, {
+          idempotencyKey,
+          dossierComplete: pending.dossierComplete,
+        });
+      } else {
+        await sendPetBirthDateVerifiedEmail(pet.owner.email, pet.owner.name || "Client", pet.name, { idempotencyKey });
+      }
     } catch (emailError) {
       await prisma.pet.update({
         where: { id: petId },
@@ -104,6 +117,9 @@ export async function POST(
         { status: 502 }
       );
     }
+
+    // E4 : la vérification a pu compléter le dossier d'une demande en attente.
+    await alertDossierCompleted(pet);
 
     console.info("[admin/pets/verify-birth-date] birth date verified and owner emailed", { petId });
     return NextResponse.json({

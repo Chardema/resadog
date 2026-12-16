@@ -25,6 +25,8 @@ import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 // Tagesbetreuung (garderie), Übernachtung bei der Tiersitterin (hébergement, jamais « Pension » : évoque la pension à box), Gassirunde
 // (promenade), Hausbesuch (visite), Stornierung (annulation).
 export const curatedDeCatalogue: Record<string, string> = {
+  "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "Der Rabatt wird automatisch angewendet, wenn er günstiger ist als ein anderes Angebot.",
+  "Report prioritaire": "Bevorzugte Verschiebung",
   // Relecteur d'allemand (#60) : titres des encadrés de /tarifs.
   "Règle chien à retenir": "Preisregel für Hunde",
   "Règle chat à retenir": "Preisregel für Katzen",
@@ -209,6 +211,11 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Sélectionnez un seul animal pour l’hébergement, ou choisissez un autre service.": "Wählen Sie für die Übernachtung nur ein Tier aus oder wählen Sie eine andere Leistung.",
   "À partir de": "Ab",
   "Dès": "Ab",
+  "Dès 40 € / jour (chat)": "Ab 40 € / Tag (Katze)",
+  "45 € (chien)": "45 € (Hund)",
+  // Lot libellés 15/12 : « Haltbarkeit » et « Persönliche Daten und Dienste Dritter » (catalogue généré) remplacés.
+  "5. Durées de conservation": "5. Aufbewahrungsfristen",
+  "8. Données personnelles et services tiers": "8. Personenbezogene Daten und Drittdienste",
   "Jusqu’à 6 h": "Bis 6\u00a0Std.",
   "Plus de 6 h et jusqu’à 10 h": "Über 6 bis 10\u00a0Std.",
   "Plus de 10 h": "Über 10\u00a0Std.",
@@ -1540,7 +1547,48 @@ export const curatedDeCatalogue: Record<string, string> = {
   "par tranche supplémentaire de 30 minutes commencée. Promenade de chat : sur demande.": "pro weiteren angefangenen 30-Minuten-Zeitraum. Spaziergang mit Katze: auf Anfrage.",
   "périodes de 24 h commencées.": "angefangenen 24-Stunden-Zeiträumen.",
   "périodes)": "Zeiträumen)",
+  "Voir la grille tarifaire": "Preise ansehen",
   // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
+  // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
+  "Justificatif ajouté": "Nachweis hinzugefügt",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",
+  // Lien privé de suivi (PR 3 du lot 2a, T3, T14 à T16, T22 à T25 ; en français quand la traduction manque).
+  "Réponse en principe sous 48 h, une fois votre dossier complet.": "Antwort in der Regel innerhalb von 48 Std., sobald Ihre Unterlagen vollständig sind.",
+  "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "Um Ihre Anfrage zu stornieren oder zu ändern, schreiben Sie Mégane. Mit diesem Link verfolgen Sie Ihre Anfrage: Bitte geben Sie ihn nicht weiter.",
+  "Ce lien n’est plus valable.": "Dieser Link ist nicht mehr gültig.",
+  "Recevoir un nouveau lien": "Neuen Link anfordern",
+  "Si une demande existe pour cette adresse, un e-mail vient de partir.": "Falls zu dieser E-Mail-Adresse eine Anfrage besteht, haben wir soeben eine E-Mail gesendet.",
+  "Dossier à compléter": "Unterlagen vervollständigen",
+  "Dossier complet, en attente de Mégane": "Unterlagen vollständig, Antwort von Mégane steht aus",
+  "Demande acceptée": "Anfrage angenommen",
+  "Demande refusée": "Anfrage abgelehnt",
+  "Demande annulée": "Anfrage storniert",
+  "Compléter le dossier": "Unterlagen vervollständigen",
+  "Refaire ma demande": "Meine Anfrage erneut senden",
+  "Il manque : {liste}.": "Es fehlt noch: {liste}.",
+  "fiche de {animal} à compléter": "Profil von {animal} vervollständigen",
+  "vérification par Mégane": "Prüfung durch Mégane",
+  "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Unterlagen gesendet. Mégane muss den Nachweis noch prüfen.",
+  "{montant} € débités à l’acceptation.": "{montant} € bei Annahme der Anfrage abgebucht.",
+  "Rien n’a été débité.": "Es wurde nichts abgebucht.",
+  "Adresse à confirmer": "E-Mail-Adresse noch nicht bestätigt",
+  "Votre adresse e-mail n’est pas encore confirmée. Confirmez-la pour vous connecter et pour que Mégane puisse accepter votre demande.": "Ihre E-Mail-Adresse ist noch nicht bestätigt. Bitte bestätigen Sie die Adresse, damit Sie sich anmelden können und Mégane Ihre Anfrage annehmen kann.",
+  "Confirmer mon adresse": "E-Mail-Adresse bestätigen",
+  "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Die Zahlungsautorisierung auf Ihrer Karte gilt etwa 7 Tage ab Ihrer Anfrage. Danach ist die Anfrage geschlossen und es wird nichts abgebucht.",
+  "Demande pour {animal}": "Anfrage für {animal}",
+  "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "Die Unterlagen waren nicht vollständig, bevor die Zahlungsautorisierung auf Ihrer Karte ablief.",
+  // Porte d'acceptation C21 et bloc « Avant d'accepter » (spec 07, T17 à T21, T28), relus par la Traduction.
+  "Avant d’accepter": "Vor der Annahme",
+  "Adresse e-mail confirmée": "E-Mail-Adresse bestätigt",
+  "Fiche complète": "Profil vollständig",
+  "Date de naissance vérifiée": "Geburtsdatum bestätigt",
+  "Carte réservée environ 7 jours à partir de la demande": "Zahlungsautorisierung für etwa 7 Tage ab der Anfrage",
+  "Impossible d’accepter : la fiche de {animal} n’est pas complète.": "Annahme nicht möglich: Das Profil von {animal} ist nicht vollständig.",
+  "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.": "Annahme nicht möglich: Das Geburtsdatum von {animal} ist nicht bestätigt.",
+  "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Annahme nicht möglich: Die E-Mail-Adresse des Kunden ist nicht bestätigt.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

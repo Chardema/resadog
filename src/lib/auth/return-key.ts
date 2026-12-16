@@ -4,7 +4,7 @@
 
 import { safeSitePath } from "@/lib/safe-path";
 
-export const RETURN_KEYS = ["reservation", "abonnement", "animal"] as const;
+export const RETURN_KEYS = ["reservation", "abonnement", "animal", "dossier"] as const;
 
 export type ReturnKey = (typeof RETURN_KEYS)[number];
 
@@ -13,6 +13,8 @@ export const RETURN_PATHS: Record<ReturnKey, string> = {
   reservation: "/booking?reprise=1",
   abonnement: "/subscriptions",
   animal: "/pets/new",
+  // Liste des animaux, d'où l'on ouvre la fiche à compléter (lien de E6).
+  dossier: "/pets",
 };
 
 // Chemin du site (sans paramètres) qui donne chaque clé.
@@ -20,6 +22,7 @@ const KEY_BY_PATHNAME: Record<string, ReturnKey> = {
   "/booking": "reservation",
   "/subscriptions": "abonnement",
   "/pets/new": "animal",
+  "/pets": "dossier",
 };
 
 /** La clé si `value` est exactement une valeur de la liste, sinon null. */
@@ -38,7 +41,7 @@ export function readReturnKey(searchParams: URLSearchParams): ReturnKey | null {
 /**
  * Clé déduite du `callbackUrl` d'une page de connexion ou d'inscription :
  * « /booking » (ou « /booking?reprise=1 ») donne `reservation`,
- * « /subscriptions » `abonnement`, « /pets/new » `animal`, tout le reste rien.
+ * « /subscriptions » `abonnement`, « /pets/new » `animal`, « /pets » `dossier`, tout le reste rien.
  */
 export function returnKeyFromCallbackUrl(callbackUrl: string | null | undefined): ReturnKey | null {
   const path = safeSitePath(callbackUrl, "");
