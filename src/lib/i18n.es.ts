@@ -15,6 +15,8 @@ import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
 const curatedEsCatalogue: Record<string, string> = {
+  "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "El descuento se aplica automáticamente si es más ventajoso que otra oferta.",
+  "Report prioritaire": "Aplazamiento prioritario",
   // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
   "Visite chat de": "Visita (gato), duración",
   "Visite chien de": "Visita (perro), duración",

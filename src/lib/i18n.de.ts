@@ -25,6 +25,8 @@ import { generatedDeCatalogue } from "@/lib/i18n.de.generated";
 // Tagesbetreuung (garderie), Übernachtung bei der Tiersitterin (hébergement, jamais « Pension » : évoque la pension à box), Gassirunde
 // (promenade), Hausbesuch (visite), Stornierung (annulation).
 export const curatedDeCatalogue: Record<string, string> = {
+  "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "Der Rabatt wird automatisch angewendet, wenn er günstiger ist als ein anderes Angebot.",
+  "Report prioritaire": "Bevorzugte Verschiebung",
   // Relecteur d'allemand (#60) : titres des encadrés de /tarifs.
   "Règle chien à retenir": "Preisregel für Hunde",
   "Règle chat à retenir": "Preisregel für Katzen",
