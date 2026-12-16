@@ -19,6 +19,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { calculatePremiumSubscriptionPlan } from "@/lib/subscription-pricing";
 import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { formatPremiumLegalVersion, PREMIUM_LEGAL_CONSENT } from "@/lib/premium-legal-consent";
 
 const SUBSCRIPTION_PHOTOS = [
   {
@@ -47,6 +49,7 @@ const formatMoney = (amount: number) =>
 export default function SubscriptionPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { locale } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
@@ -243,9 +246,20 @@ export default function SubscriptionPage() {
                     onChange={(event) => setLegalAccepted(event.target.checked)}
                     className="mt-0.5 h-4 w-4 shrink-0 accent-orange-500"
                   />
-                  <span>
-                    J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.
-                  </span>
+                  {locale === "fr" ? (
+                    <span>
+                      J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.
+                    </span>
+                  ) : (
+                    <span lang={locale}>
+                      {PREMIUM_LEGAL_CONSENT[locale].before}{" "}
+                      <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">
+                        {PREMIUM_LEGAL_CONSENT[locale].terms(LEGAL_INFORMATION.commercialName)}
+                      </Link>{" "}
+                      {PREMIUM_LEGAL_CONSENT[locale].version} {formatPremiumLegalVersion(getLegalDocumentVersion(), locale)}
+                      {PREMIUM_LEGAL_CONSENT[locale].after}
+                    </span>
+                  )}
                 </label>
               )}
               <Button
