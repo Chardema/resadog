@@ -408,12 +408,12 @@ export function HomePageClient({
             {/* Carte 3 : Garde à votre domicile */}
             <article className="flex flex-col justify-between rounded-3xl border border-gray-200/90 bg-white p-6 shadow-sm transition-colors hover:border-orange-200">
               <div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-col items-start gap-2">
                   <span className="text-xs font-bold text-emerald-800">
                     Chez vous · Présence prolongée
                   </span>
                   <span className="rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 text-xs font-extrabold text-emerald-900">
-                    Dès 40 € / jour
+                    <span className="whitespace-nowrap">Dès 40 € / jour (chat)</span> · <span className="whitespace-nowrap">45 € (chien)</span>
                   </span>
                 </div>
                 <h3 className="mt-3 text-lg font-extrabold text-gray-900">
