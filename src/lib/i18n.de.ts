@@ -1549,6 +1549,18 @@ export const curatedDeCatalogue: Record<string, string> = {
   "périodes)": "Zeiträumen)",
   "Voir la grille tarifaire": "Preise ansehen",
   // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
+  // Porte d'acceptation C21 et bloc « Avant d'accepter » (spec 07, T17 à T21, T28), relus par la Traduction.
+  "Avant d’accepter": "Vor der Annahme",
+  "Adresse e-mail confirmée": "E-Mail-Adresse bestätigt",
+  "Fiche complète": "Profil vollständig",
+  "Date de naissance vérifiée": "Geburtsdatum bestätigt",
+  "Carte réservée environ 7 jours à partir de la demande": "Zahlungsautorisierung für etwa 7 Tage ab der Anfrage",
+  "Impossible d’accepter : la fiche de {animal} n’est pas complète.": "Annahme nicht möglich: Das Profil von {animal} ist nicht vollständig.",
+  "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.": "Annahme nicht möglich: Das Geburtsdatum von {animal} ist nicht bestätigt.",
+  "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Annahme nicht möglich: Die E-Mail-Adresse des Kunden ist nicht bestätigt.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que

@@ -1117,6 +1117,18 @@ const curatedEsCatalogue: Record<string, string> = {
   "Voir la grille tarifaire": "Ver precios",
   "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "Todos los detalles prácticos y organizativos de la estancia de su mascota se le comunicarán",
   "par téléphone": "por teléfono",
+  // Porte d'acceptation C21 et bloc « Avant d'accepter » (spec 07, T17 à T21, T28), relus par la Traduction.
+  "Avant d’accepter": "Antes de aceptar",
+  "Adresse e-mail confirmée": "Dirección de correo electrónico confirmada",
+  "Fiche complète": "Ficha completa",
+  "Date de naissance vérifiée": "Fecha de nacimiento verificada",
+  "Carte réservée environ 7 jours à partir de la demande": "Autorización en la tarjeta durante unos 7 días a partir de la solicitud",
+  "Impossible d’accepter : la fiche de {animal} n’est pas complète.": "No se puede aceptar: la ficha de {animal} no está completa.",
+  "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.": "No se puede aceptar: la fecha de nacimiento de {animal} no está verificada.",
+  "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "No se puede aceptar: la dirección de correo electrónico del cliente no está confirmada.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: no corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "No se puede aceptar: consulte los puntos en rojo indicados arriba.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

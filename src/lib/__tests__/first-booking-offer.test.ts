@@ -318,6 +318,9 @@ describe("Offre 2 : concurrence (verrou, autorisation, acceptation)", () => {
     endTime: "18:00",
     specialRequests: null,
     updatedAt: new Date(createdAt),
+    // Forme de l'include Prisma de claimBookingForConfirmation (lue par la porte d'acceptation).
+    pets: [],
+    pet: null,
     ...overrides,
   });
 
