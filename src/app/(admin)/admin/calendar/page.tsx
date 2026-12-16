@@ -79,9 +79,14 @@ export default function AdminCalendarPage() {
     }
   }, [session, status, router]);
 
-  const fetchAvailabilities = useCallback(async (monthToFetch = selectedMonth) => {
+  const fetchAvailabilities = useCallback(async (
+    monthToFetch = selectedMonth,
+    { silent = false }: { silent?: boolean } = {}
+  ) => {
     try {
-      setIsLoading(true);
+      // En relecture discrète (après un clic sur un jour), on garde la grille
+      // affichée : pas d'écran de chargement ni de saut de défilement.
+      if (!silent) setIsLoading(true);
       const response = await fetch(
         `/api/admin/availability?month=${monthToFetch.getMonth() + 1}&year=${monthToFetch.getFullYear()}&serviceType=${selectedServiceType}`
       );
@@ -114,7 +119,7 @@ export default function AdminCalendarPage() {
     } catch (error) {
       console.error("Erreur lors du chargement des disponibilités:", error);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, [selectedMonth, selectedServiceType]);
 
@@ -153,15 +158,22 @@ export default function AdminCalendarPage() {
     // Logique simplifiée:
     // - Si pas défini OU disponible → marquer comme INDISPONIBLE
     // - Si indisponible → supprimer (retour au défaut = disponible)
-    const isCurrentlyAvailable = currentAvailability ? currentAvailability.available : true;
+    // Une capacité à 0 vaut un blocage : le clic doit alors rouvrir le jour.
+    const isCurrentlyAvailable = currentAvailability
+      ? currentAvailability.available && currentAvailability.maxSlots > 0
+      : true;
     const newAvailability = !isCurrentlyAvailable;
+    // Même règle que le serveur : la capacité du jour est gardée, et un jour
+    // rouvert après une capacité à 0 repasse à 1.
+    const currentMaxSlots = currentAvailability?.maxSlots ?? 1;
+    const nextMaxSlots = newAvailability ? Math.max(currentMaxSlots, 1) : currentMaxSlots;
 
     // Mise à jour optimiste de l'UI
     const newAvailabilityData = {
       id: currentAvailability?.id || "",
       date,
       available: newAvailability,
-      maxSlots: 1,
+      maxSlots: nextMaxSlots,
       notes: null,
     };
 
@@ -181,11 +193,13 @@ export default function AdminCalendarPage() {
           date: date.toISOString(),
           available: newAvailability,
           serviceType: selectedServiceType,
-          maxSlots: 1,
         }),
       });
 
-      if (!response.ok) {
+      if (response.ok) {
+        // Relire le mois : jours pleins, compteurs et blocages viennent du serveur.
+        await fetchAvailabilities(selectedMonth, { silent: true });
+      } else {
         // En cas d'erreur, annuler le changement optimiste
         if (currentAvailability) {
           setAvailabilities({
@@ -529,6 +543,10 @@ export default function AdminCalendarPage() {
                         ? "cursor-not-allowed border-blue-300 bg-blue-50 text-blue-900 ring-1 ring-blue-100"
                         : isBooked && isManuallyUnavailable
                         ? "border-red-300 bg-red-50 text-red-900 ring-1 ring-red-100 hover:border-red-500 hover:bg-red-100"
+                        : isBooked && !isHourlyService
+                        ? // Réservé mais pas plein : fond « disponible » et pastille
+                          // « Réservé », pour le distinguer d'un jour plein (bleu).
+                          "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500 hover:bg-emerald-100"
                         : isBooked
                         ? "border-blue-300 bg-blue-50 text-blue-900 ring-1 ring-blue-100 hover:border-blue-500 hover:bg-blue-100"
                         : isAvailable

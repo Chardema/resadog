@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockAuth, prismaMock } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   prismaMock: {
-    availability: { findMany: vi.fn() },
+    availability: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn(), create: vi.fn() },
     booking: { findMany: vi.fn() },
   },
 }));
@@ -11,7 +11,7 @@ const { mockAuth, prismaMock } = vi.hoisted(() => ({
 vi.mock("@/lib/auth", () => ({ auth: mockAuth }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: prismaMock }));
 
-import { GET } from "@/app/api/admin/availability/route";
+import { GET, POST } from "@/app/api/admin/availability/route";
 
 const get = async (query: string) => {
   const response = await GET(new Request(`http://localhost:3000/api/admin/availability?${query}`));
@@ -135,5 +135,54 @@ describe("GET /api/admin/availability : jours pleins selon la règle partagée",
 
     expect(body.bookedDates["2026-12-10"].count).toBe(1);
     expect(body.unavailableDates).toEqual([{ date: "2026-12-11", reason: "BLOCKED" }]);
+  });
+});
+
+describe("POST /api/admin/availability : la capacité du jour est gardée", () => {
+  const post = (body: Record<string, unknown>) =>
+    POST(new Request("http://localhost:3000/api/admin/availability", {
+      method: "POST",
+      body: JSON.stringify({ date: "2026-12-10T12:00:00.000Z", serviceType: "DAY_CARE", ...body }),
+    }));
+  const existing = (available: boolean, maxSlots: number) => ({
+    id: "av1", date: day("2026-12-10"), serviceType: "DAY_CARE", available, maxSlots, notes: null,
+  });
+  const savedMaxSlots = () => prismaMock.availability.update.mock.calls[0][0].data.maxSlots;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue({ user: { id: "admin_1", role: "ADMIN" } });
+    prismaMock.availability.update.mockResolvedValue({});
+    prismaMock.availability.create.mockResolvedValue({});
+  });
+
+  it("bloquer un jour à capacité 2 garde la capacité 2", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(existing(true, 2));
+    expect((await post({ available: false })).status).toBe(200);
+    expect(savedMaxSlots()).toBe(2);
+  });
+
+  it("rouvrir un jour à capacité 2 garde la capacité 2", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(existing(false, 2));
+    await post({ available: true });
+    expect(savedMaxSlots()).toBe(2);
+  });
+
+  it("rouvrir un jour bloqué par une capacité 0 (vacances) le remet à 1", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(existing(false, 0));
+    await post({ available: true });
+    expect(savedMaxSlots()).toBe(1);
+  });
+
+  it("une capacité envoyée reste prioritaire", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(existing(true, 2));
+    await post({ available: true, maxSlots: 3 });
+    expect(savedMaxSlots()).toBe(3);
+  });
+
+  it("un nouveau jour sans capacité envoyée part à 1", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(null);
+    await post({ available: false });
+    expect(prismaMock.availability.create.mock.calls[0][0].data.maxSlots).toBe(1);
   });
 });

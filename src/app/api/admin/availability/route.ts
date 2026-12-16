@@ -265,6 +265,12 @@ export async function POST(request: Request) {
 
     let availability;
     if (existing) {
+      // Sans capacité envoyée, garder celle du jour : bloquer puis rouvrir ne doit
+      // pas ramener une capacité de 2 à 1. Un jour rouvert après un blocage par
+      // capacité 0 (vacances) repasse à 1.
+      const keptMaxSlots = validatedData.available
+        ? existing.maxSlots > 0 ? existing.maxSlots : 1
+        : existing.maxSlots;
       // Mettre à jour
       availability = await prisma.availability.update({
         where: {
@@ -275,7 +281,7 @@ export async function POST(request: Request) {
         },
         data: {
           available: validatedData.available,
-          maxSlots: validatedData.maxSlots ?? 1,
+          maxSlots: validatedData.maxSlots ?? keptMaxSlots,
           notes: validatedData.notes ?? null,
         },
       });
