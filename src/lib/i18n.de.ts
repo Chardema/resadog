@@ -1658,6 +1658,12 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Pet-sitter Seine-et-Marne · Chiens et chats": "Tiersitterin in Seine-et-Marne · Hunde und Katzen",
   "Chat tigré détendu sur le canapé familial chez La Patte Dorée en Seine-et-Marne (77)": "Entspannte getigerte Katze auf dem Familiensofa bei La Patte Dorée in Seine-et-Marne (77)",
   "Chat profitant du soleil dans l'herbe pendant sa garde": "Katze genießt während ihrer Betreuung die Sonne im Gras",
+  // Page /garde-chien-77 : corrections DE relues par Traduction · Relecture le 16/12/2026.
+  "Garde à votre domicile (chien)": "Betreuung bei Ihnen zu Hause (Hund)",
+  "La garderie couvre jusqu'à 10 heures le même jour. Au-delà, ou dès qu'il y a une nuit, la journée passe au tarif 24 h de la pension.": "Die Tagesbetreuung umfasst bis zu 10 Stunden am selben Tag. Darüber hinaus, oder sobald eine Nacht dazukommt, gilt für den Tag der 24-Stunden-Tarif für Übernachtungen.",
+  "Communes desservies pour la garde en journée": "Orte, an denen wir Tagesbetreuung anbieten",
+  "La garde est organisée pour limiter le stress : présentation des habitudes, profil animal complet, consignes de repas et rythme de sortie.": "Die Betreuung ist so geplant, dass der Stress gering bleibt: Angaben zu den Gewohnheiten Ihres Hundes, vollständiges Tierprofil, Fütterungshinweise und Gassi-Rhythmus.",
+  "Balade de quartier pour garder un rythme régulier et faire se dépenser votre chien.": "Eine Gassirunde in der Nachbarschaft, damit Ihr Hund einen regelmäßigen Rhythmus behält und sich austoben kann.",
   // Fourchette de la garde à domicile, calculée depuis la grille (« à » ne doit pas rester en français).
   ...houseSittingRangeEntries(),
 };

@@ -68,7 +68,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Profil animal détaillé": "Detailed pet profile",
   "Journées et balades de nos pensionnaires": "Our guests’ days and walks",
   "Accueil le matin et retour le soir pour les journées de travail ou de sortie.": "Drop off in the morning and pick up in the evening, for work days or days out.",
-  "Balade de quartier pour garder un rythme régulier et dépenser votre chien.": "A neighbourhood walk to keep a regular rhythm and let your dog burn off energy.",
+  "Balade de quartier pour garder un rythme régulier et faire se dépenser votre chien.": "A neighbourhood walk to keep a regular rhythm and let your dog burn off energy.",
   "Visite ponctuelle pour repas, sortie, surveillance et présence.": "A one-off visit for meals, a walk, supervision and company.",
   "Présence prolongée chez vous, facturée à la journée selon la durée.": "Extended care at your home, charged by the day according to duration.",
   "La garde est organisée pour limiter le stress : présentation des habitudes, profil animal complet, consignes de repas et rythme de sortie.": "Care is organised to limit stress: an introduction to your dog’s habits, a full pet profile, meal instructions and a walk routine.",

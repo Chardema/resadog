@@ -600,7 +600,7 @@ export const localSeoPages: LocalSeoPage[] = [
       },
       {
         title: "Promenade chien",
-        text: "Balade de quartier pour garder un rythme régulier et dépenser votre chien.",
+        text: "Balade de quartier pour garder un rythme régulier et faire se dépenser votre chien.",
       },
       {
         title: "Passage à domicile",
