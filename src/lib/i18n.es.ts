@@ -1071,7 +1071,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Pension & Visites chat": "Pensión y visitas para gatos",
   "Photos des pensionnaires": "Fotos de nuestros huéspedes",
   "Promenades et détente régulières": "Paseos y descanso regulares",
-  "Repères familiers au salon pour vos chiens et chats": "Referencias familiares en el salón para sus perros y gatos",
+  "Repères familiers au salon pour vos chiens et chats": "Un entorno conocido en el salón para sus perros y gatos",
   "Repos au calme à l’intérieur, comme chez vous": "Descanso tranquilo en el interior, como en su propio hogar",
   "Séjours sereins toute l’année avec Pattes doublées": "Estancias tranquilas todo el año con Patitas dobles",
   "Sorties quotidiennes en pleine nature incluses dans l’accueil": "Paseos diarios en plena naturaleza incluidos en la acogida",
