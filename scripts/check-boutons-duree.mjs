@@ -60,6 +60,8 @@ export const LARGE_VIEWPORTS = [
 // Tolérance d'arrondi des boîtes (px).
 const EPSILON = 0.5;
 const MIN_TARGET = 44;
+// Largeur minimale d'une case du calendrier quand 7 colonnes de 44 px ne tiennent pas.
+const MIN_DAY_CELL_WIDTH = 32;
 
 async function startServer() {
   const nextBin = path.join(process.cwd(), "node_modules/next/dist/bin/next");
@@ -156,7 +158,7 @@ function markPlanning(page) {
 }
 
 function measureSmall(page) {
-  return page.evaluate(([epsilon, minTarget]) => {
+  return page.evaluate(([epsilon, minTarget, minDayWidth]) => {
     const root = document.querySelector("[data-check-root]");
     const card = document.querySelector("[data-check-card]");
     const durationButtons = [...document.querySelectorAll("[data-check-duration]")];
@@ -178,7 +180,17 @@ function measureSmall(page) {
         lines: 0,
       };
       if (button.scrollWidth > button.clientWidth) problems.push(`« ${label} » : scrollWidth ${button.scrollWidth} > clientWidth ${button.clientWidth}`);
-      if (box.height < minTarget - epsilon || box.width < minTarget - epsilon) problems.push(`« ${label} » : cible ${Math.round(box.width)} × ${Math.round(box.height)} < ${minTarget} px`);
+      // Cases du calendrier : à 320 px, 7 colonnes de 44 px (308 px) ne
+      // tiennent pas dans les 288 px utiles du planning. On y exige 44 px de
+      // haut, une case qui remplit sa colonne jusqu'à 44 px, au moins
+      // minDayWidth de large (au-dessus des 24 px du critère WCAG 2.5.8) et
+      // aucun chevauchement entre cases voisines (vérifié plus bas).
+      const dayCell = button.closest("[role='grid'] td");
+      if (dayCell) {
+        const cellWidth = dayCell.getBoundingClientRect().width;
+        const fillsCell = box.width >= Math.min(minTarget, cellWidth) - epsilon;
+        if (box.height < minTarget - epsilon || box.width < minDayWidth - epsilon || !fillsCell) problems.push(`« ${label} » (case du calendrier) : cible ${Math.round(box.width)} × ${Math.round(box.height)}, colonne ${Math.round(cellWidth)} px`);
+      } else if (box.height < minTarget - epsilon || box.width < minTarget - epsilon) problems.push(`« ${label} » : cible ${Math.round(box.width)} × ${Math.round(box.height)} < ${minTarget} px`);
       if (box.right > width + epsilon || box.left < -epsilon) problems.push(`« ${label} » sort de l'écran (${Math.round(box.left)} à ${Math.round(box.right)})`);
       for (const element of [button, ...button.querySelectorAll("*")]) {
         const style = getComputedStyle(element);
@@ -213,6 +225,14 @@ function measureSmall(page) {
       entry.lines = lineTops.size;
       return entry;
     });
+    const dayButtons = buttons.filter((button) => button.closest("[role='grid'] td"));
+    for (let i = 0; i < dayButtons.length; i++) {
+      const a = dayButtons[i].getBoundingClientRect();
+      for (let j = i + 1; j < dayButtons.length; j++) {
+        const b = dayButtons[j].getBoundingClientRect();
+        if (a.left < b.right - epsilon && b.left < a.right - epsilon && a.top < b.bottom - epsilon && b.top < a.bottom - epsilon) problems.push(`cases « ${text(dayButtons[i])} » et « ${text(dayButtons[j])} » se chevauchent`);
+      }
+    }
     if (durationButtons.length !== 3) problems.push(`${durationButtons.length} bouton(s) de durée au lieu de 3`);
     const cardBox = card.getBoundingClientRect();
     const htmlScrollWidth = document.documentElement.scrollWidth;
@@ -228,7 +248,7 @@ function measureSmall(page) {
       buttons: report,
       problems,
     };
-  }, [EPSILON, MIN_TARGET]);
+  }, [EPSILON, MIN_TARGET, MIN_DAY_CELL_WIDTH]);
 }
 
 /** Nom accessible des boutons de durée calculé par Chromium (arbre d'accessibilité). */
