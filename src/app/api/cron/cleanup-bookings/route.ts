@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getBookingCompletionDate, sendGoogleReviewForBookings } from "@/lib/google-review-requests";
 import { scanBookingAuthorizations } from "@/lib/authorization-expiry";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
+import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
@@ -125,8 +126,18 @@ export async function GET(request: NextRequest) {
     // reste déclenchée par l’ouverture des pages. N’échoue jamais.
     const hoursProposals = await sweepHoursProposals({ now, remind: false });
 
+    // Compteurs du limiteur finis depuis plus de 24 h (anciennes clés en clair
+    // comprises). Un échec ne bloque pas le reste de la tâche.
+    let purgedRateLimits = 0;
+    try {
+      purgedRateLimits = await purgeExpiredRateLimitBuckets(now);
+    } catch (purgeError) {
+      console.error("Erreur Cron Cleanup:", purgeError);
+    }
+
     return NextResponse.json({
       success: true,
+      purgedRateLimits,
       deletedPending: deletedAbandoned,
       deletedAbandoned,
       completedBookings,

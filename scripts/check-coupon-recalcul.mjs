@@ -34,6 +34,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
+import { resetRateLimits } from "./rate-limit-reset.mjs";
 
 const baseUrl = process.env.COUPON_RECALC_BASE_URL || "http://localhost:3000";
 const databaseUrl = process.env.DATABASE_URL;
@@ -141,19 +142,16 @@ async function createClient(label, autoCouponLabel) {
   return client;
 }
 
-// Chaque scénario se connecte de nouveau et valide des codes : compteurs du
-// compte fictif et de l'adresse locale (connexion, disponibilités) remis à
-// zéro dans la base locale.
-async function resetRateLimit(client) {
-  await db.query(
-    `DELETE FROM "RateLimitBucket" WHERE key LIKE $1 OR ((key LIKE 'rate-limit:login-ip:%' OR key LIKE 'rate-limit:availability-check:%') AND (key LIKE '%:127.0.0.1' OR key LIKE '%::1'))`,
-    [`%${client.id}%`],
-  ).catch(() => {});
+// Chaque scénario se connecte de nouveau et valide des codes : compteurs de
+// connexion, de disponibilités et de codes remis à zéro dans la base locale
+// (clés hachées, nettoyage par nom de limite).
+async function resetRateLimit() {
+  await resetRateLimits(db).catch(() => {});
 }
 
 async function cleanup() {
+  await resetRateLimits(db).catch(() => {});
   for (const id of created.users) {
-    await db.query(`DELETE FROM "RateLimitBucket" WHERE key LIKE $1`, [`%${id}%`]).catch(() => {});
     await db.query(`DELETE FROM "User" WHERE id = $1`, [id]);
   }
   for (const id of created.coupons) await db.query(`DELETE FROM "Coupon" WHERE id = $1`, [id]);
