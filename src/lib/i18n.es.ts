@@ -3,6 +3,7 @@ import {
   DOG_24_HOUR_RATE,
   EXTENDED_DAY_CARE_NOTICE,
   EXTRA_DURATION,
+  HOUSE_SITTING_DURATION_TIERS,
   PUPPY_AGE_LABEL,
   PUPPY_SURCHARGE_NOTICE,
   YOUNG_ANIMAL_AGE_LABEL,
@@ -14,6 +15,18 @@ import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
 // demande (import dynamique) par le LanguageProvider : un visiteur français ne
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
+// « 40 à 70 € / jour » des pages locales (src/lib/local-seo-prices.ts), pour chaque espèce.
+function houseSittingRangeEntries(): Record<string, string> {
+  const entries: Record<string, string> = {};
+  for (const species of ["DOG", "CAT"] as const) {
+    const prices = HOUSE_SITTING_DURATION_TIERS.map((tier) => tier.prices[species]);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    entries[`${min} à ${max} € / jour`] = `De ${min} € a ${max} € / día`;
+  }
+  return entries;
+}
+
 const curatedEsCatalogue: Record<string, string> = {
   "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "El descuento se aplica automáticamente si es más ventajoso que otra oferta.",
   "Report prioritaire": "Aplazamiento prioritario",
@@ -124,7 +137,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "30 € / jusqu’à 10 h": "30 € / hasta 10 h",
   "16 € / 30 min": "16 € / 30 min",
   "15 € / 30 min": "15 € / 30 min",
-  "40 à 80 € / jour": "De 40 € a 80 € / día",
+  // Fourchette de la garde à domicile, calculée depuis la grille (chien et chat).
+  ...houseSittingRangeEntries(),
   "La dernière période est entamée et facturée en entier.": "El último periodo ha comenzado y se factura completo.",
   "Durée exacte, sans dépassement.": "Duración exacta, sin exceso.",
   "Choisissez l’arrivée et le départ. Le tarif est calculé depuis l’heure d’arrivée, par période de 24 h commencée.": "Elija la llegada y la salida. La tarifa se calcula desde la hora de llegada, por cada periodo de 24 h iniciado.",
