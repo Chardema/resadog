@@ -1143,6 +1143,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "fiche de {animal} à compléter": "ficha de {animal} por completar",
   "vérification par Mégane": "verificación por parte de Mégane",
   "Dossier envoyé. Mégane doit encore vérifier le justificatif.": "Expediente enviado. Mégane todavía tiene que verificar el justificante.",
+  "justificatif de date de naissance": "justificante de fecha de nacimiento",
   "{montant} € débités à l’acceptation.": "{montant} € cobrados al aceptarse la solicitud.",
   "Rien n’a été débité.": "No se ha cobrado nada.",
   "Adresse à confirmer": "Dirección por confirmar",
