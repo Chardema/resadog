@@ -48,6 +48,15 @@ describe("Case CGV de /subscriptions traduite (fiche 11, Traduction · Relecture
     expect(page).toContain("checked={legalAccepted}");
   });
 
+  it("signale sous la case, hors français, que les CGV n'existent qu'en français", () => {
+    expect(PREMIUM_LEGAL_CONSENT.en.frenchOnly).toBe("The Terms and Conditions of Sale are available in French only.");
+    expect(PREMIUM_LEGAL_CONSENT.es.frenchOnly).toBe("Las Condiciones generales de venta solo están disponibles en francés.");
+    expect(PREMIUM_LEGAL_CONSENT.de.frenchOnly).toBe("Die AGB sind nur auf Französisch verfügbar.");
+    expect(page).toContain('{locale !== "fr" && (');
+    expect(page).toContain("<p data-no-translate lang={locale}");
+    expect(page).toContain("{PREMIUM_LEGAL_CONSENT[locale].frenchOnly}");
+  });
+
   it("n'envoie pas la phrase au traducteur automatique et marque la langue", () => {
     expect(page).toMatch(/<label data-no-translate className="mb-4 flex cursor-pointer/);
     expect(page).toContain("<span lang={locale}>");

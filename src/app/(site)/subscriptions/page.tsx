@@ -239,28 +239,35 @@ export default function SubscriptionPage() {
 
             <div className="p-5 sm:p-6">
               {!isPremium && (
-                <label data-no-translate className="mb-4 flex cursor-pointer items-start gap-3 rounded-lg border border-white/15 bg-white/5 p-3 text-xs leading-5 text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={legalAccepted}
-                    onChange={(event) => setLegalAccepted(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-orange-500"
-                  />
-                  {locale === "fr" ? (
-                    <span>
-                      J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.
-                    </span>
-                  ) : (
-                    <span lang={locale}>
-                      {PREMIUM_LEGAL_CONSENT[locale].before}{" "}
-                      <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">
-                        {PREMIUM_LEGAL_CONSENT[locale].terms(LEGAL_INFORMATION.commercialName)}
-                      </Link>{" "}
-                      {PREMIUM_LEGAL_CONSENT[locale].version} {formatPremiumLegalVersion(getLegalDocumentVersion(), locale)}
-                      {PREMIUM_LEGAL_CONSENT[locale].after}
-                    </span>
+                <>
+                  <label data-no-translate className="mb-4 flex cursor-pointer items-start gap-3 rounded-lg border border-white/15 bg-white/5 p-3 text-xs leading-5 text-gray-300">
+                    <input
+                      type="checkbox"
+                      checked={legalAccepted}
+                      onChange={(event) => setLegalAccepted(event.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-orange-500"
+                    />
+                    {locale === "fr" ? (
+                      <span>
+                        J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.
+                      </span>
+                    ) : (
+                      <span lang={locale}>
+                        {PREMIUM_LEGAL_CONSENT[locale].before}{" "}
+                        <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">
+                          {PREMIUM_LEGAL_CONSENT[locale].terms(LEGAL_INFORMATION.commercialName)}
+                        </Link>{" "}
+                        {PREMIUM_LEGAL_CONSENT[locale].version} {formatPremiumLegalVersion(getLegalDocumentVersion(), locale)}
+                        {PREMIUM_LEGAL_CONSENT[locale].after}
+                      </span>
+                    )}
+                  </label>
+                  {locale !== "fr" && (
+                    <p data-no-translate lang={locale} className="-mt-2 mb-4 text-xs leading-5 text-gray-400">
+                      {PREMIUM_LEGAL_CONSENT[locale].frenchOnly}
+                    </p>
                   )}
-                </label>
+                </>
               )}
               <Button
                 type="button"

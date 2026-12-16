@@ -21,6 +21,8 @@ type PremiumLegalConsent = {
   version: string;
   /** Après la date, ponctuation de tête comprise. */
   after: string;
+  /** Ligne sous la case : les CGV n'existent qu'en français. */
+  frenchOnly: string;
 };
 
 export const PREMIUM_LEGAL_CONSENT: Record<PremiumConsentLocale, PremiumLegalConsent> = {
@@ -31,6 +33,7 @@ export const PREMIUM_LEGAL_CONSENT: Record<PremiumConsentLocale, PremiumLegalCon
     version: "in the version dated",
     after:
       ", the initial 3-month commitment billed at 9.99 € per month (minimum total amount: 29.97 €), and I request immediate activation of Premium.",
+    frenchOnly: "The Terms and Conditions of Sale are available in French only.",
   },
   es: {
     dateLocale: "es-ES",
@@ -39,6 +42,7 @@ export const PREMIUM_LEGAL_CONSENT: Record<PremiumConsentLocale, PremiumLegalCon
     version: "en su versión del",
     after:
       ", el compromiso inicial de 3 meses facturado a 9,99 € al mes (importe total mínimo: 29,97 €), y solicito la activación inmediata de Premium.",
+    frenchOnly: "Las Condiciones generales de venta solo están disponibles en francés.",
   },
   de: {
     dateLocale: "de-DE",
@@ -47,6 +51,7 @@ export const PREMIUM_LEGAL_CONSENT: Record<PremiumConsentLocale, PremiumLegalCon
     version: "in der Fassung vom",
     after:
       " sowie die Mindestlaufzeit von 3 Monaten, die mit 9,99 € pro Monat berechnet wird (Mindestgesamtbetrag: 29,97 €), und beantrage die sofortige Aktivierung von Premium.",
+    frenchOnly: "Die AGB sind nur auf Französisch verfügbar.",
   },
 };
 
