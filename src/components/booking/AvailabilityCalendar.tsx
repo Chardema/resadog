@@ -28,7 +28,7 @@ const WEEKDAY_REFERENCE_MONDAY = "2026-12-14";
 const SKELETON_CELLS = 42;
 
 const cellBase =
-  "relative flex h-11 min-w-11 w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1";
+  "relative flex h-11 min-w-0 w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1";
 
 export function AvailabilityCalendar({ availability, mode, startDate, endDate, today, onSelect, onAwaitingEndChange }: {
   availability: PublicAvailability;
@@ -61,7 +61,7 @@ export function AvailabilityCalendar({ availability, mode, startDate, endDate, t
         <div className="grid grid-cols-7 gap-1" aria-hidden="true">
           {Array.from({ length: 7 }, (_, index) => <div key={index} className="h-5" />)}
           {Array.from({ length: SKELETON_CELLS }, (_, index) => (
-            <div key={index} className="h-11 min-w-11 animate-pulse rounded-lg bg-stone-200/70" />
+            <div key={index} className="h-11 min-w-0 animate-pulse rounded-lg bg-stone-200/70" />
           ))}
         </div>
         <div className="h-5" aria-hidden="true" />
@@ -132,7 +132,9 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
 
   const formatLong = (dateKey: string) =>
     formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, { weekday: "long", day: "numeric", month: "long" });
-  const monthLabel = formatLetterDate(dateKeyToLocalDate(firstDayOfMonth(month)), localeCode, { month: "long", year: "numeric" });
+  // Majuscule sur la première lettre seulement : « Enero de 2027 », pas « Enero De 2027 ».
+  const rawMonthLabel = formatLetterDate(dateKeyToLocalDate(firstDayOfMonth(month)), localeCode, { month: "long", year: "numeric" });
+  const monthLabel = rawMonthLabel.charAt(0).toLocaleUpperCase(localeCode) + rawMonthLabel.slice(1);
   const weekdays = Array.from({ length: 7 }, (_, index) => {
     const date = dateKeyToLocalDate(WEEKDAY_REFERENCE_MONDAY);
     date.setDate(date.getDate() + index);
@@ -184,7 +186,7 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
           <button type="button" className={navButton} aria-label={t("Mois précédent")} disabled={month <= firstMonth} onClick={() => chooseMonth(addMonths(month, -1))}>
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
-          <p className="text-base font-bold capitalize text-gray-950" aria-live="polite">{monthLabel}</p>
+          <p className="text-base font-bold text-gray-950" aria-live="polite">{monthLabel}</p>
           <button type="button" className={navButton} aria-label={t("Mois suivant")} disabled={month >= lastMonth} onClick={() => chooseMonth(addMonths(month, 1))}>
             <ChevronRight className="size-5" aria-hidden="true" />
           </button>
