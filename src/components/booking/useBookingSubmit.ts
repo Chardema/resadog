@@ -1,0 +1,275 @@
+"use client";
+
+import type { Dispatch, SetStateAction } from "react";
+import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE } from "@/lib/coupon-codes";
+import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
+import { getLegalDocumentVersion } from "@/lib/legal";
+import type { BalanceMandateTerms } from "@/lib/payment-plan";
+import { getBalanceMandateRequiredError, type toPaymentPlanLocale } from "@/lib/payment-plan-text";
+import { getUniqueVisitDates, getValidVisitSlots, isHourlyService } from "./bookingShared";
+import type { useCouponCodes } from "./useCouponCodes";
+import type { BookingFormData, DateConfig, Pet, ServerDepositPlan, VisitSlot } from "./types";
+
+type CouponCodes = ReturnType<typeof useCouponCodes>;
+
+// Envoi de la demande : /api/bookings, puis /api/stripe/checkout. Aucun hook
+// React ici : la page l'appelle une fois tous les montants calculés, et
+// `handleSubmit` lit les valeurs du rendu en cours, comme avant.
+export function useBookingSubmit({
+  reviewTotalPending,
+  showNewTotal,
+  couponPriceStale,
+  formData,
+  appliedCouponCode,
+  couponRefusal,
+  setCouponHint,
+  focusPromoInput,
+  legalAccepted,
+  setError,
+  balanceMandateMissing,
+  planLocale,
+  setIsLoading,
+  useSameDates,
+  finalDisplayedTotal,
+  visitSlots,
+  calculateLastMinuteTotal,
+  firstBookingApplies,
+  calculateTotalPrice,
+  couponStatus,
+  petConfigs,
+  pets,
+  calculatePriceDetailForPet,
+  pendingDepositPlan,
+  setBookingConflict,
+  retryCouponRevalidation,
+  setFirstBookingEligible,
+  setReviewTotalPending,
+  setPricingNow,
+  setCouponStatus,
+  setCouponRefusal,
+  depositTerms,
+  balanceMandateAccepted,
+  setServerDepositPlan,
+  depositFormKey,
+}: {
+  reviewTotalPending: boolean;
+  showNewTotal: () => void;
+  couponPriceStale: boolean;
+  formData: BookingFormData;
+  appliedCouponCode: string | null;
+  couponRefusal: CouponCodes["couponRefusal"];
+  setCouponHint: CouponCodes["setCouponHint"];
+  focusPromoInput: () => void;
+  legalAccepted: boolean;
+  setError: Dispatch<SetStateAction<string>>;
+  balanceMandateMissing: boolean;
+  planLocale: ReturnType<typeof toPaymentPlanLocale>;
+  setIsLoading: Dispatch<SetStateAction<boolean>>;
+  useSameDates: boolean;
+  finalDisplayedTotal: number;
+  visitSlots: VisitSlot[];
+  calculateLastMinuteTotal: () => number;
+  firstBookingApplies: boolean;
+  calculateTotalPrice: () => number;
+  couponStatus: CouponCodes["couponStatus"];
+  petConfigs: Record<string, DateConfig>;
+  pets: Pet[];
+  calculatePriceDetailForPet: (config: DateConfig, pet: Pet) => { total: number; surchargeTotal: number };
+  pendingDepositPlan: ServerDepositPlan | null;
+  setBookingConflict: CouponCodes["setBookingConflict"];
+  retryCouponRevalidation: () => void;
+  setFirstBookingEligible: Dispatch<SetStateAction<boolean>>;
+  setReviewTotalPending: CouponCodes["setReviewTotalPending"];
+  setPricingNow: Dispatch<SetStateAction<Date>>;
+  setCouponStatus: CouponCodes["setCouponStatus"];
+  setCouponRefusal: CouponCodes["setCouponRefusal"];
+  depositTerms: BalanceMandateTerms | null;
+  balanceMandateAccepted: boolean;
+  setServerDepositPlan: Dispatch<SetStateAction<ServerDepositPlan | null>>;
+  depositFormKey: string;
+}) {
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (reviewTotalPending) {
+      showNewTotal();
+      return;
+    }
+    // Prix en calcul (M-E) ou à vérifier (M-F) : bouton grisé, rien n'est créé.
+    if (couponPriceStale) return;
+    // Code tapé sans « OK » : jamais envoyé ni perdu en silence (M-D).
+    if (hasUnvalidatedCode({ fieldCode: formData.promoCode, appliedCode: appliedCouponCode, refusedCode: couponRefusal?.code ?? null })) {
+      setCouponHint(true);
+      focusPromoInput();
+      return;
+    }
+    if (!legalAccepted) {
+      setError("Vous devez accepter les conditions contractuelles avant de continuer.");
+      return;
+    }
+    if (balanceMandateMissing) {
+      setError(getBalanceMandateRequiredError(planLocale));
+      return;
+    }
+    setIsLoading(true);
+    setError("");
+
+    const bookingsToCreate = [];
+
+    if (useSameDates) {
+        const price = finalDisplayedTotal;
+
+        let startDate = formData.startDate;
+        let endDate = formData.endDate;
+        if (isHourlyService(formData.serviceType)) {
+            const valid = getUniqueVisitDates(visitSlots);
+            if (valid.length > 0) { startDate = valid[0]; endDate = valid[valid.length - 1]; }
+        }
+
+        bookingsToCreate.push({
+            petIds: formData.petIds,
+            pricingPetIds: formData.petIds,
+            startDate,
+            endDate,
+            startTime: formData.startTime,
+            endTime: formData.endTime,
+            serviceType: formData.serviceType,
+            expectedLastMinuteFee: calculateLastMinuteTotal(),
+            expectFirstBookingOffer: firstBookingApplies,
+            totalPrice: price,
+            depositAmount: price,
+            notes: formData.notes,
+            // Code validé seulement, et total affiché (409 PRICE_CHANGED s'il diffère).
+            ...getCouponSubmission({ appliedCode: appliedCouponCode, displayedTotal: price }),
+            serviceDetails: isHourlyService(formData.serviceType)
+              ? { visitSlots: getValidVisitSlots(visitSlots), serviceAddress: formData.serviceAddress }
+              : undefined,
+        });
+    } else {
+        const totalRaw = calculateTotalPrice();
+        const discountRatio = (couponStatus.applied && couponStatus.data) ? (couponStatus.data.finalAmount / totalRaw) : 1;
+
+        for (const petId of formData.petIds) {
+            const config = petConfigs[petId];
+            const pet = pets.find(p => p.id === petId);
+            if (!pet || !config) continue;
+
+            const details = calculatePriceDetailForPet(config, pet);
+            const finalPrice = details.total * discountRatio;
+
+            let startDate = config.startDate;
+            let endDate = config.endDate;
+            if (isHourlyService(formData.serviceType)) {
+                const valid = getUniqueVisitDates(config.visitSlots);
+                if (valid.length > 0) { startDate = valid[0]; endDate = valid[valid.length - 1]; }
+            }
+
+            bookingsToCreate.push({
+                petIds: [petId],
+                pricingPetIds: formData.petIds,
+                startDate,
+                endDate,
+                startTime: config.startTime,
+                endTime: config.endTime,
+                serviceType: formData.serviceType,
+                expectedLastMinuteFee: details.surchargeTotal,
+                expectFirstBookingOffer: firstBookingApplies,
+                totalPrice: finalPrice,
+                depositAmount: finalPrice,
+                notes: formData.notes,
+                promoCode: appliedCouponCode ?? undefined,
+                serviceDetails: isHourlyService(formData.serviceType)
+                  ? { visitSlots: getValidVisitSlots(config.visitSlots), serviceAddress: formData.serviceAddress }
+                  : undefined,
+            });
+        }
+    }
+
+    try {
+        const createdBookingIds: string[] = pendingDepositPlan ? [...pendingDepositPlan.bookingIds] : [];
+        for (const bookingData of pendingDepositPlan ? [] : bookingsToCreate) {
+             const res = await fetch("/api/bookings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(bookingData),
+             });
+             const data = await res.json();
+             if (!res.ok && (data.code === PRICE_CHANGED_CODE || data.code === FIRST_BOOKING_OFFER_CHANGED_CODE)) {
+               // Rien n'est créé. Le serveur fait foi : le récapitulatif est
+               // recalculé, un seul message (collé à la barre) et le bouton
+               // devient « Voir le nouveau total ».
+               if (data.code === PRICE_CHANGED_CODE) {
+                 setBookingConflict({ code: PRICE_CHANGED_CODE, newTotal: Number(data.newTotal) || 0 });
+                 retryCouponRevalidation();
+               } else {
+                 setFirstBookingEligible(data.firstBookingEligible === true);
+                 setBookingConflict({ code: FIRST_BOOKING_OFFER_CHANGED_CODE, message: typeof data.error === "string" ? data.error : "" });
+               }
+               setReviewTotalPending(true);
+               setPricingNow(new Date());
+               setIsLoading(false);
+               return;
+             }
+             const refusal = !res.ok && appliedCouponCode ? getCouponRefusal(res.status, data) : null;
+             if (refusal && appliedCouponCode) {
+               // Coupon refusé à la création : M-B, code gardé, prix sans le code.
+               setCouponStatus(p => ({ applied: false, loading: false, isAuto: p.isAuto, data: null, error: "" }));
+               setCouponRefusal({ ...refusal, code: appliedCouponCode, wasApplied: true });
+               setIsLoading(false);
+               return;
+             }
+             if (!res.ok) throw new Error(data.error);
+             createdBookingIds.push(data.booking.id);
+        }
+
+        const resCheckout = await fetch("/api/stripe/checkout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              bookingIds: createdBookingIds,
+              promoCode: appliedCouponCode ?? undefined,
+              legalAccepted: true,
+              legalVersion: getLegalDocumentVersion(),
+              ...(depositTerms ? {
+                balanceMandate: {
+                  accepted: balanceMandateAccepted,
+                  balanceAmount: depositTerms.balanceAmount,
+                  balanceDueDate: depositTerms.balanceDueDate,
+                },
+              } : {}),
+            }),
+        });
+        const dataCheckout = await resCheckout.json();
+        if (!resCheckout.ok && dataCheckout.code === "BALANCE_MANDATE_REQUIRED" && dataCheckout.paymentPlan) {
+          // Conditions recalculées par le serveur : on les affiche et on
+          // redemande l'autorisation, sans recréer la réservation.
+          setServerDepositPlan({
+            formKey: depositFormKey,
+            bookingIds: createdBookingIds,
+            terms: {
+              depositAmount: dataCheckout.paymentPlan.depositAmount,
+              balanceAmount: dataCheckout.paymentPlan.balanceAmount,
+              balanceDueDate: dataCheckout.paymentPlan.balanceDueDate,
+            },
+          });
+          setError(dataCheckout.error);
+          setIsLoading(false);
+          return;
+        }
+        if (!resCheckout.ok && dataCheckout.code === "FIRST_BOOKING_OFFER_LOST") {
+          // Droit perdu avant paiement : nouveau prix affiché, le client revalide
+          // (une nouvelle demande est créée au prix sans l'offre).
+          setFirstBookingEligible(false);
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok) throw new Error(dataCheckout.error);
+        window.location.href = dataCheckout.checkoutUrl;
+
+    } catch (e: unknown) {
+        setPricingNow(new Date());
+        setError(e instanceof Error ? e.message : "Erreur de connexion");
+        setIsLoading(false);
+    }
+  };
+
+  return handleSubmit;
+}

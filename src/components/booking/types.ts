@@ -1,4 +1,6 @@
+import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import type { Species } from "@/lib/pricing";
+import type { AppServiceType } from "@/lib/services";
 
 export interface Pet {
   id: string;
@@ -33,4 +35,23 @@ export type DateConfig = {
   startTime: string;
   endTime: string;
   visitSlots: VisitSlot[];
+};
+
+export type BookingFormData = {
+  petIds: string[];
+  serviceType: AppServiceType;
+  notes: string;
+  promoCode: string;
+  serviceAddress: string;
+  // Default dates
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+};
+
+export type ServerDepositPlan = {
+  formKey: string;
+  bookingIds: string[];
+  terms: BalanceMandateTerms;
 };

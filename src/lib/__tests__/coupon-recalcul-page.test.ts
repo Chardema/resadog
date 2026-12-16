@@ -31,7 +31,13 @@ import { calculateBookingPrice } from "@/lib/pricing";
 const NBSP = " ";
 const dog = { id: "dog-1", species: "DOG" as const, age: 4 };
 const secondDog = { id: "dog-2", species: "DOG" as const, age: 3 };
-const page = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+// La page et les hooks qui en sont sortis : envoi (/api/bookings, Stripe) et
+// coupon automatique.
+const page = [
+  "src/app/(site)/booking/page.tsx",
+  "src/components/booking/useBookingSubmit.ts",
+  "src/components/booking/useCouponCodes.ts",
+].map((file) => fs.readFileSync(path.join(process.cwd(), file), "utf8")).join("\n");
 
 function dayCareQuote(days: number, pets = [dog]) {
   const start = new Date(Date.UTC(2027, 2, 1));

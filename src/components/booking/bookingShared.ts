@@ -12,3 +12,9 @@ export const sortVisitSlots = (slots: VisitSlot[]) =>
 
 export const localeCodes = BOOKING_DATE_LOCALES;
 export type LocaleCode = (typeof localeCodes)[keyof typeof localeCodes];
+
+export const getValidVisitSlots = (slots: VisitSlot[]) =>
+  sortVisitSlots(slots.filter((slot) => slot.date));
+
+export const getUniqueVisitDates = (slots: VisitSlot[]) =>
+  [...new Set(getValidVisitSlots(slots).map((slot) => slot.date))];

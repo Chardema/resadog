@@ -82,17 +82,13 @@ import {
   getCouponTexts,
   getPriceChangedText,
   getPriceUpdatedText,
-  type PriceUpdateVariant,
 } from "@/lib/coupon-messages";
 import {
-  createCouponRevalidator,
   getCouponRefusal,
-  getCouponSubmission,
   getPriceUpdateVariant,
   hasUnvalidatedCode,
   pickBarBanner,
   type CouponPriceSnapshot,
-  type CouponRefusalInfo,
 } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import {
@@ -103,11 +99,10 @@ import {
   GERMAN_LEGAL_CONSENT,
   GERMAN_PREMIUM_POSTPONEMENT,
 } from "@/lib/booking-legal-de";
-import { isPaymentPlanEnabled, type BalanceMandateTerms } from "@/lib/payment-plan";
+import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { resolveCheckoutDepositPlan } from "@/lib/checkout-payment-plan";
 import {
   getBalanceMandateLabel,
-  getBalanceMandateRequiredError,
   getPaymentPlanSummary,
   toPaymentPlanLocale,
 } from "@/lib/payment-plan-text";
@@ -137,8 +132,14 @@ import { DateSelector } from "@/components/booking/DateSelector";
 import { ResidentCatsNotice } from "@/components/booking/ResidentCatsNotice";
 import { BookingHeader } from "@/components/booking/BookingHeader";
 import { buildSimulatedPets, DEFAULT_SIM_COUNTS, MAX_SIM_PETS, type SimCounts } from "@/components/booking/simulation";
-import type { DateConfig, Pet, VisitSlot } from "@/components/booking/types";
-import { boardingDefaultTime, defaultVisitDuration, defaultVisitTime, isHourlyService, localeCodes, sortVisitSlots, type LocaleCode } from "@/components/booking/bookingShared";
+import type { BookingFormData, DateConfig, Pet, ServerDepositPlan, VisitSlot } from "@/components/booking/types";
+import { boardingDefaultTime, defaultVisitDuration, defaultVisitTime, getUniqueVisitDates, getValidVisitSlots, isHourlyService, localeCodes, type LocaleCode } from "@/components/booking/bookingShared";
+import { useFirstBookingOffer } from "@/components/booking/useFirstBookingOffer";
+import { usePremiumStatus } from "@/components/booking/usePremiumStatus";
+import { usePets } from "@/components/booking/usePets";
+import { useCouponCodes } from "@/components/booking/useCouponCodes";
+import { useAvailability } from "@/components/booking/useAvailability";
+import { useBookingSubmit } from "@/components/booking/useBookingSubmit";
 
 // Rappel du barème dans la case CGV : celui du paiement en deux fois quand la
 // réservation relève du plan acompte + solde (spec 07).
@@ -229,12 +230,6 @@ const createEmptyVisitSlot = (): VisitSlot => ({
   duration: defaultVisitDuration(),
 });
 
-const getValidVisitSlots = (slots: VisitSlot[]) =>
-  sortVisitSlots(slots.filter((slot) => slot.date));
-
-const getUniqueVisitDates = (slots: VisitSlot[]) =>
-  [...new Set(getValidVisitSlots(slots).map((slot) => slot.date))];
-
 // Date de début d'une période de 24 h, avec le jour : « mer. 13/01 ».
 const formatPeriodDate = (dateKey: string, localeCode: LocaleCode) =>
   dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
@@ -299,45 +294,15 @@ export default function BookingPage() {
   const [acceptedMandateKey, setAcceptedMandateKey] = useState<string | null>(null);
   // Conditions renvoyées par le serveur quand elles diffèrent de l'aperçu,
   // avec la réservation déjà créée pour ne pas la dupliquer au nouvel essai.
-  const [serverDepositPlan, setServerDepositPlan] = useState<{
-    formKey: string;
-    bookingIds: string[];
-    terms: BalanceMandateTerms;
-  } | null>(null);
+  const [serverDepositPlan, setServerDepositPlan] = useState<ServerDepositPlan | null>(null);
   const [priceIssueOpen, setPriceIssueOpen] = useState(false);
   const [priceIssueDescription, setPriceIssueDescription] = useState("");
   const [priceIssueSending, setPriceIssueSending] = useState(false);
   const [priceIssueSent, setPriceIssueSent] = useState(false);
   const [priceIssueError, setPriceIssueError] = useState("");
 
-  const [isPremium, setIsPremium] = useState(false);
-
-  // Disponibilités (Global status)
-  const [availabilityStatus, setAvailabilityStatus] = useState<{
-    checking: boolean;
-    available: boolean;
-    message: string;
-    unavailableDates: string[];
-  }>({
-    checking: false,
-    available: true,
-    message: "",
-    unavailableDates: [],
-  });
-
   // Formulaire Global (Default Config)
-  const [formData, setFormData] = useState<{
-    petIds: string[];
-    serviceType: AppServiceType;
-    notes: string;
-    promoCode: string;
-    serviceAddress: string;
-    // Default dates
-    startDate: string;
-    endDate: string;
-    startTime: string;
-    endTime: string;
-  }>({
+  const [formData, setFormData] = useState<BookingFormData>({
     petIds: [],
     serviceType: "BOARDING",
     notes: "",
@@ -607,131 +572,40 @@ export default function BookingPage() {
     visitSlots,
   ]); // Re-sync when switching mode
 
-  // Offre 1re réservation : éligibilité décidée par le serveur (compte, e-mail
-  // vérifié, aucune réservation consommante). Le calculateur ne fait qu'afficher.
-  const [firstBookingEligible, setFirstBookingEligible] = useState(false);
-  useEffect(() => {
-    if (status !== "authenticated" || !isOfferLive("FIRST_BOOKING")) {
-      setFirstBookingEligible(false);
-      return;
-    }
-    let cancelled = false;
-    fetch("/api/user/first-booking-offer")
-      .then((res) => (res.ok ? res.json() : { eligible: false }))
-      .then((data) => { if (!cancelled) setFirstBookingEligible(data.eligible === true); })
-      .catch(() => { if (!cancelled) setFirstBookingEligible(false); });
-    return () => { cancelled = true; };
-  }, [status]);
+  const { firstBookingEligible, setFirstBookingEligible } = useFirstBookingOffer(status);
 
-  useEffect(() => {
-    const fetchPremiumStatus = async () => {
-      try {
-        const res = await fetch("/api/user/subscription");
-        if (res.ok) {
-          const data = await res.json();
-          setIsPremium(Boolean(data.premium?.isPremium));
-        }
-      } catch {}
-    };
-    if (session?.user) fetchPremiumStatus();
-  }, [session]);
+  const isPremium = usePremiumStatus(session);
 
-  // Coupons. `data` : dernière validation acceptée du code appliqué ;
-  // `error` : message local du champ (clic sur « OK »).
-  const [couponStatus, setCouponStatus] = useState<{
-    applied: boolean;
-    loading: boolean;
-    isAuto: boolean;
-    data: CouponValidateSuccess | null;
-    error: string;
-  }>({
-    applied: false,
-    loading: false,
-    isAuto: false,
-    data: null,
-    error: "",
-  });
-  // Refus du serveur pour le code du champ : M-B si le code était appliqué
-  // (`wasApplied`), sinon la raison seule sous le champ.
-  const [couponRefusal, setCouponRefusal] = useState<(CouponRefusalInfo & { code: string; wasApplied: boolean }) | null>(null);
-  // Recalcul du code appliqué après un changement du devis : M-E pendant
-  // l'attente et l'appel, M-F s'il échoue (ancien total grisé, code gardé).
-  const [couponRecalc, setCouponRecalc] = useState<
-    { kind: "idle" } | { kind: "pending" } | { kind: "failed"; previousTotal: number | null }
-  >({ kind: "idle" });
-  // M-A : la croix ferme le bandeau, l'ancien total barré reste jusqu'au
-  // prochain changement du devis.
-  const [couponPriceUpdate, setCouponPriceUpdate] = useState<{
-    before: number;
-    after: number;
-    code: string;
-    variant: PriceUpdateVariant;
-    bannerOpen: boolean;
-  } | null>(null);
-  // M-D : code tapé, jamais validé (champ quitté ou clic sur « Payer »).
-  const [couponHint, setCouponHint] = useState(false);
-  // Refus 409 de /api/bookings (M-C ou offre 1re réservation) ; le bouton de
-  // paiement devient « Voir le nouveau total » jusqu'au premier appui.
-  const [bookingConflict, setBookingConflict] = useState<
-    { code: typeof PRICE_CHANGED_CODE; newTotal: number } | { code: typeof FIRST_BOOKING_OFFER_CHANGED_CODE; message: string } | null
-  >(null);
-  const [reviewTotalPending, setReviewTotalPending] = useState(false);
-  // Coupon offert au compte : jamais écrit dans le champ avant d'être appliqué.
-  const [autoCouponCode, setAutoCouponCode] = useState<string | null>(null);
-  const [petsLoaded, setPetsLoaded] = useState(false);
-  // Code automatique déjà essayé : « CODE » après un succès ou un refus,
-  // « CODE|devis » après une erreur (nouvel essai au prochain changement).
-  const autoCouponTriedRef = useRef("");
-  // Jeton de la dernière validation acceptée (revalidation non comptée dans
-  // la limite de 20 par heure), lié à un code.
-  const acceptedTokenRef = useRef<{ code: string; token: string } | null>(null);
-  const [couponRevalidator] = useState(() => createCouponRevalidator());
-  // Dernier total stable affiché, et celui d'avant la série de changements (M-A).
-  const couponStableRef = useRef<CouponPriceSnapshot | null>(null);
-  const couponBeforeRef = useRef<CouponPriceSnapshot | null>(null);
-  const couponRevalidatedRef = useRef(false);
-  const promoInputRef = useRef<HTMLInputElement | null>(null);
   const recapTitleRef = useRef<HTMLHeadingElement | null>(null);
 
   // --- LOGIQUE ---
 
-  useEffect(() => {
-    const fetchPets = async () => {
-      const res = await fetch("/api/pets").catch(() => null);
-      const data = res?.ok ? await res.json().catch(() => null) : null;
-      // Animaux connus : le coupon automatique peut être essayé (15.3).
-      setPetsLoaded(true);
-      if (data) {
-        const loadedPets: Pet[] = data.pets || [];
-        setPets(loadedPets);
-        const verified = loadedPets.filter(
-          (pet) => getPetProfileCompletion(pet).isComplete && isPetBirthDateVerified(pet)
-        );
-        if (verified.length > 0) {
-          setFormData((prev) =>
-            prev.petIds.length > 0 ? prev : { ...prev, petIds: [verified[0].id] }
-          );
-        }
-      }
-    };
-    if (status === "authenticated" && session?.user) fetchPets();
-  }, [session, status]);
+  const petsLoaded = usePets({ session, status, setPets, setFormData });
 
-  useEffect(() => {
-    const fetchAutoCoupon = async () => {
-      try {
-        const res = await fetch("/api/coupons/auto");
-        if (!res.ok) return;
-        const data = await res.json();
-        // Aucun coupon (reasonCode pour l'équipe, jamais affiché) : rien,
-        // champ vide (15.3).
-        if (typeof data.autoCoupon?.code !== "string" || !data.autoCoupon.code) return;
-        setAutoCouponCode(data.autoCoupon.code.trim().toUpperCase());
-      } catch {}
-    };
-
-    if (status === "authenticated" && session?.user) fetchAutoCoupon();
-  }, [session, status]);
+  const {
+    couponStatus,
+    setCouponStatus,
+    couponRefusal,
+    setCouponRefusal,
+    couponRecalc,
+    setCouponRecalc,
+    couponPriceUpdate,
+    setCouponPriceUpdate,
+    couponHint,
+    setCouponHint,
+    bookingConflict,
+    setBookingConflict,
+    reviewTotalPending,
+    setReviewTotalPending,
+    autoCouponCode,
+    autoCouponTriedRef,
+    acceptedTokenRef,
+    couponRevalidator,
+    couponStableRef,
+    couponBeforeRef,
+    couponRevalidatedRef,
+    promoInputRef,
+  } = useCouponCodes({ session, status });
 
   const handleSelectServiceType = (nextServiceType: AppServiceType) => {
     if (nextServiceType === formData.serviceType) return;
@@ -810,107 +684,7 @@ export default function BookingPage() {
     dayCarePickup,
   ]);
 
-  // Check Availability
-  useEffect(() => {
-    const check = async () => {
-      const configsToCheck: {petIds: string[], config: DateConfig}[] = [];
-
-      if (useSameDates) {
-          configsToCheck.push({
-              petIds: activePetIds,
-              config: {
-                  startDate: formData.startDate,
-                  endDate: formData.endDate,
-                  startTime: formData.startTime,
-                  endTime: formData.endTime,
-                  visitSlots
-              }
-          });
-      } else {
-          activePetIds.forEach(id => {
-              if (petConfigs[id]) {
-                  configsToCheck.push({ petIds: [id], config: petConfigs[id] });
-              }
-          });
-      }
-
-      if (configsToCheck.length === 0) { resetAvailability(); return; }
-
-      const selectionIsComplete = configsToCheck.every(({ config }) => {
-        if (isHourlyService(formData.serviceType)) return getValidVisitSlots(config.visitSlots).length > 0;
-        if (!config.startDate || !config.endDate) return false;
-        if (formData.serviceType === "HOUSE_SITTING") {
-          return getInclusiveCalendarDayCount(config.startDate, config.endDate) > 0
-            && calculateSameDayDurationMinutes(config) > 0;
-        }
-        if (formData.serviceType === "DAY_CARE") {
-          return isValidDayCareSchedule(config);
-        }
-        const durationMinutes = calculateServiceDurationMinutes(config);
-        if (isOvernightServiceType(formData.serviceType)) {
-          return getCalendarDayDifference(config.startDate, config.endDate) > 0 && durationMinutes > 0;
-        }
-        return durationMinutes > 0;
-      });
-      if (!selectionIsComplete) { resetAvailability(); return; }
-
-      setAvailabilityStatus(p => ({ ...p, checking: true }));
-      let allAvailable = true;
-      let globalMessage = "";
-      const allUnavailableDates: string[] = [];
-
-      for (const item of configsToCheck) {
-          const { config } = item;
-
-          try {
-             let datesToCheck: string[] = [];
-             if (isHourlyService(formData.serviceType)) {
-                 datesToCheck = getUniqueVisitDates(config.visitSlots);
-             } else {
-                 datesToCheck = [config.startDate, config.endDate];
-             }
-
-             if (datesToCheck.length === 0) continue;
-
-             const start = isHourlyService(formData.serviceType) ? datesToCheck[0] : config.startDate;
-             const end = isHourlyService(formData.serviceType) ? datesToCheck[datesToCheck.length-1] : config.endDate;
-             const params = new URLSearchParams({
-               startDate: start,
-               endDate: end,
-               serviceType: formData.serviceType,
-             });
-             if (isHourlyService(formData.serviceType)) {
-               params.set("dates", datesToCheck.join(","));
-               params.set("slots", JSON.stringify(getValidVisitSlots(config.visitSlots)));
-             }
-
-             const res = await fetch(`/api/availability/check?${params.toString()}`);
-             if (res.ok) {
-                 const data = await res.json();
-                 if (!data.available) {
-                     allAvailable = false;
-                     allUnavailableDates.push(...data.unavailableDates);
-                     globalMessage = "Certaines dates sont indisponibles";
-                 }
-             } else {
-                 allAvailable = false;
-                 globalMessage = "Erreur vérification";
-             }
-          } catch { allAvailable = false; globalMessage = "Erreur connexion"; }
-      }
-
-      if (allAvailable && globalMessage === "") {
-          setAvailabilityStatus({ checking: false, available: true, message: "Créneau disponible", unavailableDates: [] });
-      } else {
-          setAvailabilityStatus({ checking: false, available: false, message: globalMessage || "Créneau indisponible", unavailableDates: allUnavailableDates });
-      }
-    };
-
-    const timer = setTimeout(check, 800);
-    return () => clearTimeout(timer);
-  }, [formData, visitSlots, petConfigs, useSameDates, activePetIds]);
-
-  const resetAvailability = () => setAvailabilityStatus({ checking: false, available: true, message: "", unavailableDates: [] });
+  const availabilityStatus = useAvailability({ formData, visitSlots, petConfigs, useSameDates, activePetIds });
 
   const getSelectedService = () => serviceTypes.find(s => s.value === formData.serviceType);
 
@@ -1345,6 +1119,8 @@ export default function BookingPage() {
       };
   };
 
+  // La validation du code (/api/coupons/validate) et ses effets restent ici :
+  // ils lisent à chaque rendu les montants calculés dans la page.
   const postCouponValidation = (code: string, signal?: AbortSignal) => fetch("/api/coupons/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1535,189 +1311,6 @@ export default function BookingPage() {
     input.focus({ preventScroll: true });
   };
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (reviewTotalPending) {
-      showNewTotal();
-      return;
-    }
-    // Prix en calcul (M-E) ou à vérifier (M-F) : bouton grisé, rien n'est créé.
-    if (couponPriceStale) return;
-    // Code tapé sans « OK » : jamais envoyé ni perdu en silence (M-D).
-    if (hasUnvalidatedCode({ fieldCode: formData.promoCode, appliedCode: appliedCouponCode, refusedCode: couponRefusal?.code ?? null })) {
-      setCouponHint(true);
-      focusPromoInput();
-      return;
-    }
-    if (!legalAccepted) {
-      setError("Vous devez accepter les conditions contractuelles avant de continuer.");
-      return;
-    }
-    if (balanceMandateMissing) {
-      setError(getBalanceMandateRequiredError(planLocale));
-      return;
-    }
-    setIsLoading(true);
-    setError("");
-
-    const bookingsToCreate = [];
-
-    if (useSameDates) {
-        const price = finalDisplayedTotal;
-
-        let startDate = formData.startDate;
-        let endDate = formData.endDate;
-        if (isHourlyService(formData.serviceType)) {
-            const valid = getUniqueVisitDates(visitSlots);
-            if (valid.length > 0) { startDate = valid[0]; endDate = valid[valid.length - 1]; }
-        }
-
-        bookingsToCreate.push({
-            petIds: formData.petIds,
-            pricingPetIds: formData.petIds,
-            startDate,
-            endDate,
-            startTime: formData.startTime,
-            endTime: formData.endTime,
-            serviceType: formData.serviceType,
-            expectedLastMinuteFee: calculateLastMinuteTotal(),
-            expectFirstBookingOffer: firstBookingApplies,
-            totalPrice: price,
-            depositAmount: price,
-            notes: formData.notes,
-            // Code validé seulement, et total affiché (409 PRICE_CHANGED s'il diffère).
-            ...getCouponSubmission({ appliedCode: appliedCouponCode, displayedTotal: price }),
-            serviceDetails: isHourlyService(formData.serviceType)
-              ? { visitSlots: getValidVisitSlots(visitSlots), serviceAddress: formData.serviceAddress }
-              : undefined,
-        });
-    } else {
-        const totalRaw = calculateTotalPrice();
-        const discountRatio = (couponStatus.applied && couponStatus.data) ? (couponStatus.data.finalAmount / totalRaw) : 1;
-
-        for (const petId of formData.petIds) {
-            const config = petConfigs[petId];
-            const pet = pets.find(p => p.id === petId);
-            if (!pet || !config) continue;
-
-            const details = calculatePriceDetailForPet(config, pet);
-            const finalPrice = details.total * discountRatio;
-
-            let startDate = config.startDate;
-            let endDate = config.endDate;
-            if (isHourlyService(formData.serviceType)) {
-                const valid = getUniqueVisitDates(config.visitSlots);
-                if (valid.length > 0) { startDate = valid[0]; endDate = valid[valid.length - 1]; }
-            }
-
-            bookingsToCreate.push({
-                petIds: [petId],
-                pricingPetIds: formData.petIds,
-                startDate,
-                endDate,
-                startTime: config.startTime,
-                endTime: config.endTime,
-                serviceType: formData.serviceType,
-                expectedLastMinuteFee: details.surchargeTotal,
-                expectFirstBookingOffer: firstBookingApplies,
-                totalPrice: finalPrice,
-                depositAmount: finalPrice,
-                notes: formData.notes,
-                promoCode: appliedCouponCode ?? undefined,
-                serviceDetails: isHourlyService(formData.serviceType)
-                  ? { visitSlots: getValidVisitSlots(config.visitSlots), serviceAddress: formData.serviceAddress }
-                  : undefined,
-            });
-        }
-    }
-
-    try {
-        const createdBookingIds: string[] = pendingDepositPlan ? [...pendingDepositPlan.bookingIds] : [];
-        for (const bookingData of pendingDepositPlan ? [] : bookingsToCreate) {
-             const res = await fetch("/api/bookings", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(bookingData),
-             });
-             const data = await res.json();
-             if (!res.ok && (data.code === PRICE_CHANGED_CODE || data.code === FIRST_BOOKING_OFFER_CHANGED_CODE)) {
-               // Rien n'est créé. Le serveur fait foi : le récapitulatif est
-               // recalculé, un seul message (collé à la barre) et le bouton
-               // devient « Voir le nouveau total ».
-               if (data.code === PRICE_CHANGED_CODE) {
-                 setBookingConflict({ code: PRICE_CHANGED_CODE, newTotal: Number(data.newTotal) || 0 });
-                 retryCouponRevalidation();
-               } else {
-                 setFirstBookingEligible(data.firstBookingEligible === true);
-                 setBookingConflict({ code: FIRST_BOOKING_OFFER_CHANGED_CODE, message: typeof data.error === "string" ? data.error : "" });
-               }
-               setReviewTotalPending(true);
-               setPricingNow(new Date());
-               setIsLoading(false);
-               return;
-             }
-             const refusal = !res.ok && appliedCouponCode ? getCouponRefusal(res.status, data) : null;
-             if (refusal && appliedCouponCode) {
-               // Coupon refusé à la création : M-B, code gardé, prix sans le code.
-               setCouponStatus(p => ({ applied: false, loading: false, isAuto: p.isAuto, data: null, error: "" }));
-               setCouponRefusal({ ...refusal, code: appliedCouponCode, wasApplied: true });
-               setIsLoading(false);
-               return;
-             }
-             if (!res.ok) throw new Error(data.error);
-             createdBookingIds.push(data.booking.id);
-        }
-
-        const resCheckout = await fetch("/api/stripe/checkout", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              bookingIds: createdBookingIds,
-              promoCode: appliedCouponCode ?? undefined,
-              legalAccepted: true,
-              legalVersion: getLegalDocumentVersion(),
-              ...(depositTerms ? {
-                balanceMandate: {
-                  accepted: balanceMandateAccepted,
-                  balanceAmount: depositTerms.balanceAmount,
-                  balanceDueDate: depositTerms.balanceDueDate,
-                },
-              } : {}),
-            }),
-        });
-        const dataCheckout = await resCheckout.json();
-        if (!resCheckout.ok && dataCheckout.code === "BALANCE_MANDATE_REQUIRED" && dataCheckout.paymentPlan) {
-          // Conditions recalculées par le serveur : on les affiche et on
-          // redemande l'autorisation, sans recréer la réservation.
-          setServerDepositPlan({
-            formKey: depositFormKey,
-            bookingIds: createdBookingIds,
-            terms: {
-              depositAmount: dataCheckout.paymentPlan.depositAmount,
-              balanceAmount: dataCheckout.paymentPlan.balanceAmount,
-              balanceDueDate: dataCheckout.paymentPlan.balanceDueDate,
-            },
-          });
-          setError(dataCheckout.error);
-          setIsLoading(false);
-          return;
-        }
-        if (!resCheckout.ok && dataCheckout.code === "FIRST_BOOKING_OFFER_LOST") {
-          // Droit perdu avant paiement : nouveau prix affiché, le client revalide
-          // (une nouvelle demande est créée au prix sans l'offre).
-          setFirstBookingEligible(false);
-          setServerDepositPlan(null);
-        }
-        if (!resCheckout.ok) throw new Error(dataCheckout.error);
-        window.location.href = dataCheckout.checkoutUrl;
-
-    } catch (e: unknown) {
-        setPricingNow(new Date());
-        setError(e instanceof Error ? e.message : "Erreur de connexion");
-        setIsLoading(false);
-    }
-  };
-
   const appliedCouponCode = couponStatus.applied && couponStatus.data ? couponStatus.data.coupon.code : null;
   // M-E ou M-F : aucun montant périmé n'est publié (total, signalement,
   // Pattes, aperçu acompte) et le paiement est grisé.
@@ -1818,6 +1411,44 @@ export default function BookingPage() {
   const balanceMandateAccepted = depositTermsKey !== null && acceptedMandateKey === depositTermsKey;
   const balanceMandateMissing = depositTerms !== null && !balanceMandateAccepted;
 
+  const handleSubmit = useBookingSubmit({
+    reviewTotalPending,
+    showNewTotal,
+    couponPriceStale,
+    formData,
+    appliedCouponCode,
+    couponRefusal,
+    setCouponHint,
+    focusPromoInput,
+    legalAccepted,
+    setError,
+    balanceMandateMissing,
+    planLocale,
+    setIsLoading,
+    useSameDates,
+    finalDisplayedTotal,
+    visitSlots,
+    calculateLastMinuteTotal,
+    firstBookingApplies,
+    calculateTotalPrice,
+    couponStatus,
+    petConfigs,
+    pets,
+    calculatePriceDetailForPet,
+    pendingDepositPlan,
+    setBookingConflict,
+    retryCouponRevalidation,
+    setFirstBookingEligible,
+    setReviewTotalPending,
+    setPricingNow,
+    setCouponStatus,
+    setCouponRefusal,
+    depositTerms,
+    balanceMandateAccepted,
+    setServerDepositPlan,
+    depositFormKey,
+  });
+
   // Navigation helpers
   const goNext = () => changeStep(step + 1);
   const goBack = () => changeStep(step - 1);
@@ -1864,6 +1495,8 @@ export default function BookingPage() {
       }
     }
     if (snapshot.total > 0) couponStableRef.current = snapshot;
+    // Mêmes dépendances qu'avant : refs et setter stables, venus de useCouponCodes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [couponRecalc.kind, finalDisplayedTotal, couponStatus.applied, couponStatus.data, selectedPricing.couponNotUsed]);
 
   // Un seul bandeau collé à la barre, dans l'ordre M-C, offre 1re
