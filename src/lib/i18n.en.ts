@@ -1057,6 +1057,9 @@ const curatedEnCatalogue: Record<string, string> = {
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
   "Voir la grille tarifaire": "See pricing",
   "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "We will share all the practical details of your pet’s stay with you",
+  // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
+  "Justificatif ajouté": "Proof added",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "The proof could not be saved. Please add it again.",
   // Porte d'acceptation C21 et bloc « Avant d'accepter » (spec 07, T17 à T21, T28), relus par la Traduction.
   "Avant d’accepter": "Before accepting",
   "Adresse e-mail confirmée": "Email address confirmed",

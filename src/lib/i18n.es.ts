@@ -1117,6 +1117,14 @@ const curatedEsCatalogue: Record<string, string> = {
   "Voir la grille tarifaire": "Ver precios",
   "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "Todos los detalles prácticos y organizativos de la estancia de su mascota se le comunicarán",
   "par téléphone": "por teléfono",
+  // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
+  "Justificatif ajouté": "Justificante añadido",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "No se ha podido guardar el justificante. Vuelva a añadirlo.",
+  // Glossaire de Traduction : « justificatif » se dit « justificante » (Design, 16/12).
+  "Justificatif de date de naissance": "Justificante de fecha de nacimiento",
+  "Ajouter le justificatif": "Añadir el justificante",
+  "Voir le justificatif": "Ver el justificante",
+  "Erreur lors de l’envoi du justificatif": "Error al enviar el justificante",
   // Porte d'acceptation C21 et bloc « Avant d'accepter » (spec 07, T17 à T21, T28), relus par la Traduction.
   "Avant d’accepter": "Antes de aceptar",
   "Adresse e-mail confirmée": "Dirección de correo electrónico confirmada",

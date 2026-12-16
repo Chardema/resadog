@@ -1549,6 +1549,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   "périodes)": "Zeiträumen)",
   "Voir la grille tarifaire": "Preise ansehen",
   // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
+  // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
+  "Justificatif ajouté": "Nachweis hinzugefügt",
+  "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",
   // Porte d'acceptation C21 et bloc « Avant d'accepter » (spec 07, T17 à T21, T28), relus par la Traduction.
   "Avant d’accepter": "Vor der Annahme",
   "Adresse e-mail confirmée": "E-Mail-Adresse bestätigt",

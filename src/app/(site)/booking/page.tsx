@@ -220,6 +220,7 @@ interface Pet {
   age?: number | null;
   birthDate?: string | null;
   birthDateProofUrl?: string | null;
+  birthDateProofKey?: string | null;
   birthDateVerifiedAt?: string | null;
   weight?: number | null;
   gender?: string | null;

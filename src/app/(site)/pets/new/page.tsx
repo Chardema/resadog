@@ -18,8 +18,11 @@ import { submitPetForm } from "@/lib/pet-form-session";
 import {
   emptyPetFormData,
   PetProfileForm,
+  isPetProfileSaveBlocked,
   toPetPayload,
   type PetFormData,
+  BIRTH_DATE_PROOF_NOT_SAVED,
+  withoutBirthDateProof,
 } from "@/components/pets/PetProfileForm";
 
 function NewPetContent() {
@@ -28,6 +31,7 @@ function NewPetContent() {
   const returnTo = safeSitePath(searchParams.get("returnTo"), "/pets");
   const { owner, sessionLost, noticeRef, readSession, showSessionLost, handleUploadError } = usePetFormSession({ formReady: true });
   const [isLoading, setIsLoading] = useState(false);
+  const [proofUploading, setProofUploading] = useState(false);
   const [error, setError] = useState("");
   // Profil incomplet : message écrit dans la langue de la page.
   const [missingFields, setMissingFields] = useState<ReturnType<typeof getPetProfileCompletion>["missingFields"]>([]);
@@ -38,6 +42,8 @@ function NewPetContent() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    // Entrée au clavier pendant l'envoi du justificatif : on attend sa fin.
+    if (proofUploading) return;
     setError("");
     setMissingFields([]);
     const payload = toPetPayload(formData);
@@ -82,6 +88,8 @@ function NewPetContent() {
       const data = await response.json();
 
       if (!response.ok) {
+        // Justificatif non enregistré : on le retire pour que le bouton « Ajouter le justificatif » revienne.
+        if (data.code === BIRTH_DATE_PROOF_NOT_SAVED) setFormData(withoutBirthDateProof);
         setError(data.error || "Une erreur est survenue");
         return;
       }
@@ -142,6 +150,7 @@ function NewPetContent() {
             uploadButtonLabel="Ajouter une photo"
             birthDateProofRequired={birthDateProofRequired}
             onUploadError={handleUploadError}
+            onProofUploadingChange={setProofUploading}
           />
 
           {sessionLost && <SessionLostNotice noticeRef={noticeRef} />}
@@ -150,7 +159,7 @@ function NewPetContent() {
             <Button type="button" variant="outline" onClick={() => router.push(returnTo)} className="h-12 rounded-md border-gray-300">
               Annuler
             </Button>
-            <Button type="submit" disabled={isLoading} className="h-12 rounded-md bg-gray-950 text-white hover:bg-orange-800">
+            <Button type="submit" disabled={isPetProfileSaveBlocked({ saving: isLoading, proofUploading })} className="h-12 rounded-md bg-gray-950 text-white hover:bg-orange-800">
               {isLoading ? "Création..." : "Créer le profil"}
             </Button>
           </div>

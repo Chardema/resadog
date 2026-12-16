@@ -36,11 +36,14 @@ export async function POST(
       console.warn("[admin/pets/verify-birth-date] POST refused: pet not found", { petId });
       return NextResponse.json({ error: "Animal non trouvé" }, { status: 404 });
     }
-    if (!pet.birthDate || !isValidPetBirthDate(pet.birthDate) || !pet.birthDateProofUrl) {
+    // Clé du fichier privé, sinon ancienne adresse (idempotence inchangée pour
+    // les anciens justificatifs).
+    const proofReference = pet.birthDateProofUrl || pet.birthDateProofKey;
+    if (!pet.birthDate || !isValidPetBirthDate(pet.birthDate) || !proofReference) {
       console.warn("[admin/pets/verify-birth-date] POST refused: incomplete verification data", {
         petId,
         hasBirthDate: Boolean(pet.birthDate),
-        hasProof: Boolean(pet.birthDateProofUrl),
+        hasProof: Boolean(proofReference),
       });
       return NextResponse.json(
         { error: "Une date de naissance valide et un justificatif sont requis avant validation." },
@@ -76,7 +79,7 @@ export async function POST(
     });
 
     const proofFingerprint = createHash("sha256")
-      .update(pet.birthDateProofUrl)
+      .update(proofReference)
       .digest("hex")
       .slice(0, 16);
 
