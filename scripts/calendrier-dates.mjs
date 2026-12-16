@@ -79,6 +79,43 @@ export async function pickDatesQuick(page, start, end) {
   if (error) throw new Error(error);
 }
 
+/**
+ * Série de changements rapides (arrivée fixe, départs successifs), entièrement
+ * dans la page avec `gapMs` entre deux changements. Avec un appel Playwright par
+ * changement, un départ dans le mois suivant laissait le calendrier sur ce mois :
+ * le changement suivant attendait alors 1,5 s le jour d'arrivée (showDay), au-delà
+ * du délai de revalidation du code promo (400 ms), et chaque changement
+ * déclenchait sa propre revalidation.
+ */
+export async function pickDatesSeries(page, start, ends, gapMs = 60) {
+  const calendar = await waitForCalendar(page);
+  await showDay(calendar, start);
+  const error = await calendar.evaluate(async (root, [from, targets, gap]) => {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const day = (date) => root.querySelector(`button[data-date="${date}"]`);
+    const usable = (button) => button && !button.disabled && button.getAttribute("aria-disabled") !== "true";
+    const shownMonth = () => root.querySelector("button[data-date]")?.getAttribute("data-date").slice(0, 7) ?? "";
+    const reach = async (date) => {
+      for (let attempt = 0; attempt < 3 && !day(date); attempt += 1) {
+        root.querySelectorAll("button:not([data-date])")[date.slice(0, 7) < shownMonth() ? 0 : 1]?.click();
+        await wait(0);
+      }
+      return usable(day(date));
+    };
+    for (const [index, to] of targets.entries()) {
+      if (index > 0) await wait(gap);
+      if (!(await reach(from))) return `Jour ${from} introuvable ou non libre dans le calendrier.`;
+      day(from).click();
+      await wait(0);
+      if (!(await reach(to))) return `Jour ${to} introuvable ou non libre dans le calendrier.`;
+      day(to).click();
+      await wait(0);
+    }
+    return "";
+  }, [start, ends, gapMs]);
+  if (error) throw new Error(error);
+}
+
 /** Arrivée affichée comme choisie (première date sélectionnée du calendrier), ou "". */
 export async function shownArrival(page) {
   const calendar = await waitForCalendar(page);

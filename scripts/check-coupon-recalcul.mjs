@@ -34,7 +34,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
-import { pickDatesQuick, pickDay, waitForCalendar } from "./calendrier-dates.mjs";
+import { pickDatesQuick, pickDatesSeries, pickDay, waitForCalendar } from "./calendrier-dates.mjs";
 
 const baseUrl = process.env.COUPON_RECALC_BASE_URL || "http://localhost:3000";
 const databaseUrl = process.env.DATABASE_URL;
@@ -368,11 +368,8 @@ async function scenarioPriceUpdated(browser, client, codes, locale) {
     await applyCode(page, codes.pct10.code);
     check(plain(await barAmount(page)) === plain(euro(81)), `${locale} : code appliqué, barre ${euro(81)}`, await barAmount(page));
     const callsBefore = ctl.validateCalls;
-    // Dix changements rapides : un seul appel, 400 ms après le dernier.
-    for (let i = 0; i < 10; i++) {
-      await setNights(page, 3 + (i % 2));
-      await page.waitForTimeout(60);
-    }
+    // Dix changements rapides (60 ms d'écart, dans la page) : un seul appel, 400 ms après le dernier.
+    await pickDatesSeries(page, START, Array.from({ length: 10 }, (_, i) => plusDays(START, 3 + (i % 2))), 60);
     await page.waitForTimeout(150);
     check(ctl.validateCalls === callsBefore, `${locale} : aucun appel pendant la série de changements`, String(ctl.validateCalls - callsBefore));
     check(plain(await page.locator(`${BAR}`).textContent()).includes(plain(t.calculating)), `${locale} : M-E « ${t.calculating} » dans la barre pendant l'attente`);
