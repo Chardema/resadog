@@ -34,7 +34,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
-import { pickDates, waitForCalendar } from "./calendrier-dates.mjs";
+import { pickDatesQuick, waitForCalendar } from "./calendrier-dates.mjs";
 
 const baseUrl = process.env.COUPON_RECALC_BASE_URL || "http://localhost:3000";
 const databaseUrl = process.env.DATABASE_URL;
@@ -237,8 +237,9 @@ async function applyCode(page, code, selector = PROMO_DARK) {
 }
 
 async function setNights(page, nights) {
-  // Comme un client : arrivée puis nouveau départ dans le calendrier.
-  await pickDates(page, START, plusDays(START, nights));
+  // Arrivée puis nouveau départ cliqués dans le calendrier, sans laisser
+  // l'état intermédiaire « 1 nuit » déclencher sa propre revalidation.
+  await pickDatesQuick(page, START, plusDays(START, nights));
 }
 
 // Changement de dates puis réponse de la revalidation (400 ms après).

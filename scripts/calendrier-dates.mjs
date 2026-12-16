@@ -16,7 +16,7 @@ export async function waitForCalendar(page, timeout = 20_000) {
   return page.locator(READY).first();
 }
 
-async function clickDay(page, calendar, date) {
+async function showDay(calendar, date) {
   const cell = calendar.locator(`button[data-date="${date}"]`);
   const navigation = calendar.locator("button:not([data-date])");
   for (let attempt = 0; attempt < 16; attempt += 1) {
@@ -28,6 +28,11 @@ async function clickDay(page, calendar, date) {
   if ((await cell.isDisabled()) || (await cell.getAttribute("aria-disabled")) === "true") {
     throw new Error(`Jour ${date} non libre dans le calendrier : impossible de le choisir comme un client.`);
   }
+  return cell;
+}
+
+async function clickDay(page, calendar, date) {
+  const cell = await showDay(calendar, date);
   await cell.scrollIntoViewIfNeeded();
   await cell.click();
 }
@@ -37,6 +42,35 @@ export async function pickDates(page, start, end) {
   const calendar = await waitForCalendar(page);
   await clickDay(page, calendar, start);
   await clickDay(page, calendar, end);
+}
+
+/**
+ * Arrivée puis départ en un seul geste : les deux clics partent dans la même
+ * tâche de la page, sans attente entre eux. Pour les contrôles de revalidation
+ * différée (code promo, 400 ms) : avec deux clics Playwright espacés, l'état
+ * intermédiaire « 1 nuit » posé par le clic d'arrivée vivait plus de 400 ms et
+ * déclenchait sa propre revalidation.
+ */
+export async function pickDatesQuick(page, start, end) {
+  const calendar = await waitForCalendar(page);
+  // Affiche le mois de l'arrivée (navigation et contrôles de clickDay, sans cliquer).
+  await showDay(calendar, start);
+  const error = await calendar.evaluate(async (root, [from, to]) => {
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const day = (date) => root.querySelector(`button[data-date="${date}"]`);
+    const usable = (button) => button && !button.disabled && button.getAttribute("aria-disabled") !== "true";
+    if (!usable(day(from))) return `Jour ${from} non libre dans le calendrier.`;
+    day(from).click();
+    await tick();
+    for (let attempt = 0; attempt < 3 && !day(to); attempt += 1) {
+      root.querySelectorAll("button:not([data-date])")[1]?.click();
+      await tick();
+    }
+    if (!usable(day(to))) return `Jour ${to} introuvable ou non libre dans le calendrier.`;
+    day(to).click();
+    return "";
+  }, [start, end]);
+  if (error) throw new Error(error);
 }
 
 /** Arrivée affichée comme choisie (première date sélectionnée du calendrier), ou "". */
