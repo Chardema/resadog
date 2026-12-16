@@ -1215,6 +1215,12 @@ export default function BookingPage() {
   const formatAmount = (value: number | undefined | null) => formatEuroAmount(value, locale);
   // Textes du code promo dans la langue de la page (coupon-messages.ts).
   const couponTexts = getCouponTexts(locale);
+  // Calendrier en attente du 2e toucher : aucun calcul ne tourne, on dit ce qui manque.
+  const couponPendingText = calendarAwaitingEnd
+    ? formData.serviceType === "DAY_CARE" || formData.serviceType === "HOUSE_SITTING"
+      ? couponTexts.chooseLastDay
+      : couponTexts.chooseDeparture
+    : couponTexts.calculating;
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
@@ -1900,7 +1906,7 @@ export default function BookingPage() {
   const payBlocked = couponPriceStale && !reviewTotalPending;
   // Annonce polie (zone présente dès le chargement) : M-E, M-C, offre, M-F, M-A.
   const couponAnnouncement = couponRecalc.kind === "pending"
-    ? couponTexts.calculating
+    ? couponPendingText
     : barBanner === "PRICE_CHANGED" && bookingConflict?.code === PRICE_CHANGED_CODE
       ? getPriceChangedText(locale, bookingConflict.newTotal)
       : barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE
@@ -2103,7 +2109,7 @@ export default function BookingPage() {
     if (couponRecalc.kind === "pending") {
       return (
         <p id={id} data-no-translate className={size === "bar" ? "text-base font-extrabold leading-tight text-gray-500" : size === "box" ? "text-2xl font-bold text-gray-400" : "text-xl font-bold text-gray-500"}>
-          {couponTexts.calculating}
+          {couponPendingText}
         </p>
       );
     }
@@ -2755,7 +2761,7 @@ export default function BookingPage() {
                             <ResidentCatsNotice compact />
                           </div>
                         )}
-                        <div aria-busy={couponRecalc.kind === "pending" || undefined} className={`space-y-4 text-sm text-gray-700 ${couponPriceStale ? "[&_.text-gray-900]:text-gray-500 [&_.text-green-600]:text-gray-500" : ""}`}>
+                        <div aria-busy={(couponRecalc.kind === "pending" && !calendarAwaitingEnd) || undefined} className={`space-y-4 text-sm text-gray-700 ${couponPriceStale ? "[&_.text-gray-900]:text-gray-500 [&_.text-green-600]:text-gray-500" : ""}`}>
                             {activePetIds.map(id => {
                                 const pet = activePets.find(p => p.id === id);
                                 const config = useSameDates
@@ -2993,7 +2999,7 @@ export default function BookingPage() {
                                         </p>
                                         {couponPriceStale ? (
                                           <p data-no-translate className="mt-1 text-lg font-extrabold text-gray-500">
-                                            {couponRecalc.kind === "pending" ? couponTexts.calculating : couponTexts.priceToCheck}
+                                            {couponRecalc.kind === "pending" ? couponPendingText : couponTexts.priceToCheck}
                                           </p>
                                         ) : (
                                         <>
@@ -3439,7 +3445,7 @@ export default function BookingPage() {
                       <span>Total affiché</span>
                       <strong className="text-right text-green-700">
                         {couponPriceStale
-                          ? <span data-no-translate>{couponRecalc.kind === "pending" ? couponTexts.calculating : couponTexts.priceToCheck}</span>
+                          ? <span data-no-translate>{couponRecalc.kind === "pending" ? couponPendingText : couponTexts.priceToCheck}</span>
                           : formatAmount(finalDisplayedTotal)}
                       </strong>
                     </div>

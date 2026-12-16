@@ -162,6 +162,9 @@ type CouponTexts = {
   // M-D, M-E, M-F.
   clickOkToApply: string;
   calculating: string;
+  // À la place de « Calcul du prix… » tant que le calendrier attend le 2e toucher.
+  chooseDeparture: string;
+  chooseLastDay: string;
   priceToCheck: string;
   recalcFailed: string;
   retry: string;
@@ -191,6 +194,8 @@ const TEXTS: Record<Locale, CouponTexts> = {
     checkNewTotal: "Voir le nouveau total",
     clickOkToApply: `Cliquez sur «${NBSP}OK${NBSP}» pour appliquer votre code.`,
     calculating: "Calcul du prix…",
+    chooseDeparture: "Choisissez votre départ",
+    chooseLastDay: "Choisissez le dernier jour",
     priceToCheck: "Prix à vérifier",
     recalcFailed: "Nous n'avons pas pu recalculer le prix.",
     retry: "Réessayer",
@@ -216,6 +221,8 @@ const TEXTS: Record<Locale, CouponTexts> = {
     checkNewTotal: "Check the new total",
     clickOkToApply: "Click “OK” to apply your code.",
     calculating: "Calculating the price…",
+    chooseDeparture: "Choose departure date",
+    chooseLastDay: "Choose the last day",
     priceToCheck: "Price to check",
     recalcFailed: "We could not recalculate the price.",
     retry: "Try again",
@@ -241,6 +248,8 @@ const TEXTS: Record<Locale, CouponTexts> = {
     checkNewTotal: "Ver el nuevo total",
     clickOkToApply: "Pulse «OK» para aplicar su código.",
     calculating: "Calculando el precio…",
+    chooseDeparture: "Elija el día de salida",
+    chooseLastDay: "Elija el último día",
     priceToCheck: "Precio por comprobar",
     recalcFailed: "No hemos podido recalcular el precio.",
     retry: "Reintentar",
@@ -267,6 +276,8 @@ const TEXTS: Record<Locale, CouponTexts> = {
     clickOkToApply: "Klicken Sie auf „OK“, um Ihren Code anzuwenden.",
     // Espace insécable avant « … » (partie 7).
     calculating: `Preis wird berechnet${NBSP}…`,
+    chooseDeparture: "Wählen Sie den Abholtag",
+    chooseLastDay: "Wählen Sie den letzten Tag",
     priceToCheck: "Preis nicht aktuell",
     recalcFailed: "Der Preis konnte nicht neu berechnet werden.",
     retry: "Erneut versuchen",

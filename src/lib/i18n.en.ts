@@ -1047,6 +1047,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
   // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Choose your dates. Greyed-out days are not available.",
+  "Arrivée choisie. Touchez maintenant le jour du départ.": "Arrival selected. Now tap your departure date.",
+  "Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.": "Tap the last day. For a single day, tap the same date again.",
   "Libre": "Available",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "The calendar is not available at the moment. You can enter your dates below.",
   "Chargement des dates libres": "Loading available dates",

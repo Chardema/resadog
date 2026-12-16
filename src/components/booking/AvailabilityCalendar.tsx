@@ -180,7 +180,14 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
 
   return (
     <div className="space-y-3" data-calendar-state={"ready"} data-no-translate>
-      <p className="text-sm text-gray-600">{t("Choisissez vos dates. Les jours grisés ne sont pas disponibles.")}</p>
+      {/* Après le 1er toucher, la sélection paraît finie : on dit qu'un 2e toucher est attendu. */}
+      <p className="text-sm text-gray-600" aria-live="polite" data-calendar-hint={awaitingEnd ? "awaiting-end" : "idle"}>
+        {awaitingEnd
+          ? mode === "days"
+            ? t("Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.")
+            : t("Arrivée choisie. Touchez maintenant le jour du départ.")
+          : t("Choisissez vos dates. Les jours grisés ne sont pas disponibles.")}
+      </p>
       <div className="rounded-2xl border border-gray-200 bg-white p-2 sm:p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <button type="button" className={navButton} aria-label={t("Mois précédent")} disabled={month <= firstMonth} onClick={() => chooseMonth(addMonths(month, -1))}>

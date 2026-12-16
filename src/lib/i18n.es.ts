@@ -1104,6 +1104,8 @@ const curatedEsCatalogue: Record<string, string> = {
   "Impossible d'ouvrir cette fiche.": "No se puede abrir esta ficha.",
   // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Elija sus fechas. Los días en gris no están disponibles.",
+  "Arrivée choisie. Touchez maintenant le jour du départ.": "Llegada elegida. Ahora toque el día de salida.",
+  "Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.": "Toque el último día. Para un solo día, vuelva a tocar la misma fecha.",
   "Libre": "Libre",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "El calendario no está disponible en este momento. Puede indicar sus fechas más abajo.",
   "Chargement des dates libres": "Cargando fechas libres",

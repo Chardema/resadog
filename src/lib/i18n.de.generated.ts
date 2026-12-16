@@ -2837,6 +2837,8 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag wird freigegeben oder die Zahlung vollständig erstattet.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht.",
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Wählen Sie Ihre Termine. Ausgegraute Tage sind nicht verfügbar.",
+  "Arrivée choisie. Touchez maintenant le jour du départ.": "Ankunft gewählt. Tippen Sie jetzt auf den Abholtag.",
+  "Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.": "Tippen Sie auf den letzten Tag. Für nur einen Tag tippen Sie erneut auf dasselbe Datum.",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "Der Kalender ist im Moment nicht verfügbar. Sie können Ihre Termine unten eingeben.",
   "Chargement des dates libres": "Freie Termine werden geladen",
   "Mois précédent": "Vorheriger Monat",

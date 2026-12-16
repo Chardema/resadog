@@ -2827,6 +2827,8 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "This request has not been accepted yet: cancelling it is free, no matter how soon it starts. The card authorisation is released or the payment is refunded in full.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "This request has not been accepted yet: cancelling it is free, no matter how soon it starts. The deposit authorisation is released or the deposit is refunded in full, and the balance is not charged.",
   "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Choose your dates. Greyed-out days are not available.",
+  "Arrivée choisie. Touchez maintenant le jour du départ.": "Arrival selected. Now tap your departure date.",
+  "Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.": "Tap the last day. For a single day, tap the same date again.",
   "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "The calendar is not available at the moment. You can enter your dates below.",
   "Chargement des dates libres": "Loading available dates",
   "Mois précédent": "Previous month",
