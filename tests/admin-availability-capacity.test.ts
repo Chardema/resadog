@@ -186,3 +186,63 @@ describe("POST /api/admin/availability : la capacité du jour est gardée", () =
     expect(prismaMock.availability.create.mock.calls[0][0].data.maxSlots).toBe(1);
   });
 });
+
+describe("POST /api/admin/availability : les notes du jour sont gardées", () => {
+  const post = (body: Record<string, unknown>) =>
+    POST(new Request("http://localhost:3000/api/admin/availability", {
+      method: "POST",
+      body: JSON.stringify({ date: "2026-12-10T12:00:00.000Z", serviceType: "DAY_CARE", ...body }),
+    }));
+  const existing = (available: boolean, maxSlots: number, notes: string | null) => ({
+    id: "av1", date: day("2026-12-10"), serviceType: "DAY_CARE", available, maxSlots, notes,
+  });
+  const savedNotes = () => prismaMock.availability.update.mock.calls[0][0].data.notes;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue({ user: { id: "admin_1", role: "ADMIN" } });
+    prismaMock.availability.update.mockResolvedValue({});
+    prismaMock.availability.create.mockResolvedValue({});
+  });
+
+  it("bloquer un jour garde sa note", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(existing(true, 2, "Arrivée de Filou vers 9 h"));
+    expect((await post({ available: false })).status).toBe(200);
+    expect(savedNotes()).toBe("Arrivée de Filou vers 9 h");
+  });
+
+  it("débloquer un jour garde sa note", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(existing(false, 2, "Arrivée de Filou vers 9 h"));
+    await post({ available: true });
+    expect(savedNotes()).toBe("Arrivée de Filou vers 9 h");
+  });
+
+  it("bloquer puis débloquer un jour garde sa note", async () => {
+    prismaMock.availability.findUnique.mockResolvedValueOnce(existing(true, 1, "Note"));
+    await post({ available: false });
+    const blocked = prismaMock.availability.update.mock.calls[0][0].data;
+    prismaMock.availability.findUnique.mockResolvedValueOnce(existing(blocked.available, blocked.maxSlots, blocked.notes));
+    await post({ available: true });
+    expect(prismaMock.availability.update.mock.calls[1][0].data.notes).toBe("Note");
+  });
+
+  it("une note envoyée reste prioritaire", async () => {
+    prismaMock.availability.findUnique.mockResolvedValue(existing(true, 1, "Ancienne"));
+    await post({ available: false, notes: "Nouvelle" });
+    expect(savedNotes()).toBe("Nouvelle");
+  });
+
+  it("rouvrir un jour de vacances rend la note d'avant les vacances", async () => {
+    const vacation = `[VACATION]${JSON.stringify({ label: "Noël", previous: { available: true, maxSlots: 2, notes: "Note d'avant" } })}`;
+    prismaMock.availability.findUnique.mockResolvedValue(existing(false, 0, vacation));
+    await post({ available: true });
+    expect(savedNotes()).toBe("Note d'avant");
+  });
+
+  it("rouvrir un jour de vacances créé sans état d'avant le laisse sans note", async () => {
+    const vacation = `[VACATION]${JSON.stringify({ label: "Noël", previous: null })}`;
+    prismaMock.availability.findUnique.mockResolvedValue(existing(false, 0, vacation));
+    await post({ available: true });
+    expect(savedNotes()).toBeNull();
+  });
+});

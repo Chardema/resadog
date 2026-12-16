@@ -271,6 +271,14 @@ export async function POST(request: Request) {
       const keptMaxSlots = validatedData.available
         ? existing.maxSlots > 0 ? existing.maxSlots : 1
         : existing.maxSlots;
+      // Sans note envoyée, garder celle du jour : bloquer ou débloquer ne doit
+      // rien effacer. Un jour de vacances rouvert à la main sort des vacances :
+      // il reprend la note qu'il avait avant, sinon le retrait des vacances
+      // écraserait ce choix.
+      const existingVacation = parseVacationMetadata(existing.notes);
+      const keptNotes = validatedData.available && existingVacation
+        ? existingVacation.previous?.notes ?? null
+        : existing.notes;
       // Mettre à jour
       availability = await prisma.availability.update({
         where: {
@@ -282,7 +290,7 @@ export async function POST(request: Request) {
         data: {
           available: validatedData.available,
           maxSlots: validatedData.maxSlots ?? keptMaxSlots,
-          notes: validatedData.notes ?? null,
+          notes: validatedData.notes ?? keptNotes,
         },
       });
     } else {

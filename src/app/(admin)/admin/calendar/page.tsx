@@ -174,7 +174,7 @@ export default function AdminCalendarPage() {
       date,
       available: newAvailability,
       maxSlots: nextMaxSlots,
-      notes: null,
+      notes: currentAvailability?.notes ?? null,
     };
 
     setAvailabilities({
