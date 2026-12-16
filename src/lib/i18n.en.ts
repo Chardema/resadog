@@ -1057,6 +1057,16 @@ const curatedEnCatalogue: Record<string, string> = {
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
   "Voir la grille tarifaire": "See pricing",
   "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "We will share all the practical details of your pet’s stay with you",
+  // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Choose your dates. Greyed-out days are not available.",
+  "Arrivée choisie. Touchez maintenant le jour du départ.": "Arrival selected. Now tap your departure date.",
+  "Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.": "Tap the last day. For a single day, tap the same date again.",
+  "Libre": "Available",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "The calendar is not available at the moment. You can enter your dates below.",
+  "Chargement des dates libres": "Loading available dates",
+  "Votre choix": "Your selection",
+  "Mois précédent": "Previous month",
+  "Mois suivant": "Next month",
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Proof added",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "The proof could not be saved. Please add it again.",

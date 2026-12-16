@@ -472,6 +472,8 @@ export default function BookingPage() {
     couponRevalidatedRef,
     promoInputRef,
   } = useCouponCodes({ session, status });
+  // Calendrier des dates communes : arrivée cliquée, départ pas encore choisi.
+  const [calendarAwaitingEnd, setCalendarAwaitingEnd] = useState(false);
 
   const handleSelectServiceType = (nextServiceType: AppServiceType) => {
     if (nextServiceType === formData.serviceType) return;
@@ -853,6 +855,12 @@ export default function BookingPage() {
   const formatAmount = (value: number | undefined | null) => formatEuroAmount(value, locale);
   // Textes du code promo dans la langue de la page (coupon-messages.ts).
   const couponTexts = getCouponTexts(locale);
+  // Calendrier en attente du 2e toucher : aucun calcul ne tourne, on dit ce qui manque.
+  const couponPendingText = calendarAwaitingEnd
+    ? formData.serviceType === "DAY_CARE" || formData.serviceType === "HOUSE_SITTING"
+      ? couponTexts.chooseLastDay
+      : couponTexts.chooseDeparture
+    : couponTexts.calculating;
 
   const getHourlyDurationSummary = () => {
       if (formData.serviceType === "DROP_IN") {
@@ -1121,15 +1129,22 @@ export default function BookingPage() {
     isHourlyService(formData.serviceType) ? getValidVisitSlots(visitSlots) : [],
   ]);
   const lastCouponQuoteKeyRef = useRef(couponQuoteKey);
+  // Revalidation reportée : arrivée cliquée dans le calendrier, départ pas encore choisi.
+  const couponWaitingForEndRef = useRef(false);
 
   useEffect(() => {
-    if (lastCouponQuoteKeyRef.current === couponQuoteKey) return;
+    const quoteChanged = lastCouponQuoteKeyRef.current !== couponQuoteKey;
+    const endChosen = couponWaitingForEndRef.current && !calendarAwaitingEnd;
+    if (!quoteChanged && !endChosen) return;
     lastCouponQuoteKeyRef.current = couponQuoteKey;
+    couponWaitingForEndRef.current = false;
     // Toute modification ferme M-A (et l'ancien total barré), M-C et le
     // message de l'offre 1re réservation.
-    setCouponPriceUpdate(null);
-    setBookingConflict(null);
-    setReviewTotalPending(false);
+    if (quoteChanged) {
+      setCouponPriceUpdate(null);
+      setBookingConflict(null);
+      setReviewTotalPending(false);
+    }
     if (!couponStatus.applied || !couponStatus.data) return;
     couponBeforeRef.current ??= couponStableRef.current;
     if (calculateTotalBeforeDiscounts() <= 0 || selectedServiceOverPetLimit) {
@@ -1139,10 +1154,17 @@ export default function BookingPage() {
       return;
     }
     setCouponRecalc({ kind: "pending" });
+    // Séjour d'une nuit posé par le clic d'arrivée : M-E sans appel, la
+    // revalidation part au choix du départ (ou quand le calendrier disparaît).
+    if (calendarAwaitingEnd) {
+      couponRevalidator.cancel();
+      couponWaitingForEndRef.current = true;
+      return;
+    }
     scheduleCouponRevalidation(couponStatus.data.coupon.code);
     // Seul le devis déclenche la revalidation (400 ms sans nouveau changement).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [couponQuoteKey]);
+  }, [couponQuoteKey, calendarAwaitingEnd]);
 
   useEffect(() => () => couponRevalidator.cancel(), [couponRevalidator]);
 
@@ -1153,11 +1175,13 @@ export default function BookingPage() {
     if (formData.promoCode && formData.promoCode !== autoCouponCode) return;
     if (autoCouponTriedRef.current === autoCouponCode || autoCouponTriedRef.current === `${autoCouponCode}|${couponQuoteKey}`) return;
     if (calculateTotalPrice() <= 0 || selectedServiceOverPetLimit) return;
+    // Départ pas encore choisi dans le calendrier : essai au devis complet.
+    if (calendarAwaitingEnd) return;
 
     autoCouponTriedRef.current = `${autoCouponCode}|${couponQuoteKey}`;
     void validateCoupon(autoCouponCode, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoCouponCode, petsLoaded, couponStatus.applied, couponStatus.loading, formData.promoCode, couponQuoteKey]);
+  }, [autoCouponCode, petsLoaded, couponStatus.applied, couponStatus.loading, formData.promoCode, couponQuoteKey, calendarAwaitingEnd]);
 
   // « Voir le nouveau total » : remonte au récapitulatif (focus sur son
   // titre), puis le bouton redevient « Payer & confirmer ».
@@ -1381,7 +1405,7 @@ export default function BookingPage() {
   const payBlocked = couponPriceStale && !reviewTotalPending;
   // Annonce polie (zone présente dès le chargement) : M-E, M-C, offre, M-F, M-A.
   const couponAnnouncement = couponRecalc.kind === "pending"
-    ? couponTexts.calculating
+    ? couponPendingText
     : barBanner === "PRICE_CHANGED" && bookingConflict?.code === PRICE_CHANGED_CODE
       ? getPriceChangedText(locale, bookingConflict.newTotal)
       : barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE
@@ -1584,7 +1608,7 @@ export default function BookingPage() {
     if (couponRecalc.kind === "pending") {
       return (
         <p id={id} data-no-translate className={size === "bar" ? "text-base font-extrabold leading-tight text-gray-500" : size === "box" ? "text-2xl font-bold text-gray-400" : "text-xl font-bold text-gray-500"}>
-          {couponTexts.calculating}
+          {couponPendingText}
         </p>
       );
     }
@@ -1772,6 +1796,7 @@ export default function BookingPage() {
                 renderCouponBanner={renderCouponBanner}
                 renderStaleTotal={renderStaleTotal}
                 variants={variants}
+                onAwaitingEndChange={setCalendarAwaitingEnd}
               />
             )}
 
@@ -1805,6 +1830,8 @@ export default function BookingPage() {
                 isPremium={isPremium}
                 recapTitleRef={recapTitleRef}
                 couponRecalc={couponRecalc}
+                couponPendingText={couponPendingText}
+                calendarAwaitingEnd={calendarAwaitingEnd}
                 couponPriceUpdate={couponPriceUpdate}
                 bookingConflict={bookingConflict}
                 reviewTotalPending={reviewTotalPending}
@@ -1939,7 +1966,7 @@ export default function BookingPage() {
                       <span>Total affiché</span>
                       <strong className="text-right text-green-700">
                         {couponPriceStale
-                          ? <span data-no-translate>{couponRecalc.kind === "pending" ? couponTexts.calculating : couponTexts.priceToCheck}</span>
+                          ? <span data-no-translate>{couponRecalc.kind === "pending" ? couponPendingText : couponTexts.priceToCheck}</span>
                           : formatAmount(finalDisplayedTotal)}
                       </strong>
                     </div>

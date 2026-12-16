@@ -34,6 +34,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
+import { pickDatesQuick, pickDatesSeries, pickDay, waitForCalendar } from "./calendrier-dates.mjs";
 import { resetRateLimits } from "./rate-limit-reset.mjs";
 
 const baseUrl = process.env.COUPON_RECALC_BASE_URL || "http://localhost:3000";
@@ -58,16 +59,16 @@ const PROMO_LIGHT = "#promo-code-light";
 // Textes attendus (src/lib/coupon-messages.ts), espaces insécables comparées
 // comme des espaces.
 const TEXT = {
-  fr: { promoCode: "Code promo", pay: "Payer & confirmer", checkNewTotal: "Voir le nouveau total", calculating: "Calcul du prix…", priceToCheck: "Prix à vérifier", recalcFailed: "Nous n'avons pas pu recalculer le prix.", retry: "Réessayer", seeReason: "Voir la raison", clickOk: "Cliquez sur « OK » pour appliquer votre code.", updated: "Mis à jour",
+  fr: { promoCode: "Code promo", pay: "Payer & confirmer", checkNewTotal: "Voir le nouveau total", calculating: "Calcul du prix…", chooseDeparture: "Choisissez votre départ", awaitingHint: "Arrivée choisie. Touchez maintenant le jour du départ.", priceToCheck: "Prix à vérifier", recalcFailed: "Nous n'avons pas pu recalculer le prix.", retry: "Réessayer", seeReason: "Voir la raison", clickOk: "Cliquez sur « OK » pour appliquer votre code.", updated: "Mis à jour",
     a1: (b, a, c) => `Le prix est passé de ${b} à ${a}. Votre code ${c} s'applique toujours.`, a2: (b, a, c) => `Le prix est passé de ${b} à ${a}. Votre code ${c} n'est plus utilisé, car une autre remise est plus avantageuse. Il n'est pas consommé.`, a3: (b, a, c) => `Le prix est passé de ${b} à ${a}. Votre code ${c} s'applique maintenant.`,
     mbFull: (c, min) => `Votre code ${c} ne s'applique plus à cette réservation. Un montant minimum de ${min} est requis. Le prix affiché est celui sans le code.`, mbShort: (c) => `Code ${c} non appliqué. Le prix est sans le code.`, mc: (t) => `Le prix a changé : le total est maintenant de ${t}.`, capped: (t) => `Réduction plafonnée à ${t}.`, notUsed: (c) => `Le code ${c} n’est pas utilisé pour cette réservation. Il n’est donc pas consommé.` },
-  en: { promoCode: "Promo code", pay: "Pay & confirm", checkNewTotal: "Check the new total", calculating: "Calculating the price…", priceToCheck: "Price to check", recalcFailed: "We could not recalculate the price.", retry: "Try again", seeReason: "See the reason", clickOk: "Click “OK” to apply your code.", updated: "Updated",
+  en: { promoCode: "Promo code", pay: "Pay & confirm", checkNewTotal: "Check the new total", calculating: "Calculating the price…", chooseDeparture: "Choose departure date", awaitingHint: "Arrival selected. Now tap your departure date.", priceToCheck: "Price to check", recalcFailed: "We could not recalculate the price.", retry: "Try again", seeReason: "See the reason", clickOk: "Click “OK” to apply your code.", updated: "Updated",
     a1: (b, a, c) => `The price went from ${b} to ${a}. Your code ${c} still applies.`, a2: (b, a, c) => `The price went from ${b} to ${a}. Your code ${c} is no longer used because another discount is better. It has not been used up.`, a3: (b, a, c) => `The price went from ${b} to ${a}. Your code ${c} now applies.`,
     mbFull: (c, min) => `Your code ${c} no longer applies to this booking. A minimum booking amount of ${min} is required. The price shown is the price without the code.`, mbShort: (c) => `Code ${c} not applied. The price is shown without the code.`, mc: (t) => `The price has changed: the total is now ${t}.`, capped: (t) => `Discount capped at ${t}.`, notUsed: (c) => `The code ${c} is not used for this booking. It has therefore not been used up.` },
-  es: { promoCode: "Código promocional", pay: "Pagar y confirmar", checkNewTotal: "Ver el nuevo total", calculating: "Calculando el precio…", priceToCheck: "Precio por comprobar", recalcFailed: "No hemos podido recalcular el precio.", retry: "Reintentar", seeReason: "Ver el motivo", clickOk: "Pulse «OK» para aplicar su código.", updated: "Actualizado",
+  es: { promoCode: "Código promocional", pay: "Pagar y confirmar", checkNewTotal: "Ver el nuevo total", calculating: "Calculando el precio…", chooseDeparture: "Elija el día de salida", awaitingHint: "Llegada elegida. Ahora toque el día de salida.", priceToCheck: "Precio por comprobar", recalcFailed: "No hemos podido recalcular el precio.", retry: "Reintentar", seeReason: "Ver el motivo", clickOk: "Pulse «OK» para aplicar su código.", updated: "Actualizado",
     a1: (b, a, c) => `El precio ha pasado de ${b} a ${a}. Su código ${c} sigue aplicándose.`, a2: (b, a, c) => `El precio ha pasado de ${b} a ${a}. Su código ${c} ya no se usa porque otro descuento es más ventajoso. No se ha consumido.`, a3: (b, a, c) => `El precio ha pasado de ${b} a ${a}. Su código ${c} se aplica ahora.`,
     mbFull: (c, min) => `Su código ${c} ya no se aplica a esta reserva. Se requiere un importe mínimo de ${min}. El precio mostrado es el precio sin el código.`, mbShort: (c) => `Código ${c} no aplicado. El precio se muestra sin el código.`, mc: (t) => `El precio ha cambiado: el total es ahora de ${t}.`, capped: (t) => `Descuento limitado a ${t}.`, notUsed: (c) => `El código ${c} no se usa en esta reserva. Por lo tanto, no se consume.` },
-  de: { promoCode: "Gutscheincode", pay: "Zahlungspflichtig buchen", checkNewTotal: "Gesamtsumme prüfen", calculating: "Preis wird berechnet …", priceToCheck: "Preis nicht aktuell", recalcFailed: "Der Preis konnte nicht neu berechnet werden.", retry: "Erneut versuchen", seeReason: "Grund anzeigen", clickOk: "Klicken Sie auf „OK“, um Ihren Code anzuwenden.", updated: "Aktualisiert",
+  de: { promoCode: "Gutscheincode", pay: "Zahlungspflichtig buchen", checkNewTotal: "Gesamtsumme prüfen", calculating: "Preis wird berechnet …", chooseDeparture: "Wählen Sie den Abholtag", awaitingHint: "Ankunft gewählt. Tippen Sie jetzt auf den Abholtag.", priceToCheck: "Preis nicht aktuell", recalcFailed: "Der Preis konnte nicht neu berechnet werden.", retry: "Erneut versuchen", seeReason: "Grund anzeigen", clickOk: "Klicken Sie auf „OK“, um Ihren Code anzuwenden.", updated: "Aktualisiert",
     a1: (b, a, c) => `Der Preis hat sich von ${b} auf ${a} geändert. Ihr Code ${c} gilt weiterhin.`, a2: (b, a, c) => `Der Preis hat sich von ${b} auf ${a} geändert. Ihr Code ${c} wird nicht mehr verwendet, weil ein anderer Rabatt für Sie günstiger ist. Er wird dabei nicht verbraucht.`, a3: (b, a, c) => `Der Preis hat sich von ${b} auf ${a} geändert. Ihr Code ${c} wird jetzt angewendet.`,
     mbFull: (c, min) => `Ihr Code ${c} gilt für diese Buchung nicht mehr. Dieser Code gilt erst ab einem Buchungswert von ${min}. Der angezeigte Preis gilt ohne Code.`, mbShort: (c) => `Code ${c} nicht angewendet. Der Preis gilt ohne Code.`, mc: (t) => `Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt ${t}.`, capped: (t) => `Rabatt auf ${t} begrenzt.`, notUsed: (c) => `Der Code ${c} wird für diese Buchung nicht verwendet. Er wird daher nicht verbraucht.` },
 };
@@ -234,7 +235,9 @@ async function applyCode(page, code, selector = PROMO_DARK) {
 }
 
 async function setNights(page, nights) {
-  await page.locator("#boarding-end-date").fill(plusDays(START, nights));
+  // Arrivée puis nouveau départ cliqués dans le calendrier, sans laisser
+  // l'état intermédiaire « 1 nuit » déclencher sa propre revalidation.
+  await pickDatesQuick(page, START, plusDays(START, nights));
 }
 
 // Changement de dates puis réponse de la revalidation (400 ms après).
@@ -363,11 +366,8 @@ async function scenarioPriceUpdated(browser, client, codes, locale) {
     await applyCode(page, codes.pct10.code);
     check(plain(await barAmount(page)) === plain(euro(81)), `${locale} : code appliqué, barre ${euro(81)}`, await barAmount(page));
     const callsBefore = ctl.validateCalls;
-    // Dix changements rapides : un seul appel, 400 ms après le dernier.
-    for (let i = 0; i < 10; i++) {
-      await setNights(page, 3 + (i % 2));
-      await page.waitForTimeout(60);
-    }
+    // Dix changements rapides (60 ms d'écart, dans la page) : un seul appel, 400 ms après le dernier.
+    await pickDatesSeries(page, START, Array.from({ length: 10 }, (_, i) => plusDays(START, 3 + (i % 2))), 60);
     await page.waitForTimeout(150);
     check(ctl.validateCalls === callsBefore, `${locale} : aucun appel pendant la série de changements`, String(ctl.validateCalls - callsBefore));
     check(plain(await page.locator(`${BAR}`).textContent()).includes(plain(t.calculating)), `${locale} : M-E « ${t.calculating} » dans la barre pendant l'attente`);
@@ -427,6 +427,30 @@ async function scenarioPriceUpdated(browser, client, codes, locale) {
     await setNightsAndWait(page, 15);
     await setNightsAndWait(page, 16);
     check(await bannerKind(page) === null, `${locale} : non retenu → non retenu, aucun bandeau`);
+    await context.close();
+  }
+  // Client lent : arrivée recliquée (1 nuit le temps du choix), pause, puis
+  // départ. Aucune revalidation pendant la pause, un seul bandeau à la fin.
+  {
+    const { context, page, ctl } = await openBooking(browser, client, locale, 2);
+    await applyCode(page, codes.pct10.code);
+    const callsBefore = ctl.validateCalls;
+    await pickDay(page, START);
+    await page.waitForTimeout(1500);
+    check(ctl.validateCalls === callsBefore, `${locale} : arrivée seule, aucune revalidation pendant 1,5 s`, String(ctl.validateCalls - callsBefore));
+    check(await bannerKind(page) === null, `${locale} : arrivée seule, aucun bandeau de prix`, await bannerText(page));
+    // Aucun calcul ne tourne : la barre dit ce qui manque, l'aide du calendrier aussi.
+    check(plain(await page.locator(`${BAR}`).textContent()).includes(plain(t.chooseDeparture)), `${locale} : arrivée seule, « ${t.chooseDeparture} » dans la barre (aucun total d'une nuit avec le code)`, await page.locator(`${BAR}`).textContent());
+    check(!plain(await page.locator(`${BAR}`).textContent()).includes(plain(t.calculating)), `${locale} : arrivée seule, pas de « ${t.calculating} » sans calcul en cours`);
+    check(plain(await page.locator('[data-calendar-hint="awaiting-end"]').textContent()) === plain(t.awaitingHint), `${locale} : arrivée seule, aide « ${t.awaitingHint} »`, await page.locator('[data-calendar-hint]').first().textContent());
+    const response = page.waitForResponse((r) => r.url().includes("/api/coupons/validate"), { timeout: 10000 });
+    await pickDay(page, plusDays(START, 4));
+    await response;
+    await page.waitForTimeout(800);
+    check(ctl.validateCalls === callsBefore + 1, `${locale} : départ choisi, un seul appel`, String(ctl.validateCalls - callsBefore));
+    check(plain(await bannerText(page)) === plain(t.a1(euro(81), euro(162), codes.pct10.code)), `${locale} : un seul bandeau, de 2 à 4 nuits`, await bannerText(page));
+    check(plain(await barAmount(page)) === plain(euro(162)), `${locale} : barre au total de 4 nuits ${euro(162)}`, await barAmount(page));
+    check(await page.locator('[data-calendar-hint="awaiting-end"]').count() === 0, `${locale} : départ choisi, l'aide d'attente disparaît`);
     await context.close();
   }
 }
@@ -520,7 +544,8 @@ async function scenarioUnvalidated(browser, client, codes, locale) {
   // Étape 2 : M-D au départ du champ, pas à chaque frappe.
   await page.locator(PROMO_DARK).fill(codes.pct10.code);
   check(!(plain(await page.locator("#promo-code-message-dark").textContent()).includes(plain(t.clickOk))), `${locale} : M-D absent pendant la frappe`);
-  await page.locator("#boarding-end-date").focus();
+  // Le focus quitte le code promo pour la case du calendrier qui porte le focus clavier.
+  await (await waitForCalendar(page)).locator('button[data-date][tabindex="0"]').focus();
   check(plain(await page.locator("#promo-code-message-dark").textContent()).includes(plain(t.clickOk)), `${locale} : M-D quand le champ perd le focus`);
   await gotoStep(page, 3);
   await acceptConditions(page);

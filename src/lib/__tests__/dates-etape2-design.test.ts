@@ -34,8 +34,16 @@ describe("dates de l'étape 2 comme Design, sans majuscules parasites", () => {
 
   it("plus de classe capitalize (ni text-transform) sur les dates du tunnel", () => {
     const page = readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8")
-      + readFileSync(path.join(process.cwd(), "src/components/booking/DateSelector.tsx"), "utf8");
+      + readFileSync(path.join(process.cwd(), "src/components/booking/DateSelector.tsx"), "utf8")
+      + readFileSync(path.join(process.cwd(), "src/components/booking/AvailabilityCalendar.tsx"), "utf8");
     expect(page).not.toMatch(/capitalize|bookingDateCaseClass/);
+  });
+
+  // 7 cases de 44 px plus les espaces dépassent la carte à 320 px : la largeur
+  // suit la colonne, seule la hauteur de 44 px reste imposée.
+  it("cases du calendrier sans largeur minimale fixe", () => {
+    const calendar = readFileSync(path.join(process.cwd(), "src/components/booking/AvailabilityCalendar.tsx"), "utf8");
+    expect(calendar).not.toMatch(/min-w-11/);
   });
 
   // « … → dimanche / 4 avril à 10 h » : chaque date reste d'un bloc, la flèche

@@ -1117,6 +1117,16 @@ const curatedEsCatalogue: Record<string, string> = {
   "Voir la grille tarifaire": "Ver precios",
   "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "Todos los detalles prácticos y organizativos de la estancia de su mascota se le comunicarán",
   "par téléphone": "por teléfono",
+  // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Elija sus fechas. Los días en gris no están disponibles.",
+  "Arrivée choisie. Touchez maintenant le jour du départ.": "Llegada elegida. Ahora toque el día de salida.",
+  "Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.": "Toque el último día. Para un solo día, vuelva a tocar la misma fecha.",
+  "Libre": "Libre",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "El calendario no está disponible en este momento. Puede indicar sus fechas más abajo.",
+  "Chargement des dates libres": "Cargando fechas libres",
+  "Votre choix": "Su selección",
+  "Mois précédent": "Mes anterior",
+  "Mois suivant": "Mes siguiente",
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Justificante añadido",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "No se ha podido guardar el justificante. Vuelva a añadirlo.",

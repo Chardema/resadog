@@ -28,9 +28,12 @@ import {
   getTodayDateKey,
   isPositiveSameDayTimeRange,
 } from "@/lib/booking-dates";
+import { AvailabilityCalendar } from "./AvailabilityCalendar";
+import { usePublicAvailability } from "./usePublicAvailability";
+import { isPublicCalendarServiceType } from "@/lib/public-calendar";
 import { boardingDefaultTime, defaultVisitDuration, defaultVisitTime, isHourlyService, localeCodes, sortVisitSlots } from "./bookingShared";
 import type { DateConfig, VisitSlot } from "./types";
-export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCarePickup, onDayCarePickupChange }: {
+export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCarePickup, onDayCarePickupChange, onAwaitingEndChange }: {
   config: DateConfig;
   onChange: (c: DateConfig) => void;
   serviceType: string;
@@ -38,6 +41,8 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
   pricingPets?: DayCarePricingPet[];
   dayCarePickup?: DayCarePickupChoice;
   onDayCarePickupChange?: (choice: DayCarePickupChoice | undefined) => void;
+  // Calendrier : départ encore attendu après le clic d'arrivée.
+  onAwaitingEndChange?: (awaitingEnd: boolean) => void;
 }) => {
   const { t, locale } = useLanguage();
   const today = getTodayDateKey();
@@ -51,6 +56,15 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
   const [batchVisitsPerDay, setBatchVisitsPerDay] = useState(1);
   const [batchDuration, setBatchDuration] = useState(defaultVisitDuration());
   const [batchTimes, setBatchTimes] = useState<string[]>([defaultVisitTime, "13:00", "18:00"]);
+  // Calendrier des dates libres (garderie, hébergement, garde à domicile) : chargé
+  // côté navigateur. S'il ne répond pas, la saisie des dates reste celle d'avant.
+  const calendarEligible = isPublicCalendarServiceType(serviceType);
+  const availability = usePublicAvailability(serviceType);
+  const calendarOn = calendarEligible && availability.status !== "unavailable";
+  const renderCalendar = (mode: "nights" | "days", onSelect: (startDate: string, endDate: string) => void) =>
+    calendarEligible ? (
+      <AvailabilityCalendar availability={availability} mode={mode} startDate={config.startDate} endDate={config.endDate} today={today} onSelect={onSelect} onAwaitingEndChange={onAwaitingEndChange} />
+    ) : null;
 
   const formatDate = (dateKey: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
     formatLetterDate(dateKeyToLocalDate(dateKey), localeCode, options);
@@ -325,6 +339,8 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
                 ))}
               </div>
             </div>
+            {renderCalendar("days", (startDate, endDate) => onChange({ ...config, startDate, endDate }))}
+            {!calendarOn && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="house-start-date">{t("Première journée")}</Label>
@@ -335,6 +351,7 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
                 <Input id="house-end-date" type="date" min={config.startDate || today} className="bg-white" value={config.endDate} onChange={(event) => onChange({ ...config, endDate: event.target.value })} />
               </div>
             </div>
+            )}
             <div>
               <Label className="mb-2 block">{t("Horaires pratiques")}</Label>
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -415,6 +432,8 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
                 ))}
               </div>
             </div>
+            {renderCalendar("days", (startDate, endDate) => onChange({ ...config, startDate, endDate }))}
+            {!calendarOn && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="day-care-start-date">{t("Première journée")}</Label>
@@ -425,6 +444,7 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
                 <Input id="day-care-end-date" type="date" className="bg-white" value={config.endDate} onChange={(event) => onChange({ ...config, endDate: event.target.value })} min={config.startDate || today} />
               </div>
             </div>
+            )}
             <DayCarePickup
               startDate={config.startDate}
               endDate={config.endDate}
@@ -488,16 +508,23 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
               {[1, 2, 7].map((periods) => <button key={periods} type="button" className={durationClass(stayPeriods === periods && !hasPartialPeriod)} aria-pressed={stayPeriods === periods && !hasPartialPeriod} onClick={() => setStayLength(periods)}>{renderDuration(periods, t(periods > 1 ? "périodes de 24 h" : "période de 24 h"))}</button>)}
             </div>
           </div>
+          {renderCalendar("nights", (startDate, endDate) => onChange({
+            ...config,
+            startDate,
+            endDate,
+            startTime: config.startTime || boardingDefaultTime,
+            endTime: config.endTime || config.startTime || boardingDefaultTime,
+          }))}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-              <Label htmlFor="boarding-start-date">{t("Arrivée")}</Label>
-              <Input id="boarding-start-date" type="date" className="mt-1 bg-white" value={config.startDate} onChange={(event) => setBoardingStart(event.target.value)} min={today} />
+              {calendarOn ? <p className="text-sm font-medium">{t("Arrivée")} <span data-no-translate className="font-bold">{config.startDate ? formatDate(config.startDate) : ""}</span></p> : <Label htmlFor="boarding-start-date">{t("Arrivée")}</Label>}
+              {!calendarOn && <Input id="boarding-start-date" type="date" className="mt-1 bg-white" value={config.startDate} onChange={(event) => setBoardingStart(event.target.value)} min={today} />}
               <Label htmlFor="boarding-start-time" className="mt-3">{t("Heure d’arrivée")}</Label>
               <Input id="boarding-start-time" type="time" className="mt-1 bg-white" value={config.startTime} onChange={(event) => onChange({ ...config, startTime: event.target.value })} />
             </div>
             <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-              <Label htmlFor="boarding-end-date">{t("Départ")}</Label>
-              <Input id="boarding-end-date" type="date" className="mt-1 bg-white" value={config.endDate} onChange={(event) => onChange({ ...config, endDate: event.target.value })} min={config.startDate ? addCalendarDays(config.startDate, 1) : tomorrow} />
+              {calendarOn ? <p className="text-sm font-medium">{t("Départ")} <span data-no-translate className="font-bold">{config.endDate ? formatDate(config.endDate) : ""}</span></p> : <Label htmlFor="boarding-end-date">{t("Départ")}</Label>}
+              {!calendarOn && <Input id="boarding-end-date" type="date" className="mt-1 bg-white" value={config.endDate} onChange={(event) => onChange({ ...config, endDate: event.target.value })} min={config.startDate ? addCalendarDays(config.startDate, 1) : tomorrow} />}
               <Label htmlFor="boarding-end-time" className="mt-3">{t("Heure de départ")}</Label>
               <Input id="boarding-end-time" type="time" className="mt-1 bg-white" value={config.endTime} onChange={(event) => onChange({ ...config, endTime: event.target.value })} />
             </div>

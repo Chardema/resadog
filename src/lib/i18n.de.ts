@@ -1549,6 +1549,16 @@ export const curatedDeCatalogue: Record<string, string> = {
   "périodes)": "Zeiträumen)",
   "Voir la grille tarifaire": "Preise ansehen",
   // Fragment collé à un nombre : « 10 Std. pro Tag », jamais « 10 h ».
+  // Calendrier public des dates libres (lot 2a, PR 10) : 07-textes-2a-traductions.md et 08-textes-traductions.md.
+  "Choisissez vos dates. Les jours grisés ne sont pas disponibles.": "Wählen Sie Ihre Termine. Ausgegraute Tage sind nicht verfügbar.",
+  "Arrivée choisie. Touchez maintenant le jour du départ.": "Ankunft gewählt. Tippen Sie jetzt auf den Abholtag.",
+  "Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.": "Tippen Sie auf den letzten Tag. Für nur einen Tag tippen Sie erneut auf dasselbe Datum.",
+  "Libre": "Frei",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez saisir vos dates ci-dessous.": "Der Kalender ist im Moment nicht verfügbar. Sie können Ihre Termine unten eingeben.",
+  "Chargement des dates libres": "Freie Termine werden geladen",
+  "Votre choix": "Ihre Auswahl",
+  "Mois précédent": "Vorheriger Monat",
+  "Mois suivant": "Nächster Monat",
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Nachweis hinzugefügt",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",

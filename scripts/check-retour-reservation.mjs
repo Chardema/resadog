@@ -39,6 +39,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
+import { pickDates, shownArrival } from "./calendrier-dates.mjs";
 import { resetRateLimits } from "./rate-limit-reset.mjs";
 
 const PORT = Number(process.env.PORT) || 3101;
@@ -438,7 +439,7 @@ try {
   await pageA.waitForTimeout(800);
   check(6, (await storage(pageA)).copy === null, "visite de /booking sans date : aucune copie écrite");
   await goToStep(pageA, 2);
-  await pageA.fill("#boarding-start-date", dayKey(40));
+  await pickDates(pageA, dayKey(40), dayKey(41));
   await pageA.fill("input.w-24.uppercase", couponCode);
   await goToStep(pageA, 3);
   await pageA.fill("textarea", "Allergique au poulet, gamelle bleue");
@@ -666,10 +667,10 @@ try {
     const page = await context.newPage();
     await gotoBooking(page);
     check(8, (await currentStep(page)) === 2 && await has(page, TEXTS.fr.T3), "hébergement, date passée : étape 2 et T3");
-    check(8, (await page.inputValue("#boarding-start-date")) === "", "dates vidées");
+    check(8, (await shownArrival(page)) === "", "dates vidées");
     const kept = JSON.parse((await storage(page)).tab);
     check(8, kept.serviceType === "BOARDING" && kept.simCounts.adultDog === 1, "service et animaux gardés");
-    await page.fill("#boarding-start-date", dayKey(30));
+    await pickDates(page, dayKey(30), dayKey(31));
     await page.waitForTimeout(300);
     check(8, !(await has(page, TEXTS.fr.T3)), "T3 disparaît dès qu'une date est choisie");
     await context.close();
@@ -714,7 +715,7 @@ try {
     await page.goto(`${baseUrl}/booking`, { waitUntil: "networkidle" });
     await page.waitForSelector("main nav button[aria-current=step]", { timeout: 20_000 });
     await goToStep(page, 2);
-    await page.fill("#boarding-start-date", dayKey(25));
+    await pickDates(page, dayKey(25), dayKey(26));
     await goToStep(page, 3);
     check(11, (await currentStep(page)) === 3, "stockage refusé : tunnel jusqu'au récapitulatif");
     check(11, errors.length === 0, "stockage refusé : aucune erreur JavaScript", errors.join(" | ").slice(0, 200));
@@ -728,19 +729,19 @@ try {
     const first = await context.newPage();
     await gotoBooking(first);
     await goToStep(first, 2);
-    await first.fill("#boarding-start-date", dayKey(50));
+    await pickDates(first, dayKey(50), dayKey(51));
     await first.waitForTimeout(400);
     const second = await context.newPage();
     await gotoBooking(second);
     await goToStep(second, 2);
-    await second.fill("#boarding-start-date", dayKey(60));
+    await pickDates(second, dayKey(60), dayKey(61));
     await second.waitForTimeout(400);
     await first.reload({ waitUntil: "networkidle" });
     await second.reload({ waitUntil: "networkidle" });
     await first.waitForSelector("main nav button[aria-current=step]");
     await second.waitForSelector("main nav button[aria-current=step]");
     await first.waitForTimeout(400);
-    check(12, (await first.inputValue("#boarding-start-date")) === dayKey(50) && (await second.inputValue("#boarding-start-date")) === dayKey(60),
+    check(12, (await shownArrival(first)) === dayKey(50) && (await shownArrival(second)) === dayKey(60),
       "deux onglets : chacun garde sa simulation au rechargement");
     await context.close();
   }

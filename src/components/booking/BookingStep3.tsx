@@ -70,6 +70,8 @@ type BookingStep3Props = {
   isPremium: boolean;
   recapTitleRef: RefObject<HTMLHeadingElement | null>;
   couponRecalc: { kind: "idle"; } | { kind: "pending"; } | { kind: "failed"; previousTotal: number | null; };
+  couponPendingText: string;
+  calendarAwaitingEnd: boolean;
   couponPriceUpdate: { before: number; after: number; code: string; variant: PriceUpdateVariant; bannerOpen: boolean; } | null;
   bookingConflict: { code: "PRICE_CHANGED"; newTotal: number; } | { code: "FIRST_BOOKING_OFFER_CHANGED"; message: string; } | null;
   reviewTotalPending: boolean;
@@ -135,6 +137,8 @@ export function BookingStep3({
   isPremium,
   recapTitleRef,
   couponRecalc,
+  couponPendingText,
+  calendarAwaitingEnd,
   couponPriceUpdate,
   bookingConflict,
   reviewTotalPending,
@@ -224,7 +228,7 @@ export function BookingStep3({
                             <ResidentCatsNotice compact />
                           </div>
                         )}
-                        <div aria-busy={couponRecalc.kind === "pending" || undefined} className={`space-y-4 text-sm text-gray-700 ${couponPriceStale ? "[&_.text-gray-900]:text-gray-500 [&_.text-green-600]:text-gray-500" : ""}`}>
+                        <div aria-busy={(couponRecalc.kind === "pending" && !calendarAwaitingEnd) || undefined} className={`space-y-4 text-sm text-gray-700 ${couponPriceStale ? "[&_.text-gray-900]:text-gray-500 [&_.text-green-600]:text-gray-500" : ""}`}>
                             {activePetIds.map(id => {
                                 const pet = activePets.find(p => p.id === id);
                                 const config = useSameDates
@@ -462,7 +466,7 @@ export function BookingStep3({
                                         </p>
                                         {couponPriceStale ? (
                                           <p data-no-translate className="mt-1 text-lg font-extrabold text-gray-500">
-                                            {couponRecalc.kind === "pending" ? couponTexts.calculating : couponTexts.priceToCheck}
+                                            {couponRecalc.kind === "pending" ? couponPendingText : couponTexts.priceToCheck}
                                           </p>
                                         ) : (
                                         <>

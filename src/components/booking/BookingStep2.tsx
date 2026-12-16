@@ -64,6 +64,7 @@ type BookingStep2Props = {
   renderCouponBanner: (placement: "bar" | "inline") => JSX.Element | null;
   renderStaleTotal: (id: string, size: "bar" | "box" | "recap") => JSX.Element;
   variants: { enter: (direction: number) => { x: number; opacity: number; }; center: { x: number; opacity: number; }; exit: (direction: number) => { x: number; opacity: number; }; };
+  onAwaitingEndChange: (awaitingEnd: boolean) => void;
 };
 
 export function BookingStep2({
@@ -107,6 +108,7 @@ export function BookingStep2({
   renderCouponBanner,
   renderStaleTotal,
   variants,
+  onAwaitingEndChange,
 }: BookingStep2Props) {
   return (
               <motion.div
@@ -136,6 +138,7 @@ export function BookingStep2({
                             pricingPets={activePets.filter((pet) => activePetIds.includes(pet.id)).map(toDayCarePricingPet)}
                             dayCarePickup={dayCarePickup.all}
                             onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, all: choice }))}
+                            onAwaitingEndChange={onAwaitingEndChange}
                          />
                      ) : (
                          <div className="space-y-6">
