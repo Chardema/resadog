@@ -216,7 +216,13 @@ export async function GET(request: Request) {
       );
     }
 
-    return NextResponse.json({ availabilities, bookedDates, unavailableDates });
+    // Les notes du jour sont internes à l'équipe : on garde la forme de la
+    // réponse, mais sans leur contenu hors équipe connectée.
+    const visibleAvailabilities = canSeeBookingDetails
+      ? availabilities
+      : availabilities.map((availability) => ({ ...availability, notes: null }));
+
+    return NextResponse.json({ availabilities: visibleAvailabilities, bookedDates, unavailableDates });
   } catch (error) {
     console.error("Erreur lors de la récupération des disponibilités:", error);
     return NextResponse.json(
