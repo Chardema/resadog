@@ -274,9 +274,10 @@ describe("E8 : date de naissance vérifiée", () => {
     await callRoute();
 
     const e8 = readOutbox().find((mail) => mail.to === "jeanne@example.test");
-    expect(e8.html).not.toMatch(/Bonjour Jeanne, le profil de Rex est validé\.<\/p>\s*<\/td>/);
-    expect(e8.html).toMatch(/<p style="margin:0; color:#344054[^>]*>\s*Bonjour Jeanne, le profil de Rex est validé\.\s*<\/p>/);
-    expect(e8.html).toMatch(/<p style="margin:0; color:#344054[^>]*>\s*Hello Jeanne, Rex's profile has been approved\.\s*<\/p>/);
+    expect(e8.html).not.toMatch(/Bonjour Jeanne,[^<]*<\/p>\s*<\/td>/);
+    // Salutation seule sur sa ligne, puis la phrase de validation (Design, 16/12).
+    expect(e8.html).toMatch(/<p style="margin:0; color:#344054[^>]*>\s*Bonjour Jeanne,\s*<\/p>\s*<p style="margin:16px 0 0; color:#344054[^>]*>\s*Le profil de Rex est validé\.\s*<\/p>/);
+    expect(e8.html).toMatch(/<p style="margin:0; color:#344054[^>]*>\s*Hello Jeanne,\s*<\/p>\s*<p style="margin:16px 0 0; color:#344054[^>]*>\s*Rex's profile has been approved\.\s*<\/p>/);
   });
 });
 

@@ -1723,7 +1723,10 @@ export const sendPetBirthDateVerifiedEmail = async (
       accent: "#15803d",
       childrenFr: `
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
-          Bonjour ${escapeHtml(userName)}, le profil de ${escapeHtml(petName)} est validé.
+          Bonjour ${escapeHtml(userName)},
+        </p>
+        <p style="margin:16px 0 0; color:#344054; font-size:16px; line-height:1.7;">
+          Le profil de ${escapeHtml(petName)} est validé.
         </p>
         <p style="margin:16px 0 0; color:#344054; font-size:16px; line-height:1.7;">
           La date de naissance de <strong>${escapeHtml(petName)}</strong> a été vérifiée par l'équipe La Patte Dorée.
@@ -1738,7 +1741,10 @@ export const sendPetBirthDateVerifiedEmail = async (
       `,
       childrenEn: `
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
-          Hello ${escapeHtml(userName)}, ${escapeHtml(petName)}'s profile has been approved.
+          Hello ${escapeHtml(userName)},
+        </p>
+        <p style="margin:16px 0 0; color:#344054; font-size:16px; line-height:1.7;">
+          ${escapeHtml(petName)}'s profile has been approved.
         </p>
         <p style="margin:16px 0 0; color:#344054; font-size:16px; line-height:1.7;">
           <strong>${escapeHtml(petName)}</strong>'s date of birth has been verified by the La Patte Dorée team.
