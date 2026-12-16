@@ -752,7 +752,7 @@ async function caseFour(locale, offset, facade) {
   await context.close();
 }
 
-async function caseFive(locale) {
+async function caseFive(locale, offset) {
   const tag = `5 ${locale}`;
   const context = await newContext(locale);
   const page = await context.newPage();
@@ -761,7 +761,8 @@ async function caseFive(locale) {
   await page.locator("div.rounded-2xl.cursor-pointer", { has: page.locator("div.text-3xl", { hasText: "☀️" }) }).first().click();
   await waitBarEnabled(page);
   await nextButton(page).click();
-  const start = day(3);
+  // Jour réservé à ce cas : le calendrier grise les jours déjà pris par les cas 1 à 4.
+  const start = day(offset);
   await pickDates(page, start, start);
   await pickParkDay(page);
   await waitBarEnabled(page);
@@ -791,8 +792,8 @@ try {
   browser = await chromium.launch({ executablePath: chromiumPath() });
 
   const offsets = {
-    fr: { day: 3, stay: 8, plan: 30, second: 5 },
-    de: { day: 4, stay: 10, plan: 40, second: 6 },
+    fr: { day: 3, stay: 8, plan: 30, second: 5, visitor: 15 },
+    de: { day: 4, stay: 10, plan: 40, second: 6, visitor: 16 },
   };
   for (const locale of LOCALES) {
     console.log(`\n--- ${locale.toUpperCase()} ---`);
@@ -801,7 +802,7 @@ try {
     one.planBooking = await caseTwo(locale, o.plan, one.client, facade);
     await caseThree(locale, { ...one, dayBooking: one.dayBooking, stayBooking: one.stayBooking }, facade);
     await caseFour(locale, o.second, facade);
-    await caseFive(locale);
+    await caseFive(locale, o.visitor);
   }
 
   // Rien n'est parti ailleurs que vers la façade locale (puis stripe-mock).
