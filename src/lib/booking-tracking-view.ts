@@ -32,6 +32,8 @@ export type TrackingView = {
   balance: { amount: number; dueDate: string } | null;
   // Demande expirée alors que le dossier n'était pas complet.
   expiredIncomplete: boolean;
+  // Adresse e-mail du client confirmée (T33 : message sur une demande en attente).
+  emailConfirmed: boolean;
   // « Rien n'a été débité. » : seulement si la demande est close sans débit.
   nothingCharged: boolean;
   missing: TrackingMissingItem[];
@@ -160,6 +162,7 @@ export function buildTrackingView(booking: TrackingBooking): TrackingView {
     chargedAtAcceptance: charged,
     balance: hasBalance ? { amount: booking.balanceAmount as number, dueDate: getTodayDateKey(booking.balanceDueAt as Date) } : null,
     expiredIncomplete: state === "EXPIRED" && !isClientDossierComplete(booking),
+    emailConfirmed: Boolean(booking.client.emailVerified),
     nothingCharged: closed && booking.status !== "CANCELLING" && (booking.payment?.capturedAmount ?? 0) === 0,
     missing: state === "TO_COMPLETE" ? missing : [],
   };

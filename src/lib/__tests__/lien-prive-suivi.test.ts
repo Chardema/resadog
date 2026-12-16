@@ -305,7 +305,7 @@ describe("champs interdits absents (C31)", () => {
     const { token } = await createBookingTrackingLink("b1");
     const { body } = await postTracking(JSON.stringify({ token }));
     expect(Object.keys(body.view).sort()).toEqual([
-      "balance", "chargedAtAcceptance", "endDate", "endTime", "expiredIncomplete", "missing", "nothingCharged",
+      "balance", "chargedAtAcceptance", "emailConfirmed", "endDate", "endTime", "expiredIncomplete", "missing", "nothingCharged",
       "petNames", "serviceType", "startDate", "startTime", "state", "totalPrice",
     ]);
     const json = JSON.stringify(body);
