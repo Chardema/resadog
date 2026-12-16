@@ -30,13 +30,15 @@ const SKELETON_CELLS = 42;
 const cellBase =
   "relative flex h-11 min-w-11 w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1";
 
-export function AvailabilityCalendar({ availability, mode, startDate, endDate, today, onSelect }: {
+export function AvailabilityCalendar({ availability, mode, startDate, endDate, today, onSelect, onAwaitingEndChange }: {
   availability: PublicAvailability;
   mode: CalendarSelectionMode;
   startDate: string;
   endDate: string;
   today: string;
   onSelect: (startDate: string, endDate: string) => void;
+  /** Vrai entre le clic d'arrivée et le choix du départ ; faux dès que le calendrier disparaît. */
+  onAwaitingEndChange?: (awaitingEnd: boolean) => void;
 }) {
   const { t, locale } = useLanguage();
   const localeCode = localeCodes[locale];
@@ -77,11 +79,12 @@ export function AvailabilityCalendar({ availability, mode, startDate, endDate, t
       today={today}
       localeCode={localeCode}
       onSelect={onSelect}
+      onAwaitingEndChange={onAwaitingEndChange}
     />
   );
 }
 
-function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCode, onSelect }: {
+function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCode, onSelect, onAwaitingEndChange }: {
   availability: Extract<PublicAvailability, { status: "ready" }>;
   mode: CalendarSelectionMode;
   startDate: string;
@@ -89,6 +92,7 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
   today: string;
   localeCode: string;
   onSelect: (startDate: string, endDate: string) => void;
+  onAwaitingEndChange?: (awaitingEnd: boolean) => void;
 }) {
   const { t } = useLanguage();
   const rules: CalendarRules = {
@@ -109,6 +113,12 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
   const [anchor, setAnchor] = useState<{ start: string; end: string } | null>(null);
   const awaitingEnd = Boolean(anchor && anchor.start === startDate && anchor.end === endDate);
   const selection = { start: startDate, end: endDate, awaitingEnd };
+
+  // Prévient la page (revalidation du code promo) ; au démontage, plus rien n'est attendu.
+  useEffect(() => {
+    onAwaitingEndChange?.(awaitingEnd);
+  }, [awaitingEnd, onAwaitingEndChange]);
+  useEffect(() => () => onAwaitingEndChange?.(false), [onAwaitingEndChange]);
 
   const gridRef = useRef<HTMLTableElement>(null);
   const moveFocusAfterRender = useRef(false);
@@ -146,6 +156,8 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
     setFocusDate(date);
     if (!next) return;
     setAnchor(next.awaitingEnd ? { start: next.start, end: next.end } : null);
+    // Dans le même rendu que les dates : la page ne revalide pas la nuit posée par l'arrivée.
+    onAwaitingEndChange?.(next.awaitingEnd);
     onSelect(next.start, next.end);
   };
 

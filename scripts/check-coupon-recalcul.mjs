@@ -34,7 +34,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
-import { pickDatesQuick, waitForCalendar } from "./calendrier-dates.mjs";
+import { pickDatesQuick, pickDay, waitForCalendar } from "./calendrier-dates.mjs";
 
 const baseUrl = process.env.COUPON_RECALC_BASE_URL || "http://localhost:3000";
 const databaseUrl = process.env.DATABASE_URL;
@@ -432,6 +432,26 @@ async function scenarioPriceUpdated(browser, client, codes, locale) {
     await setNightsAndWait(page, 15);
     await setNightsAndWait(page, 16);
     check(await bannerKind(page) === null, `${locale} : non retenu → non retenu, aucun bandeau`);
+    await context.close();
+  }
+  // Client lent : arrivée recliquée (1 nuit le temps du choix), pause, puis
+  // départ. Aucune revalidation pendant la pause, un seul bandeau à la fin.
+  {
+    const { context, page, ctl } = await openBooking(browser, client, locale, 2);
+    await applyCode(page, codes.pct10.code);
+    const callsBefore = ctl.validateCalls;
+    await pickDay(page, START);
+    await page.waitForTimeout(1500);
+    check(ctl.validateCalls === callsBefore, `${locale} : arrivée seule, aucune revalidation pendant 1,5 s`, String(ctl.validateCalls - callsBefore));
+    check(await bannerKind(page) === null, `${locale} : arrivée seule, aucun bandeau de prix`, await bannerText(page));
+    check(plain(await page.locator(`${BAR}`).textContent()).includes(plain(t.calculating)), `${locale} : arrivée seule, M-E « ${t.calculating} » (aucun total d'une nuit avec le code)`);
+    const response = page.waitForResponse((r) => r.url().includes("/api/coupons/validate"), { timeout: 10000 });
+    await pickDay(page, plusDays(START, 4));
+    await response;
+    await page.waitForTimeout(800);
+    check(ctl.validateCalls === callsBefore + 1, `${locale} : départ choisi, un seul appel`, String(ctl.validateCalls - callsBefore));
+    check(plain(await bannerText(page)) === plain(t.a1(euro(81), euro(162), codes.pct10.code)), `${locale} : un seul bandeau, de 2 à 4 nuits`, await bannerText(page));
+    check(plain(await barAmount(page)) === plain(euro(162)), `${locale} : barre au total de 4 nuits ${euro(162)}`, await barAmount(page));
     await context.close();
   }
 }

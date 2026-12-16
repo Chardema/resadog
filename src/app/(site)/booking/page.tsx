@@ -689,6 +689,8 @@ export default function BookingPage() {
   // Dernier total stable affiché, et celui d'avant la série de changements (M-A).
   const couponStableRef = useRef<CouponPriceSnapshot | null>(null);
   const couponBeforeRef = useRef<CouponPriceSnapshot | null>(null);
+  // Calendrier des dates communes : arrivée cliquée, départ pas encore choisi.
+  const [calendarAwaitingEnd, setCalendarAwaitingEnd] = useState(false);
   const couponRevalidatedRef = useRef(false);
   const promoInputRef = useRef<HTMLInputElement | null>(null);
   const recapTitleRef = useRef<HTMLHeadingElement | null>(null);
@@ -1479,15 +1481,22 @@ export default function BookingPage() {
     isHourlyService(formData.serviceType) ? getValidVisitSlots(visitSlots) : [],
   ]);
   const lastCouponQuoteKeyRef = useRef(couponQuoteKey);
+  // Revalidation reportée : arrivée cliquée dans le calendrier, départ pas encore choisi.
+  const couponWaitingForEndRef = useRef(false);
 
   useEffect(() => {
-    if (lastCouponQuoteKeyRef.current === couponQuoteKey) return;
+    const quoteChanged = lastCouponQuoteKeyRef.current !== couponQuoteKey;
+    const endChosen = couponWaitingForEndRef.current && !calendarAwaitingEnd;
+    if (!quoteChanged && !endChosen) return;
     lastCouponQuoteKeyRef.current = couponQuoteKey;
+    couponWaitingForEndRef.current = false;
     // Toute modification ferme M-A (et l'ancien total barré), M-C et le
     // message de l'offre 1re réservation.
-    setCouponPriceUpdate(null);
-    setBookingConflict(null);
-    setReviewTotalPending(false);
+    if (quoteChanged) {
+      setCouponPriceUpdate(null);
+      setBookingConflict(null);
+      setReviewTotalPending(false);
+    }
     if (!couponStatus.applied || !couponStatus.data) return;
     couponBeforeRef.current ??= couponStableRef.current;
     if (calculateTotalBeforeDiscounts() <= 0 || selectedServiceOverPetLimit) {
@@ -1497,10 +1506,17 @@ export default function BookingPage() {
       return;
     }
     setCouponRecalc({ kind: "pending" });
+    // Séjour d'une nuit posé par le clic d'arrivée : M-E sans appel, la
+    // revalidation part au choix du départ (ou quand le calendrier disparaît).
+    if (calendarAwaitingEnd) {
+      couponRevalidator.cancel();
+      couponWaitingForEndRef.current = true;
+      return;
+    }
     scheduleCouponRevalidation(couponStatus.data.coupon.code);
     // Seul le devis déclenche la revalidation (400 ms sans nouveau changement).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [couponQuoteKey]);
+  }, [couponQuoteKey, calendarAwaitingEnd]);
 
   useEffect(() => () => couponRevalidator.cancel(), [couponRevalidator]);
 
@@ -1511,11 +1527,13 @@ export default function BookingPage() {
     if (formData.promoCode && formData.promoCode !== autoCouponCode) return;
     if (autoCouponTriedRef.current === autoCouponCode || autoCouponTriedRef.current === `${autoCouponCode}|${couponQuoteKey}`) return;
     if (calculateTotalPrice() <= 0 || selectedServiceOverPetLimit) return;
+    // Départ pas encore choisi dans le calendrier : essai au devis complet.
+    if (calendarAwaitingEnd) return;
 
     autoCouponTriedRef.current = `${autoCouponCode}|${couponQuoteKey}`;
     void validateCoupon(autoCouponCode, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoCouponCode, petsLoaded, couponStatus.applied, couponStatus.loading, formData.promoCode, couponQuoteKey]);
+  }, [autoCouponCode, petsLoaded, couponStatus.applied, couponStatus.loading, formData.promoCode, couponQuoteKey, calendarAwaitingEnd]);
 
   // « Voir le nouveau total » : remonte au récapitulatif (focus sur son
   // titre), puis le bouton redevient « Payer & confirmer ».
@@ -2533,6 +2551,7 @@ export default function BookingPage() {
                             pricingPets={activePets.filter((pet) => activePetIds.includes(pet.id)).map(toDayCarePricingPet)}
                             dayCarePickup={dayCarePickup.all}
                             onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, all: choice }))}
+                            onAwaitingEndChange={setCalendarAwaitingEnd}
                          />
                      ) : (
                          <div className="space-y-6">

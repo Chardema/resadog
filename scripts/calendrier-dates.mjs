@@ -44,6 +44,12 @@ export async function pickDates(page, start, end) {
   await clickDay(page, calendar, end);
 }
 
+/** Clic sur un seul jour (arrivée seule, départ attendu). */
+export async function pickDay(page, date) {
+  const calendar = await waitForCalendar(page);
+  await clickDay(page, calendar, date);
+}
+
 /**
  * Arrivée puis départ en un seul geste : les deux clics partent dans la même
  * tâche de la page, sans attente entre eux. Pour les contrôles de revalidation

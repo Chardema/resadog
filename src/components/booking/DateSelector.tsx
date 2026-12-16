@@ -33,7 +33,7 @@ import { usePublicAvailability } from "./usePublicAvailability";
 import { isPublicCalendarServiceType } from "@/lib/public-calendar";
 import { boardingDefaultTime, defaultVisitDuration, defaultVisitTime, isHourlyService, localeCodes, sortVisitSlots } from "./bookingShared";
 import type { DateConfig, VisitSlot } from "./types";
-export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCarePickup, onDayCarePickupChange }: {
+export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCarePickup, onDayCarePickupChange, onAwaitingEndChange }: {
   config: DateConfig;
   onChange: (c: DateConfig) => void;
   serviceType: string;
@@ -41,6 +41,8 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
   pricingPets?: DayCarePricingPet[];
   dayCarePickup?: DayCarePickupChoice;
   onDayCarePickupChange?: (choice: DayCarePickupChoice | undefined) => void;
+  // Calendrier : départ encore attendu après le clic d'arrivée.
+  onAwaitingEndChange?: (awaitingEnd: boolean) => void;
 }) => {
   const { t, locale } = useLanguage();
   const today = getTodayDateKey();
@@ -61,7 +63,7 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
   const calendarOn = calendarEligible && availability.status !== "unavailable";
   const renderCalendar = (mode: "nights" | "days", onSelect: (startDate: string, endDate: string) => void) =>
     calendarEligible ? (
-      <AvailabilityCalendar availability={availability} mode={mode} startDate={config.startDate} endDate={config.endDate} today={today} onSelect={onSelect} />
+      <AvailabilityCalendar availability={availability} mode={mode} startDate={config.startDate} endDate={config.endDate} today={today} onSelect={onSelect} onAwaitingEndChange={onAwaitingEndChange} />
     ) : null;
 
   const formatDate = (dateKey: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
