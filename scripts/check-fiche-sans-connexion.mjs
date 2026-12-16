@@ -32,6 +32,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
+import { resetRateLimits } from "./rate-limit-reset.mjs";
 
 const PORT = Number(process.env.PORT) || 3101;
 const HEIGHTS = { 320: 568, 390: 844 };
@@ -125,13 +126,10 @@ async function createTestData() {
   }
   const db = new pg.Client({ connectionString: databaseUrl });
   await db.connect();
-  // Limites de connexion comptées en base : compteurs de l'adresse locale remis
-  // à zéro (une douzaine de connexions par passage, limite à 20 par quart d'heure).
+  // Limites de connexion comptées en base : compteurs remis à zéro par nom de
+  // limite, les clés étant hachées (une douzaine de connexions par passage).
   const resetLoopbackLimits = () =>
-    db.query(`DELETE FROM "RateLimitBucket" WHERE key = ANY($1)`, [
-      ["login", "preflight"].flatMap((kind) =>
-        ["::1", "127.0.0.1", "::ffff:127.0.0.1", "unknown"].map((ip) => `rate-limit:${kind}-ip:${ip}`)),
-    ]);
+    resetRateLimits(db, ["login-ip", "login-account", "preflight-ip", "preflight-account"]);
   await resetLoopbackLimits();
   const run = crypto.randomUUID().slice(0, 8);
   const accounts = {};
@@ -163,7 +161,6 @@ async function createTestData() {
     remove: async () => {
       await db.query(`DELETE FROM "Pet" WHERE "ownerId" = ANY($1)`, [ids]);
       await db.query(`DELETE FROM "User" WHERE id = ANY($1)`, [ids]);
-      await db.query(`DELETE FROM "RateLimitBucket" WHERE key LIKE $1`, [`%fiche-cnx-_-${run}%`]);
       await resetLoopbackLimits();
       await db.end();
     },
