@@ -24,14 +24,21 @@ describe("Case CGV de /subscriptions traduite (fiche 11, Traduction · Relecture
   it("donne les phrases de la fiche mot pour mot", () => {
     const name = LEGAL_INFORMATION.commercialName;
     expect(sentence("en", "2026-09-13")).toBe(
-      `I accept the Terms and Conditions of Sale of ${name} in the version dated 13 September 2026, the initial 3-month commitment billed at 9.99 € per month (minimum total amount: 29.97 €), and I request immediate activation of Premium.`,
+      `I accept the Terms and Conditions of Sale of ${name} in the version dated 13 September 2026, the initial 3-month commitment billed at 9.99\u00a0€ per month (minimum total amount: 29.97\u00a0€), and I request immediate activation of Premium.`,
     );
     expect(sentence("es", "2026-09-13")).toBe(
-      `Acepto las Condiciones generales de venta de ${name} en su versión del 13 de septiembre de 2026, el compromiso inicial de 3 meses facturado a 9,99 € al mes (importe total mínimo: 29,97 €), y solicito la activación inmediata de Premium.`,
+      `Acepto las Condiciones generales de venta de ${name} en su versión del 13 de septiembre de 2026, el compromiso inicial de 3 meses facturado a 9,99\u00a0€ al mes (importe total mínimo: 29,97\u00a0€), y solicito la activación inmediata de Premium.`,
     );
     expect(sentence("de", "2026-09-13")).toBe(
-      `Ich akzeptiere die AGB von ${name} in der Fassung vom 13. September 2026 sowie die Mindestlaufzeit von 3 Monaten, die mit 9,99 € pro Monat berechnet wird (Mindestgesamtbetrag: 29,97 €), und beantrage die sofortige Aktivierung von Premium.`,
+      `Ich akzeptiere die AGB von ${name} in der Fassung vom 13. September 2026 sowie die Mindestlaufzeit von 3 Monaten, die mit 9,99\u00a0€ pro Monat berechnet wird (Mindestgesamtbetrag: 29,97\u00a0€), und beantrage die sofortige Aktivierung von Premium.`,
     );
+  });
+
+  it("garde chaque montant et « € » sur la même ligne (espace insécable, Design #95)", () => {
+    for (const locale of ["en", "es", "de"] as const) {
+      expect(PREMIUM_LEGAL_CONSENT[locale].after).not.toMatch(/\d €/);
+      expect(PREMIUM_LEGAL_CONSENT[locale].after.match(/\d\u00a0€/g)).toHaveLength(2);
+    }
   });
 
   it("utilise la version des CGV en vigueur", () => {
