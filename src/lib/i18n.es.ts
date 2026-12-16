@@ -1177,6 +1177,11 @@ const curatedEsCatalogue: Record<string, string> = {
   // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
   "Voir tous les tarifs": "Ver todos los precios",
   "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "El justificante se ha enviado y ahora el equipo debe validarlo.",
+  // Litière relue par Traduction le 16/12 (garde de chat, accueil) : bac à litière, pas des déchets.
+  "Passage de 30 minutes à 2 heures pour nourriture, eau, litière, présence et surveillance.": "Visita de 30 minutos a 2 horas para la comida, el agua, el arenero, compañía y vigilancia.",
+  "Une bonne visite vérifie aussi le comportement, l'eau, la litière, les accès et les petits signaux qui peuvent indiquer un problème.": "Una buena visita también revisa el comportamiento, el agua, el arenero, los accesos y las pequeñas señales que puedan indicar un problema.",
+  "La visite commence à 30 minutes et peut aller jusqu'à 2 heures selon les besoins : repas, litière, présence, jeux ou soins simples.": "La visita dura a partir de 30 minutos y puede llegar a 2 horas según las necesidades: comida, arenero, compañía, juegos o cuidados sencillos.",
+  "Elle comprend au minimum repas, eau, litière, contrôle visuel et présence. Des soins simples ou jeux peuvent être ajoutés selon les consignes.": "Incluye como mínimo comida, agua, arenero, control visual y compañía. Se pueden añadir cuidados sencillos o juegos según sus indicaciones.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

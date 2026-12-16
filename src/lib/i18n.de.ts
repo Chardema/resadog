@@ -1602,6 +1602,13 @@ export const curatedDeCatalogue: Record<string, string> = {
   // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
   "Voir tous les tarifs": "Alle Preise ansehen",
   "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "Der Nachweis wurde gesendet und muss jetzt vom Team bestätigt werden.",
+  // Litière relue par Traduction le 16/12 (garde de chat, accueil) : bac à litière, pas des déchets.
+  "Pour un chat, rester dans son environnement est souvent la solution la plus confortable. La Patte Dorée passe chez vous en Seine-et-Marne pour les repas, la litière, les soins simples et la présence, avec des photos à chaque visite.": "Für eine Katze ist es oft am angenehmsten, in ihrer gewohnten Umgebung zu bleiben. La Patte Dorée kommt in Seine-et-Marne zu Ihnen nach Hause: für Fütterung, Katzenklo, einfache Pflege und Gesellschaft, mit Fotos bei jedem Besuch.",
+  "Une bonne visite vérifie aussi le comportement, l'eau, la litière, les accès et les petits signaux qui peuvent indiquer un problème.": "Bei einem guten Besuch werden auch Verhalten, Wasser, Katzenklo, Zugänge und kleine Anzeichen geprüft, die auf ein Problem hinweisen können.",
+  "Repas, eau, litière et soins simples": "Fütterung, Wasser, Katzenklo und einfache Pflege",
+  "Passage de 30 minutes à 2 heures pour nourriture, eau, litière, présence et surveillance.": "Besuch von 30 Minuten bis 2 Stunden für Futter, Wasser, Katzenklo, Gesellschaft und Aufsicht.",
+  "Elle comprend au minimum repas, eau, litière, contrôle visuel et présence. Des soins simples ou jeux peuvent être ajoutés selon les consignes.": "Dazu gehören mindestens Fütterung, Wasser, Katzenklo, eine Sichtkontrolle und Gesellschaft. Je nach Ihren Angaben kommen einfache Pflege oder Spiele dazu.",
+  "Repas, eau fraîche, litière, câlins et nouvelles en photo à chaque passage (2 chats inclus au tarif de base).": "Fütterung, frisches Wasser, Katzenklo, Streicheleinheiten und Neuigkeiten mit Foto bei jedem Besuch (2 Katzen im Grundpreis enthalten).",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que
