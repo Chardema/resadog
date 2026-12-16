@@ -25,6 +25,7 @@ interface Availability {
 }
 
 type AvailabilityApiItem = Omit<Availability, "date"> & { date: string };
+type CapacityReason = "BLOCKED" | "BOOKED" | "SLOT_TAKEN";
 type BookedDateSummary = {
   count: number;
   bookings: Array<{
@@ -57,6 +58,8 @@ export default function AdminCalendarPage() {
   const [selectedServiceType, setSelectedServiceType] = useState<AppServiceType>("BOARDING");
   const [availabilities, setAvailabilities] = useState<Record<string, Availability>>({});
   const [bookedDates, setBookedDates] = useState<Record<string, BookedDateSummary>>({});
+  // Jours pleins selon la règle partagée du serveur (même calcul que le site).
+  const [fullDates, setFullDates] = useState<Record<string, CapacityReason>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [vacationStart, setVacationStart] = useState("");
   const [vacationEnd, setVacationEnd] = useState("");
@@ -101,6 +104,12 @@ export default function AdminCalendarPage() {
 
         setAvailabilities(availabilityMap);
         setBookedDates(data.bookedDates || {});
+        setFullDates(
+          Object.fromEntries(
+            ((data.unavailableDates || []) as Array<{ date: string; reason: CapacityReason }>)
+              .map(({ date, reason }) => [date, reason])
+          )
+        );
       }
     } catch (error) {
       console.error("Erreur lors du chargement des disponibilités:", error);
@@ -273,7 +282,7 @@ export default function AdminCalendarPage() {
   const bookedDateKeys = new Set(Object.keys(bookedDates).filter((dateKey) => bookedDates[dateKey]?.count > 0));
   const blockedDateKeys = new Set([
     ...unavailableDateKeys,
-    ...(isHourlyService ? [] : bookedDateKeys),
+    ...Object.keys(fullDates),
   ]);
   const unavailableCount = currentMonthDateKeys.filter((dateKey) => unavailableDateKeys.has(dateKey)).length;
   const bookedCount = currentMonthDateKeys.filter((dateKey) => bookedDateKeys.has(dateKey)).length;
@@ -492,7 +501,11 @@ export default function AdminCalendarPage() {
                 const isBooked = Boolean(bookedDate?.count);
                 // PAR DÉFAUT: disponible (vert) si pas défini dans la BDD
                 const isManuallyUnavailable = availability ? !availability.available || availability.maxSlots <= 0 : false;
-                const isAvailable = !isManuallyUnavailable && (!isBooked || isHourlyService);
+                // Plein : le serveur refuserait une nouvelle garde ce jour-là. Un jour
+                // réservé mais pas plein (capacité réglée au-dessus de 1, passages à
+                // l'heure) reste cliquable pour le bloquer.
+                const isFull = fullDates[dateKey] === "BOOKED";
+                const isAvailable = !isManuallyUnavailable && !isFull;
                 const isPast = date < new Date(new Date().setHours(0, 0, 0, 0));
                 const bookingPreview = bookedDate?.bookings?.[0];
                 const bookingTitle = bookedDate?.bookings?.length
@@ -506,14 +519,16 @@ export default function AdminCalendarPage() {
                 return (
                   <button
                     key={day}
-                    onClick={() => !isPast && (!isBooked || isHourlyService) && handleDayClick(day)}
-                    disabled={isPast || (isBooked && !isHourlyService)}
+                    onClick={() => !isPast && !isFull && handleDayClick(day)}
+                    disabled={isPast || isFull}
                     title={bookingTitle}
                     className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border p-1 text-center text-sm font-bold transition ${
                       isPast
                         ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
-                        : isBooked && !isHourlyService
+                        : isFull
                         ? "cursor-not-allowed border-blue-300 bg-blue-50 text-blue-900 ring-1 ring-blue-100"
+                        : isBooked && isManuallyUnavailable
+                        ? "border-red-300 bg-red-50 text-red-900 ring-1 ring-red-100 hover:border-red-500 hover:bg-red-100"
                         : isBooked
                         ? "border-blue-300 bg-blue-50 text-blue-900 ring-1 ring-blue-100 hover:border-blue-500 hover:bg-blue-100"
                         : isAvailable
@@ -534,7 +549,9 @@ export default function AdminCalendarPage() {
                         )}
                       </>
                     )}
-                    {!isBooked && isManuallyUnavailable && (
+                    {/* Un jour réservé mais pas plein peut aussi être bloqué : le
+                        blocage doit rester visible à côté de la réservation. */}
+                    {isManuallyUnavailable && (
                       <span className="hidden text-[10px] font-semibold leading-none text-red-700 sm:block">
                         Bloqué
                       </span>
