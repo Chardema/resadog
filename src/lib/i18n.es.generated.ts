@@ -2854,5 +2854,16 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Saisissez l'adresse de la prestation pour continuer.": "Introduzca la dirección del servicio para continuar.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sin importar cuánto falte para el inicio. La autorización en su tarjeta se libera o el pago se reembolsa íntegramente.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Esta solicitud aún no ha sido aceptada: su cancelación es gratuita, sin importar cuánto falte para el inicio. La autorización del anticipo se libera o el anticipo se reembolsa íntegramente, y el saldo no se cobra.",
-  "Votre adresse e-mail n’est pas encore confirmée. Confirmez-la pour vous connecter et pour que Mégane puisse accepter votre demande.": "Su dirección de correo electrónico aún no está confirmada. Confírmela para poder iniciar sesión y para que Mégane pueda aceptar su solicitud."
+  "Votre adresse e-mail n’est pas encore confirmée. Confirmez-la pour vous connecter et pour que Mégane puisse accepter votre demande.": "Su dirección de correo electrónico aún no está confirmada. Confírmela para poder iniciar sesión y para que Mégane pueda aceptar su solicitud.",
+  "Avant d’accepter": "Antes de aceptar",
+  "Adresse e-mail confirmée": "Dirección de correo electrónico confirmada",
+  "Fiche complète": "Ficha completa",
+  "Date de naissance vérifiée": "Fecha de nacimiento verificada",
+  "Carte réservée environ 7 jours à partir de la demande": "Autorización en la tarjeta durante unos 7 días a partir de la solicitud",
+  "Impossible d’accepter : la fiche de {animal} n’est pas complète.": "No se puede aceptar: la ficha de {animal} no está completa.",
+  "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.": "No se puede aceptar: la fecha de nacimiento de {animal} no está verificada.",
+  "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "No se puede aceptar: la dirección de correo electrónico del cliente no está confirmada.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: no corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "No se puede aceptar: consulte los puntos en rojo indicados arriba."
 };

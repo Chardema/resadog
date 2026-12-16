@@ -1086,6 +1086,18 @@ const curatedEnCatalogue: Record<string, string> = {
   "Votre carte est réservée environ 7 jours à partir de votre demande. Passé ce moment, la demande est fermée et rien n’est débité.": "Your card authorisation lasts about 7 days from your request. After that, the request is closed and nothing is charged.",
   "Demande pour {animal}": "Request for {animal}",
   "Le dossier n’était pas complet avant la fin de la réservation de votre carte.": "The file was not complete before your card authorisation ended.",
+  // Porte d'acceptation C21 et bloc « Avant d'accepter » (spec 07, T17 à T21, T28), relus par la Traduction.
+  "Avant d’accepter": "Before accepting",
+  "Adresse e-mail confirmée": "Email address confirmed",
+  "Fiche complète": "Profile complete",
+  "Date de naissance vérifiée": "Date of birth verified",
+  "Carte réservée environ 7 jours à partir de la demande": "Card authorisation for about 7 days from the request",
+  "Impossible d’accepter : la fiche de {animal} n’est pas complète.": "Cannot accept: {animal}'s profile is not complete.",
+  "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.": "Cannot accept: {animal}'s date of birth has not been verified.",
+  "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Cannot accept: the customer's email address has not been confirmed.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is due. The card authorisation amount does not change.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is not due. The card authorisation amount does not change.",
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

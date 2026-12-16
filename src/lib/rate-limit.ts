@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { prisma } from "@/lib/db/prisma";
 import { isProductionDeployment } from "@/lib/runtime-env";
@@ -9,7 +10,52 @@ import { isProductionDeployment } from "@/lib/runtime-env";
  * La limite locale ne sert que de secours si le backend partagé est indisponible.
  */
 
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
+/** Les lignes dont la fenêtre est finie depuis plus longtemps sont purgées chaque jour. */
+export const RATE_LIMIT_RETENTION_MS = 24 * 60 * 60 * 1000;
+
+let ephemeralSecret: string | null = null;
+
+/**
+ * Secret du hachage : AUTH_SECRET, sinon NEXTAUTH_SECRET (déjà exigés en
+ * production par check-env). Si aucun n'est disponible, on ne retombe jamais sur
+ * un hachage sans secret (une adresse IP se retrouve par force brute) : un
+ * secret aléatoire propre à l'instance est utilisé. Le limiteur continue de
+ * fonctionner, mais sans partage fiable entre instances, et aucune donnée
+ * personnelle n'est exploitable en base.
+ */
+function getRateLimitSecret(): string {
+  const configured = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  if (configured) return configured;
+  if (!ephemeralSecret) {
+    console.error("Rate limit : AUTH_SECRET et NEXTAUTH_SECRET absents, secret temporaire utilisé.");
+    ephemeralSecret = randomBytes(32).toString("hex");
+  }
+  return ephemeralSecret;
+}
+
+/**
+ * Clé stockée : préfixe lisible non personnel (le nom de la limite, avant le
+ * premier « : ») suivi du HMAC-SHA256 du reste. Ni l'adresse IP ni l'e-mail
+ * n'apparaissent.
+ */
+export function hashRateLimitKey(key: string): string {
+  const separator = key.indexOf(":");
+  const prefix = separator === -1 ? "" : key.slice(0, separator + 1);
+  const digest = createHmac("sha256", getRateLimitSecret())
+    .update(`rate-limit:v1:${key}`)
+    .digest("hex");
+  return `${prefix}${digest}`;
+}
+
+/** Supprime les compteurs dont la fenêtre est finie depuis plus de 24 h. */
+export async function purgeExpiredRateLimitBuckets(now: Date = new Date()): Promise<number> {
+  const { count } = await prisma.rateLimitBucket.deleteMany({
+    where: { resetAt: { lt: new Date(now.getTime() - RATE_LIMIT_RETENTION_MS) } },
+  });
+  return count;
+}
+
+const rateLimitMap =new Map<string, { count: number; resetTime: number }>();
 let redis: Redis | null = null;
 
 function getRedis() {
@@ -54,9 +100,10 @@ interface RateLimitResult {
 }
 
 export async function distributedRateLimit(
-  key: string,
+  rawKey: string,
   options: RateLimitOptions
 ): Promise<RateLimitResult> {
+  const key = hashRateLimitKey(rawKey);
   const redisClient = getRedis();
 
   if (!redisClient) {
