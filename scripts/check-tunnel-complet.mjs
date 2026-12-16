@@ -67,6 +67,7 @@ import pg from "pg";
 import { chromium } from "playwright-core";
 import Stripe from "stripe";
 import { pickDates } from "./calendrier-dates.mjs";
+import { resetRateLimits } from "./rate-limit-reset.mjs";
 
 const PORT = Number(process.env.PORT) || 3109;
 const LOCALES = (process.env.LOCALES || "fr,de").split(",");
@@ -401,7 +402,7 @@ async function cleanup() {
   await db.query(`DELETE FROM "Booking" WHERE "clientId" IN (${users})`, like);
   await db.query(`DELETE FROM "User" WHERE email LIKE $1`, like);
   await db.query(`DELETE FROM "EmailLog" WHERE array_to_string("to", ',') LIKE $1`, [`%${PREFIX}-%`]).catch(() => {});
-  await db.query(`DELETE FROM "RateLimitBucket" WHERE key LIKE $1 OR key LIKE '10.%'`, [`%${PREFIX}-%`]).catch(() => {});
+  await resetRateLimits(db).catch(() => {});
   if (webhookEventIds.length) await db.query(`DELETE FROM "StripeWebhookEvent" WHERE id = ANY($1)`, [webhookEventIds]);
 }
 

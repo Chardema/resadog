@@ -74,7 +74,7 @@ const makeBooking = (overrides: Record<string, unknown> = {}) => ({
   depositAmount: 90,
   balanceAmount: 210,
   balanceDueAt: new Date("2027-04-18T22:00:00.000Z"),
-  client: { id: "user_1", email: "client@example.test", name: "Client" },
+  client: { id: "user_1", email: "client@example.test", name: "Client", emailVerified: new Date("2026-11-01T00:00:00.000Z") },
   pets: [{ name: "Rex" }],
   pet: null,
   payment: {

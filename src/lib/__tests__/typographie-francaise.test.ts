@@ -136,7 +136,8 @@ describe("récapitulatif du tunnel en anglais et en espagnol", () => {
     expect(translateFrenchText(`Avec Premium : ${formatBookingAmount(13.8, "en")} économisés et 26 Pattes.`, "en")).toMatch(/^With Premium: 13\.80\u00a0€ /);
     expect(translateFrenchText(`Avec Premium : ${formatBookingAmount(13.8, "es")} économisés et 26 Pattes.`, "es")).toMatch(/^Con Premium: 13,80\u00a0€ /);
     expect(translateFrenchText(`Avec Premium : ${formatEuroAmount(1121.5, "es")} économisés et ${formatPawCount(2210, "es")} Pattes.`, "es")).toMatch(/^Con Premium: 1121,50\u00a0€ .* 2210 /);
-    const booking = readSource("src/app/(site)/booking/page.tsx");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const booking = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readSource(file)).join("\n");
     expect(booking).not.toMatch(/formatAmount\([^)]*, true\)/);
   });
 });
@@ -157,7 +158,8 @@ describe("page Premium", () => {
 
 describe("étape 1 du tunnel", () => {
   it("garde chaque icône avec son prix (« 🐈 55 € » ne se coupe pas)", () => {
-    const booking = readSource("src/app/(site)/booking/page.tsx");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const booking = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readSource(file)).join("\n");
     expect(booking).toContain('<span className="whitespace-nowrap">🐕 {formatAmount(tier.prices.DOG)}</span>');
     expect(booking).toContain('<span className="whitespace-nowrap">🐈 {formatAmount(tier.prices.CAT)}</span>');
     expect(booking).toMatch(/className="whitespace-nowrap text-orange-700 font-bold">🐕 \{formatAmount\(displayPrice\.dogPrice\)\}/);

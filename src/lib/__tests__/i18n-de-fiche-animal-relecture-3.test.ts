@@ -236,14 +236,14 @@ describe("D3 : alert() dans la langue de la page (t(), comme le confirm() du car
   it("les deux messages d'erreur d'envoi passent par t()", () => {
     const form = readSource(FORM);
     expect(form).toContain('onUploadError={() => onUploadError(t("Erreur upload"))}');
-    expect(form).toContain('onUploadError={() => onUploadError(t("Erreur lors de l’envoi du justificatif"))}');
+    expect(form).toContain('const fail = () => onUploadError(t("Erreur lors de l’envoi du justificatif"));');
     expect(form).not.toMatch(/alert\("/);
   });
 
   it.each([
     ["fr", "Erreur upload", "Erreur lors de l’envoi du justificatif"],
     ["en", "Upload error", "Error sending proof"],
-    ["es", "Error al subir", "Error al enviar prueba"],
+    ["es", "Error al subir", "Error al enviar el justificante"],
     ["de", "Fehler beim Hochladen des Fotos", "Fehler beim Hochladen des Nachweises"],
   ] as const)("%s", (locale, photo, proof) => {
     expect(translateFrenchText("Erreur upload", locale)).toBe(photo);
@@ -254,11 +254,15 @@ describe("D3 : alert() dans la langue de la page (t(), comme le confirm() du car
 describe("D4 : textes du bouton d'envoi et placeholders atteints par la traduction", () => {
   const form = readSource(FORM);
 
-  it("textes passés en chaîne à UploadButton (rendus en texte, sans data-no-translate)", () => {
+  it("textes des boutons d'envoi rendus en texte, sans data-no-translate", () => {
+    // Photo : toujours UploadButton.
     expect(form).toContain('allowedContent: "Image JPG, PNG ou WebP",');
-    expect(form).toContain('button: "Ajouter le justificatif",');
-    expect(form).toContain('allowedContent: "Image ou PDF · 4 Mo maximum",');
     expect(form).toContain("button: uploadButtonLabel,");
+    // Justificatif : champ fichier vers le bucket privé, mêmes textes.
+    // Le libellé est dans un span qui réserve la place de la roue, toujours en texte.
+    expect(form).toMatch(/[>}]\s*Ajouter le justificatif\s*(<\/span>\s*)?<\/button>/);
+    expect(form).toContain('const BIRTH_DATE_PROOF_HINT = "Image ou PDF · 4 Mo maximum";');
+    expect(form).toContain("{BIRTH_DATE_PROOF_HINT}");
     expect(form).not.toContain("data-no-translate");
   });
 

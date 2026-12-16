@@ -109,7 +109,8 @@ describe("âge dans la langue de la page (formatPetAge)", () => {
     const pets = readFileSync("src/app/(site)/pets/page.tsx", "utf8");
     expect(pets).toContain("formatPetAge(pet.age, locale)");
     expect(pets).toContain("data-no-translate={noTranslate || undefined}");
-    const booking = readFileSync("src/app/(site)/booking/page.tsx", "utf8");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const booking = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
     expect(booking).toContain("<span data-no-translate>{formatPetAge(pet.age, locale)}</span>");
   });
 });

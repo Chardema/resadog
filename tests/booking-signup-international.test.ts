@@ -158,7 +158,8 @@ describe("traductions des erreurs du parcours d'inscription", () => {
 });
 
 describe("/booking : identifiants d'animaux stables", () => {
-  const source = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+  // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+  const source = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => fs.readFileSync(path.join(process.cwd(), file), "utf8")).join("\n");
 
   it("activePetIds et simulatedPets sont mémoïsés", () => {
     expect(source).toMatch(/const simulatedPets = useMemo\(/);

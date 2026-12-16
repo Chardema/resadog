@@ -86,7 +86,7 @@ const depositBooking = {
   depositAmount: 90,
   balanceAmount: 210,
   balanceDueAt: new Date("2027-04-18T22:00:00.000Z"),
-  client: { email: "client@example.test", name: "Client" },
+  client: { email: "client@example.test", name: "Client", emailVerified: new Date("2026-11-01T00:00:00.000Z") },
   pets: [{ name: "Rex" }],
   pet: null,
   payment: { id: "payment_1", amount: 90, status: "PROCESSING", stripePaymentId: "pi_deposit", stripePaymentMethodId: "pm_saved" },

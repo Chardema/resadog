@@ -108,7 +108,8 @@ describe("textes de l'écran", () => {
 });
 
 describe("tunnel : total et disponibilité attendent l'heure de reprise", () => {
-  const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
+  // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+  const page = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => fs.readFileSync(file, "utf8")).join("\n");
 
   it("cache le total, la disponibilité et le badge « Disponible » tant que rien n'est choisi", () => {
     expect(page).toContain("{calculateTotalPrice() > 0 && !dayCarePickupMissing && (");

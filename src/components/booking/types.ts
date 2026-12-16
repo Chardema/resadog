@@ -1,4 +1,6 @@
-import type { Species } from "@/lib/pricing";
+import type { BalanceMandateTerms } from "@/lib/payment-plan";
+import type { PriceLine, Species } from "@/lib/pricing";
+import type { AppServiceType } from "@/lib/services";
 
 export interface Pet {
   id: string;
@@ -8,6 +10,7 @@ export interface Pet {
   age?: number | null;
   birthDate?: string | null;
   birthDateProofUrl?: string | null;
+  birthDateProofKey?: string | null;
   birthDateVerifiedAt?: string | null;
   weight?: number | null;
   gender?: string | null;
@@ -32,4 +35,30 @@ export type DateConfig = {
   startTime: string;
   endTime: string;
   visitSlots: VisitSlot[];
+};
+
+export type BookingFormData = {
+  petIds: string[];
+  serviceType: AppServiceType;
+  notes: string;
+  promoCode: string;
+  serviceAddress: string;
+  // Default dates
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+};
+
+export type ServerDepositPlan = {
+  formKey: string;
+  bookingIds: string[];
+  terms: BalanceMandateTerms;
+};
+
+export type DisplayPriceLine = PriceLine & {
+  unitPrice?: number;
+  quantity?: number;
+  total?: number;
+  dateKeys?: string[];
 };

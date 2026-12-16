@@ -40,6 +40,7 @@ import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
 import { pickDates, shownArrival } from "./calendrier-dates.mjs";
+import { resetRateLimits } from "./rate-limit-reset.mjs";
 
 const PORT = Number(process.env.PORT) || 3101;
 const WIDTHS = (process.env.WIDTHS || "320,390").split(",").map(Number);
@@ -185,7 +186,7 @@ async function cleanup() {
   await db.query(`DELETE FROM "Coupon" WHERE code LIKE 'RETOURRESA%'`);
   await db.query(`DELETE FROM "VerificationToken" WHERE identifier LIKE $1`, [`%${PREFIX}-%`]);
   await db.query(`DELETE FROM "EmailLog" WHERE array_to_string("to", ',') LIKE $1`, [`%${PREFIX}-%`]);
-  await db.query(`DELETE FROM "RateLimitBucket" WHERE key LIKE $1 OR key LIKE '%10.%' OR key LIKE '%198.51.100.%' OR key LIKE '%192.0.2.%' OR key LIKE '%203.0.113.%'`, [`%${PREFIX}-%`]);
+  await resetRateLimits(db);
 }
 
 // --- Copie locale des e-mails ---

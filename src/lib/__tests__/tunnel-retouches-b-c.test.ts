@@ -4,11 +4,13 @@ import { describe, expect, it } from "vitest";
 
 // Retouches B et C de la relecture Design (13/12), décidées par Christopher.
 const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
-const booking = read("src/app/(site)/booking/page.tsx");
+// Les étapes et la barre du bas sont sorties de la page dans components/booking.
+const booking = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => read(file)).join("\n");
 const success = read("src/app/(site)/booking/success/page.tsx");
 
 describe("B : étape 1 sous 768 px, un seul bouton « Choisir les dates → »", () => {
-  const step1 = booking.slice(booking.indexOf("{step === 1 && ("), booking.indexOf("{step === 2 && ("));
+  // Le bloc de l'étape 1 est maintenant le composant BookingStep1.
+  const step1 = booking.slice(booking.indexOf("export function BookingStep1("), booking.indexOf("export function BookingStep2("));
 
   it("le bouton de la page n'est visible qu'à partir de 768 px", () => {
     const button = step1.match(/<Button[^>]*>Continuer vers les dates<\/Button>/)?.[0] ?? "";
@@ -24,7 +26,8 @@ describe("B : étape 1 sous 768 px, un seul bouton « Choisir les dates → »",
   });
 
   it("la barre du bas, masquée à partir de 768 px, porte « Choisir les dates → » à l'étape 1", () => {
-    const bar = booking.slice(booking.indexOf("Sticky Mobile Bottom Bar"));
+    // La barre est maintenant le composant BookingBottomBar : son JSX commence après « return ( ».
+    const bar = booking.slice(booking.indexOf("  return (", booking.indexOf("export function BookingBottomBar(")));
     expect(bar).toMatch(/^[^\n]*\n\s*<div className="fixed inset-x-0 bottom-0[^"]*md:hidden">/);
     expect(bar).toMatch(/\{step === 1 && \(\s*<Button[\s\S]*?Choisir les dates →[\s\S]*?<\/Button>\s*\)\}/);
   });
