@@ -47,7 +47,9 @@ jobs:
     # Base jetable pour les tests (comptes clients fictifs).
     services:
       postgres:
-        image: postgres:17
+        # Même image officielle, via le miroir public de Docker Hub de Google (mirror.gcr.io) :
+        # le téléchargement direct depuis Docker Hub échoue sur les runners GitHub (16/12/2026).
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -61,7 +63,7 @@ jobs:
           --health-retries 10
       # Stripe simulé pour le tunnel complet : aucune requête vers api.stripe.com.
       stripe-mock:
-        image: stripe/stripe-mock:latest
+        image: mirror.gcr.io/stripe/stripe-mock:latest
         ports:
           - 12111:12111
 
@@ -236,7 +238,9 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        # Même image officielle, via le miroir public de Docker Hub de Google (mirror.gcr.io) :
+        # le téléchargement direct depuis Docker Hub échoue sur les runners GitHub (16/12/2026).
+        image: mirror.gcr.io/library/postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
