@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ interface Availability {
 }
 
 type AvailabilityApiItem = Omit<Availability, "date"> & { date: string };
+type CapacityReason = "BLOCKED" | "BOOKED" | "SLOT_TAKEN";
 type BookedDateSummary = {
   count: number;
   bookings: Array<{
@@ -57,6 +58,8 @@ export default function AdminCalendarPage() {
   const [selectedServiceType, setSelectedServiceType] = useState<AppServiceType>("BOARDING");
   const [availabilities, setAvailabilities] = useState<Record<string, Availability>>({});
   const [bookedDates, setBookedDates] = useState<Record<string, BookedDateSummary>>({});
+  // Jours pleins selon la règle partagée du serveur (même calcul que le site).
+  const [fullDates, setFullDates] = useState<Record<string, CapacityReason>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [vacationStart, setVacationStart] = useState("");
   const [vacationEnd, setVacationEnd] = useState("");
@@ -76,15 +79,32 @@ export default function AdminCalendarPage() {
     }
   }, [session, status, router]);
 
-  const fetchAvailabilities = useCallback(async (monthToFetch = selectedMonth) => {
+  // Vue affichée (mois et service) et dernier chargement demandé : une réponse
+  // arrivée après un changement de vue ne doit pas réafficher l'ancienne.
+  const viewKey = `${selectedMonth.getFullYear()}-${selectedMonth.getMonth()}-${selectedServiceType}`;
+  const currentViewRef = useRef(viewKey);
+  const latestFetchRef = useRef(0);
+
+  useEffect(() => {
+    currentViewRef.current = viewKey;
+  }, [viewKey]);
+
+  const fetchAvailabilities = useCallback(async (
+    monthToFetch = selectedMonth,
+    { silent = false }: { silent?: boolean } = {}
+  ) => {
+    const fetchId = ++latestFetchRef.current;
     try {
-      setIsLoading(true);
+      // En relecture discrète (après un clic sur un jour), on garde la grille
+      // affichée : pas d'écran de chargement ni de saut de défilement.
+      if (!silent) setIsLoading(true);
       const response = await fetch(
         `/api/admin/availability?month=${monthToFetch.getMonth() + 1}&year=${monthToFetch.getFullYear()}&serviceType=${selectedServiceType}`
       );
 
       if (response.ok) {
         const data = await response.json();
+        if (fetchId !== latestFetchRef.current) return;
         const availabilityMap: Record<string, Availability> = {};
 
         data.availabilities.forEach((availability: AvailabilityApiItem) => {
@@ -101,11 +121,17 @@ export default function AdminCalendarPage() {
 
         setAvailabilities(availabilityMap);
         setBookedDates(data.bookedDates || {});
+        setFullDates(
+          Object.fromEntries(
+            ((data.unavailableDates || []) as Array<{ date: string; reason: CapacityReason }>)
+              .map(({ date, reason }) => [date, reason])
+          )
+        );
       }
     } catch (error) {
       console.error("Erreur lors du chargement des disponibilités:", error);
     } finally {
-      setIsLoading(false);
+      if (!silent && fetchId === latestFetchRef.current) setIsLoading(false);
     }
   }, [selectedMonth, selectedServiceType]);
 
@@ -144,22 +170,34 @@ export default function AdminCalendarPage() {
     // Logique simplifiée:
     // - Si pas défini OU disponible → marquer comme INDISPONIBLE
     // - Si indisponible → supprimer (retour au défaut = disponible)
-    const isCurrentlyAvailable = currentAvailability ? currentAvailability.available : true;
+    // Une capacité à 0 vaut un blocage : le clic doit alors rouvrir le jour.
+    const isCurrentlyAvailable = currentAvailability
+      ? currentAvailability.available && currentAvailability.maxSlots > 0
+      : true;
     const newAvailability = !isCurrentlyAvailable;
+    // Même règle que le serveur : la capacité du jour est gardée, et un jour
+    // rouvert après une capacité à 0 repasse à 1.
+    const currentMaxSlots = currentAvailability?.maxSlots ?? 1;
+    const nextMaxSlots = newAvailability ? Math.max(currentMaxSlots, 1) : currentMaxSlots;
 
     // Mise à jour optimiste de l'UI
     const newAvailabilityData = {
       id: currentAvailability?.id || "",
       date,
       available: newAvailability,
-      maxSlots: 1,
-      notes: null,
+      maxSlots: nextMaxSlots,
+      notes: currentAvailability?.notes ?? null,
     };
 
     setAvailabilities({
       ...availabilities,
       [dateKey]: newAvailabilityData,
     });
+
+    // Si Mégane change de mois ou de service pendant l'enregistrement, la
+    // nouvelle vue a son propre chargement : ne rien réécrire par-dessus.
+    const clickViewKey = viewKey;
+    const isStillOnClickedView = () => currentViewRef.current === clickViewKey;
 
     // Sauvegarder dans la base de données
     try {
@@ -172,11 +210,15 @@ export default function AdminCalendarPage() {
           date: date.toISOString(),
           available: newAvailability,
           serviceType: selectedServiceType,
-          maxSlots: 1,
         }),
       });
 
-      if (!response.ok) {
+      if (!isStillOnClickedView()) return;
+
+      if (response.ok) {
+        // Relire le mois : jours pleins, compteurs et blocages viennent du serveur.
+        await fetchAvailabilities(selectedMonth, { silent: true });
+      } else {
         // En cas d'erreur, annuler le changement optimiste
         if (currentAvailability) {
           setAvailabilities({
@@ -192,6 +234,7 @@ export default function AdminCalendarPage() {
         console.error("Erreur lors de la sauvegarde de la disponibilité");
       }
     } catch (error) {
+      if (!isStillOnClickedView()) return;
       // En cas d'erreur, annuler le changement optimiste
       if (currentAvailability) {
         setAvailabilities({
@@ -273,7 +316,7 @@ export default function AdminCalendarPage() {
   const bookedDateKeys = new Set(Object.keys(bookedDates).filter((dateKey) => bookedDates[dateKey]?.count > 0));
   const blockedDateKeys = new Set([
     ...unavailableDateKeys,
-    ...(isHourlyService ? [] : bookedDateKeys),
+    ...Object.keys(fullDates),
   ]);
   const unavailableCount = currentMonthDateKeys.filter((dateKey) => unavailableDateKeys.has(dateKey)).length;
   const bookedCount = currentMonthDateKeys.filter((dateKey) => bookedDateKeys.has(dateKey)).length;
@@ -492,7 +535,11 @@ export default function AdminCalendarPage() {
                 const isBooked = Boolean(bookedDate?.count);
                 // PAR DÉFAUT: disponible (vert) si pas défini dans la BDD
                 const isManuallyUnavailable = availability ? !availability.available || availability.maxSlots <= 0 : false;
-                const isAvailable = !isManuallyUnavailable && (!isBooked || isHourlyService);
+                // Plein : le serveur refuserait une nouvelle garde ce jour-là. Un jour
+                // réservé mais pas plein (capacité réglée au-dessus de 1, passages à
+                // l'heure) reste cliquable pour le bloquer.
+                const isFull = fullDates[dateKey] === "BOOKED";
+                const isAvailable = !isManuallyUnavailable && !isFull;
                 const isPast = date < new Date(new Date().setHours(0, 0, 0, 0));
                 const bookingPreview = bookedDate?.bookings?.[0];
                 const bookingTitle = bookedDate?.bookings?.length
@@ -506,14 +553,20 @@ export default function AdminCalendarPage() {
                 return (
                   <button
                     key={day}
-                    onClick={() => !isPast && (!isBooked || isHourlyService) && handleDayClick(day)}
-                    disabled={isPast || (isBooked && !isHourlyService)}
+                    onClick={() => !isPast && !isFull && handleDayClick(day)}
+                    disabled={isPast || isFull}
                     title={bookingTitle}
                     className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border p-1 text-center text-sm font-bold transition ${
                       isPast
                         ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
-                        : isBooked && !isHourlyService
+                        : isFull
                         ? "cursor-not-allowed border-blue-300 bg-blue-50 text-blue-900 ring-1 ring-blue-100"
+                        : isBooked && isManuallyUnavailable
+                        ? "border-red-300 bg-red-50 text-red-900 ring-1 ring-red-100 hover:border-red-500 hover:bg-red-100"
+                        : isBooked && !isHourlyService
+                        ? // Réservé mais pas plein : fond « disponible » et pastille
+                          // « Réservé », pour le distinguer d'un jour plein (bleu).
+                          "border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500 hover:bg-emerald-100"
                         : isBooked
                         ? "border-blue-300 bg-blue-50 text-blue-900 ring-1 ring-blue-100 hover:border-blue-500 hover:bg-blue-100"
                         : isAvailable
@@ -534,7 +587,9 @@ export default function AdminCalendarPage() {
                         )}
                       </>
                     )}
-                    {!isBooked && isManuallyUnavailable && (
+                    {/* Un jour réservé mais pas plein peut aussi être bloqué : le
+                        blocage doit rester visible à côté de la réservation. */}
+                    {isManuallyUnavailable && (
                       <span className="hidden text-[10px] font-semibold leading-none text-red-700 sm:block">
                         Bloqué
                       </span>
