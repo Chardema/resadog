@@ -10,6 +10,8 @@ const extraFiles = [
   "src/lib/auth/api-error.ts",
   "src/lib/auth/password.ts",
   "src/lib/auth/register-schema.ts",
+  // Bloc « Avant d'accepter » et erreurs d'acceptation (spec 07, C21 à C27).
+  "src/lib/booking-acceptance-gate.ts",
   "src/lib/offers.ts",
   "src/lib/pets.ts",
   "src/lib/local-seo-prices.ts",

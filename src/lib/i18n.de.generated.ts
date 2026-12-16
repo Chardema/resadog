@@ -2838,5 +2838,16 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Le prix a changé : le total est maintenant de": "Der Preis hat sich geändert: Die Gesamtsumme beträgt jetzt",
   "Saisissez l'adresse de la prestation pour continuer.": "Geben Sie die Adresse für die Betreuung ein, um fortzufahren.",
   "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation sur votre carte est levée ou le paiement est remboursé intégralement.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag wird freigegeben oder die Zahlung vollständig erstattet.",
-  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht."
+  "Cette demande n’a pas encore été acceptée : son annulation est gratuite, quel que soit le délai avant le début. L’autorisation de l’acompte sur votre carte est levée ou l’acompte est remboursé intégralement, et le solde n’est pas prélevé.": "Diese Anfrage wurde noch nicht angenommen: Die Stornierung ist kostenlos, egal wie viel Zeit bis zum Beginn bleibt. Der reservierte Betrag der Anzahlung wird freigegeben oder die Anzahlung vollständig erstattet, und die Restzahlung wird nicht abgebucht.",
+  "Avant d’accepter": "Vor der Annahme",
+  "Adresse e-mail confirmée": "E-Mail-Adresse bestätigt",
+  "Fiche complète": "Profil vollständig",
+  "Date de naissance vérifiée": "Geburtsdatum bestätigt",
+  "Carte réservée environ 7 jours à partir de la demande": "Zahlungsautorisierung für etwa 7 Tage ab der Anfrage",
+  "Impossible d’accepter : la fiche de {animal} n’est pas complète.": "Annahme nicht möglich: Das Profil von {animal} ist nicht vollständig.",
+  "Impossible d’accepter : la date de naissance de {animal} n’est pas vérifiée.": "Annahme nicht möglich: Das Geburtsdatum von {animal} ist nicht bestätigt.",
+  "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Annahme nicht möglich: Die E-Mail-Adresse des Kunden ist nicht bestätigt.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
+  "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben."
 };

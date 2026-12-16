@@ -25,6 +25,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { chromium } from "playwright-core";
+import { resetRateLimits } from "./rate-limit-reset.mjs";
 
 const baseUrl = process.env.TUNNEL_AMOUNTS_BASE_URL || "http://localhost:3000";
 const databaseUrl = process.env.DATABASE_URL;
@@ -89,7 +90,7 @@ async function createClient(db, label, discountType, discountValue) {
 async function deleteClient(db, client) {
   await db.query(`DELETE FROM "User" WHERE id = $1`, [client.id]);
   await db.query(`DELETE FROM "Coupon" WHERE id = $1`, [client.couponId]);
-  await db.query(`DELETE FROM "RateLimitBucket" WHERE key LIKE $1`, [`%${client.id}%`]).catch(() => {});
+  await resetRateLimits(db).catch(() => {});
 }
 
 // Étape 3 pour 5 chiens et 15 promenades de `duration` minutes.
