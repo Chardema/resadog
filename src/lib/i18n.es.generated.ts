@@ -1179,7 +1179,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "La promenade chat n'est pas proposée par défaut. Contactez-nous pour une demande spécifique.": "Por defecto no se ofrecen paseos para gatos. Contáctenos para una solicitud específica.",
   "La publication sur Google est facultative et s’ouvre dans un nouvel onglet.": "Publicar en Google es opcional y se abre en una nueva pestaña.",
   "La race est requise": "Se requiere raza",
-  "La remise la plus avantageuse est conservée et vos Pattes restent doublées.": "Se conserva el descuento más ventajoso y sus puntos Patita permanecen duplicados.",
+  "La remise la plus avantageuse est conservée et vos Pattes restent doublées.": "Se conserva el descuento más ventajoso y sus puntos Patita siguen siendo dobles.",
   "La remise Premium ne se cumule pas avec un code promotionnel ni avec une remise automatique de la grille tarifaire. Le calcul retient automatiquement l’avantage le plus favorable ; un code non retenu n’est pas consommé.": "El descuento Premium no se puede combinar con un código promocional ni con un descuento automático en la lista de precios. El cálculo conserva automáticamente la ventaja más favorable; un código no retenido no se consume.",
   "La remise s'applique automatiquement sur les réservations.": "El descuento se aplica automáticamente a las reservas.",
   "La remise s’applique automatiquement sur toutes les réservations.": "El descuento se aplica automáticamente a todas las reservas.",
