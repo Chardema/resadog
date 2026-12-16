@@ -1993,7 +1993,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Total estimé": "Estimated total",
   "Tous les champs marqués d’un * sont nécessaires avant de pouvoir réserver.": "All fields marked with * are required before you can book.",
   "Tous les clients gagnent des Pattes à chaque réservation. Premium ajoute une remise automatique, les Pattes doublées et des avantages de confort.": "All customers earn Paw points with every booking. Premium adds automatic discount, double Paw points and convenience benefits.",
-  "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "All the practical and organizational details for your companion's stay will be communicated to you",
+  "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "We will share all the practical details of your pet’s stay with you",
   "Tous les prix, avant de réserver": "All prices, before booking",
   "Tous les tarifs": "All prices",
   "Tous les tarifs de La Patte Dorée : hébergement, garderie, garde à domicile, visites, promenades, suppléments, remises et annulation.": "All La Patte Dorée prices: accommodation, daycare, home care, visits, walks, supplements, discounts and cancellation.",

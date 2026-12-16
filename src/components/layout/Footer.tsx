@@ -38,10 +38,12 @@ export function Footer() {
   if (authenticatedAppPath && status !== "unauthenticated") return null;
   // Tunnel de réservation sur téléphone : la barre fixe du total (environ
   // 90 px) recouvrirait la fin du pied de page sans cette marge.
+  // Dès md, le sélecteur de langue fixé en bas à gauche (environ 72 px depuis
+  // le bas de l'écran) masquerait la ligne légale : marge réservée.
   const bottomPadding =
     pathname === "/booking"
-      ? "pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-12"
-      : "pb-12";
+      ? "pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-24"
+      : "pb-12 md:pb-24";
 
   return (
     <footer className={`bg-white border-t border-orange-100 pt-12 ${bottomPadding} mt-auto`}>
