@@ -15,6 +15,8 @@ import { generatedEnCatalogue } from "@/lib/i18n.en.generated";
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
 const curatedEnCatalogue: Record<string, string> = {
+  "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "The discount is applied automatically if it is better than any other offer.",
+  "Report prioritaire": "Priority rescheduling",
   // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
   "Visite chat de": "Cat visit,",
   "Visite chien de": "Dog visit,",
