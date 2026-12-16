@@ -263,7 +263,7 @@ export default function SubscriptionPage() {
                     )}
                   </label>
                   {locale !== "fr" && (
-                    <p data-no-translate lang={locale} className="-mt-2 mb-4 text-xs leading-5 text-gray-400">
+                    <p data-no-translate lang={locale} className="-mt-2 mb-4 text-center text-xs leading-5 text-gray-400">
                       {PREMIUM_LEGAL_CONSENT[locale].frenchOnly}
                     </p>
                   )}
