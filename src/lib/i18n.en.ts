@@ -1108,6 +1108,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is due. The card authorisation amount does not change.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is not due. The card authorisation amount does not change.",
   "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above.",
+  // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
+  "Voir tous les tarifs": "See all prices",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

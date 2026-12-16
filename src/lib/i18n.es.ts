@@ -1174,6 +1174,9 @@ const curatedEsCatalogue: Record<string, string> = {
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: no corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
   "Impossible d’accepter : voir les points en rouge ci-dessus.": "No se puede aceptar: consulte los puntos en rojo indicados arriba.",
+  // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
+  "Voir tous les tarifs": "Ver todos los precios",
+  "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "El justificante se ha enviado y ahora el equipo debe validarlo.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui

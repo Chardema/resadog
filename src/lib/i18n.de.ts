@@ -1599,6 +1599,9 @@ export const curatedDeCatalogue: Record<string, string> = {
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
   "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben.",
+  // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
+  "Voir tous les tarifs": "Alle Preise ansehen",
+  "Le justificatif a été transmis et doit maintenant être validé par l’équipe.": "Der Nachweis wurde gesendet und muss jetzt vom Team bestätigt werden.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, que
