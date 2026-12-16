@@ -333,7 +333,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Badge Premium": "Premium-Abzeichen",
   "Badge Premium visible dans l'espace client": "Premium-Badge im Kundenbereich sichtbar",
   "Balade attentive au rythme de votre chien autour de votre domicile, avec compte-rendu et photo au retour.": "Gehen Sie aufmerksam im Tempo Ihres Hundes durch Ihr Haus, mit Bericht und Foto bei der Rückkehr.",
-  "Balade de quartier pour garder un rythme régulier et dépenser votre chien.": "Machen Sie einen Spaziergang in der Nachbarschaft, um ein regelmäßiges Tempo einzuhalten und Ihren Hund zu trainieren.",
+  "Balade de quartier pour garder un rythme régulier et faire se dépenser votre chien.": "Machen Sie einen Spaziergang in der Nachbarschaft, um ein regelmäßiges Tempo einzuhalten und Ihren Hund zu trainieren.",
   "Balade quotidienne en pleine nature avec un chien gardé par La Patte Dorée": "Täglicher Spaziergang in der Natur mit einem von La Patte Dorée betreuten Hund",
   "Besoin d'une garde fiable dans le 77 ?": "Brauchen Sie zuverlässige Sicherheit im 77?",
   "Besoin de faire garder votre chien pendant une journée de travail, de télétravail chargé ou de sortie ? La Patte Dorée propose la garderie de jour à Bussy-Saint-Georges, des promenades et des passages chez vous, sans nuitée.": "Müssen Sie Ihren Hund an einem anstrengenden Arbeitstag, bei der Telearbeit oder beim Ausgehen betreuen lassen? La Patte Dorée bietet Tagesbetreuung in Bussy-Saint-Georges, Spaziergänge und Besuche bei Ihnen zu Hause, ohne Übernachtungen.",

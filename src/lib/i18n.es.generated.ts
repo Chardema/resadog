@@ -378,7 +378,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Badge Premium": "Insignia premium",
   "Badge Premium visible dans l'espace client": "Insignia premium visible en el área de clientes",
   "Balade attentive au rythme de votre chien autour de votre domicile, avec compte-rendu et photo au retour.": "Paseo atento al ritmo de su perro alrededor de su domicilio, con informe y foto al regresar.",
-  "Balade de quartier pour garder un rythme régulier et dépenser votre chien.": "Paseo por el barrio para mantener un ritmo regular y que su perro gaste energía.",
+  "Balade de quartier pour garder un rythme régulier et faire se dépenser votre chien.": "Paseo por el barrio para mantener un ritmo regular y que su perro gaste energía.",
   "Balade quotidienne en pleine nature": "Paseo diario en plena naturaleza",
   "Balade quotidienne en pleine nature avec un chien gardé par La Patte Dorée": "Paseo diario en la naturaleza con un perro cuidado por La Patte Dorée",
   "Balades pour les chiens, avec durée adaptée selon le besoin.": "Paseos para perros, con duración adaptada según necesidad.",
