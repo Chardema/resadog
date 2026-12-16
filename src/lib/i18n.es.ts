@@ -1120,6 +1120,11 @@ const curatedEsCatalogue: Record<string, string> = {
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Justificante añadido",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "No se ha podido guardar el justificante. Vuelva a añadirlo.",
+  // Glossaire de Traduction : « justificatif » se dit « justificante » (Design, 16/12).
+  "Justificatif de date de naissance": "Justificante de fecha de nacimiento",
+  "Ajouter le justificatif": "Añadir el justificante",
+  "Voir le justificatif": "Ver el justificante",
+  "Erreur lors de l’envoi du justificatif": "Error al enviar el justificante",
   // Lien privé de suivi (PR 3 du lot 2a, T3, T14 à T16, T22 à T25 ; en français quand la traduction manque).
   "Réponse en principe sous 48 h, une fois votre dossier complet.": "Normalmente recibirá respuesta en 48 h, una vez completo su expediente.",
   "Pour annuler ou changer votre demande, écrivez à Mégane. Ce lien sert à suivre votre demande : ne le partagez pas.": "Para cancelar o modificar su solicitud, escriba a Mégane. Este enlace sirve para seguir su solicitud: no lo comparta.",

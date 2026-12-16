@@ -243,7 +243,7 @@ describe("D3 : alert() dans la langue de la page (t(), comme le confirm() du car
   it.each([
     ["fr", "Erreur upload", "Erreur lors de l’envoi du justificatif"],
     ["en", "Upload error", "Error sending proof"],
-    ["es", "Error al subir", "Error al enviar prueba"],
+    ["es", "Error al subir", "Error al enviar el justificante"],
     ["de", "Fehler beim Hochladen des Fotos", "Fehler beim Hochladen des Nachweises"],
   ] as const)("%s", (locale, photo, proof) => {
     expect(translateFrenchText("Erreur upload", locale)).toBe(photo);
