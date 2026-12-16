@@ -57,7 +57,7 @@ const DE_PAY = "Zahlungspflichtig buchen";
 const EXPECTED = {
   fr: { button: "Payer & confirmer", formButton: "Payer & confirmer 💳", label: "Total estimé", step3: "3. Récapitulatif", unavailable: "Indisponible" },
   en: { button: "Pay & confirm", formButton: "Pay and Confirm 💳", label: "Estimated total", step3: "3. Summary", unavailable: "Unavailable" },
-  es: { button: "Pagar y confirmar", formButton: "Paga y confirma 💳", label: "Total estimado", step3: "3. Resumen", unavailable: "No disponible" },
+  es: { button: "Pagar y confirmar", formButton: "Pagar y confirmar 💳", label: "Total estimado", step3: "3. Resumen", unavailable: "No disponible" },
   de: { button: DE_PAY, formButton: `${DE_PAY} 💳`, label: "Geschätzte Gesamtsumme", step3: "3. Übersicht", unavailable: "Nicht verfügbar" },
 };
 

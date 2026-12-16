@@ -73,6 +73,22 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Page privée de suivi : jamais en cache, jamais indexée (C33). Non
+      // bloquée dans robots.txt, comme /auth, pour que le noindex soit lu.
+      {
+        source: "/suivi",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
+        source: "/api/suivi/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
       {
         source: "/api/auth/:path*",
         headers: [

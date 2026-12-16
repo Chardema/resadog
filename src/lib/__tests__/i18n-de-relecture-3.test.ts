@@ -141,7 +141,7 @@ describe("note « 5,0 / 5 » : une seule écriture, espaces insécables", () => 
     expect(home).not.toContain("Note 5,0 / 5");
     expect(home).toContain('<span data-no-translate>{formatRatingOutOfFive(5, locale)}{"\\u00a0"}·{"\\u00a0"}</span>Avis vérifiés');
     expect(home).toContain("Note <span data-no-translate>{formatRatingOutOfFive(5, locale)}</span>");
-    expect(readSource(REVIEWS)).toContain("{formatRating(averageRating, locale)}<span className=\"text-base font-normal text-gray-500\">{RATING_SCALE_SUFFIX}</span>");
+    expect(readSource(REVIEWS)).toContain("{formatRating(googleRating.rating, locale)}<span className=\"text-base font-normal text-gray-500\">{RATING_SCALE_SUFFIX}</span>");
     expect(de("Note")).toBe("Bewertung");
     expect(translateFrenchText("Note", "en")).toBe("Rated");
     expect(translateFrenchText("Note", "es")).toBe("Nota");

@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getBirthDateProofPath, hasBirthDateProof } from "@/lib/pet-birth-date-proof";
 
 interface Coupon {
   id: string;
@@ -45,6 +46,7 @@ interface ClientPet {
   species: "DOG" | "CAT";
   birthDate: string | null;
   birthDateProofUrl: string | null;
+  birthDateProofKey: string | null;
   birthDateVerifiedAt: string | null;
 }
 
@@ -773,9 +775,9 @@ export default function AdminClientsPage() {
                                       </p>
                                     </div>
                                     <div className="flex flex-col gap-2 sm:flex-row">
-                                      {pet.birthDateProofUrl ? (
+                                      {hasBirthDateProof(pet) ? (
                                         <a
-                                          href={pet.birthDateProofUrl}
+                                          href={getBirthDateProofPath(pet.id)}
                                           target="_blank"
                                           rel="noreferrer"
                                           className="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-800 hover:bg-gray-50"
@@ -817,7 +819,7 @@ export default function AdminClientsPage() {
                                             type="button"
                                             size="sm"
                                             variant={verified ? "outline" : "default"}
-                                            disabled={verifyingPetId !== null || !pet.birthDate || !pet.birthDateProofUrl}
+                                            disabled={verifyingPetId !== null || !pet.birthDate || !hasBirthDateProof(pet)}
                                             onClick={() => {
                                               setVerificationFeedback(null);
                                               setConfirmingPetId(pet.id);
