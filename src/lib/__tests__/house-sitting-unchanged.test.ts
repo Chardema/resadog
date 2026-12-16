@@ -6,7 +6,7 @@ import { calculateBookingPrice, HOUSE_SITTING_DURATION_TIERS } from "@/lib/prici
 
 // La garderie change (heure de reprise, horaires des parcs) ; la garde à
 // domicile, elle, ne doit pas bouger : préréglages, libellés et prix.
-const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
+const page = fs.readFileSync("src/components/booking/DateSelector.tsx", "utf8");
 const houseSittingBlock = page.slice(page.indexOf("  if (isHouseSitting) {"), page.indexOf('  if (serviceType === "DAY_CARE") {'));
 
 describe("garde à domicile inchangée", () => {
