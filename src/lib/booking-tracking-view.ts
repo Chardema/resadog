@@ -115,7 +115,14 @@ export function getTrackingMissingItems(booking: Pick<TrackingBooking, "pet" | "
 
 // Action côté client : fiche ou justificatif. La vérification de la date de
 // naissance relève de Mégane et ne compte pas comme un manque côté client.
-export const isClientActionItem = (item: TrackingMissingItem) => item.kind !== "verification";
+export const isClientActionItem = (item: TrackingMissingItem): item is TrackingMissingItem & { kind: "profile" | "proof" } =>
+  item.kind !== "verification";
+
+// « Dossier complet » côté client : plus rien à faire de sa part ET adresse
+// e-mail confirmée. Même règle pour la phrase d'expiration de /suivi et pour E7.
+export function isClientDossierComplete(booking: Pick<TrackingBooking, "pet" | "pets" | "client">) {
+  return !getTrackingMissingItems(booking).some(isClientActionItem) && Boolean(booking.client.emailVerified);
+}
 
 function trackingState(booking: TrackingBooking, missing: TrackingMissingItem[]): TrackingState {
   if (ACCEPTED_STATUSES.has(booking.status)) return "ACCEPTED";
@@ -154,7 +161,7 @@ export function buildTrackingView(booking: TrackingBooking): TrackingView {
     totalPrice: booking.totalPrice,
     chargedAtAcceptance: charged,
     balance: hasBalance ? { amount: booking.balanceAmount as number, dueDate: getTodayDateKey(booking.balanceDueAt as Date) } : null,
-    expiredIncomplete: state === "EXPIRED" && (missing.some(isClientActionItem) || !booking.client.emailVerified),
+    expiredIncomplete: state === "EXPIRED" && !isClientDossierComplete(booking),
     emailConfirmed: Boolean(booking.client.emailVerified),
     nothingCharged: closed && booking.status !== "CANCELLING" && (booking.payment?.capturedAmount ?? 0) === 0,
     missing: state === "TO_COMPLETE" ? missing : [],

@@ -350,6 +350,24 @@ describe("champs interdits absents (C31)", () => {
     // Adresse non confirmée : incomplet, même si la fiche l'est.
     expect(expired({ client: { ...makeBooking().client, emailVerified: null } }).expiredIncomplete).toBe(true);
   });
+
+  it("règle commune /suivi et E7 : dossier complet = rien à faire côté client et adresse confirmée", async () => {
+    const { buildTrackingView, isClientDossierComplete } = await import("@/lib/booking-tracking-view");
+    const awaitingVerification = { ...completePet, birthDateVerifiedAt: null };
+    const noProof = { ...completePet, birthDateVerifiedAt: null, birthDateProofUrl: null, birthDateProofKey: null };
+    const unverifiedEmail = { ...makeBooking().client, emailVerified: null };
+    const cases: Array<[string, Record<string, unknown>, boolean]> = [
+      ["tout est fait", {}, true],
+      ["il ne reste que la vérification par Mégane", { pet: awaitingVerification, pets: [awaitingVerification] }, true],
+      ["adresse non confirmée", { client: unverifiedEmail }, false],
+      ["pièce client manquante", { pet: noProof, pets: [noProof] }, false],
+    ];
+    for (const [, overrides, complete] of cases) {
+      const booking = makeBooking({ status: "EXPIRED", ...overrides }) as never;
+      expect(isClientDossierComplete(booking)).toBe(complete);
+      expect(buildTrackingView(booking).expiredIncomplete).toBe(!complete);
+    }
+  });
 });
 
 // Argent : le chiffre « débités à l'acceptation » est le montant capturé
@@ -459,7 +477,7 @@ describe("renvoi du lien (T16, C32)", () => {
       vi.spyOn(console, "info").mockImplementation(() => {});
     });
     afterEach(() => fs.rmSync(outbox, { recursive: true, force: true }));
-    const readOutbox = () => fs.readdirSync(outbox).map((file) => JSON.parse(fs.readFileSync(path.join(outbox, file), "utf8")));
+    const readOutbox = () => fs.readdirSync(outbox).sort().map((file) => JSON.parse(fs.readFileSync(path.join(outbox, file), "utf8")));
 
     it("un e-mail par demande dont le lien est encore valable ; rien pour une adresse inconnue", async () => {
       bookings.set("active", makeBooking());

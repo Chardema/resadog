@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { z } from "zod";
 import { sendPetBirthDateProofSubmittedAdminEmail } from "@/lib/email";
+import { alertDossierCompleted } from "@/lib/booking-dossier";
 import { calculatePetAge, isValidPetBirthDate, isPetBirthDateProofRequired } from "@/lib/pets";
 import { hasBirthDateProof } from "@/lib/pet-birth-date-proof";
 import { resolveBirthDateProofInput } from "@/lib/pet-birth-date-proof-token";
@@ -220,6 +221,9 @@ export async function PUT(
         });
       }
     }
+
+    // E4 : si cet enregistrement complète le dossier d'une demande en attente.
+    await alertDossierCompleted(existingPet);
 
     return NextResponse.json({
       pet: {

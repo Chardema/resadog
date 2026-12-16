@@ -149,7 +149,7 @@ function overlaps(first: { start: number; end: number }, second: { start: number
 }
 
 // « de Hébergement » devient « d'Hébergement » : élision devant une voyelle ou un h.
-function withDe(label: string) {
+export function withDe(label: string) {
   return /^[aeiouyhàâäéèêëîïôöùûü]/i.test(label) ? `d'${label}` : `de ${label}`;
 }
 
