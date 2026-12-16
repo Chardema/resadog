@@ -15,6 +15,8 @@ import { generatedEnCatalogue } from "@/lib/i18n.en.generated";
 // le télécharge jamais. Les entrées manuelles ci-dessous priment sur le
 // catalogue généré (scripts/generate-translations.mjs).
 const curatedEnCatalogue: Record<string, string> = {
+  "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "The discount is applied automatically if it is better than any other offer.",
+  "Report prioritaire": "Priority rescheduling",
   // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
   "Visite chat de": "Cat visit,",
   "Visite chien de": "Dog visit,",
@@ -929,7 +931,15 @@ const curatedEnCatalogue: Record<string, string> = {
   "Découvrir le programme Pattes": "Discover the Paw loyalty program",
   "Vous choisissez vos heures de dépôt et de retrait": "You choose your drop-off and pick-up times",
   "Dès 15 € / 30 min": "From 15 € / 30 min",
-  "Dès 40 € / jour": "From 40 € / day",
+  "Dès 40 € / jour (chat)": "From 40 € / day (cat)",
+  "45 € (chien)": "45 € (dog)",
+  // Lot libellés 15/12 : « empreinte bancaire » devient « authorisation » (EN britannique), « Shelf life » devient « Retention periods ».
+  "Remboursement intégral (ou libération de l'empreinte bancaire).": "Full refund (or release of the bank authorisation).",
+  "remboursement intégral ou libération de l’autorisation bancaire.": "full refund or release of the bank authorisation.",
+  "Historique des transactions et empreinte bancaire (gérés de manière sécurisée par Stripe, nous ne stockons pas vos numéros de carte complets).": "Transaction history and bank authorisation (managed securely by Stripe; we do not store your full card numbers).",
+  "est soumise à validation, notamment selon les disponibilités, le lieu de la prestation, le profil de l’animal et sa compatibilité avec les conditions d’accueil. Une autorisation bancaire est prise au moment de la réservation via Stripe. Le débit est effectué uniquement après confirmation de la disponibilité, en principe sous 48 heures.": "is subject to validation, in particular depending on availability, the location of the service, the profile of the animal and its compatibility with the reception conditions. A bank authorisation is made at the time of booking via Stripe. The debit is only made after confirmation of availability, in principle within 48 hours.",
+  "5. Durées de conservation": "5. Retention periods",
+  "Toute réservation effectuée sur La Patte Dorée est soumise à validation. Une empreinte bancaire est prise au moment de la réservation via notre partenaire Stripe. Le débit est effectué uniquement après confirmation de la disponibilité par nos soins (sous 48h).": "Any reservation made on La Patte Dorée is subject to validation. A bank authorisation is made at the time of booking via our partner Stripe. The debit is only made after we have confirmed availability (within 48 hours).",
   "Détail des tarifs & remises": "Full rates & discounts",
   "Ferrières-en-Brie": "Ferrières-en-Brie",
   "Fidélité & Avantages Premium": "Loyalty & Premium Benefits",
@@ -1045,6 +1055,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Vous n'êtes plus connecté. Votre saisie reste sur cette page, gardez-la ouverte. Connectez-vous dans un nouvel onglet, puis revenez valider ici.": "You are no longer signed in. What you typed is still on this page, so keep it open. Sign in in a new tab, then come back and submit here.",
   "Me connecter (nouvel onglet)": "Sign in (new tab)",
   "Impossible d'ouvrir cette fiche.": "We can't open this profile.",
+  "Voir la grille tarifaire": "See pricing",
+  "Tous les détails pratiques et organisationnels pour le séjour de votre compagnon vous seront communiqués": "We will share all the practical details of your pet’s stay with you",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
