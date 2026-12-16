@@ -25,7 +25,8 @@ describe("countUnit", () => {
 });
 
 describe("récapitulatif du tunnel (ligne « 1 jour x 45 € »)", () => {
-  const page = fs.readFileSync("src/app/(site)/booking/page.tsx", "utf8");
+  // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+  const page = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => fs.readFileSync(file, "utf8")).join("\n");
 
   it("passe l'unité par countUnit avec la quantité de la ligne", () => {
     expect(page).toContain("{line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}");

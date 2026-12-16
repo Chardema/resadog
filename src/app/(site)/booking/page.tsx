@@ -3,17 +3,12 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import AuthLink from "@/components/auth/AuthLink";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  AlertCircle,
   AlertTriangle,
   Check,
   CheckCircle2,
   Info,
-  LoaderCircle,
-  MessageCircleQuestion,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,58 +16,33 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { revealStepTitle } from "@/lib/booking-step-focus";
-import { getMergedVisitLine, getPetSubtotalBeforeDiscounts } from "@/lib/booking-recap-lines";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
-import { countUnit } from "@/lib/count-units";
 import {
-  BEST_ADVANTAGE_NOTICE,
-  DAY_PACK_DAYS,
-  DAY_PACK_OFFER_NOTICE,
   FIRST_BOOKING_OFFER_SERVICES,
-  FIRST_BOOKING_VISITOR_NOTICE,
   getCouponDiscountLabel,
   getDiscountSourceLabel,
   isOfferLive,
   NO_OFFERS,
-  WEEKDAY_EXCLUSION_LABELS,
   type GridDiscountSource,
 } from "@/lib/offers";
 import {
   calculateBookingPrice,
-  getDayPackHint,
   LAST_MINUTE_LABEL,
-  LAST_MINUTE_DESCRIPTION,
-  CAT_VISIT_PRICING_DESCRIPTION,
   calculateSameDayDurationMinutes,
   calculateServiceDurationMinutes,
   DOG_CARE_PERIOD_MINUTES,
-  EXTENDED_DAY_CARE_NOTICE,
-  getHouseSittingDurationTier,
-  getServiceDisplayPrice,
-  getServiceDisplayPriceForDuration,
-  isExtendedDayCareDuration,
   isValidDayCareSchedule,
   EXTRA_DURATION,
-  HOUSE_SITTING_DURATION_TIERS,
-  LONG_BOARDING_DISCOUNT_RATE,
-  LONG_BOARDING_MIN_PERIODS,
-  MIN_DISPLAY_PRICE,
-  YOUNG_ANIMAL_SURCHARGE,
   type DayPackStatus,
   type OfferPeriod,
-  type PriceLine,
 } from "@/lib/pricing";
 import {
-  BOARDING_MAX_PETS,
-  BOARDING_MAX_PETS_ERROR,
   isOvernightServiceType,
   type AppServiceType,
 } from "@/lib/services";
-import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
-import { formatBookingDateRanges, formatBookingDateSpan, formatBookingNightsSpan, formatDailyDuration, formatEuroAmount, formatPawCount, formatShortBookingDate, formatTimeRange, labelColon, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
-import { SIMULATOR_PET_CARDS } from "@/components/booking/simulatorPetCards";
-import { isDayCarePickupMissing, type DayCarePickupChoice, type DayCarePricingPet } from "@/lib/day-care-pickup";
+import { formatBookingDateSpan, formatEuroAmount, MULTIPLICATION_SIGN } from "@/lib/booking-locale-format";
+import { isDayCarePickupMissing, type DayCarePickupChoice } from "@/lib/day-care-pickup";
 import { canContinueStep2, isAddressOnlyStep2Blocker } from "@/lib/booking-step2";
 import { syncPetConfigs } from "@/lib/booking-pet-configs";
 import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE, type CouponQuote, type CouponValidateSuccess } from "@/lib/coupon-codes";
@@ -90,30 +60,17 @@ import {
   pickBarBanner,
   type CouponPriceSnapshot,
 } from "@/lib/coupon-recalc";
-import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
-import {
-  formatGermanLegalVersion,
-  GERMAN_ATTENDANCE_SUMMARY,
-  GERMAN_DEPOSIT_CANCELLATION_SUMMARY,
-  GERMAN_FULL_CANCELLATION_SUMMARY,
-  GERMAN_LEGAL_CONSENT,
-  GERMAN_PREMIUM_POSTPONEMENT,
-} from "@/lib/booking-legal-de";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { resolveCheckoutDepositPlan } from "@/lib/checkout-payment-plan";
 import {
-  getBalanceMandateLabel,
-  getPaymentPlanSummary,
   toPaymentPlanLocale,
 } from "@/lib/payment-plan-text";
 import {
-  formatPetAge,
   getPetProfileCompletion,
   isPetBirthDateVerified,
   isPetUnderOneYearOn,
 } from "@/lib/pets";
 import {
-  dateKeyToLocalDate,
   getCalendarDayDifference,
   getInclusiveCalendarDayCount,
   getTodayDateKey,
@@ -128,86 +85,20 @@ import {
   shouldRevealAddressNotice,
 } from "@/lib/booking-draft";
 import { RETOUR_TEXTS, RetourNotice } from "@/components/booking/RetourNotice";
-import { DateSelector } from "@/components/booking/DateSelector";
-import { ResidentCatsNotice } from "@/components/booking/ResidentCatsNotice";
 import { BookingHeader } from "@/components/booking/BookingHeader";
 import { buildSimulatedPets, DEFAULT_SIM_COUNTS, MAX_SIM_PETS, type SimCounts } from "@/components/booking/simulation";
-import type { BookingFormData, DateConfig, Pet, ServerDepositPlan, VisitSlot } from "@/components/booking/types";
-import { boardingDefaultTime, defaultVisitDuration, defaultVisitTime, getUniqueVisitDates, getValidVisitSlots, isHourlyService, localeCodes, type LocaleCode } from "@/components/booking/bookingShared";
+import type { BookingFormData, DateConfig, DisplayPriceLine, Pet, ServerDepositPlan, VisitSlot } from "@/components/booking/types";
+import { boardingDefaultTime, defaultVisitDuration, defaultVisitTime, formatVisitDuration, getUniqueVisitDates, getValidVisitSlots, isHourlyService, localeCodes, serviceTypes } from "@/components/booking/bookingShared";
 import { useFirstBookingOffer } from "@/components/booking/useFirstBookingOffer";
 import { usePremiumStatus } from "@/components/booking/usePremiumStatus";
 import { usePets } from "@/components/booking/usePets";
 import { useCouponCodes } from "@/components/booking/useCouponCodes";
 import { useAvailability } from "@/components/booking/useAvailability";
 import { useBookingSubmit } from "@/components/booking/useBookingSubmit";
-
-// Rappel du barème dans la case CGV : celui du paiement en deux fois quand la
-// réservation relève du plan acompte + solde (spec 07).
-const FULL_CANCELLATION_SUMMARY = "L'annulation est gratuite au moins 48 h avant le début de la garde. Passé ce délai, 50 % du montant est retenu, sous réserve des droits légaux.";
-const DEPOSIT_CANCELLATION_SUMMARY = "Pour cette réservation payée en deux fois, l'annulation est gratuite au moins 7 jours avant le début de la garde ; ensuite l'acompte est conservé et, à moins de 48 h, 50 % du montant total est retenu, sous réserve des droits légaux.";
-
-type ServiceOption = {
-  value: AppServiceType;
-  name: string;
-  unit: string;
-  description: string;
-  icon: string;
-  maxHours?: number;
-  maxPets: number;
-};
-
-const serviceTypes: ServiceOption[] = [
-  {
-    value: "BOARDING",
-    name: "Hébergement",
-    unit: "période de 24 h",
-    description: "Votre compagnon vit avec nous, avec nuit et accès canapé inclus. Le tarif suit des périodes réelles de 24 h à partir de l’arrivée.",
-    icon: "🏠",
-    maxHours: 24,
-    maxPets: BOARDING_MAX_PETS,
-  },
-  {
-    value: "HOUSE_SITTING",
-    name: "Garde à votre domicile",
-    unit: "garde",
-    description: "Une présence prolongée chez vous, sur une ou plusieurs journées sans nuitée : repas, sorties, compagnie, surveillance et respect de la routine habituelle.",
-    icon: "🛏️",
-    maxHours: 24,
-    maxPets: 3,
-  },
-  {
-    value: "DAY_CARE",
-    name: "Garderie de jour au domicile du pet-sitter",
-    unit: "jour",
-    description: "Déposez votre compagnon le matin et récupérez-le le soir. Repas, jeux, repos et promenades selon ses habitudes. Soumise à disponibilité et à compatibilité avec les animaux déjà présents.",
-    icon: "☀️",
-    maxHours: 24,
-    maxPets: 3,
-  },
-  {
-    value: "DROP_IN",
-    name: "Visite à votre domicile",
-    unit: "visite",
-    description: "Un passage ponctuel chez vous pour les repas, la litière, les soins simples, les sorties et un moment de présence.",
-    icon: "🚪",
-    maxPets: 99,
-  },
-  {
-    value: "DOG_WALKING",
-    name: "Promenade",
-    unit: "promenade",
-    description: "Balade de 30 min dans le quartier.",
-    icon: "🐾",
-    maxPets: 99,
-  },
-];
-
-type DisplayPriceLine = PriceLine & {
-  unitPrice?: number;
-  quantity?: number;
-  total?: number;
-  dateKeys?: string[];
-};
+import { BookingStep1 } from "@/components/booking/BookingStep1";
+import { BookingStep2 } from "@/components/booking/BookingStep2";
+import { BookingStep3 } from "@/components/booking/BookingStep3";
+import { BookingBottomBar } from "@/components/booking/BookingBottomBar";
 
 const serviceDefaultTimes: Record<string, { startTime: string; endTime: string }> = {
   BOARDING: { startTime: boardingDefaultTime, endTime: boardingDefaultTime },
@@ -217,36 +108,11 @@ const serviceDefaultTimes: Record<string, { startTime: string; endTime: string }
   DOG_WALKING: { startTime: defaultVisitTime, endTime: defaultVisitTime },
 };
 
-const toDayCarePricingPet = (pet: { id: string; species?: string | null; age?: number | null; birthDate?: Date | string | null }): DayCarePricingPet => ({
-  id: pet.id,
-  species: pet.species === "CAT" ? "CAT" : "DOG",
-  age: pet.age,
-  birthDate: pet.birthDate,
-});
-
 const createEmptyVisitSlot = (): VisitSlot => ({
   date: "",
   startTime: defaultVisitTime,
   duration: defaultVisitDuration(),
 });
-
-// Date de début d'une période de 24 h, avec le jour : « mer. 13/01 ».
-const formatPeriodDate = (dateKey: string, localeCode: LocaleCode) =>
-  dateKeyToLocalDate(dateKey).toLocaleDateString(localeCode, {
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-  });
-
-// « 13/01/2027 à 09:00 ».
-const timeWords: Record<LocaleCode, string> = { "fr-FR": "à", "en-GB": "at", "es-ES": "a las", "de-DE": "um" };
-
-const formatVisitDuration = (duration: number) => {
-  if (duration === 60) return "1 h";
-  if (duration === 90) return "1 h 30";
-  if (duration === 120) return "2 h";
-  return `${duration} min`;
-};
 
 export default function BookingPage() {
   const { data: session, status } = useSession();
@@ -1833,1047 +1699,148 @@ export default function BookingPage() {
             <AnimatePresence mode="wait" custom={direction}>
 
             {step === 1 && (
-              <motion.div
+              <BookingStep1
                 key={1}
-                custom={direction}
+                status={status}
+                router={router}
+                locale={locale}
+                t={t}
+                direction={direction}
+                stepTitleRef={stepTitleRef}
+                pets={pets}
+                formData={formData}
+                simCounts={simCounts}
+                setIsSimulationManual={setIsSimulationManual}
+                isSimulationManual={isSimulationManual}
+                eligiblePets={eligiblePets}
+                isSimulationMode={isSimulationMode}
+                activePets={activePets}
+                activePetIds={activePetIds}
+                totalSimPets={totalSimPets}
+                handleSelectServiceType={handleSelectServiceType}
+                updateSimCount={updateSimCount}
+                getServicePreviewForSelection={getServicePreviewForSelection}
+                formatAmount={formatAmount}
+                togglePet={togglePet}
+                goNext={goNext}
+                selectedServiceOverPetLimit={selectedServiceOverPetLimit}
+                step1CanContinue={step1CanContinue}
                 variants={variants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.3 }}
-                className="space-y-8"
-              >
-                <div>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
-                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">1. Qui gardons-nous ? 🐾</h2>
-                    {status === "authenticated" && eligiblePets.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setIsSimulationManual((prev) => !prev)}
-                        className="inline-flex items-center justify-center rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-orange-800 hover:bg-orange-100 transition-colors"
-                      >
-                        {isSimulationManual ? "Mes compagnons enregistrés" : "Simuler un tarif rapide"}
-                      </button>
-                    )}
-                  </div>
-
-                  {isSimulationMode ? (
-                    <div className="space-y-4">
-                      <div className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50/90 via-amber-50/60 to-white p-4 sm:p-5">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                          <div>
-                            <p className="text-sm font-extrabold text-gray-900">
-                              Simulez votre tarif et vérifiez nos disponibilités en direct
-                            </p>
-                            <p className="mt-0.5 text-xs sm:text-sm text-gray-600">
-                              Sélectionnez vos compagnons (jusqu&apos;à 4) pour calculer immédiatement votre tarif exact. Vos choix sont sauvegardés automatiquement.
-                            </p>
-                          </div>
-                          {status === "authenticated" && pets.length === 0 && (
-                            <Link
-                              href="/pets/new?returnTo=/booking"
-                              className="shrink-0 inline-flex items-center justify-center rounded-xl border border-orange-300 bg-white px-3.5 py-2 text-xs font-bold text-orange-800 hover:bg-orange-50"
-                            >
-                              Créer un profil
-                            </Link>
-                          )}
-                        </div>
-                      </div>
-
-                      {status === "authenticated" &&
-                        pets.some(
-                          (pet) =>
-                            !getPetProfileCompletion(pet).isComplete || !isPetBirthDateVerified(pet)
-                        ) && (
-                          <div
-                            role="alert"
-                            className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
-                          >
-                            <p className="font-bold">
-                              Profil compagnon en attente : mode simulation actif
-                            </p>
-                            <p className="mt-1">
-                              Vous pouvez simuler votre tarif et vérifier nos disponibilités dès maintenant. Pour confirmer le paiement à l&apos;étape 3, votre compagnon devra avoir un profil complet et validé.
-                            </p>
-                            <div className="mt-3 flex flex-wrap gap-2">
-                              {pets.map((pet) => (
-                                <Link
-                                  key={pet.id}
-                                  href={`/pets/${pet.id}/edit`}
-                                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-200"
-                                >
-                                  <span>🐾 {pet.name}</span>
-                                  <span>·</span>
-                                  <span>
-                                    {getPetProfileCompletion(pet).isComplete
-                                      ? "Voir le profil"
-                                      : "Compléter le profil"}
-                                  </span>
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        {SIMULATOR_PET_CARDS.map((item) => {
-                          const count = simCounts[item.key];
-                          const isSelected = count > 0;
-                          return (
-                            <div
-                              key={item.key}
-                              className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-4 transition-all ${
-                                isSelected
-                                  ? "border-orange-500 bg-orange-50/70 shadow-sm"
-                                  : "border-gray-100 bg-white hover:border-gray-200"
-                              }`}
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <div
-                                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${
-                                    isSelected ? "bg-orange-100" : "bg-gray-100"
-                                  }`}
-                                >
-                                  {item.emoji}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="font-bold text-gray-900 text-sm sm:text-base">
-                                    {item.label}
-                                  </p>
-                                  <p className="text-xs text-gray-500">{item.subtitle}</p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  aria-label={`Retirer ${item.label}`}
-                                  disabled={count <= 0}
-                                  onClick={() => updateSimCount(item.key, -1)}
-                                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-base font-extrabold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                  −
-                                </button>
-                                <span
-                                  data-no-translate
-                                  className="w-6 text-center text-base font-extrabold text-gray-900"
-                                >
-                                  {count}
-                                </span>
-                                <button
-                                  type="button"
-                                  aria-label={`Ajouter ${item.label}`}
-                                  disabled={totalSimPets >= MAX_SIM_PETS}
-                                  onClick={() => updateSimCount(item.key, 1)}
-                                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-900 bg-gray-900 text-base font-extrabold text-white hover:bg-orange-800 hover:border-orange-800 disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {totalSimPets === 0 && (
-                        <p className="text-xs font-semibold text-orange-700">
-                          Sélectionnez au moins 1 compagnon pour simuler votre tarif et vérifier les disponibilités.
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <>
-                      {pets.some((pet) => !getPetProfileCompletion(pet).isComplete || !isPetBirthDateVerified(pet)) && (
-                        <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                          <p className="font-bold">Réservation impossible pour un animal non validé</p>
-                          <p className="mt-1">Chaque animal doit avoir un profil complet et une date de naissance validée par notre équipe. Tant que la validation n’est pas terminée, l’animal ne peut pas être sélectionné et aucune réservation ne peut être créée.</p>
-                          <p className="mt-1 font-semibold">Vous recevrez un e-mail dès que votre animal sera validé et que vous pourrez réserver.</p>
-                        </div>
-                      )}
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {pets.map((pet) => {
-                          const isSelected = formData.petIds.includes(pet.id);
-                          const completion = getPetProfileCompletion(pet);
-                          const ageVerified = isPetBirthDateVerified(pet);
-                          const canBook = completion.isComplete && ageVerified;
-                          return (
-                          <div
-                            key={pet.id}
-                            onClick={() => togglePet(pet.id)}
-                            aria-disabled={!canBook}
-                            className={`rounded-2xl p-4 border-2 transition-all flex flex-col items-center gap-2 text-center ${
-                              !canBook
-                                ? "cursor-not-allowed border-amber-200 bg-amber-50/60"
-                                : isSelected
-                                  ? "cursor-pointer border-orange-500 bg-orange-50"
-                                  : "cursor-pointer border-gray-100 hover:border-gray-300"
-                            }`}
-                          >
-                            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl ${isSelected ? "bg-orange-100" : "bg-gray-100"}`}>{isSelected ? "✅" : canBook ? "🐾" : "🔒"}</div>
-                            <span className={`font-bold text-sm ${isSelected ? "text-gray-900" : "text-gray-500"}`}>{pet.name}</span>
-                            <span className="text-xs text-gray-500 leading-tight">
-                              {pet.breed || "Race inconnue"} · <span data-no-translate>{formatPetAge(pet.age, locale)}</span>
-                            </span>
-                            {!canBook && (
-                              <>
-                                <span className="text-xs font-bold text-amber-800">
-                                  {!completion.isComplete
-                                    ? `${completion.percentage} % complété, réservation bloquée`
-                                    : "Réservation bloquée : validation de l’âge en attente"}
-                                </span>
-                                <Link
-                                  href={`/pets/${pet.id}/edit`}
-                                  onClick={(event) => event.stopPropagation()}
-                                  className="rounded-md bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-200"
-                                >
-                                  {completion.isComplete ? "Voir le profil" : "Compléter le profil"}
-                                </Link>
-                              </>
-                            )}
-                          </div>
-                        )})}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-900 mb-4">2. Quel service ? 🏠</h2>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    {serviceTypes.map((s) => {
-                      const displayPrice = getServiceDisplayPrice(s.value);
-                      const selectedPets = activePets.filter((pet) => activePetIds.includes(pet.id));
-                      const hasSelectedCat = selectedPets.some((pet) => pet.species === "CAT");
-                      const isCatWalkRequestOnly = s.value === "DOG_WALKING" && hasSelectedCat;
-                      const isMaxPetsDisabled = activePetIds.length > 0 && s.maxPets < activePetIds.length;
-                      const isDisabled = isMaxPetsDisabled || isCatWalkRequestOnly;
-                      const selectionPreview = getServicePreviewForSelection(s.value);
-                      return (
-                      <div key={s.value} onClick={() => !isDisabled && handleSelectServiceType(s.value)}
-                        className={`relative p-6 rounded-2xl border-2 transition-all ${isDisabled ? "opacity-50 cursor-not-allowed bg-gray-50" : "cursor-pointer hover:border-gray-300"} ${!isDisabled && formData.serviceType === s.value ? "border-orange-500 bg-orange-50" : "border-gray-100"}`}
-                      >
-                        {isMaxPetsDisabled && <div className="absolute top-2 right-2 bg-red-100 text-red-600 text-[10px] font-bold px-2 py-1 rounded-full">Max {s.maxPets}</div>}
-                        {isCatWalkRequestOnly && <div className="absolute top-2 right-2 bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-1 rounded-full">Chat sur demande</div>}
-                        <div className="text-3xl mb-2">{s.icon}</div>
-                        <div>
-                          <h3 className="font-bold text-gray-900">{s.name}</h3>
-                          {s.value === "HOUSE_SITTING" ? (
-                            <div className="mt-1 space-y-2 text-sm">
-                              <p data-no-translate className="font-bold text-emerald-700">{t("À partir de")} {formatAmount(displayPrice.dogPrice)}</p>
-                              <div className="grid gap-1 text-xs text-gray-600 sm:grid-cols-3">
-                                {HOUSE_SITTING_DURATION_TIERS.map((tier) => (
-                                  <span data-no-translate key={tier.label}>{t(tier.label)}{labelColon(locale)} <span className="whitespace-nowrap">🐕 {formatAmount(tier.prices.DOG)}</span> · <span className="whitespace-nowrap">🐈 {formatAmount(tier.prices.CAT)}</span></span>
-                                ))}
-                              </div>
-                            </div>
-                          ) : (
-                            <div data-no-translate className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-sm">
-                              <span className="whitespace-nowrap text-orange-700 font-bold">🐕 {formatAmount(displayPrice.dogPrice)}</span>
-                              <span className="whitespace-nowrap text-blue-600 font-bold">
-                                🐈 {displayPrice.catRequestOnly ? t("sur demande") : formatAmount(displayPrice.catPrice)}
-                              </span>
-                              <span className="text-gray-500">/ {t(displayPrice.unit)}</span>
-                              {displayPrice.durationMinutes && (
-                                <span className="text-gray-500">{displayPrice.durationMinutes} min</span>
-                              )}
-                            </div>
-                          )}
-                          {selectionPreview && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-3 py-1 text-xs font-bold text-white">
-                              <span>{t("Votre sélection")}{labelColon(locale)}</span>
-                              <span data-no-translate className="text-orange-300">
-                                {formatAmount(selectionPreview.amount)} / {t(selectionPreview.unitLabel)}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                        <p className="mt-3 text-sm leading-5 text-gray-500">{s.description}</p>
-                        {s.value === "BOARDING" && (
-                          <p className="mt-2 text-xs leading-5 text-gray-600">
-                            Toute période de 24 h commencée est due : 24 h 01 compte deux périodes. Chiot de moins d’un an : +{YOUNG_ANIMAL_SURCHARGE} € par période. Remise de {LONG_BOARDING_DISCOUNT_RATE * 100} % dès {LONG_BOARDING_MIN_PERIODS} périodes.
-                          </p>
-                        )}
-                        {s.value === "DAY_CARE" && (
-                          <p className="mt-2 text-xs leading-5 text-gray-600">
-                            {EXTENDED_DAY_CARE_NOTICE} Chiot de moins d’un an : +{YOUNG_ANIMAL_SURCHARGE} € par jour.
-                          </p>
-                        )}
-                        {s.value === "DROP_IN" && (
-                          <p className="mt-2 text-xs leading-5 text-gray-600">
-                            Puis +{EXTRA_DURATION.DROP_IN.extraRate} € par tranche de {EXTRA_DURATION.DROP_IN.increment} min : chien {getServiceDisplayPriceForDuration("DROP_IN", "DOG", 60)} / {getServiceDisplayPriceForDuration("DROP_IN", "DOG", 90)} / {getServiceDisplayPriceForDuration("DROP_IN", "DOG", 120)} € et chat {getServiceDisplayPriceForDuration("DROP_IN", "CAT", 60)} / {getServiceDisplayPriceForDuration("DROP_IN", "CAT", 90)} / {getServiceDisplayPriceForDuration("DROP_IN", "CAT", 120)} € pour 60 / 90 / 120 min.
-                          </p>
-                        )}
-                        {s.value === "DOG_WALKING" && (
-                          <p className="mt-2 text-xs leading-5 text-gray-600">
-                            30 min incluses, puis +{EXTRA_DURATION.DOG_WALKING.extraRate} € par tranche de 30 min commencée : {getServiceDisplayPriceForDuration("DOG_WALKING", "DOG", 60)} € / 60 min, {getServiceDisplayPriceForDuration("DOG_WALKING", "DOG", 90)} € / 90 min, {getServiceDisplayPriceForDuration("DOG_WALKING", "DOG", 120)} € / 120 min.
-                          </p>
-                        )}
-                      </div>
-                    )})}
-                  </div>
-                  {selectedServiceOverPetLimit && formData.serviceType === "BOARDING" && (
-                    <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                      <p className="font-bold">{BOARDING_MAX_PETS_ERROR}</p>
-                      <p className="mt-1">Sélectionnez un seul animal pour l’hébergement, ou choisissez un autre service.</p>
-                    </div>
-                  )}
-                  {(formData.serviceType === "BOARDING" || formData.serviceType === "DAY_CARE") && (
-                    <div className="mt-4">
-                      <ResidentCatsNotice />
-                    </div>
-                  )}
-                  <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4 text-xs leading-5 text-gray-600">
-                    Chaque animal est facturé au tarif complet correspondant à son espèce et au service choisi. Pour une visite ou promenade partagée, le supplément de durée n’est compté qu’une fois. <Link href="/tarifs" target="_blank" className="font-bold text-orange-700 underline underline-offset-4">Voir tous les tarifs et conditions.</Link>
-                  </div>
-                </div>
-
-                {/* Sous 768 px, comme l'étape 2 : la barre du bas porte déjà « Choisir les dates → »,
-                    la rangée ne garde que « Annuler » (44 px de haut sous 480 px). À partir de 768 px,
-                    « Continuer vers les dates » à côté de « Annuler », libellé sur deux lignes plutôt
-                    que hors de la carte. */}
-                <div className="flex gap-4 max-[479px]:flex-col-reverse max-[479px]:gap-2">
-                    <Button type="button" variant="ghost" onClick={() => router.push(status === "authenticated" ? "/dashboard" : "/")} className="flex-1 h-14 rounded-xl text-gray-500 max-[479px]:flex-none max-[479px]:h-11">Annuler</Button>
-                    <Button type="button" onClick={goNext} disabled={!step1CanContinue} className="flex-[2] min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl text-lg bg-gray-900 hover:bg-orange-800 max-md:hidden">Continuer vers les dates</Button>
-                </div>
-              </motion.div>
+              />
             )}
 
             {step === 2 && (
-              <motion.div
+              <BookingStep2
                 key={2}
-                custom={direction}
+                t={t}
+                locale={locale}
+                localeCode={localeCode}
+                direction={direction}
+                stepTitleRef={stepTitleRef}
+                useSameDates={useSameDates}
+                formData={formData}
+                setFormData={setFormData}
+                visitSlots={visitSlots}
+                setVisitSlots={setVisitSlots}
+                activePets={activePets}
+                activePetIds={activePetIds}
+                petConfigs={petConfigs}
+                setPetConfigs={setPetConfigs}
+                dayCarePickup={dayCarePickup}
+                setDayCarePickup={setDayCarePickup}
+                addressNotRestored={addressNotRestored}
+                pastDatesNotice={pastDatesNotice}
+                addressNoticeRef={addressNoticeRef}
+                couponPriceUpdate={couponPriceUpdate}
+                availabilityStatus={availabilityStatus}
+                calculateTotalPrice={calculateTotalPrice}
+                formatAmount={formatAmount}
+                couponTexts={couponTexts}
+                couponPriceStale={couponPriceStale}
+                originalDisplayedTotal={originalDisplayedTotal}
+                selectedPricing={selectedPricing}
+                lastMinuteTotal={lastMinuteTotal}
+                finalDisplayedTotal={finalDisplayedTotal}
+                showFirstBookingVisitorNotice={showFirstBookingVisitorNotice}
+                visitorFirstBookingEstimate={visitorFirstBookingEstimate}
+                goNext={goNext}
+                goBack={goBack}
+                dayCarePickupMissing={dayCarePickupMissing}
+                step2CanContinue={step2CanContinue}
+                step2AddressOnlyBlocker={step2AddressOnlyBlocker}
+                renderCouponField={renderCouponField}
+                renderCouponBanner={renderCouponBanner}
+                renderStaleTotal={renderStaleTotal}
                 variants={variants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.3 }}
-                className="space-y-8"
-              >
-                 <div className="flex justify-between items-center">
-                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">2. Quand ? 📅</h2>
-                 </div>
-                 {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
-
-                 <div className="space-y-6 sm:rounded-3xl sm:bg-gray-50 sm:p-6">
-                     {useSameDates ? (
-                         <DateSelector
-                            config={{ startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }}
-                            onChange={(c) => {
-                                setFormData(p => ({ ...p, startDate: c.startDate, endDate: c.endDate, startTime: c.startTime, endTime: c.endTime }));
-                                setVisitSlots(c.visitSlots);
-                            }}
-                            serviceType={formData.serviceType}
-                            pricingPets={activePets.filter((pet) => activePetIds.includes(pet.id)).map(toDayCarePricingPet)}
-                            dayCarePickup={dayCarePickup.all}
-                            onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, all: choice }))}
-                         />
-                     ) : (
-                         <div className="space-y-6">
-                             {activePetIds.map(id => {
-                                 const pet = activePets.find(p => p.id === id);
-                                 const config = petConfigs[id];
-                                 if (!pet || !config) return null;
-                                 return (
-                                     <div key={id} className="bg-white p-4 rounded-2xl border border-gray-200">
-                                         <h4 className="font-bold text-gray-900 mb-3 flex items-center gap-2">🐾 Dates pour {pet.name}</h4>
-                                         <DateSelector
-                                            config={config}
-                                            onChange={(c) => setPetConfigs(p => ({...p, [id]: c}))}
-                                            serviceType={formData.serviceType}
-                                            pricingPets={[toDayCarePricingPet(pet)]}
-                                            dayCarePickup={dayCarePickup[id]}
-                                            onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, [id]: choice }))}
-                                         />
-                                     </div>
-                                 );
-                             })}
-                         </div>
-                     )}
-
-                     {isHourlyService(formData.serviceType) && (
-                       <div className="space-y-2">
-                         {addressNotRestored && !formData.serviceAddress.trim() && (
-                           <RetourNotice
-                             ref={addressNoticeRef}
-                             tabIndex={-1}
-                             className="mb-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
-                           >
-                             {RETOUR_TEXTS.T6a}
-                           </RetourNotice>
-                         )}
-                         <Label htmlFor="service-address">Adresse de la prestation</Label>
-                         <Input
-                           id="service-address"
-                           autoComplete="street-address"
-                           value={formData.serviceAddress}
-                           onChange={(e) => setFormData({ ...formData, serviceAddress: e.target.value })}
-                           placeholder="Numéro, rue, code postal et ville"
-                           className="h-12 bg-white"
-                         />
-                         {step2AddressOnlyBlocker && (
-                           <p className="text-sm leading-5 text-gray-700 md:hidden">Saisissez l&apos;adresse de la prestation pour continuer.</p>
-                         )}
-                         <p className="text-xs text-gray-500">Utilisée uniquement pour organiser cette visite ou promenade.</p>
-                         {formData.serviceType === "DROP_IN" && (
-                           <p className="text-sm leading-6 text-orange-800">{CAT_VISIT_PRICING_DESCRIPTION} Choisissez un planning commun pour les passages partagés.</p>
-                         )}
-                       </div>
-                     )}
-
-                     {!dayCarePickupMissing && (availabilityStatus.checking || availabilityStatus.message) && (
-                       <div role="status" aria-live="polite" className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${availabilityStatus.checking
-                         ? "border-blue-200 bg-blue-50 text-blue-900"
-                         : availabilityStatus.available
-                           ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                           : "border-red-200 bg-red-50 text-red-800"}`}>
-                         {availabilityStatus.checking
-                           ? <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin" />
-                           : availabilityStatus.available
-                             ? <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
-                             : <AlertCircle className="mt-0.5 size-5 shrink-0" />}
-                         <div>
-                           <p className="font-bold">{t(availabilityStatus.checking ? "Vérification des disponibilités…" : availabilityStatus.message)}</p>
-                           {!availabilityStatus.checking && availabilityStatus.unavailableDates.length > 0 && (
-                             <p className="mt-1 font-normal">{t("Dates concernées")}{labelColon(locale)} {availabilityStatus.unavailableDates.map((date) => formatShortBookingDate(date, localeCode)).join(", ")}</p>
-                           )}
-                         </div>
-                       </div>
-                     )}
-                 </div>
-
-                 {/* Total Price Bar */}
-                 {calculateTotalPrice() > 0 && !dayCarePickupMissing && (
-                     <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-5 sm:p-6 rounded-3xl grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                         <div>
-                             <p className="text-gray-400 text-sm">Total estimé</p>
-                             {couponPriceStale ? renderStaleTotal("coupon-price-status-box", "box") : (
-                             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                {couponPriceUpdate ? (
-                                  <>
-                                    {/* M-A : ancien total barré, nouveau total, « Mis à jour ». */}
-                                    <span data-no-translate className="text-lg text-gray-500 line-through decoration-2">
-                                      {formatAmount(couponPriceUpdate.before)}
-                                    </span>
-                                    <span className="text-3xl font-bold text-green-400">
-                                      {formatAmount(finalDisplayedTotal)}
-                                    </span>
-                                    <span data-no-translate className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                                      <Check className="size-3" aria-hidden="true" />
-                                      {couponTexts.updatedBadge}
-                                    </span>
-                                  </>
-                                ) : selectedPricing.discountAmount > 0 ? (
-                                  <>
-                                    <span className="text-lg text-gray-500 line-through decoration-red-500/50 decoration-2">
-                                      {formatAmount(originalDisplayedTotal + lastMinuteTotal)}
-                                    </span>
-                                    <span className="text-3xl font-bold text-green-400">
-                                      {formatAmount(finalDisplayedTotal)}
-                                    </span>
-                                  </>
-                                ) : (
-                                  <div className="text-3xl font-bold">{formatAmount(finalDisplayedTotal)}</div>
-                                )}
-                             </div>
-                             )}
-                             {showFirstBookingVisitorNotice && (
-                               <div className="mt-2 text-xs leading-5 text-emerald-200">
-                                 <p className="font-semibold">{FIRST_BOOKING_VISITOR_NOTICE}</p>
-                                 {visitorFirstBookingEstimate !== null && visitorFirstBookingEstimate < finalDisplayedTotal && (
-                                   <p>Prix estimé avec l’offre : {formatAmount(visitorFirstBookingEstimate)} (non déduit du total)</p>
-                                 )}
-                               </div>
-                             )}
-                         </div>
-                             {renderCouponField("dark")}
-                     </div>
-                 )}
-
-                 {/* Ordinateur : 32 px entre le bandeau et les boutons, donnés par le
-                     space-y-8 du parent ; une marge sur ce conteneur (mb-3) la
-                     remplacerait (space-y passe par :where) et la réduirait à 12 px.
-                     Vide : display none, aucun espace. */}
-                 <div className="hidden md:block empty:hidden">{renderCouponBanner("inline")}</div>
-
-                 {/* Sous 480 px, comme l'étape 1 : bouton principal en pleine largeur, « Retour »
-                     dessous (44 px de haut). À côté de « Retour », « Voir le récapitulatif → »
-                     dépassait de la carte à 320 px (103 px de bouton). Au-dessus, libellé
-                     sur deux lignes plutôt que hors de la carte. */}
-                 <div className="flex gap-4 max-[479px]:flex-col-reverse max-[479px]:gap-2">
-                  <Button type="button" variant="outline" onClick={goBack} className="flex-1 h-14 rounded-xl max-[479px]:flex-none max-[479px]:h-11">Retour</Button>
-                  {/* Sans reprise choisie, sur mobile, un seul bouton grisé : celui de la barre du bas.
-                      Bouton et phrase sur l'adresse dans un même bloc : la phrase reste
-                      sous le bouton, y compris en flex-col-reverse sous 480 px. */}
-                  {/* Sous 768 px la barre du bas porte déjà « Voir le récapitulatif » : ce bouton et sa phrase ne s'affichent qu'à partir de md
-                      (sous md, la phrase est sous le champ adresse). */}
-                  <div className="flex-1 min-w-0 max-[479px]:flex-none max-md:hidden">
-                    <Button type="button" onClick={goNext} disabled={!step2CanContinue} className="w-full min-w-0 h-auto min-h-14 whitespace-normal leading-tight rounded-xl bg-gray-900 hover:bg-orange-800">{dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}</Button>
-                    {step2AddressOnlyBlocker && (
-                      <p className="mt-2 text-sm leading-5 text-gray-700">Saisissez l&apos;adresse de la prestation pour continuer.</p>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
+              />
             )}
 
             {step === 3 && (
-              <motion.div
+              <BookingStep3
                 key={3}
-                custom={direction}
+                status={status}
+                locale={locale}
+                t={t}
+                localeCode={localeCode}
+                direction={direction}
+                stepTitleRef={stepTitleRef}
+                pets={pets}
+                isLoading={isLoading}
+                useSameDates={useSameDates}
+                legalAccepted={legalAccepted}
+                setLegalAccepted={setLegalAccepted}
+                setAcceptedMandateKey={setAcceptedMandateKey}
+                setPriceIssueOpen={setPriceIssueOpen}
+                setPriceIssueSent={setPriceIssueSent}
+                setPriceIssueError={setPriceIssueError}
+                formData={formData}
+                setFormData={setFormData}
+                visitSlots={visitSlots}
+                setIsSimulationManual={setIsSimulationManual}
+                eligiblePets={eligiblePets}
+                activePets={activePets}
+                activePetIds={activePetIds}
+                petConfigs={petConfigs}
+                notesNotRestored={notesNotRestored}
+                isPremium={isPremium}
+                recapTitleRef={recapTitleRef}
+                couponRecalc={couponRecalc}
+                couponPriceUpdate={couponPriceUpdate}
+                bookingConflict={bookingConflict}
+                reviewTotalPending={reviewTotalPending}
+                calculatePriceDetailForPet={calculatePriceDetailForPet}
+                formatAmount={formatAmount}
+                couponTexts={couponTexts}
+                getHourlyDurationSummary={getHourlyDurationSummary}
+                getDurationCounts={getDurationCounts}
+                appliedCouponCode={appliedCouponCode}
+                couponPriceStale={couponPriceStale}
+                originalDisplayedTotal={originalDisplayedTotal}
+                standardPricing={standardPricing}
+                selectedPricing={selectedPricing}
+                premiumPricing={premiumPricing}
+                customTotalKeptWithPremium={customTotalKeptWithPremium}
+                selectedDiscountLabel={selectedDiscountLabel}
+                lastMinuteTotal={lastMinuteTotal}
+                finalDisplayedTotal={finalDisplayedTotal}
+                estimatedPaws={estimatedPaws}
+                standardPaws={standardPaws}
+                premiumPreviewTotal={premiumPreviewTotal}
+                premiumPreviewSavings={premiumPreviewSavings}
+                premiumPreviewPaws={premiumPreviewPaws}
+                planLocale={planLocale}
+                depositTerms={depositTerms}
+                depositTermsKey={depositTermsKey}
+                balanceMandateAccepted={balanceMandateAccepted}
+                balanceMandateMissing={balanceMandateMissing}
+                goBack={goBack}
+                canConfirmAndPay={canConfirmAndPay}
+                payBlocked={payBlocked}
+                renderCouponField={renderCouponField}
+                renderCouponBanner={renderCouponBanner}
+                renderStaleTotal={renderStaleTotal}
                 variants={variants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: 0.3 }}
-                className="space-y-6"
-              >
-                    <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Derniers détails 📝</h2>
-                    {canConfirmAndPay && renderCouponField("light")}
-                    {/* Refus 409 : récapitulatif à jour, entouré en doré. */}
-                    <div className={`bg-orange-50 p-6 rounded-3xl border ${bookingConflict ? "border-amber-500 ring-2 ring-amber-400" : "border-orange-100"}`}>
-                        <h3 ref={recapTitleRef} tabIndex={-1} className="font-bold text-orange-900 mb-4 scroll-mt-32 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">Récapitulatif</h3>
-                        {isHourlyService(formData.serviceType) && (
-                          <div className="mb-4 rounded-xl border border-orange-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                            <span className="font-bold text-gray-900">Adresse : </span>
-                            {formData.serviceAddress}
-                          </div>
-                        )}
-                        {formData.serviceType === "HOUSE_SITTING" && (() => {
-                          const durationMinutes = calculateSameDayDurationMinutes(formData);
-                          const durationTier = getHouseSittingDurationTier(durationMinutes);
-                          const dayCount = getInclusiveCalendarDayCount(formData.startDate, formData.endDate);
-                          if (!durationTier) return null;
-                          return (
-                            <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">Journées : </span>{dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">Horaires quotidiens : </span>{formatTimeRange(formData.startTime, formData.endTime, locale)} · {formatDailyDuration(durationMinutes, locale)} · <span data-no-translate>{t(durationTier.label)}</span></p>
-                              <p className="mt-1 text-xs text-gray-500">Aucune nuitée incluse.</p>
-                            </div>
-                          );
-                        })()}
-                        {formData.serviceType === "DAY_CARE" && (() => {
-                          const durationMinutes = calculateSameDayDurationMinutes(formData);
-                          const dayCount = getInclusiveCalendarDayCount(formData.startDate, formData.endDate);
-                          if (!isValidDayCareSchedule(formData)) return null;
-                          return (
-                            <div className="mb-4 rounded-xl border border-emerald-200 bg-white/80 px-4 py-3 text-sm text-gray-700">
-                              <p><span className="font-bold text-gray-900">{t("Journées :")}</span> {dayCount} · {formatBookingDateSpan([formData.startDate, formData.endDate], locale)}</p>
-                              <p className="mt-1"><span className="font-bold text-gray-900">{t("Horaires quotidiens :")}</span> {formatTimeRange(formData.startTime, formData.endTime, locale)} · {formatDailyDuration(durationMinutes, locale)}</p>
-                              {isExtendedDayCareDuration(durationMinutes) && <p className="mt-1 text-xs font-semibold text-amber-800">{t(EXTENDED_DAY_CARE_NOTICE)}</p>}
-                              <p className="mt-1 text-xs text-gray-500">{t("Aucune nuitée incluse.")}</p>
-                            </div>
-                          );
-                        })()}
-                        {(formData.serviceType === "BOARDING" || formData.serviceType === "DAY_CARE") && (
-                          <div className="mb-4">
-                            <ResidentCatsNotice compact />
-                          </div>
-                        )}
-                        <div aria-busy={couponRecalc.kind === "pending" || undefined} className={`space-y-4 text-sm text-gray-700 ${couponPriceStale ? "[&_.text-gray-900]:text-gray-500 [&_.text-green-600]:text-gray-500" : ""}`}>
-                            {activePetIds.map(id => {
-                                const pet = activePets.find(p => p.id === id);
-                                const config = useSameDates
-                                    ? { startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }
-                                    : petConfigs[id];
-                                if(!pet || !config) return null;
-
-                                const details = calculatePriceDetailForPet(config, pet);
-                                const selectedSlots = getValidVisitSlots(config.visitSlots);
-                                const rateLines = details.priceLines?.filter((line) => line.type === "base") || [];
-                                const durationExtraTotal = details.priceLines?.find((line) => line.label === "Durée prolongée")?.amount || 0;
-                                const otherSurchargeLines = details.priceLines?.filter((line) =>
-                                  line.type === "surcharge" &&
-                                  line.label !== "Durée prolongée" &&
-                                  line.label !== LAST_MINUTE_LABEL
-                                ) || [];
-                                // Sous-total avant remise : la remise unique et la dernière minute
-                                // apparaissent une seule fois, dans le total.
-                                const petSubtotalBeforeDiscounts = getPetSubtotalBeforeDiscounts(details);
-                                // Même durée : une ligne « n × prix unitaire », hors dernière minute et remises.
-                                const mergedVisitLine = isHourlyService(formData.serviceType)
-                                  ? getMergedVisitLine({
-                                      priceLines: details.priceLines,
-                                      durationExtraTotal,
-                                      slotDurations: selectedSlots.map((slot) => slot.duration),
-                                    })
-                                  : null;
-                                const uniformVisitDuration = mergedVisitLine !== null;
-                                const mergedHourlyDateSummary = uniformVisitDuration
-                                  ? formatBookingDateRanges(selectedSlots.map((slot) => slot.date), locale)
-                                  : "";
-
-                                return (
-                                    <div key={id} className="border-b border-orange-200 pb-4">
-                                        <div className="flex justify-between items-center mb-3">
-                                            <div className="font-bold text-gray-900">🐾 {pet.name}</div>
-                                            <div className="font-bold text-gray-900">{formatAmount(petSubtotalBeforeDiscounts)}</div>
-                                        </div>
-
-                                        <div className="rounded-2xl bg-white/80 border border-orange-100 p-4 space-y-2">
-                                          <div className="flex items-center justify-between gap-4 text-xs font-bold uppercase tracking-wide text-orange-800">
-                                            <span>Détail du prix</span>
-                                            {isHourlyService(formData.serviceType) && selectedSlots.length > 0 && (
-                                              <span className="text-xs font-semibold normal-case tracking-normal text-gray-500">{getDurationCounts(selectedSlots)}</span>
-                                            )}
-                                          </div>
-
-                                          {mergedVisitLine ? (
-                                            <div className="flex items-start justify-between gap-4 text-xs text-gray-700">
-                                              <div className="min-w-0">
-                                                <p className="font-semibold text-gray-900">
-                                                  {t(pet.species === "CAT" ? "Visite chat de" : "Visite chien de")} {formatVisitDuration(selectedSlots[0].duration)}
-                                                </p>
-                                                <p className="mt-0.5 text-gray-500">
-                                                  {mergedVisitLine.quantity} {t(mergedVisitLine.quantity > 1 ? "visites" : "visite")}{MULTIPLICATION_SIGN}{formatAmount(mergedVisitLine.unitPrice)}
-                                                </p>
-                                                {mergedHourlyDateSummary && (
-                                                  <p className="mt-0.5 text-orange-700">
-                                                    Dates concernées : {mergedHourlyDateSummary}
-                                                  </p>
-                                                )}
-                                              </div>
-                                              <span className="shrink-0 font-semibold text-gray-900">{formatAmount(mergedVisitLine.total)}</span>
-                                            </div>
-                                          ) : rateLines.map((line, idx) => {
-                                            const dateSummary = formatBookingDateRanges(line.dateKeys, locale);
-                                            // Hébergement : nuits comptées sur les dates (arrivée, départ), pas sur les périodes de 24 h facturées.
-                                            const nightsSummary = isOvernightServiceType(formData.serviceType) ? formatBookingNightsSpan(line.dateKeys, locale, config.endDate) : "";
-                                            return (
-                                              <div key={`${line.label}-${idx}`} className="flex items-start justify-between gap-4 text-xs text-gray-700">
-                                                <div className="min-w-0">
-                                                  <p className="font-semibold text-gray-900">{line.label}</p>
-                                                  <p className="mt-0.5 text-gray-500">
-                                                    {line.quantity || 1} {countUnit(details.breakdown, line.quantity || 1)}{MULTIPLICATION_SIGN}{formatAmount(line.unitPrice || 0)}
-                                                  </p>
-                                                  {nightsSummary ? (
-                                                    <p data-no-translate className="mt-0.5 text-orange-700">{nightsSummary}</p>
-                                                  ) : dateSummary && (
-                                                    <p className="mt-0.5 text-orange-700">
-                                                      Dates concernées : {dateSummary}
-                                                    </p>
-                                                  )}
-                                                </div>
-                                                <span className="shrink-0 font-semibold text-gray-900">{formatAmount(line.total || line.amount)}</span>
-                                              </div>
-                                            );
-                                          })}
-
-                                          {isHourlyService(formData.serviceType) && getHourlyDurationSummary() && (
-                                            <div className="text-xs text-gray-500">
-                                              {getHourlyDurationSummary()}
-                                            </div>
-                                          )}
-
-                                          {!uniformVisitDuration && durationExtraTotal > 0 && (
-                                            <div className="flex justify-between gap-4 text-xs text-orange-700">
-                                              <span>Supplément durée prolongée</span>
-                                              <span>+{formatAmount(durationExtraTotal)}</span>
-                                            </div>
-                                          )}
-
-                                          {otherSurchargeLines.map((line, idx) => (
-                                            <div key={idx} className="flex justify-between gap-4 text-xs text-orange-700">
-                                              <span>{line.label}</span>
-                                              <span>+{formatAmount(line.amount)}</span>
-                                            </div>
-                                          ))}
-
-                                          <div className="flex justify-between gap-4 pt-2 border-t border-orange-100 text-sm font-bold text-gray-900">
-                                            <span>Sous-total {pet.name}</span>
-                                            <span>{formatAmount(petSubtotalBeforeDiscounts)}</span>
-                                          </div>
-                                        </div>
-
-                                        {details.offerPeriods.length > 0 && (
-                                          <div className="mt-3 rounded-xl bg-emerald-50/70 p-3 text-xs text-emerald-950 space-y-1">
-                                            <p className="font-bold">Offre semaine -15 % : détail par période de 24 h</p>
-                                            {details.offerPeriods.map((period) => (
-                                              <div key={period.dateKey} className="flex justify-between gap-3">
-                                                <span>{formatPeriodDate(period.dateKey, localeCode)}</span>
-                                                <span className={period.eligible ? "font-semibold" : "text-gray-600"}>
-                                                  {period.eligible ? "-15 %" : `${t("Plein tarif")} (${t(WEEKDAY_EXCLUSION_LABELS[period.reason!])})`}
-                                                </span>
-                                              </div>
-                                            ))}
-                                            {selectedPricing.source !== "WEEKDAY" && details.offerPeriods.some((period) => period.eligible) && (
-                                              <p className="pt-1 text-gray-600">L’offre semaine n’est pas appliquée : une autre remise est plus intéressante pour vous.</p>
-                                            )}
-                                          </div>
-                                        )}
-
-                                        {(() => {
-                                          // Forfait garderie (offre 3) : seulement pour un chien, offre active.
-                                          if ((pet.species || "DOG") !== "DOG") return null;
-                                          const dayPackHint = getDayPackHint(details.dayPack, details.isPuppy);
-                                          const dayPackNotRetained = details.gridSource === "DAY_PACK" && selectedPricing.source !== "DAY_PACK";
-                                          if (!dayPackHint && !dayPackNotRetained) return null;
-                                          return (
-                                            <div className="mt-3 rounded-xl bg-emerald-50/70 p-3 text-xs text-emerald-950 space-y-1">
-                                              {dayPackHint?.kind === "OFFER" && <p className="font-semibold">{DAY_PACK_OFFER_NOTICE}</p>}
-                                              {dayPackHint?.kind === "NEXT_DAY" && (
-                                                <p className="font-semibold">
-                                                  {dayPackHint.day === DAY_PACK_DAYS
-                                                    ? "Le 5e jour consécutif porte le total à"
-                                                    : "Un jour consécutif de plus porte le total à"}{" "}
-                                                  {formatAmount(dayPackHint.totalAtNextDay)}
-                                                </p>
-                                              )}
-                                              {dayPackNotRetained && (
-                                                <p className="text-gray-600">Le forfait garderie n’est pas appliqué : une autre remise est plus intéressante pour vous.</p>
-                                              )}
-                                            </div>
-                                          );
-                                        })()}
-
-                                        {isHourlyService(formData.serviceType) && selectedSlots.length > 0 && (
-                                          <div className="mt-3 rounded-xl bg-white/70 p-3 text-xs text-gray-600 space-y-1">
-                                            {selectedSlots.slice(0, 6).map((slot, idx) => (
-                                              <div key={`${slot.date}-${slot.startTime}-${idx}`} className="flex justify-between gap-3">
-                                                <span>{dateKeyToLocalDate(slot.date).toLocaleDateString(localeCode)} {timeWords[localeCode]} {slot.startTime}</span>
-                                                <span className="font-medium">{slot.duration} min</span>
-                                              </div>
-                                            ))}
-                                            {selectedSlots.length > 6 && (
-                                              <div className="font-medium text-gray-500">+ {selectedSlots.length - 6} {t(selectedSlots.length - 6 > 1 ? "autres" : "autre")}</div>
-                                            )}
-                                          </div>
-                                        )}
-                                    </div>
-                                )
-                            })}
-
-                            {/* Prix avant remise, une seule remise, dernière minute, total */}
-                            {(selectedPricing.discountAmount > 0 || lastMinuteTotal > 0) && (
-                                <div className="flex justify-between pt-2 text-gray-500">
-                                    <span>{selectedPricing.discountAmount > 0 ? "Prix avant remise" : "Prix de base"}</span>
-                                    <span>{formatAmount(originalDisplayedTotal)}</span>
-                                </div>
-                            )}
-
-                            {selectedDiscountLabel && selectedPricing.discountAmount > 0 && (
-                                <div className={`flex justify-between font-bold ${premiumPricing ? "text-orange-700" : "text-green-600"}`}>
-                                    <span data-discount-label>{selectedDiscountLabel}</span>
-                                    {/* Remise : vrai signe moins dans toutes les langues (« −9 € »).
-                                        Pendant le recalcul, aucun montant périmé : ligne grisée. */}
-                                    {couponPriceStale
-                                      ? <span aria-hidden="true" className="mt-1 inline-block h-3.5 w-12 rounded-full bg-gray-200" />
-                                      : <span>{MINUS_SIGN}{formatAmount(selectedPricing.discountAmount)}</span>}
-                                </div>
-                            )}
-
-                            {selectedPricing.hasMultipleAdvantages && (
-                                <p className="text-xs font-medium text-green-700">{BEST_ADVANTAGE_NOTICE}</p>
-                            )}
-
-                            {lastMinuteTotal > 0 && (
-                                <div className="flex justify-between text-orange-700">
-                                    <span>{LAST_MINUTE_LABEL}</span>
-                                    <span>+{formatAmount(lastMinuteTotal)}</span>
-                                </div>
-                            )}
-
-                            {appliedCouponCode && selectedPricing.couponNotUsed && !couponPriceStale && (
-                                <p data-no-translate className="flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-800">
-                                  <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                                  <span>{couponTexts.couponNotUsed(appliedCouponCode)}</span>
-                                </p>
-                            )}
-
-                            <p data-no-translate className="text-xs leading-5 text-gray-600">{t(LAST_MINUTE_DESCRIPTION)} {t("Le supplément de dernière minute est ajouté après les remises.")}</p>
-
-                            <div id="recap-total" className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-2 border-t border-orange-200 mt-2 scroll-mt-32">
-                                <span className="font-bold text-xl text-gray-900">Total à payer</span>
-                                {couponPriceStale ? renderStaleTotal("coupon-price-status-recap", "recap") : couponPriceUpdate ? (
-                                  <span className="inline-flex items-baseline gap-2">
-                                    <s data-no-translate className="text-base font-semibold text-gray-500">{formatAmount(couponPriceUpdate.before)}</s>
-                                    <strong className="text-xl text-green-600">{formatAmount(finalDisplayedTotal)}</strong>
-                                  </span>
-                                ) : (
-                                  <strong className="text-xl text-green-600">{formatAmount(finalDisplayedTotal)}</strong>
-                                )}
-                            </div>
-                            {couponPriceUpdate && !couponPriceStale && (
-                                <span data-no-translate className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                                  <Check className="size-3" aria-hidden="true" />
-                                  {couponTexts.updatedBadge}
-                                </span>
-                            )}
-
-                            <div className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-white via-orange-50 to-amber-50 text-sm text-gray-800 shadow-sm">
-                                <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="min-w-0">
-                                        <p className="text-xs font-bold uppercase tracking-wide text-orange-700">
-                                          {isPremium ? "Premium actif" : "Fidélité & Premium"}
-                                        </p>
-                                        {couponPriceStale ? (
-                                          <p data-no-translate className="mt-1 text-lg font-extrabold text-gray-500">
-                                            {couponRecalc.kind === "pending" ? couponTexts.calculating : couponTexts.priceToCheck}
-                                          </p>
-                                        ) : (
-                                        <>
-                                        <p className="mt-1 text-lg font-extrabold text-gray-950">
-                                          {formatPawCount(estimatedPaws, locale)} {pawsLabel(estimatedPaws, locale, "Pattes sur cette réservation")}
-                                        </p>
-                                        <p className="mt-1 text-xs leading-5 text-gray-600">
-                                            {isPremium
-                                              ? premiumPricing
-                                                ? `Votre remise Premium est de ${formatAmount(premiumPricing.discountAmount)} et vos Pattes sont doublées.`
-                                                : "La remise la plus avantageuse est conservée et vos Pattes restent doublées."
-                                              : customTotalKeptWithPremium
-                                                ? `Avec Premium : ${formatPawCount(premiumPreviewPaws, locale)} Pattes. Le tarif personnalisé reste à ${formatAmount(standardPricing.finalAmount + lastMinuteTotal)}.`
-                                                : premiumPreviewSavings > 0
-                                                  ? `Avec Premium : ${formatAmount(premiumPreviewSavings)} économisés et ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`
-                                                  : `Avec Premium : la meilleure remise reste inchangée et vous gagnez ${formatPawCount(premiumPreviewPaws, locale)} Pattes.`}
-                                        </p>
-                                        </>
-                                        )}
-                                    </div>
-
-                                    {!isPremium && (
-                                      <Link href="/subscriptions" className="shrink-0 rounded-xl bg-gray-950 px-4 py-3 text-center text-sm font-bold text-white shadow-sm hover:bg-orange-800">
-                                        Passer Premium
-                                      </Link>
-                                    )}
-                                </div>
-
-                                {!couponPriceStale && (
-                                <div className="grid border-t border-amber-200/70 bg-white/70 text-xs sm:grid-cols-2">
-                                  <div className="p-4">
-                                    <p className="font-bold text-gray-500">Sans Premium</p>
-                                    <p className="mt-1 text-base font-extrabold text-gray-950">{formatAmount(standardPricing.finalAmount + lastMinuteTotal)}</p>
-                                    <p className="mt-1 text-gray-600">{formatPawCount(standardPaws, locale)} {pawsLabel(standardPaws, locale)}</p>
-                                  </div>
-                                  <div className="border-t border-amber-200/70 p-4 sm:border-l sm:border-t-0">
-                                    <p className="font-bold text-orange-700">Avec Premium</p>
-                                    <p className="mt-1 text-base font-extrabold text-gray-950">
-                                      {formatAmount(premiumPreviewTotal)}
-                                      {!customTotalKeptWithPremium && premiumPreviewSavings > 0 && (
-                                        <>
-                                          {/* Français et allemand : « 121,50 € −13,50 € » lu d’un bloc (lecteur d’écran, copie), pas « 121,50 €−13,50 € ». */}
-                                          {(locale === "fr" || locale === "de") && " "}
-                                          <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                                            {MINUS_SIGN}{formatAmount(premiumPreviewSavings)}
-                                          </span>
-                                        </>
-                                      )}
-                                    </p>
-                                    <p className="mt-1 text-gray-600">{formatPawCount(premiumPreviewPaws, locale)} {pawsLabel(premiumPreviewPaws, locale)}</p>
-                                  </div>
-                                </div>
-                                )}
-                            </div>
-
-                            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <div>
-                                        <p className="font-bold">Un doute sur ce tarif ?</p>
-                                        <p className="mt-1 text-xs leading-5 text-amber-800">
-                                            Envoyez le récapitulatif à l&apos;équipe avant de payer. La réservation ne sera pas validée tant que vous ne cliquez pas sur le paiement.
-                                        </p>
-                                    </div>
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      onClick={() => {
-                                        setPriceIssueOpen(true);
-                                        setPriceIssueSent(false);
-                                        setPriceIssueError("");
-                                      }}
-                                      className="h-11 shrink-0 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
-                                    >
-                                      <MessageCircleQuestion className="h-4 w-4" />
-                                      Question tarif
-                                    </Button>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    <div>
-                      {notesNotRestored && !formData.notes.trim() && (
-                        <RetourNotice className="mb-3">{RETOUR_TEXTS.T6b}</RetourNotice>
-                      )}
-                      <Label>Instructions spéciales</Label>
-                      <textarea className="w-full p-4 bg-gray-50 border-gray-200 rounded-2xl h-32 mt-2" placeholder="Allergies, habitudes..." value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} />
-                    </div>
-
-                    {status !== "authenticated" ? (
-                      <div className="space-y-4">
-                        <div className="rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-orange-50 p-6 shadow-sm">
-                          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                            <span>Vos dates sont disponibles</span>
-                          </div>
-                          <h4 className="mt-3 text-xl font-extrabold text-gray-900">
-                            Créez votre compte gratuit en 1 minute pour enregistrer votre compagnon et confirmer ces dates
-                          </h4>
-                          <p className="mt-2 text-sm leading-6 text-gray-600">
-                            {RETOUR_TEXTS.T4}
-                          </p>
-                          <div className="mt-5 flex flex-col sm:flex-row gap-3">
-                            <AuthLink
-                              href="/auth/signup?callbackUrl=/booking"
-                              className="flex-1 inline-flex items-center justify-center rounded-xl bg-gray-950 px-6 py-4 text-center text-base font-bold text-white shadow-md hover:bg-orange-800 transition-colors"
-                            >
-                              Créer mon compte &amp; continuer →
-                            </AuthLink>
-                            <AuthLink
-                              href="/auth/signin?callbackUrl=/booking"
-                              className="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-6 py-4 text-center text-base font-bold text-gray-900 hover:bg-gray-50 transition-colors"
-                            >
-                              J&apos;ai déjà un compte
-                            </AuthLink>
-                          </div>
-                        </div>
-                        <div className="flex">
-                          <Button type="button" variant="outline" onClick={goBack} className="w-full sm:w-auto px-8 h-12 rounded-xl">
-                            Retour
-                          </Button>
-                        </div>
-                      </div>
-                    ) : !canConfirmAndPay ? (
-                      <div className="space-y-4">
-                        <div className="rounded-3xl border-2 border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-6 shadow-sm">
-                          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                            <span>Vos dates sont disponibles</span>
-                          </div>
-                          {eligiblePets.length > 0 ? (
-                            <>
-                              <h4 className="mt-3 text-xl font-extrabold text-gray-900">
-                                Sélectionnez votre compagnon enregistré pour confirmer ces dates
-                              </h4>
-                              <p className="mt-2 text-sm leading-6 text-gray-600">
-                                Vous êtes actuellement en mode simulation rapide. Basculez sur votre compagnon validé pour accéder au paiement sécurisé.
-                              </p>
-                              <div className="mt-5 flex flex-col sm:flex-row gap-3">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsSimulationManual(false);
-                                    if (formData.petIds.length === 0) {
-                                      setFormData((prev) => ({ ...prev, petIds: [eligiblePets[0].id] }));
-                                    }
-                                  }}
-                                  className="flex-1 inline-flex items-center justify-center rounded-xl bg-gray-950 px-6 py-4 text-center text-base font-bold text-white shadow-md hover:bg-orange-800 transition-colors"
-                                >
-                                  Utiliser mon compagnon enregistré →
-                                </button>
-                                <Link
-                                  href="/pets/new?returnTo=/booking"
-                                  className="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white px-6 py-4 text-center text-base font-bold text-gray-900 hover:bg-gray-50 transition-colors"
-                                >
-                                  Ajouter un compagnon
-                                </Link>
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              <h4 className="mt-3 text-xl font-extrabold text-gray-900">
-                                Enregistrez ou complétez la fiche de votre compagnon pour confirmer ces dates
-                              </h4>
-                              <p className="mt-2 text-sm leading-6 text-gray-600">
-                                Vos dates et votre tarif estimé restent sauvegardés. Dès que la fiche de votre compagnon est complète et validée, vous pourrez finaliser la réservation.
-                              </p>
-                              <div className="mt-5 flex flex-col sm:flex-row gap-3">
-                                {pets.length > 0 ? (
-                                  <Link
-                                    href={`/pets/${pets[0].id}/edit`}
-                                    className="flex-1 inline-flex items-center justify-center rounded-xl bg-gray-950 px-6 py-4 text-center text-base font-bold text-white shadow-md hover:bg-orange-800 transition-colors"
-                                  >
-                                    Compléter la fiche de mon compagnon →
-                                  </Link>
-                                ) : null}
-                                <Link
-                                  href="/pets/new?returnTo=/booking"
-                                  className={`${pets.length === 0 ? "flex-1 bg-gray-950 text-white hover:bg-orange-800 shadow-md" : "border border-gray-300 bg-white text-gray-900 hover:bg-gray-50"} inline-flex items-center justify-center rounded-xl px-6 py-4 text-center text-base font-bold transition-colors`}
-                                >
-                                  Ajouter mon compagnon →
-                                </Link>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                        <div className="flex">
-                          <Button type="button" variant="outline" onClick={goBack} className="w-full sm:w-auto px-8 h-12 rounded-xl">
-                            Retour
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        {/* Validation légale */}
-                        <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
-                            <input
-                                type="checkbox"
-                                id="legal-checkbox"
-                                checked={legalAccepted}
-                                onChange={(e) => setLegalAccepted(e.target.checked)}
-                                className="mt-1 w-5 h-5 accent-orange-600 rounded cursor-pointer"
-                            />
-                            {locale === "de" ? (
-                              <label data-no-translate lang="de" htmlFor="legal-checkbox" className="text-sm text-gray-600 cursor-pointer">
-                                {GERMAN_LEGAL_CONSENT.before}
-                                <Link href="/legal/cgv" target="_blank" className="underline text-orange-700 hover:text-orange-800">{GERMAN_LEGAL_CONSENT.terms(LEGAL_INFORMATION.commercialName)}</Link>
-                                {GERMAN_LEGAL_CONSENT.version(formatGermanLegalVersion(getLegalDocumentVersion()))}
-                                <Link href="/legal/confidentialite" target="_blank" className="underline text-orange-700 hover:text-orange-800">{GERMAN_LEGAL_CONSENT.privacy}</Link>
-                                {GERMAN_LEGAL_CONSENT.after} {depositTerms ? GERMAN_DEPOSIT_CANCELLATION_SUMMARY : GERMAN_FULL_CANCELLATION_SUMMARY} {GERMAN_ATTENDANCE_SUMMARY} {GERMAN_PREMIUM_POSTPONEMENT}
-                              </label>
-                            ) : (
-                            <label data-no-translate htmlFor="legal-checkbox" className="text-sm text-gray-600 cursor-pointer">
-                                J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="underline text-orange-700 hover:text-orange-800">Conditions générales de vente de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, et je reconnais avoir pris connaissance de la <Link href="/legal/confidentialite" target="_blank" className="underline text-orange-700 hover:text-orange-800">Politique de confidentialité</Link>. {depositTerms ? DEPOSIT_CANCELLATION_SUMMARY : FULL_CANCELLATION_SUMMARY} {ATTENDANCE_SUMMARY} Premium permet de demander en priorité un report, au moins 24 h avant, sous réserve de disponibilité.
-                            </label>
-                            )}
-                        </div>
-
-                        {depositTerms && depositTermsKey && (() => {
-                          const summary = getPaymentPlanSummary(depositTerms, planLocale);
-                          return (
-                            <div data-no-translate className="space-y-3 p-4 bg-orange-50 rounded-xl border border-orange-200">
-                              <p className="font-bold text-gray-900">{summary.title}</p>
-                              <ul className="list-disc space-y-1 pl-5 text-sm text-gray-700">
-                                {summary.lines.map((line) => <li key={line}>{line}</li>)}
-                              </ul>
-                              <div className="flex items-start gap-3">
-                                <input
-                                  type="checkbox"
-                                  id="balance-mandate-checkbox"
-                                  checked={balanceMandateAccepted}
-                                  onChange={(e) => setAcceptedMandateKey(e.target.checked ? depositTermsKey : null)}
-                                  className="mt-1 w-5 h-5 accent-orange-600 rounded cursor-pointer"
-                                />
-                                <label htmlFor="balance-mandate-checkbox" className="text-sm text-gray-700 cursor-pointer">
-                                  {getBalanceMandateLabel(depositTerms, planLocale)}
-                                </label>
-                              </div>
-                            </div>
-                          );
-                        })()}
-
-                        {/* Téléphone : boutons l'un sous l'autre (paiement en haut), sur
-                            toute la largeur du cadre ; le libellé peut passer à la ligne.
-                            Côte à côte, ils sortaient du cadre de 320 à 390 px. */}
-                        {/* Ordinateur : 24 px avant les boutons, donnés par le space-y-6 du
-                            parent (voir l'étape 2) ; vide : display none, aucun espace. */}
-                        <div className="hidden md:block empty:hidden">{renderCouponBanner("inline")}</div>
-                        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
-                          <Button type="button" variant="outline" onClick={goBack} className="h-14 rounded-xl sm:flex-1">Retour</Button>
-                          <Button
-                            type="submit"
-                            disabled={isLoading || !legalAccepted || balanceMandateMissing}
-                            aria-disabled={payBlocked || undefined}
-                            aria-describedby={payBlocked ? "coupon-price-status-recap" : undefined}
-                            className={`h-auto min-h-14 whitespace-normal rounded-xl bg-green-700 py-2 text-center leading-tight text-white shadow-lg hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 disabled:shadow-none sm:flex-1 ${payBlocked ? "cursor-not-allowed bg-green-100 text-green-800 shadow-none hover:bg-green-100" : ""}`}
-                          >
-                              {/* DE « Zahlungspflichtig buchen 💳 » : à faire valider par un
-                                  juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
-                              {isLoading ? "Chargement..." : reviewTotalPending ? <span data-no-translate>{couponTexts.checkNewTotal}</span> : "Payer & confirmer 💳"}
-                          </Button>
-                        </div>
-                      </>
-                    )}
-              </motion.div>
+              />
             )}
 
             </AnimatePresence>
@@ -2887,117 +1854,36 @@ export default function BookingPage() {
       {barBanner && <div aria-hidden="true" inert className="invisible px-4 pt-3 md:hidden">{renderCouponBanner("bar")}</div>}
 
       {/* Sticky Mobile Bottom Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-orange-200/80 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_25px_rgba(31,41,51,0.08)] backdrop-blur-md md:hidden">
-        {renderCouponBanner("bar")}
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-          {/* Libellé, puis montant et badge sur une même ligne : le badge passe
-              sous le montant s'il manque de place (flex-wrap), sans jamais
-              glisser sous le bouton. */}
-          <div className="min-w-0">
-            <span className="block text-[11px] font-bold uppercase leading-tight tracking-wide text-gray-500">
-              Total estimé
-            </span>
-            {couponPriceStale && finalDisplayedTotal > 0 && !dayCarePickupMissing ? (
-              <div className="flex flex-wrap items-center gap-x-2">{renderStaleTotal("coupon-price-status-bar", "bar")}</div>
-            ) : (
-            <div className="flex flex-wrap items-center gap-x-2">
-              <p data-no-translate className="min-w-0 truncate text-lg font-extrabold text-gray-950">
-                {finalDisplayedTotal > 0 && !dayCarePickupMissing
-                  ? formatAmount(finalDisplayedTotal)
-                  : currentServicePreview
-                    ? `${t("Dès")} ${formatAmount(currentServicePreview.amount)}`
-                    : `${t("Dès")} ${formatAmount(MIN_DISPLAY_PRICE)}`}
-              </p>
-              {dayCarePickupMissing ? null : availabilityStatus.checking ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">
-                  Vérification…
-                </span>
-              ) : calculateTotalPrice() > 0 ? (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    availabilityStatus.available
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-red-100 text-red-800"
-                  }`}
-                >
-                  {availabilityStatus.available ? "Disponible" : "Indisponible"}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-800">
-                  Simulation en direct
-                </span>
-              )}
-            </div>
-            )}
-          </div>
-
-          <div className="shrink-0">
-            {step === 1 && (
-              <Button
-                type="button"
-                onClick={goNext}
-                disabled={!step1CanContinue}
-                className="h-11 rounded-xl bg-gray-900 px-4 text-sm font-bold text-white hover:bg-orange-800"
-              >
-                Choisir les dates →
-              </Button>
-            )}
-            {step === 2 && (
-              <Button
-                type="button"
-                onClick={goNext}
-                disabled={!step2CanContinue}
-                className={`rounded-xl bg-gray-900 px-4 text-sm font-bold text-white hover:bg-orange-800 ${dayCarePickupMissing ? "h-auto min-h-11 max-w-[10.5rem] whitespace-normal py-2 leading-tight" : "h-11"}`}
-              >
-                {dayCarePickupMissing ? <>Choisissez une heure de reprise</> : <>Voir le récapitulatif →</>}
-              </Button>
-            )}
-            {step === 3 && (
-              canConfirmAndPay ? (
-                <Button
-                  type="button"
-                  onClick={() => void handleSubmit()}
-                  disabled={isLoading || !legalAccepted || balanceMandateMissing}
-                  aria-disabled={payBlocked || undefined}
-                  aria-describedby={payBlocked ? "coupon-price-status-bar" : undefined}
-                  className={`h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-green-700 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-green-800 disabled:bg-green-100 disabled:text-green-800 disabled:opacity-100 ${payBlocked ? "cursor-not-allowed bg-green-100 text-green-800 hover:bg-green-100" : ""}`}
-                >
-                  {/* DE « Zahlungspflichtig buchen » : libellé à faire valider
-                      par un juriste (voir « Payer & confirmer » dans i18n.de.ts). */}
-                  {isLoading ? "Chargement..." : reviewTotalPending ? <span data-no-translate>{couponTexts.checkNewTotal}</span> : "Payer & confirmer"}
-                </Button>
-              ) : status !== "authenticated" ? (
-                <AuthLink
-                  href="/auth/signup?callbackUrl=/booking"
-                  className="inline-flex min-h-11 min-w-[7.5rem] max-w-[11rem] items-center justify-center rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
-                >
-                  Continuer &amp; réserver →
-                </AuthLink>
-              ) : eligiblePets.length > 0 ? (
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setIsSimulationManual(false);
-                    if (formData.petIds.length === 0) {
-                      setFormData((prev) => ({ ...prev, petIds: [eligiblePets[0].id] }));
-                    }
-                  }}
-                  className="h-auto min-h-11 min-w-[7.5rem] max-w-[11rem] whitespace-normal rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
-                >
-                  Continuer &amp; réserver →
-                </Button>
-              ) : (
-                <Link
-                  href={pets.length > 0 ? `/pets/${pets[0].id}/edit` : "/pets/new?returnTo=/booking"}
-                  className="inline-flex min-h-11 min-w-[7.5rem] max-w-[11rem] items-center justify-center rounded-xl bg-gray-950 px-4 py-2 text-center text-sm font-bold leading-tight text-white hover:bg-orange-800"
-                >
-                  Continuer &amp; réserver →
-                </Link>
-              )
-            )}
-          </div>
-        </div>
-      </div>
+      <BookingBottomBar
+        status={status}
+        t={t}
+        step={step}
+        pets={pets}
+        isLoading={isLoading}
+        legalAccepted={legalAccepted}
+        formData={formData}
+        setFormData={setFormData}
+        setIsSimulationManual={setIsSimulationManual}
+        eligiblePets={eligiblePets}
+        reviewTotalPending={reviewTotalPending}
+        availabilityStatus={availabilityStatus}
+        calculateTotalPrice={calculateTotalPrice}
+        formatAmount={formatAmount}
+        couponTexts={couponTexts}
+        couponPriceStale={couponPriceStale}
+        finalDisplayedTotal={finalDisplayedTotal}
+        balanceMandateMissing={balanceMandateMissing}
+        handleSubmit={handleSubmit}
+        goNext={goNext}
+        step1CanContinue={step1CanContinue}
+        dayCarePickupMissing={dayCarePickupMissing}
+        step2CanContinue={step2CanContinue}
+        canConfirmAndPay={canConfirmAndPay}
+        currentServicePreview={currentServicePreview}
+        payBlocked={payBlocked}
+        renderCouponBanner={renderCouponBanner}
+        renderStaleTotal={renderStaleTotal}
+      />
 
       <AnimatePresence>
         {priceIssueOpen && (

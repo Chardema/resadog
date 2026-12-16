@@ -15,7 +15,8 @@ vi.mock("@/components/providers/LanguageProvider", () => ({
   useLanguage: () => ({ t: (text: string) => text, locale: language.locale }),
 }));
 
-const booking = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+// Les étapes et la barre du bas sont sorties de la page dans components/booking.
+const booking = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => fs.readFileSync(path.join(process.cwd(), file), "utf8")).join("\n");
 
 describe("ligne de remise d'un code promo", () => {
   // Code fixe : un code tiré au hasard sans deux lettres à la suite

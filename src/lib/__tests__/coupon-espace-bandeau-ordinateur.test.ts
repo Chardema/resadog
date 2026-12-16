@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 // Revue Design de bc559ad (PR #58) : à l'ordinateur, au moins 12 px entre le
 // bandeau du code promo et la rangée Retour / Payer, aucun espace sans bandeau.
-const booking = fs.readFileSync(path.join(process.cwd(), "src/app/(site)/booking/page.tsx"), "utf8");
+// Les étapes et la barre du bas sont sorties de la page dans components/booking.
+const booking = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => fs.readFileSync(path.join(process.cwd(), file), "utf8")).join("\n");
 
 describe("ordinateur : bandeau au-dessus de la rangée Retour / Payer", () => {
   // L'écart mesuré dans le navigateur (≥ 12 px, M-A1 à l'étape 2, M-B et M-C à
@@ -17,7 +18,8 @@ describe("ordinateur : bandeau au-dessus de la rangée Retour / Payer", () => {
       expect(className).not.toMatch(/(^|\s)(md:)?(m|my|mt|mb)-/);
     }
     const [step2, step3] = slots.map((slot) => slot.index!);
-    const stepBlock = (step: number) => booking.indexOf(`{step === ${step} && (`);
+    // Le bloc de chaque étape est maintenant le composant BookingStepN.
+    const stepBlock = (step: number) => booking.indexOf(`export function BookingStep${step}(`);
     expect(stepBlock(2)).toBeLessThan(step2);
     expect(step2).toBeLessThan(stepBlock(3));
     expect(stepBlock(3)).toBeLessThan(step3);

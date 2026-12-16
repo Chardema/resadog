@@ -54,7 +54,8 @@ describe("1 : pas de zéro devant un jour d’un seul chiffre", () => {
 
   it("dates indisponibles du tunnel : jour sans zéro", () => {
     // formatShortBookingDate (PR #52) suit la règle : « 3 févr. », « 1er mars ».
-    const page = readSource("src/app/(site)/booking/page.tsx");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const page = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readSource(file)).join("\n");
     expect(page).toContain("availabilityStatus.unavailableDates.map((date) => formatShortBookingDate(date, localeCode))");
     expect(formatShortBookingDate("2027-02-03", "fr-FR")).toBe("3\u00a0févr.");
     expect(formatShortBookingDate("2027-03-01", "fr-FR")).toBe("1er\u00a0mars");
@@ -73,7 +74,8 @@ describe("2 : « 25 Tage à 24 Std. × 45 € » dans le détail du prix", () =>
   });
 
   it("clés françaises exactes du code", () => {
-    expect(readSource("src/app/(site)/booking/page.tsx")).toContain('breakdown = "périodes de 24 h";');
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    expect(["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readSource(file)).join("\n")).toContain('breakdown = "périodes de 24 h";');
     expect(countUnit("périodes de 24 h", 1)).toBe("période de 24 h");
   });
 

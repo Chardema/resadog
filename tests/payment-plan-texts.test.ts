@@ -184,7 +184,8 @@ describe("textes conditionnels des pages client (source)", () => {
   });
 
   it("réservation : rappel 48 h inchangé hors plan acompte", () => {
-    const source = readSource("src/app/(site)/booking/page.tsx");
+    // Les étapes et la barre du bas sont sorties de la page dans components/booking.
+    const source = ["src/app/(site)/booking/page.tsx", "src/components/booking/BookingStep1.tsx", "src/components/booking/BookingStep2.tsx", "src/components/booking/BookingStep3.tsx", "src/components/booking/BookingBottomBar.tsx"].map((file) => readSource(file)).join("\n");
     expect(source).toContain(
       'const FULL_CANCELLATION_SUMMARY = "L\'annulation est gratuite au moins 48 h avant le début de la garde. Passé ce délai, 50 % du montant est retenu, sous réserve des droits légaux.";'
     );
