@@ -298,7 +298,7 @@ const MISSING_ITEM_LABELS: Record<PlanEmailLocale, Record<ReminderMissingItem["k
   },
   es: {
     profile: (animal) => `ficha de ${animal} por completar`,
-    proof: () => "prueba de fecha de nacimiento",
+    proof: () => "justificante de fecha de nacimiento",
   },
 };
 
