@@ -57,7 +57,7 @@ const SITE_CHROME_CATALOGUE: Record<string, ChromeTranslation> = {
   "Mon Espace": { en: "My account", es: "Mi cuenta", de: "Mein Konto", nl: "Mijn account" },
   "Mes Animaux": { en: "My pets", es: "Mis mascotas", de: "Meine Tiere", nl: "Mijn dieren" },
   "Connexion client": { en: "Client sign-in", es: "Acceso clientes", de: "Kundenanmeldung", nl: "Inloggen voor klanten" },
-  "Près de chez vous": { en: "Local pages (in French)", es: "Páginas locales (en francés)", de: "Lokale Seiten (auf Französisch)", nl: "Lokale pagina's (in het Frans)" },
+  "Près de chez vous": { en: "Near you", es: "Cerca de usted", de: "In Ihrer Nähe", nl: "Lokale pagina's (in het Frans)" },
   "Garde chien Disneyland Paris": { en: "Dog sitting near Disneyland Paris", es: "Cuidado de perros cerca de Disneyland Paris", de: "Hundebetreuung nahe Disneyland Paris", nl: "Hondenopvang bij Disneyland Parijs" },
   "Pension familiale chien 77": { en: "Family dog boarding (77)", es: "Alojamiento familiar para perros (77)", de: "Hundebetreuung mit Übernachtung (77)", nl: "Huiselijk hondenpension (77)" },
   "Garde chien Seine-et-Marne (77)": { en: "Dog day care & walks (77)", es: "Guardería y paseos de perros (77)", de: "Hundetagesbetreuung & Gassi (77)", nl: "Dagopvang & uitlaten voor honden (77)" },

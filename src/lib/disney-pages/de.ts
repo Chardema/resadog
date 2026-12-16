@@ -21,8 +21,8 @@ export const germanDisneyPage: DisneyPageContent = {
   hero: {
     credentialBadge: "Französischer Sachkundenachweis ACACED",
     locationBadge: "Bussy-Saint-Georges · RER A (8 Min.) · A4 Ausfahrt 12 (10 Min.)",
-    eyebrow: "Hundebetreuung & Hundepension · 10 Min. von Disneyland Paris",
-    title: "Familiäre Hundebetreuung & Hundepension ohne Zwinger nahe Disneyland Paris",
+    eyebrow: "Hundebetreuung & Übernachtung · 10 Min. von Disneyland Paris",
+    title: "Familiäre Hundebetreuung & Übernachtung ohne Zwinger nahe Disneyland Paris",
     lead: [
       "Sie besuchen Disneyland Paris für einen Tag oder wohnen in einem Hotel in der Nähe? Während Sie die Parks genießen, verbringt Ihr Hund eine entspannte Zeit in einem echten Familienzuhause. Wir sind in ",
       { strong: "Bussy-Saint-Georges" },
@@ -98,7 +98,7 @@ export const germanDisneyPage: DisneyPageContent = {
     items: [
       {
         title: "Tagesbetreuung: 35 € (bis 10 Std.)",
-        text: "Bringen Sie Ihren Hund morgens vor Parköffnung und holen Sie ihn abends wieder ab (insgesamt bis zu 10 Stunden). Mit Gassirunden, Spielen, Ruhepausen im Haus und Fotos.",
+        text: "Bringen Sie Ihren Hund morgens vor Parköffnung zu uns und holen Sie ihn abends wieder ab (insgesamt bis zu 10 Stunden). Mit Gassirunden, Spielen, Ruhepausen im Haus und Fotos.",
       },
       {
         title: "24-Std.-Familienbetreuung: 45 € (10 bis 24 Std., Nacht inklusive)",

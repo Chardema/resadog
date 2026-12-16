@@ -4,12 +4,16 @@ import {
   EXTENDED_DAY_CARE_NOTICE,
   EXTRA_DURATION,
   HOUSE_SITTING_DURATION_TIERS,
+  LONG_BOARDING_DISCOUNT_RATE,
+  LONG_BOARDING_MIN_PERIODS,
   PUPPY_AGE_LABEL,
   PUPPY_SURCHARGE_NOTICE,
   YOUNG_ANIMAL_AGE_LABEL,
   YOUNG_ANIMAL_SURCHARGE,
 } from "@/lib/pricing";
+import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { generatedEsCatalogue } from "@/lib/i18n.es.generated";
+import { disneyComparisonDictionary } from "@/lib/disney-pages/comparison";
 
 // Dictionnaire ES du traducteur client (texte français → ES). Chargé à la
 // demande (import dynamique) par le LanguageProvider : un visiteur français ne
@@ -1055,7 +1059,7 @@ const curatedEsCatalogue: Record<string, string> = {
   "Voir les avantages Premium": "Ver ventajas Premium",
   "Votre compagnon est notre seul pensionnaire de la nuit, dans notre appartement de 45 m² : sorties, présence rassurante jour et nuit et photos chaque jour.": "Su mascota es nuestro único huésped de la noche, en nuestro apartamento de 45 m²: salidas, presencia tranquilizadora día y noche y fotos cada día.",
   "77600 Bussy-Saint-Georges · Val d’Europe": "77600 Bussy-Saint-Georges · Val d’Europe",
-  "77600 Bussy-Saint-Georges (à 10 min de Disneyland Paris & Val d’Europe) · Accueil 7j/7 sur réservation": "77600 Bussy-Saint-Georges (a 10 min de Disneyland Paris y Val d’Europe) · Abierto 7 días/7 con reserva",
+  "77600 Bussy-Saint-Georges (à 10 min de Disneyland Paris & Val d’Europe) · Accueil 7j/7 sur réservation": "77600 Bussy-Saint-Georges (a 10 min de Disneyland Paris y Val d’Europe) · Abierto 7 días a la semana con reserva",
   "Attestation de connaissances ACACED Chien & Chat n°": "Certificado de conocimientos ACACED Perro y Gato n.º",
   "Attestation de connaissances ACACED Chien & Chat n° 2026/f9c3-6ee5": "Certificado de conocimientos ACACED Perro y Gato n.º 2026/f9c3-6ee5",
   "Connexion client": "Acceso clientes",
@@ -1239,6 +1243,36 @@ const curatedEsCatalogue: Record<string, string> = {
   "Visites de chat à domicile dans le 77 : repas, litière, soins simples et photos, de 30 min à 2 h, 2 chats inclus. Garde chez vous ou hébergement possible.": "Visitas a gatos a domicilio en el 77: comida, arenero, cuidados sencillos y fotos, de 30 min a 2 h, 2 gatos incluidos. También cuidado en su casa o alojamiento.",
   "Repas, litière, soins simples et photos chez vous, de 30 minutes à 2 heures, deux chats inclus par visite.": "Comida, arenero, cuidados sencillos y fotos en su casa, de 30 minutos a 2 horas, dos gatos incluidos por visita.",
   "Pour un chat, rester dans son environnement est souvent la solution la plus confortable. La Patte Dorée passe chez vous en Seine-et-Marne pour les repas, la litière, les soins simples et la présence, avec des photos à chaque visite.": "Para un gato, quedarse en su entorno suele ser la opción más cómoda. La Patte Dorée va a su casa en Seine-et-Marne para las comidas, el arenero, los cuidados sencillos y la compañía, con fotos en cada visita.",
+  // Relecture des pages publiques (décembre 2026) : sens, termes et textes restés en français.
+  "Formation": "Formación",
+  "Logement": "Vivienda",
+  "Appartement de 45 m²": "Apartamento de 45 m²",
+  "Ville": "Ciudad",
+  [`${DOG_24_HOUR_RATE} € par période de 24 h pour un chien, comptée à partir de l'heure de dépôt. Un supplément de ${YOUNG_ANIMAL_SURCHARGE} € par période s'applique pour un chiot de moins d'un an, et une remise de ${LONG_BOARDING_DISCOUNT_RATE * 100} % à partir de ${LONG_BOARDING_MIN_PERIODS} périodes.`]: `${DOG_24_HOUR_RATE} € por periodo de 24 h para un perro, contado desde la hora de entrega. Se aplica un suplemento de ${YOUNG_ANIMAL_SURCHARGE} € por periodo para un cachorro de menos de un año, y un descuento del ${LONG_BOARDING_DISCOUNT_RATE * 100} % a partir de ${LONG_BOARDING_MIN_PERIODS} periodos.`,
+  [`En hébergement, le compteur démarre à l’heure de dépôt : chaque période de 24 h commencée est facturée (${DOG_24_HOUR_RATE} € pour un chien, ${CAT_24_HOUR_RATE} € pour un chat). Le passage de minuit ne déclenche jamais de double facturation : un dépôt le samedi à 9 h et une reprise le dimanche avant 9 h font une seule période.`]: `En el alojamiento, el contador empieza a la hora de entrega: cada periodo de 24 h iniciado se factura (${DOG_24_HOUR_RATE} € para un perro, ${CAT_24_HOUR_RATE} € para un gato). Pasar la medianoche nunca genera un doble cobro: una entrega el sábado a las 9 h y una recogida el domingo antes de las 9 h cuentan como un solo periodo.`,
+  [`L’annulation est gratuite au moins 48 h avant le début ; à moins de 48 h, 50 % du montant est retenu. Les conditions complètes, y compris en cas de paiement avec acompte, figurent dans les CGV. Côté remises : -${LONG_BOARDING_DISCOUNT_RATE * 100} % automatiques à partir de ${LONG_BOARDING_MIN_PERIODS} périodes de 24 h d’hébergement, programme de fidélité gratuit et abonnement Premium (-10 % jusqu’à ${PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking} € par réservation). Les remises ne se cumulent pas : la plus avantageuse est appliquée.`]: `La cancelación es gratuita hasta 48 h antes del inicio; con menos de 48 h, se retiene el 50 % del importe. Las condiciones completas, incluido el pago con anticipo, figuran en las condiciones generales. Descuentos: -${LONG_BOARDING_DISCOUNT_RATE * 100} % automático a partir de ${LONG_BOARDING_MIN_PERIODS} periodos de alojamiento de 24 h, programa de fidelidad gratuito y suscripción Premium (-10 % hasta ${PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking} € por reserva). Los descuentos no son acumulables: se aplica el más ventajoso.`,
+  "Des nouvelles après la garde": "Noticias después del cuidado",
+  "Votre adresse sera vérifiée avant la première connexion.": "Su dirección de correo electrónico se verificará antes del primer inicio de sesión.",
+  "Nom complet": "Nombre completo",
+  "Chien et chat": "Perro y gato",
+  "Les besoins changent selon l'espèce, l'âge, le tempérament et la durée d'absence. La Patte Dorée permet de choisir le format de garde le plus adapté.": "Las necesidades varían según la especie, la edad, el temperamento y la duración de la ausencia. La Patte Dorée le permite elegir el formato de cuidado más adecuado.",
+  "Domicile pour préserver les habitudes": "Cuidado a domicilio para conservar sus costumbres",
+  "Promenade ou visite pour les besoins ponctuels": "Paseo o visita para necesidades puntuales",
+  "Les demandes sont étudiées selon la commune. Le secteur Val d'Europe et les communes proches sont les plus fréquemment desservis.": "Las solicitudes se estudian según el municipio. La zona de Val d'Europe y los municipios cercanos son los atendidos con más frecuencia.",
+  "La Patte Dorée est-elle affiliée à Disneyland Paris ?": "¿La Patte Dorée está afiliada a Disneyland Paris?",
+  "Réserver une pension chien": "Reservar un alojamiento para perros",
+  "Tarif par période de 24 h glissante": "Tarifa por periodo móvil de 24 h",
+  "Habitudes, alimentation, santé et consignes sont renseignées avant la garde.": "Hábitos, alimentación, salud e instrucciones se indican antes del cuidado.",
+  "Certains chiens vivent mal les box, le bruit ou les grands groupes. L'hébergement familial permet de garder une ambiance plus calme et plus proche du quotidien.": "Algunos perros llevan mal los boxes, el ruido o los grupos grandes. El alojamiento familiar permite mantener un ambiente más tranquilo y cercano a la vida cotidiana.",
+  "Une bonne pension commence avant l'arrivée : alimentation, traitement, ententes, habitudes de sommeil et comportements importants sont notés dans le dossier.": "Una buena estancia empieza antes de la llegada: la alimentación, el tratamiento, la compatibilidad con otros animales, los hábitos de sueño y los comportamientos importantes se anotan en el expediente.",
+  "La pension chien se fait-elle en box ?": "¿El alojamiento para perros se hace en boxes?",
+  "Quel est le tarif de pension chien ?": "¿Cuánto cuesta el alojamiento para perros?",
+  "La grille ci-dessous reprend les prix réellement utilisés par le calculateur de réservation. Le total exact dépend des dates, horaires, animaux et options choisis, puis reste affiché avant l’envoi de la demande.": "La siguiente tabla muestra los precios realmente utilizados por la calculadora de reservas. El total exacto depende de las fechas, los horarios, los animales y las opciones elegidos, y se muestra antes de enviar la solicitud.",
+  "Chez le pet-sitter": "En casa de la cuidadora",
+  "min": "min",
+  "Déplacements et frais réels": "Desplazamientos y gastos reales",
+  "annulation gratuite au moins 48 h avant le début ; à moins de 48 h, 50 % du montant est retenu.": "cancelación gratuita al menos 48 horas antes del inicio; con menos de 48 horas de antelación, se retiene el 50 % del importe.",
+  "même règle d’annulation ; possibilité de demander en priorité un report au moins 24 h avant, sous réserve de disponibilité.": "misma regla de cancelación; posibilidad de solicitar un aplazamiento prioritario con al menos 24 horas de antelación, sujeto a disponibilidad.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
@@ -1326,6 +1360,7 @@ export const untranslatedEsSources = [
 
 export const esDictionary: Record<string, string> = {
   ...generatedEsCatalogue,
+  ...disneyComparisonDictionary("es"),
   ...curatedEsCatalogue,
   ...Object.fromEntries(untranslatedEsSources.map((source) => [source, source])),
 };
