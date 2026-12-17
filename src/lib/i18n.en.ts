@@ -1118,6 +1118,13 @@ const curatedEnCatalogue: Record<string, string> = {
   "Votre choix": "Your selection",
   "Mois précédent": "Previous month",
   "Mois suivant": "Next month",
+  // Reprendre la même garde (lot 3, R3, T11 à T15 : 12-lot3-t11-t14-traductions-2026-12-16.md ; T15 en brouillon).
+  "Reprendre la même garde": "Book the same care again",
+  "Choisissez de nouvelles dates. Le prix est celui d’aujourd’hui.": "Choose new dates. Today’s price applies.",
+  "Nous avons repris cette garde. Il reste à choisir vos dates.": "We have copied this booking. You just need to choose your dates.",
+  "Nous n’avons pas pu reprendre cette garde. Vous pouvez faire une nouvelle demande.": "We couldn’t copy this booking. You can make a new request.",
+  "Nous avons gardé la même durée. Pour changer le départ, touchez un autre jour.": "We have kept the same duration. To change your departure date, tap another day.",
+  "Nous avons gardé la même durée. Pour changer le dernier jour, touchez une autre date.": "We have kept the same duration. To change the last day, tap another date.",
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Proof added",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "The proof could not be saved. Please add it again.",

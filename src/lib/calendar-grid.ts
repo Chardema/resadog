@@ -112,6 +112,41 @@ export function selectDate(rules: CalendarRules, selection: CalendarSelection, d
   };
 }
 
+/** Départ d'une sélection de `duration` nuits (hébergement) ou jours (garderie, garde à domicile). */
+export function endForDuration(mode: CalendarSelectionMode, start: string, duration: number) {
+  return addCalendarDays(start, mode === "nights" ? duration : duration - 1);
+}
+
+/**
+ * Reprise d'une garde, 1er toucher (C16) : le départ suit avec la durée
+ * reprise. Si elle traverse un jour indisponible, rien n'est rempli d'office :
+ * deux touchers, comme d'habitude.
+ */
+export function selectDateKeepingDuration(rules: CalendarRules, date: string, duration: number): CalendarSelection | null {
+  const empty = { start: "", end: "", awaitingEnd: false };
+  if (!isFreeDate(date, rules)) return null;
+  if (Number.isInteger(duration) && duration >= 1) {
+    const end = endForDuration(rules.mode, date, duration);
+    if (isValidEnd(rules, date, end)) return { start: date, end, awaitingEnd: false };
+  }
+  return selectDate(rules, empty, date);
+}
+
+/**
+ * Reprise, toucher suivant la sélection remplie d'office : un jour après
+ * l'arrivée remplace le départ, un jour avant déplace l'arrivée avec la même
+ * durée. Sinon, comportement habituel.
+ */
+export function adjustKeptSelection(rules: CalendarRules, selection: CalendarSelection, date: string): CalendarSelection | null {
+  if (date < selection.start) {
+    const end = addCalendarDays(date, getCalendarDayDifference(selection.start, selection.end));
+    if (isValidEnd(rules, date, end)) return { start: date, end, awaitingEnd: false };
+  } else if (isValidEnd(rules, selection.start, date)) {
+    return { start: selection.start, end: date, awaitingEnd: false };
+  }
+  return selectDate(rules, { ...selection, awaitingEnd: false }, date);
+}
+
 /** Dates de la grille, dans l'ordre, pour déplacer le focus au clavier. */
 export function moveFocusDate(date: string, key: string): string | null {
   switch (key) {
