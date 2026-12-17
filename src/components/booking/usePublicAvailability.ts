@@ -8,7 +8,7 @@ export const PUBLIC_AVAILABILITY_TIMEOUT_MS = 5000;
 export type PublicAvailability =
   | { status: "loading" }
   | { status: "unavailable" }
-  | { status: "ready"; from: string; to: string; unavailable: ReadonlySet<string> };
+  | { status: "ready"; from: string; to: string; unavailable: ReadonlySet<string>; noDeparture: ReadonlySet<string> };
 
 const UNAVAILABLE: PublicAvailability = { status: "unavailable" };
 const LOADING: PublicAvailability = { status: "loading" };
@@ -26,7 +26,14 @@ function parse(data: Partial<PublicCalendarResponse> | null): PublicAvailability
   ) {
     return UNAVAILABLE;
   }
-  return { status: "ready", from: data.from, to: data.to, unavailable: new Set(data.unavailableDates) };
+  return {
+    status: "ready",
+    from: data.from,
+    to: data.to,
+    unavailable: new Set(data.unavailableDates),
+    // Réponse en cache d'avant ce champ : on retombe sur l'ancien comportement.
+    noDeparture: new Set(Array.isArray(data.noDepartureDates) ? data.noDepartureDates : []),
+  };
 }
 
 function load(serviceType: string): Promise<PublicAvailability> {

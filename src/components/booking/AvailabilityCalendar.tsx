@@ -100,6 +100,7 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
     min: today > availability.from ? today : availability.from,
     max: availability.to,
     unavailable: availability.unavailable,
+    noDeparture: availability.noDeparture,
   };
   const firstMonth = monthKeyOf(rules.min);
   const lastMonth = monthKeyOf(rules.max);

@@ -17,6 +17,8 @@ export type CalendarRules = {
   /** Dernière date du calendrier. */
   max: string;
   unavailable: ReadonlySet<string>;
+  /** Dates où l'on ne peut pas non plus repartir (jour bloqué). Hébergement seulement. */
+  noDeparture?: ReadonlySet<string>;
 };
 
 export const monthKeyOf = (dateKey: string) => dateKey.slice(0, 7);
@@ -57,6 +59,8 @@ function requiredFreeDates(mode: CalendarSelectionMode, start: string, end: stri
 
 export function isValidEnd(rules: CalendarRules, start: string, end: string) {
   if (!isInWindow(end, rules)) return false;
+  // Un jour bloqué est refusé par le serveur même comme jour de départ.
+  if (rules.mode === "nights" && rules.noDeparture?.has(end)) return false;
   if (rules.mode === "nights" ? end <= start : end < start) return false;
   return requiredFreeDates(rules.mode, start, end).every((date) => isFreeDate(date, rules));
 }

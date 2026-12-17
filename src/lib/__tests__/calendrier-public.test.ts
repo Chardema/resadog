@@ -152,7 +152,7 @@ describe("C45 : le calendrier utilise la règle de la vérification de la demand
 describe("C44 : aucune raison, aucune donnée d'un autre client", () => {
   it("la réponse ne contient que le service, la période et des dates", async () => {
     const calendar = await getPublicCalendar(fakeDb(stored, blocks), "BOARDING", TODAY);
-    expect(Object.keys(calendar).sort()).toEqual(["from", "serviceType", "to", "unavailableDates"]);
+    expect(Object.keys(calendar).sort()).toEqual(["from", "noDepartureDates", "serviceType", "to", "unavailableDates"]);
     expect(calendar.unavailableDates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))).toBe(true);
     const json = JSON.stringify(calendar);
     for (const word of ["BLOCKED", "BOOKED", "SLOT_TAKEN", "reason", "status", "CONFIRMED", "PENDING", "specialRequests", "attente"]) {
@@ -160,10 +160,10 @@ describe("C44 : aucune raison, aucune donnée d'un autre client", () => {
     }
   });
 
-  it("un blocage et une réservation donnent la même réponse : une date indisponible", async () => {
+  it("un blocage et une réservation donnent la même liste de dates indisponibles", async () => {
     const booked = await getPublicCalendar(fakeDb([booking("x", "BOARDING", "2027-04-01", "2027-04-02")]), "BOARDING", TODAY);
     const blocked = await getPublicCalendar(fakeDb([], [block("BOARDING", "2027-04-01")]), "BOARDING", TODAY);
-    expect(booked).toEqual(blocked);
+    expect(booked.unavailableDates).toEqual(blocked.unavailableDates);
   });
 });
 
@@ -208,6 +208,33 @@ describe("calendar-grid : règles de sélection", () => {
     expect(isValidEnd(r, "2027-03-10", "2027-03-13")).toBe(false);
     expect(isValidEnd(r, "2027-03-10", "2027-03-10")).toBe(false);
     expect(selectDate(r, first, "2027-03-12")).toEqual({ start: "2027-03-10", end: "2027-03-12", awaitingEnd: false });
+  });
+
+  it("hébergement : un jour bloqué n'est pas un départ possible, une nuit prise le reste", async () => {
+    // Le 12 est une nuit prise (départ possible), le 18 est bloqué (départ refusé par le serveur).
+    const calendar = await getPublicCalendar(fakeDb(stored, blocks), "BOARDING", TODAY);
+    const r: CalendarRules = {
+      mode: "nights",
+      min: TODAY,
+      max: calendar.to,
+      unavailable: new Set(calendar.unavailableDates),
+      noDeparture: new Set(calendar.noDepartureDates),
+    };
+    expect(calendar.noDepartureDates).toEqual(["2027-03-18"]);
+    expect(isValidEnd(r, "2027-03-17", "2027-03-18")).toBe(false);
+    expect(selectDate(r, { start: "2027-03-17", end: "2027-03-18", awaitingEnd: true }, "2027-03-18")).toBeNull();
+    // Départ un jour dont la nuit est prise : accepté par le serveur, donc par le calendrier.
+    expect(isValidEnd(r, "2027-03-09", "2027-03-10")).toBe(true);
+    const accepted = await findUnavailableDatesInDb(
+      fakeDb(stored, blocks),
+      getAvailabilityRequest(booking("n", "BOARDING", "2027-03-09", "2027-03-10", "PENDING"))
+    );
+    expect(accepted).toEqual([]);
+    const refused = await findUnavailableDatesInDb(
+      fakeDb(stored, blocks),
+      getAvailabilityRequest(booking("n", "BOARDING", "2027-03-17", "2027-03-18", "PENDING"))
+    );
+    expect(refused.map(({ date }) => date)).toEqual(["2027-03-18"]);
   });
 
   it("garderie : tous les jours entre l'arrivée et la fin doivent être libres", () => {

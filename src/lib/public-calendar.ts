@@ -29,6 +29,11 @@ export type PublicCalendarResponse = {
   to: string;
   /** Dates indisponibles. Jamais la raison, jamais une réservation. */
   unavailableDates: string[];
+  /**
+   * Parmi elles, les dates où un départ est aussi refusé (jour bloqué). Une
+   * nuit déjà prise n'empêche pas de repartir ce jour-là, un blocage oui.
+   */
+  noDepartureDates: string[];
 };
 
 export function isPublicCalendarServiceType(value: unknown): value is PublicCalendarServiceType {
