@@ -65,10 +65,20 @@ export function isValidEnd(rules: CalendarRules, start: string, end: string) {
   return requiredFreeDates(rules.mode, start, end).every((date) => isFreeDate(date, rules));
 }
 
+/**
+ * Une date peut-elle être une arrivée ? Hébergement : le départ pré-rempli est le
+ * lendemain, qui ne peut pas être un jour bloqué (refusé par le serveur). La veille
+ * d'un jour bloqué reste choisissable comme départ, pas comme arrivée.
+ */
+export function isValidStart(rules: CalendarRules, date: string) {
+  if (!isFreeDate(date, rules)) return false;
+  return !(rules.mode === "nights" && rules.noDeparture?.has(addCalendarDays(date, 1)));
+}
+
 /** Une date peut-elle être cliquée dans l'état courant ? */
 export function isSelectable(rules: CalendarRules, selection: CalendarSelection, date: string) {
   if (selection.awaitingEnd && isValidEnd(rules, selection.start, date)) return true;
-  return isFreeDate(date, rules);
+  return isValidStart(rules, date);
 }
 
 /**

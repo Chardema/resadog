@@ -20,6 +20,7 @@ import {
   buildMonthWeeks,
   isSelectable,
   isValidEnd,
+  isValidStart,
   moveFocusDate,
   selectDate,
   type CalendarRules,
@@ -235,6 +236,28 @@ describe("calendar-grid : règles de sélection", () => {
       getAvailabilityRequest(booking("n", "BOARDING", "2027-03-17", "2027-03-18", "PENDING"))
     );
     expect(refused.map(({ date }) => date)).toEqual(["2027-03-18"]);
+  });
+
+  it("hébergement : la veille d'un jour bloqué n'est pas une arrivée mais reste un départ", () => {
+    // Le 25 est bloqué : arriver le 24 imposerait un départ le 25, refusé par le serveur.
+    const r: CalendarRules = { ...rules("nights", ["2027-03-25"]), noDeparture: new Set(["2027-03-25"]) };
+    expect(isValidStart(r, "2027-03-24")).toBe(false);
+    expect(isSelectable(r, idle, "2027-03-24")).toBe(false);
+    expect(selectDate(r, idle, "2027-03-24")).toBeNull();
+    expect(isValidStart(r, "2027-03-23")).toBe(true);
+    // Départ la veille : 21 puis 24.
+    const first = selectDate(r, idle, "2027-03-21")!;
+    expect(isValidEnd(r, "2027-03-21", "2027-03-24")).toBe(true);
+    expect(selectDate(r, first, "2027-03-24")).toEqual({ start: "2027-03-21", end: "2027-03-24", awaitingEnd: false });
+    // Aucun départ pré-rempli sur un jour bloqué, quelle que soit l'arrivée.
+    for (let day = 5; day <= 31; day += 1) {
+      const date = `2027-03-${String(day).padStart(2, "0")}`;
+      const picked = selectDate(r, idle, date);
+      if (picked) expect(r.noDeparture!.has(picked.end)).toBe(false);
+    }
+    // Garderie : inchangée.
+    const days: CalendarRules = { ...rules("days", []), noDeparture: new Set(["2027-03-25"]) };
+    expect(isValidStart(days, "2027-03-24")).toBe(true);
   });
 
   it("garderie : tous les jours entre l'arrivée et la fin doivent être libres", () => {
