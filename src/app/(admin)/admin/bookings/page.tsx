@@ -476,7 +476,7 @@ export default function AdminBookingsPage() {
               ? "Garde annulée. L'autorisation bancaire a été libérée, sans débit pour le client."
               : "Garde annulée. Aucun paiement n'était à rembourser.";
         setNotice(data?.rejectionEmailSent === false
-          ? `${paymentNotice} L'email de mise en cours n'a pas pu partir : ${data?.rejectionEmailError || "erreur Resend"}`
+          ? `${paymentNotice} L'e-mail de refus n'a pas pu partir : ${data?.rejectionEmailError || "erreur Resend"}`
           : data?.refundCompletionEmailSent === false
             ? `${paymentNotice} Le client a reçu l'email de mise en cours, mais pas l'email final : ${data?.refundCompletionEmailError || "erreur Resend"}`
             : paymentAction === "REFUND_SUCCEEDED"

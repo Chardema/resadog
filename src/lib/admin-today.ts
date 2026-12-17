@@ -27,7 +27,7 @@ export const TODAY_TEXTS = {
 } as const;
 
 // T9 : motifs de refus, envoyés au client tels quels (cancellationReason).
-// PROVISOIRE : liste à valider par Mégane. « Autre » demande un texte libre,
+// Liste validée par Christopher le 17/12. « Autre » demande un texte libre,
 // qui est alors envoyé à la place du mot « Autre ».
 export const REFUSAL_OTHER = "Autre";
 export const REFUSAL_REASONS = [
