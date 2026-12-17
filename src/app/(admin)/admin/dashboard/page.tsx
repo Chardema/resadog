@@ -3,6 +3,11 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
 import { ACTIONABLE_BOOKING_WHERE } from "@/lib/admin-actionable-bookings";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
+import { AdminTodayScreen } from "@/components/admin/AdminTodayScreen";
+import { loadAdminToday } from "@/lib/admin-today-server";
+
+// Écran du jour : relu à chaque ouverture, jamais mis en cache partagé.
+export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const session = await requireAuth();
@@ -90,11 +95,15 @@ export default async function AdminDashboardPage() {
     totalRevenue: totalRevenue[0]?.revenue || 0,
   };
 
-  return (
-    <AdminDashboardClient
-      stats={stats}
-      upcomingBookings={upcomingBookings}
+  const today = await loadAdminToday(now);
 
-    />
+  return (
+    <div className="space-y-10">
+      <AdminTodayScreen data={today} />
+      <AdminDashboardClient
+        stats={stats}
+        upcomingBookings={upcomingBookings}
+      />
+    </div>
   );
 }
