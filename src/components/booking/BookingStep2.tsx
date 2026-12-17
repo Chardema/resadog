@@ -65,6 +65,9 @@ type BookingStep2Props = {
   renderStaleTotal: (id: string, size: "bar" | "box" | "recap") => JSX.Element;
   variants: { enter: (direction: number) => { x: number; opacity: number; }; center: { x: number; opacity: number; }; exit: (direction: number) => { x: number; opacity: number; }; };
   onAwaitingEndChange: (awaitingEnd: boolean) => void;
+  // Reprise d'une garde (?garde=) : durée reprise et T13 tant que les dates manquent.
+  keepDuration?: number;
+  resumeNotice?: boolean;
 };
 
 export function BookingStep2({
@@ -109,6 +112,8 @@ export function BookingStep2({
   renderStaleTotal,
   variants,
   onAwaitingEndChange,
+  keepDuration,
+  resumeNotice = false,
 }: BookingStep2Props) {
   return (
               <motion.div
@@ -125,6 +130,7 @@ export function BookingStep2({
                     <h2 ref={stepTitleRef} tabIndex={-1} className="text-2xl font-bold text-gray-900 rounded-lg scroll-mt-28 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">2. Quand ? 📅</h2>
                  </div>
                  {pastDatesNotice && <RetourNotice>{RETOUR_TEXTS.T3}</RetourNotice>}
+                 {resumeNotice && <RetourNotice>{t("Nous avons repris cette garde. Il reste à choisir vos dates.")}</RetourNotice>}
 
                  <div className="space-y-6 sm:rounded-3xl sm:bg-gray-50 sm:p-6">
                      {useSameDates ? (
@@ -139,6 +145,7 @@ export function BookingStep2({
                             dayCarePickup={dayCarePickup.all}
                             onDayCarePickupChange={(choice) => setDayCarePickup((p) => ({ ...p, all: choice }))}
                             onAwaitingEndChange={onAwaitingEndChange}
+                            keepDuration={keepDuration}
                          />
                      ) : (
                          <div className="space-y-6">

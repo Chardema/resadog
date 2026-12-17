@@ -15,7 +15,9 @@ import {
   isValidEnd,
   monthKeyOf,
   moveFocusDate,
+  adjustKeptSelection,
   selectDate,
+  selectDateKeepingDuration,
   type CalendarRules,
   type CalendarSelectionMode,
 } from "@/lib/calendar-grid";
@@ -30,7 +32,7 @@ const SKELETON_CELLS = 42;
 const cellBase =
   "relative flex h-11 min-w-0 w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1";
 
-export function AvailabilityCalendar({ availability, mode, startDate, endDate, today, onSelect, onAwaitingEndChange }: {
+export function AvailabilityCalendar({ availability, mode, startDate, endDate, today, onSelect, onAwaitingEndChange, keepDuration }: {
   availability: PublicAvailability;
   mode: CalendarSelectionMode;
   startDate: string;
@@ -39,6 +41,8 @@ export function AvailabilityCalendar({ availability, mode, startDate, endDate, t
   onSelect: (startDate: string, endDate: string) => void;
   /** Vrai entre le clic d'arrivée et le choix du départ ; faux dès que le calendrier disparaît. */
   onAwaitingEndChange?: (awaitingEnd: boolean) => void;
+  /** Reprise d'une garde (C16) : nuits ou jours remplis d'office au 1er toucher. */
+  keepDuration?: number;
 }) {
   const { t, locale } = useLanguage();
   const localeCode = localeCodes[locale];
@@ -80,11 +84,12 @@ export function AvailabilityCalendar({ availability, mode, startDate, endDate, t
       localeCode={localeCode}
       onSelect={onSelect}
       onAwaitingEndChange={onAwaitingEndChange}
+      keepDuration={keepDuration}
     />
   );
 }
 
-function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCode, onSelect, onAwaitingEndChange }: {
+function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCode, onSelect, onAwaitingEndChange, keepDuration }: {
   availability: Extract<PublicAvailability, { status: "ready" }>;
   mode: CalendarSelectionMode;
   startDate: string;
@@ -93,6 +98,7 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
   localeCode: string;
   onSelect: (startDate: string, endDate: string) => void;
   onAwaitingEndChange?: (awaitingEnd: boolean) => void;
+  keepDuration?: number;
 }) {
   const { t } = useLanguage();
   const rules: CalendarRules = {
@@ -114,6 +120,13 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
   const [anchor, setAnchor] = useState<{ start: string; end: string } | null>(null);
   const awaitingEnd = Boolean(anchor && anchor.start === startDate && anchor.end === endDate);
   const selection = { start: startDate, end: endDate, awaitingEnd };
+  // Reprise d'une garde (C16) : le 1er toucher garde la durée, le suivant
+  // ajuste la sélection ainsi remplie, puis tout redevient habituel.
+  const [keepFirstTap, setKeepFirstTap] = useState(() => Boolean(keepDuration) && !startDate);
+  const [kept, setKept] = useState<{ start: string; end: string } | null>(null);
+  const keptActive = Boolean(kept && kept.start === startDate && kept.end === endDate);
+  // Après le remplissage d'office, un jour pris peut encore servir de départ.
+  const clickSelection = keptActive ? { ...selection, awaitingEnd: true } : selection;
 
   // Prévient la page (revalidation du code promo) ; au démontage, plus rien n'est attendu.
   useEffect(() => {
@@ -155,9 +168,16 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
   };
 
   const pick = (date: string) => {
-    const next = selectDate(rules, selection, date);
+    const keepNow = keepFirstTap && Boolean(keepDuration);
+    const next = keepNow
+      ? selectDateKeepingDuration(rules, date, keepDuration ?? 0)
+      : keptActive
+        ? adjustKeptSelection(rules, selection, date)
+        : selectDate(rules, selection, date);
     setFocusDate(date);
     if (!next) return;
+    if (keepNow) setKeepFirstTap(false);
+    setKept(keepNow && !next.awaitingEnd ? { start: next.start, end: next.end } : null);
     setAnchor(next.awaitingEnd ? { start: next.start, end: next.end } : null);
     // Dans le même rendu que les dates : la page ne revalide pas la nuit posée par l'arrivée.
     onAwaitingEndChange?.(next.awaitingEnd);
@@ -182,8 +202,12 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
   return (
     <div className="space-y-3" data-calendar-state={"ready"} data-no-translate>
       {/* Après le 1er toucher, la sélection paraît finie : on dit qu'un 2e toucher est attendu. */}
-      <p className="text-sm text-gray-600" aria-live="polite" data-calendar-hint={awaitingEnd ? "awaiting-end" : "idle"}>
-        {awaitingEnd
+      <p className="text-sm text-gray-600" aria-live="polite" data-calendar-hint={keptActive ? "kept-duration" : awaitingEnd ? "awaiting-end" : "idle"}>
+        {keptActive
+          ? mode === "days"
+            ? t("Nous avons gardé la même durée. Pour changer le dernier jour, touchez une autre date.")
+            : t("Nous avons gardé la même durée. Pour changer le départ, touchez un autre jour.")
+          : awaitingEnd
           ? mode === "days"
             ? t("Touchez le dernier jour. Pour une seule journée, touchez à nouveau la même date.")
             : t("Arrivée choisie. Touchez maintenant le jour du départ.")
@@ -213,11 +237,11 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
                 {week.map((date, dayIndex) => {
                   if (!date) return <td key={dayIndex} />;
                   const past = date < rules.min || date > rules.max;
-                  const clickable = !past && isSelectable(rules, selection, date);
+                  const clickable = !past && isSelectable(rules, clickSelection, date);
                   // « Libre » = choisissable : la veille d'un jour bloqué est grisée comme arrivée.
                   const free = isFreeDate(date, rules) && clickable;
                   const selected = isEdge(date);
-                  const departureOnTakenDay = awaitingEnd && !free && !past && isValidEnd(rules, startDate, date);
+                  const departureOnTakenDay = clickSelection.awaitingEnd && !free && !past && isValidEnd(rules, startDate, date);
                   const state = selected
                     ? t("Votre choix")
                     : departureOnTakenDay

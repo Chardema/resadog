@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Keep } from "@/components/dashboard/ClientDashboardView";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatEuroAmount, formatGermanDateRange } from "@/lib/booking-locale-format";
+import { canResumeBooking } from "@/lib/booking-resume";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import { getCouponDiscountLabel } from "@/lib/offers";
 
@@ -321,6 +322,20 @@ export function BookingHistoryView({
                             {/* Allemand : « Stornieren » ; « Annuler » seul donne « Abbrechen » (formulaires). */}
                             {de ? "Annuler la réservation" : "Annuler"}
                           </button>
+                        </div>
+                      )}
+                      {/* Garde terminée seulement (C21) : la page de réservation relit la garde côté serveur. */}
+                      {canResumeBooking(booking) && (
+                        <div className="flex flex-col items-start gap-1">
+                          <Link
+                            href={`/booking?garde=${encodeURIComponent(booking.id)}`}
+                            className="inline-flex min-h-11 items-center rounded-full bg-orange-800 px-4 py-2 text-sm font-bold text-white hover:bg-orange-900"
+                          >
+                            Reprendre la même garde
+                          </Link>
+                          <p className="text-xs text-gray-600">
+                            Choisissez de nouvelles dates. Le prix est celui d’aujourd’hui.
+                          </p>
                         </div>
                       )}
                     </div>

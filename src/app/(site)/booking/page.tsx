@@ -229,6 +229,11 @@ export default function BookingPage() {
   // d'activation (?reprise=1) sans aucune simulation.
   const [pastDatesNotice, setPastDatesNotice] = useState(false);
   const [missingSimulationNotice, setMissingSimulationNotice] = useState(false);
+  // Reprise d'une garde terminée (?garde=, spec 09 R3) : prestation, animaux,
+  // durée et heures relus par le serveur. Refus : page vide et T14.
+  const [resumeBookingId, setResumeBookingId] = useState<string | null>(null);
+  const [resumedBooking, setResumedBooking] = useState<{ serviceType: AppServiceType; duration: number | null } | null>(null);
+  const [resumeFailed, setResumeFailed] = useState(false);
   // Reprise (?reprise=1) sans l'adresse : T6a, environ 2 000 px plus bas sur
   // mobile, est amené sous l'en-tête avec le focus dès qu'il apparaît, comme
   // le titre d'une étape (src/lib/booking-step-focus.ts). Une seule fois.
@@ -258,11 +263,17 @@ export default function BookingPage() {
           ? rawQueryService
           : null;
 
-      const { draft: parsed, source, hasSimulation } = readBookingDraft(
-        getBrowserStorage("session"),
-        getBrowserStorage("local"),
-        Date.now()
-      );
+      // Reprise d'une garde (?garde=) : la simulation enregistrée n'est pas
+      // relue (ni notes ni code promo, C17 et C18), la garde l'est par le serveur.
+      const gardeId = searchParams.get("garde")?.trim() || null;
+      if (gardeId) setResumeBookingId(gardeId);
+      const { draft: parsed, source, hasSimulation } = gardeId
+        ? { draft: null, source: null, hasSimulation: true }
+        : readBookingDraft(
+            getBrowserStorage("session"),
+            getBrowserStorage("local"),
+            Date.now()
+          );
       if (!hasSimulation && searchParams.get("reprise") === "1") setMissingSimulationNotice(true);
       if (parsed) {
           if (parsed.simCounts && typeof parsed.simCounts === "object") {
@@ -373,6 +384,53 @@ export default function BookingPage() {
     } catch {}
     setDraftHydrated(true);
   }, []);
+
+  // Garde à reprendre : prestation, animaux (tous, retirables à l'étape 1),
+  // heures proposées et durée. Les dates restent à choisir ; le prix est
+  // recalculé ici avec la grille du jour, comme toute demande (C17, C22).
+  useEffect(() => {
+    if (!resumeBookingId || status === "loading") return;
+    if (status !== "authenticated") {
+      setResumeBookingId(null);
+      setResumeFailed(true);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/bookings/${encodeURIComponent(resumeBookingId)}/reprise`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null)
+      .then((data) => {
+        if (cancelled) return;
+        setResumeBookingId(null);
+        const serviceType = data?.serviceType as AppServiceType | undefined;
+        const petIds = Array.isArray(data?.petIds) ? data.petIds.filter((id: unknown): id is string => typeof id === "string") : [];
+        if (!data?.resumable || !serviceType || !serviceDefaultTimes[serviceType] || petIds.length === 0) {
+          setResumeFailed(true);
+          return;
+        }
+        const defaults = serviceDefaultTimes[serviceType];
+        setFormData((prev) => ({
+          ...prev,
+          serviceType,
+          petIds,
+          startDate: "",
+          endDate: "",
+          startTime: typeof data.startTime === "string" && data.startTime ? data.startTime : defaults.startTime,
+          endTime: typeof data.endTime === "string" && data.endTime ? data.endTime : defaults.endTime,
+          notes: "",
+          promoCode: "",
+        }));
+        setVisitSlots([createEmptyVisitSlot()]);
+        setResumedBooking({ serviceType, duration: typeof data.duration === "number" ? data.duration : null });
+        // Plus d'animaux que la prestation n'en accepte aujourd'hui (hébergement :
+        // un seul) : l'étape 1 affiche la limite et laisse retirer un animal (C22).
+        const maxPets = serviceTypes.find((s) => s.value === serviceType)?.maxPets ?? Infinity;
+        setStep(petIds.length > maxPets ? 1 : 2);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resumeBookingId, status]);
 
   // Enregistre la simulation à chaque changement : l'onglet toujours, la
   // copie de 7 jours seulement avec une date, sans adresse ni instructions.
@@ -517,6 +575,7 @@ export default function BookingPage() {
   }, [hasChosenDate]);
   useEffect(() => {
     if (step > 1) setMissingSimulationNotice(false);
+    if (step > 1) setResumeFailed(false);
   }, [step]);
 
   // Code promo repris de la simulation : jamais appliqué tel quel. Une fois
@@ -1651,6 +1710,10 @@ export default function BookingPage() {
         {missingSimulationNotice && step === 1 && (
           <RetourNotice className="-mt-2 mb-6 sm:mb-8">{RETOUR_TEXTS.T5}</RetourNotice>
         )}
+        {/* Garde non reprise (?garde=) : réservation vide, sans raison technique (T14). */}
+        {resumeFailed && step === 1 && (
+          <RetourNotice className="-mt-2 mb-6 sm:mb-8">{t("Nous n’avons pas pu reprendre cette garde. Vous pouvez faire une nouvelle demande.")}</RetourNotice>
+        )}
 
         {/* Explicit 3-Card Stepper */}
         <nav aria-label="Étapes de réservation" className="grid grid-cols-3 gap-2 sm:gap-4 mb-8 sm:mb-10">
@@ -1797,6 +1860,10 @@ export default function BookingPage() {
                 renderStaleTotal={renderStaleTotal}
                 variants={variants}
                 onAwaitingEndChange={setCalendarAwaitingEnd}
+                keepDuration={resumedBooking?.duration && formData.serviceType === resumedBooking.serviceType ? resumedBooking.duration : undefined}
+                resumeNotice={Boolean(resumedBooking) && (isHourlyService(formData.serviceType)
+                  ? !hasChosenDate
+                  : !formData.startDate || !formData.endDate || calendarAwaitingEnd)}
               />
             )}
 

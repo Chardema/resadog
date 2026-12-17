@@ -1572,6 +1572,13 @@ export const curatedDeCatalogue: Record<string, string> = {
   "Votre choix": "Ihre Auswahl",
   "Mois précédent": "Vorheriger Monat",
   "Mois suivant": "Nächster Monat",
+  // Reprendre la même garde (lot 3, R3, T11 à T15 : 12-lot3-t11-t14-traductions-2026-12-16.md ; T15 en brouillon).
+  "Reprendre la même garde": "Dieselbe Betreuung erneut buchen",
+  "Choisissez de nouvelles dates. Le prix est celui d’aujourd’hui.": "Wählen Sie neue Termine. Es gilt der heutige Preis.",
+  "Nous avons repris cette garde. Il reste à choisir vos dates.": "Wir haben diese Betreuung übernommen. Sie müssen nur noch Ihre Termine wählen.",
+  "Nous n’avons pas pu reprendre cette garde. Vous pouvez faire une nouvelle demande.": "Wir konnten diese Betreuung nicht übernehmen. Sie können eine neue Anfrage stellen.",
+  "Nous avons gardé la même durée. Pour changer le départ, touchez un autre jour.": "Wir haben die gleiche Dauer beibehalten. Um den Abholtag zu ändern, tippen Sie auf einen anderen Tag.",
+  "Nous avons gardé la même durée. Pour changer le dernier jour, touchez une autre date.": "Wir haben die gleiche Dauer beibehalten. Um den letzten Tag zu ändern, tippen Sie auf ein anderes Datum.",
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Nachweis hinzugefügt",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "Der Nachweis konnte nicht gespeichert werden. Bitte fügen Sie ihn erneut hinzu.",

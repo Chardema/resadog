@@ -1178,6 +1178,13 @@ const curatedEsCatalogue: Record<string, string> = {
   "Votre choix": "Su selección",
   "Mois précédent": "Mes anterior",
   "Mois suivant": "Mes siguiente",
+  // Reprendre la même garde (lot 3, R3, T11 à T15 : 12-lot3-t11-t14-traductions-2026-12-16.md ; T15 en brouillon).
+  "Reprendre la même garde": "Volver a reservar el mismo cuidado",
+  "Choisissez de nouvelles dates. Le prix est celui d’aujourd’hui.": "Elija nuevas fechas. Se aplica el precio de hoy.",
+  "Nous avons repris cette garde. Il reste à choisir vos dates.": "Hemos recuperado este cuidado. Solo le queda elegir las fechas.",
+  "Nous n’avons pas pu reprendre cette garde. Vous pouvez faire une nouvelle demande.": "No hemos podido recuperar este cuidado. Puede hacer una nueva solicitud.",
+  "Nous avons gardé la même durée. Pour changer le départ, touchez un autre jour.": "Hemos mantenido la misma duración. Para cambiar el día de salida, toque otro día.",
+  "Nous avons gardé la même durée. Pour changer le dernier jour, touchez une autre date.": "Hemos mantenido la misma duración. Para cambiar el último día, toque otra fecha.",
   // Justificatif de date de naissance (PR 2a, relu par Design et Traduction le 15/12).
   "Justificatif ajouté": "Justificante añadido",
   "Le justificatif n’a pas pu être enregistré. Ajoutez-le à nouveau.": "No se ha podido guardar el justificante. Vuelva a añadirlo.",
