@@ -21,7 +21,11 @@ export async function getPublicCalendar(
     serviceType,
     from,
     to,
-    // Seules les dates sortent : la raison (BOOKED, BLOCKED, SLOT_TAKEN) reste ici.
+    // Seules les dates sortent, jamais la raison. Le blocage s'applique aussi au
+    // jour du départ (dayKeys), la nuit prise non : voir findUnavailableDates.
     unavailableDates: unavailable.map(({ date }) => toDateKey(parseUTCDate(date))),
+    noDepartureDates: unavailable
+      .filter(({ reason }) => reason === "BLOCKED")
+      .map(({ date }) => toDateKey(parseUTCDate(date))),
   };
 }

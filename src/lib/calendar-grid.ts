@@ -17,6 +17,8 @@ export type CalendarRules = {
   /** Dernière date du calendrier. */
   max: string;
   unavailable: ReadonlySet<string>;
+  /** Dates où l'on ne peut pas non plus repartir (jour bloqué). Hébergement seulement. */
+  noDeparture?: ReadonlySet<string>;
 };
 
 export const monthKeyOf = (dateKey: string) => dateKey.slice(0, 7);
@@ -57,14 +59,41 @@ function requiredFreeDates(mode: CalendarSelectionMode, start: string, end: stri
 
 export function isValidEnd(rules: CalendarRules, start: string, end: string) {
   if (!isInWindow(end, rules)) return false;
+  // Un jour bloqué est refusé par le serveur même comme jour de départ.
+  if (rules.mode === "nights" && rules.noDeparture?.has(end)) return false;
   if (rules.mode === "nights" ? end <= start : end < start) return false;
   return requiredFreeDates(rules.mode, start, end).every((date) => isFreeDate(date, rules));
+}
+
+/**
+ * Une date peut-elle être une arrivée ? Hébergement : le départ pré-rempli est le
+ * lendemain, qui ne peut pas être un jour bloqué (refusé par le serveur). La veille
+ * d'un jour bloqué reste choisissable comme départ, pas comme arrivée.
+ */
+export function isValidStart(rules: CalendarRules, date: string) {
+  if (!isFreeDate(date, rules)) return false;
+  return !(rules.mode === "nights" && rules.noDeparture?.has(addCalendarDays(date, 1)));
+}
+
+/** Séjour complet valable : arrivée et départ, comme deux clics dans le calendrier. */
+export const isValidStay = (rules: CalendarRules, start: string, end: string) =>
+  isValidStart(rules, start) && isValidEnd(rules, start, end);
+
+/**
+ * Départ à poser pour une arrivée choisie hors calendrier (raccourcis) : le départ
+ * déjà choisi s'il reste valable, sinon le lendemain, sinon `null` (arrivée refusée).
+ */
+export function resolveStayEnd(rules: CalendarRules, start: string, currentEnd: string) {
+  if (!isValidStart(rules, start)) return null;
+  if (currentEnd && isValidEnd(rules, start, currentEnd)) return currentEnd;
+  const next = addCalendarDays(start, 1);
+  return isValidEnd(rules, start, next) ? next : null;
 }
 
 /** Une date peut-elle être cliquée dans l'état courant ? */
 export function isSelectable(rules: CalendarRules, selection: CalendarSelection, date: string) {
   if (selection.awaitingEnd && isValidEnd(rules, selection.start, date)) return true;
-  return isFreeDate(date, rules);
+  return isValidStart(rules, date);
 }
 
 /**

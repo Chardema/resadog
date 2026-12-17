@@ -100,6 +100,7 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
     min: today > availability.from ? today : availability.from,
     max: availability.to,
     unavailable: availability.unavailable,
+    noDeparture: availability.noDeparture,
   };
   const firstMonth = monthKeyOf(rules.min);
   const lastMonth = monthKeyOf(rules.max);
@@ -212,10 +213,11 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
                 {week.map((date, dayIndex) => {
                   if (!date) return <td key={dayIndex} />;
                   const past = date < rules.min || date > rules.max;
-                  const free = isFreeDate(date, rules);
+                  const clickable = !past && isSelectable(rules, selection, date);
+                  // « Libre » = choisissable : la veille d'un jour bloqué est grisée comme arrivée.
+                  const free = isFreeDate(date, rules) && clickable;
                   const selected = isEdge(date);
                   const departureOnTakenDay = awaitingEnd && !free && !past && isValidEnd(rules, startDate, date);
-                  const clickable = !past && isSelectable(rules, selection, date);
                   const state = selected
                     ? t("Votre choix")
                     : departureOnTakenDay
