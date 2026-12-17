@@ -137,4 +137,19 @@ describe("écran du jour : Accepter", () => {
     expect(screen).toContain('{ status: "CANCELLED", reason: refusalReason, confirmed: true }');
     expect(screen).toContain("submitting.current");
   });
+
+  it("l'écran dit « e-mail de refus » après un refus, pas « mise en cours »", () => {
+    const screen = readFileSync("src/components/admin/AdminTodayScreen.tsx", "utf8");
+    expect(screen).toContain("L'e-mail de refus n'a pas pu partir :");
+    expect(screen).not.toContain("mise en cours");
+    expect(screen).toContain("Réservation acceptée, mais l'email n'a pas pu partir :");
+  });
+
+  it("Échap ferme la fenêtre : écouteur posé puis retiré, rien pendant un envoi", () => {
+    const screen = readFileSync("src/components/admin/AdminTodayScreen.tsx", "utf8");
+    expect(screen).toContain('document.addEventListener("keydown", onKeyDown)');
+    expect(screen).toContain('document.removeEventListener("keydown", onKeyDown)');
+    expect(screen).toContain('event.key === "Escape"');
+    expect(screen).toContain("if (!sheetOpen || working) return;");
+  });
 });

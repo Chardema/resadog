@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarCheck, CreditCard, LoaderCircle, LogIn, LogOut } from "lucide-react";
 import { AcceptanceGateNotice } from "@/components/admin/AcceptanceGateNotice";
@@ -60,6 +60,17 @@ export function AdminTodayScreen({ data }: { data: AdminTodayData }) {
     if (!working) setSheet(null);
   };
 
+  // Échap ferme la fenêtre ; l'écouteur n'existe que fenêtre ouverte et ne ferme rien pendant un envoi.
+  const sheetOpen = sheet !== null;
+  useEffect(() => {
+    if (!sheetOpen || working) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSheet(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [sheetOpen, working]);
+
   const refusalReason = getRefusalReason(reasonChoice, reasonOther);
 
   const submit = async () => {
@@ -95,7 +106,7 @@ export function AdminTodayScreen({ data }: { data: AdminTodayData }) {
           ? "Garde annulée. L'autorisation bancaire a été libérée, sans débit pour le client."
           : "Garde annulée. Aucun paiement n'était à rembourser.";
         setNotice(result?.rejectionEmailSent === false
-          ? `${paymentNotice} L'email de mise en cours n'a pas pu partir : ${result?.rejectionEmailError || "erreur Resend"}`
+          ? `${paymentNotice} L'e-mail de refus n'a pas pu partir : ${result?.rejectionEmailError || "erreur Resend"}`
           : paymentNotice);
       }
     } catch (requestError) {
