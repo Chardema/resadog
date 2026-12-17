@@ -326,10 +326,10 @@ export function BookingHistoryView({
                       )}
                       {/* Garde terminée seulement (C21) : la page de réservation relit la garde côté serveur. */}
                       {canResumeBooking(booking) && (
-                        <div className="flex max-w-[16rem] flex-col items-start gap-1">
+                        <div className="flex flex-col items-start gap-1">
                           <Link
                             href={`/booking?garde=${encodeURIComponent(booking.id)}`}
-                            className="rounded-full bg-orange-500 px-4 py-2 text-sm font-bold text-white hover:bg-orange-600"
+                            className="inline-flex min-h-11 items-center rounded-full bg-orange-800 px-4 py-2 text-sm font-bold text-white hover:bg-orange-900"
                           >
                             Reprendre la même garde
                           </Link>
