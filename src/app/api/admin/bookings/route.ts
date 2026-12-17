@@ -8,16 +8,9 @@ import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { NO_OFFERS, type DiscountSource } from "@/lib/offers";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { ACTIONABLE_BOOKING_WHERE, ADMIN_VISIBLE_BOOKING_WHERE } from "@/lib/admin-actionable-bookings";
-import { getAcceptanceGate, getBookingPets, getPuppySurchargeMismatches } from "@/lib/booking-acceptance-gate";
+import { ACCEPTANCE_PET_SELECT, getAcceptanceGate, getBookingPets, getPuppySurchargeMismatches } from "@/lib/booking-acceptance-gate";
 import { isDirectPayment } from "@/lib/direct-booking";
 import type { Prisma } from "@prisma/client";
-
-// Champs de la fiche lus par la porte d'acceptation (jamais renvoyés tels quels).
-const ACCEPTANCE_PET_SELECT = {
-  id: true, name: true, breed: true, imageUrl: true, species: true, age: true, birthDate: true,
-  birthDateProofUrl: true, birthDateVerifiedAt: true, weight: true, gender: true, spayedNeutered: true,
-  medicalInfo: true, behaviorNotes: true, feedingSchedule: true, medications: true, vetInfo: true, emergencyContact: true,
-} satisfies Prisma.PetSelect;
 
 export const maxDuration = 60;
 

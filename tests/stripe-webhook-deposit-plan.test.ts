@@ -136,7 +136,9 @@ describe("webhook checkout.session.completed : plan acompte + solde", () => {
     const response = await post(completedEvent(baseMetadata));
 
     expect(response.status).toBe(200);
-    expect(retrievePaymentIntent).not.toHaveBeenCalled();
+    // Seule lecture : la fin de réservation de la carte (lot 3, R1), ici sans réponse exploitable.
+    expect(retrievePaymentIntent).toHaveBeenCalledTimes(1);
+    expect(retrievePaymentIntent).toHaveBeenCalledWith("pi_deposit", { expand: ["latest_charge"] });
     expect(prismaMock.booking.updateMany).not.toHaveBeenCalled();
     expect(prismaMock.payment.updateMany).toHaveBeenCalledTimes(1);
     expect(prismaMock.payment.updateMany).toHaveBeenCalledWith(expect.objectContaining({

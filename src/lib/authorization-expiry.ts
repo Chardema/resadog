@@ -172,6 +172,31 @@ export function getAuthorizationCaptureBefore(paymentIntent: Stripe.PaymentInten
   return captureBefore ? new Date(captureBefore * 1000) : null;
 }
 
+/**
+ * Lot 3 (R1) : à checkout.session.completed, enregistre la fin de réservation
+ * de la carte lue sur Stripe (capture_before), pour l'écran du jour (T2, T4).
+ * Lecture seule côté Stripe : rien n'est débité ni modifié. Une erreur ne
+ * bloque jamais le webhook : la date reste vide et l'écran affiche la version
+ * « environ 7 jours ».
+ */
+export async function storeAuthorizationExpiry(paymentIntentId: string, bookingIds: string[]) {
+  if (bookingIds.length === 0) return null;
+  try {
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
+    if (paymentIntent.status !== "requires_capture") return null;
+    const captureBefore = getAuthorizationCaptureBefore(paymentIntent);
+    if (!captureBefore) return null;
+    await prisma.booking.updateMany({
+      where: { id: { in: bookingIds } },
+      data: { authorizationExpiresAt: captureBefore },
+    });
+    return captureBefore;
+  } catch (error) {
+    console.error("Fin de réservation de la carte non enregistrée :", errorMessage(error));
+    return null;
+  }
+}
+
 const formatParisDateTime = (date: Date) =>
   date.toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" });
 

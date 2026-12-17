@@ -6,6 +6,14 @@ import {
   type PetProfileData,
 } from "@/lib/pets";
 import { calculateBookingPrice, type Species } from "@/lib/pricing";
+import type { Prisma } from "@prisma/client";
+
+// Champs de la fiche lus par la porte d'acceptation (jamais renvoyés tels quels).
+export const ACCEPTANCE_PET_SELECT = {
+  id: true, name: true, breed: true, imageUrl: true, species: true, age: true, birthDate: true,
+  birthDateProofUrl: true, birthDateVerifiedAt: true, weight: true, gender: true, spayedNeutered: true,
+  medicalInfo: true, behaviorNotes: true, feedingSchedule: true, medications: true, vetInfo: true, emergencyContact: true,
+} satisfies Prisma.PetSelect;
 
 /**
  * Porte d'acceptation d'une demande en ligne (spec 07, C21 à C27).
