@@ -28,6 +28,7 @@ import {
   assertExpiryNotified,
   expireAuthorizationFromCharge,
   expireBookingAuthorization,
+  storeAuthorizationExpiry,
 } from "@/lib/authorization-expiry";
 import {
   handleBalancePaymentFailed,
@@ -796,6 +797,9 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
   });
 
   await storeCheckoutDepositPlan(session, paymentIntentId, bookingIds);
+  // Lecture seule de la fin de réservation de la carte (écran du jour) ; une
+  // erreur est journalisée et ne bloque pas le webhook.
+  await storeAuthorizationExpiry(paymentIntentId, bookingIds);
 
   // Offre 1re réservation : à la 2e autorisation (deux paiements ouverts en
   // parallèle), la demande remisée qui a perdu le droit est signalée ;
