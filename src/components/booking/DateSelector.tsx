@@ -28,6 +28,7 @@ import {
   getTodayDateKey,
   isPositiveSameDayTimeRange,
 } from "@/lib/booking-dates";
+import { isValidStay, resolveStayEnd, type CalendarRules } from "@/lib/calendar-grid";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { usePublicAvailability } from "./usePublicAvailability";
 import { isPublicCalendarServiceType } from "@/lib/public-calendar";
@@ -72,7 +73,7 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
   const shortcutClass = (selected: boolean) =>
     `min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${selected
       ? "border-orange-500 bg-orange-50 text-orange-900 shadow-sm"
-      : "border-gray-200 bg-white text-gray-700 hover:border-orange-300 hover:bg-orange-50/50"}`;
+      : "border-gray-200 bg-white text-gray-700 hover:border-orange-300 hover:bg-orange-50/50"} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-200 disabled:hover:bg-white`;
 
   // Boutons de durée : nombre au-dessus de l'unité, l'unité passe à la ligne
   // dans le bouton. L'espace entre les deux garde le nom lu « 2 journées ».
@@ -88,18 +89,18 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
     </>
   );
 
-  const renderDateShortcuts = (selectedDate: string, setDate: (date: string) => void, setWeekendRange?: () => void) => (
+  const renderDateShortcuts = (selectedDate: string, setDate: (date: string) => void, setWeekendRange?: () => void, isDisabled?: (date: string, weekend: boolean) => boolean) => (
     // Sous 640 px, les boutons passent à la ligne au lieu de rogner « Aujourd’hui » ou « Dieses Wochenende ».
     <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-3 [&>button]:grow" aria-label={t("Dates rapides")}>
-      <button type="button" className={shortcutClass(selectedDate === today)} aria-pressed={selectedDate === today} onClick={() => setDate(today)}>
+      <button type="button" className={shortcutClass(selectedDate === today)} aria-pressed={selectedDate === today} disabled={isDisabled?.(today, false)} onClick={() => setDate(today)}>
         <span className="block">{t("Aujourd’hui")}</span>
         <span className="block text-xs font-normal text-gray-500">{formatDate(today, { day: "numeric", month: "short" })}</span>
       </button>
-      <button type="button" className={shortcutClass(selectedDate === tomorrow)} aria-pressed={selectedDate === tomorrow} onClick={() => setDate(tomorrow)}>
+      <button type="button" className={shortcutClass(selectedDate === tomorrow)} aria-pressed={selectedDate === tomorrow} disabled={isDisabled?.(tomorrow, false)} onClick={() => setDate(tomorrow)}>
         <span className="block">{t("Demain")}</span>
         <span className="block text-xs font-normal text-gray-500">{formatDate(tomorrow, { day: "numeric", month: "short" })}</span>
       </button>
-      <button type="button" className={shortcutClass(selectedDate === weekend.startDate && selectedDate !== today && selectedDate !== tomorrow)} aria-pressed={selectedDate === weekend.startDate && selectedDate !== today && selectedDate !== tomorrow} onClick={() => {
+      <button type="button" className={shortcutClass(selectedDate === weekend.startDate && selectedDate !== today && selectedDate !== tomorrow)} aria-pressed={selectedDate === weekend.startDate && selectedDate !== today && selectedDate !== tomorrow} disabled={isDisabled?.(weekend.startDate, true)} onClick={() => {
         if (setWeekendRange) setWeekendRange();
         else setDate(weekend.startDate);
       }}>
@@ -482,11 +483,25 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
     : 0;
   const stayValid = getCalendarDayDifference(config.startDate, config.endDate) > 0 && stayPeriods > 0;
   const hasPartialPeriod = stayDurationMinutes % DOG_CARE_PERIOD_MINUTES !== 0;
-  const setBoardingStart = (date: string) => onChange({
-    ...config,
-    startDate: date,
-    endDate: !config.endDate || config.endDate <= date ? addCalendarDays(date, 1) : config.endDate,
-  });
+  // Calendrier chargé : raccourcis et durées suivent les mêmes règles que ses clics
+  // (jour bloqué ni départ ni lendemain d'arrivée) ; sinon saisie libre comme avant.
+  const stayRules: CalendarRules | null = calendarOn && availability.status === "ready"
+    ? {
+      mode: "nights",
+      min: today > availability.from ? today : availability.from,
+      max: availability.to,
+      unavailable: availability.unavailable,
+      noDeparture: availability.noDeparture,
+    }
+    : null;
+  const boardingEndFor = (date: string) => stayRules
+    ? resolveStayEnd(stayRules, date, config.endDate)
+    : !config.endDate || config.endDate <= date ? addCalendarDays(date, 1) : config.endDate;
+  const setBoardingStart = (date: string) => {
+    const endDate = boardingEndFor(date);
+    if (endDate) onChange({ ...config, startDate: date, endDate });
+  };
+  const isStayInvalid = (startDate: string, endDate: string) => stayRules !== null && !isValidStay(stayRules, startDate, endDate);
   const setStayLength = (periods: number) => {
     const startDate = config.startDate || today;
     const startTime = config.startTime || boardingDefaultTime;
@@ -501,11 +516,16 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
           <div><h3 className="font-bold text-gray-950">{t("Planifier le séjour")}</h3><p className="mt-1 text-sm text-gray-500">{t("Choisissez l’arrivée et le départ. Le tarif est calculé depuis l’heure d’arrivée, par période de 24 h commencée.")}</p></div>
         </div>
         <div className="space-y-5">
-          <div><Label className="mb-2 block">{t("Arrivée rapide")}</Label>{renderDateShortcuts(config.startDate, setBoardingStart, () => onChange({ ...config, startDate: weekend.startDate, endDate: weekend.endDate, startTime: boardingDefaultTime, endTime: boardingDefaultTime }))}</div>
+          <div><Label className="mb-2 block">{t("Arrivée rapide")}</Label>{renderDateShortcuts(
+            config.startDate,
+            setBoardingStart,
+            () => onChange({ ...config, startDate: weekend.startDate, endDate: weekend.endDate, startTime: boardingDefaultTime, endTime: boardingDefaultTime }),
+            (date, isWeekend) => isWeekend ? isStayInvalid(weekend.startDate, weekend.endDate) : boardingEndFor(date) === null,
+          )}</div>
           <div>
             <Label className="mb-2 block">{t("Durée du séjour")}</Label>
             <div className="grid grid-cols-3 gap-2">
-              {[1, 2, 7].map((periods) => <button key={periods} type="button" className={durationClass(stayPeriods === periods && !hasPartialPeriod)} aria-pressed={stayPeriods === periods && !hasPartialPeriod} onClick={() => setStayLength(periods)}>{renderDuration(periods, t(periods > 1 ? "périodes de 24 h" : "période de 24 h"))}</button>)}
+              {[1, 2, 7].map((periods) => <button key={periods} type="button" className={durationClass(stayPeriods === periods && !hasPartialPeriod)} aria-pressed={stayPeriods === periods && !hasPartialPeriod} disabled={isStayInvalid(config.startDate || today, addCalendarDays(config.startDate || today, periods))} onClick={() => setStayLength(periods)}>{renderDuration(periods, t(periods > 1 ? "périodes de 24 h" : "période de 24 h"))}</button>)}
             </div>
           </div>
           {renderCalendar("nights", (startDate, endDate) => onChange({
