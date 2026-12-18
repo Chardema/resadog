@@ -31,6 +31,10 @@ const formatDate = (date: Date) =>
     year: "numeric",
   });
 
+// Même date en anglais pour le bloc anglais des e-mails : « 19 December 2026 ».
+const formatDateEn = (date: Date) =>
+  formatLetterDate(date, "en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+
 const formatShortDate = (date: Date) => date.toLocaleDateString("fr-FR", { timeZone: "UTC" });
 
 type ServicePeriodInput = Pick<BookingForEmail, "startDate" | "endDate" | "startTime" | "endTime">;
@@ -71,6 +75,8 @@ export function getBookingEmailDetails(booking: BookingForEmail) {
     serviceLabel: getServiceLabel(booking.serviceType),
     startDate: `${formatDate(booking.startDate)}${booking.startTime ? ` à ${booking.startTime} (Paris)` : ""}`,
     endDate: `${formatDate(booking.endDate)}${booking.endTime ? ` à ${booking.endTime} (Paris)` : ""}`,
+    startDateEn: `${formatDateEn(booking.startDate)}${booking.startTime ? ` at ${booking.startTime} (Paris)` : ""}`,
+    endDateEn: `${formatDateEn(booking.endDate)}${booking.endTime ? ` at ${booking.endTime} (Paris)` : ""}`,
     // Période complète pour la facture : une seule mention du fuseau.
     period: formatServicePeriod(booking),
     serviceAddress: isDropOffService(booking.serviceType) ? LEGAL_INFORMATION.address : extractServiceDetails(booking.specialRequests)?.serviceAddress || "Adresse à convenir avec notre équipe",

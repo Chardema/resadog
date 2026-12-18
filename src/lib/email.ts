@@ -239,7 +239,7 @@ export async function sendCatVisitQuoteEmail(input: {
       preview: input.subject,
       title: "Votre devis de visites à domicile",
       subtitle: `Référence ${input.reference} · PDF en pièce jointe`,
-      children: input.message.split(/\n\s*\n/).map((paragraph) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;">${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`).join(""),
+      children: input.message.split(/\n\s*\n/).map((paragraph) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;">${multilineHtml(paragraph)}</p>`).join(""),
     }),
     attachments: [{ filename: `${input.reference.toLowerCase()}.pdf`, content: input.pdf, contentType: "application/pdf" }],
   }, idempotencyKey);
@@ -895,6 +895,9 @@ export const sendBookingTeamCancellationEmail = async (
     petName: string;
     startDate: string;
     endDate: string;
+    // Dates du bloc anglais ; à défaut, celles du bloc français.
+    startDateEn?: string;
+    endDateEn?: string;
     totalPrice: number;
     serviceLabel?: string;
     bookingId?: string;
@@ -942,8 +945,8 @@ export const sendBookingTeamCancellationEmail = async (
       ...(paymentAction === "REFUND_PENDING" || paymentAction === "REFUND_SUCCEEDED"
         ? [{ label: "Refund status", value: paymentAction === "REFUND_SUCCEEDED" ? "Completed by Stripe" : "Being processed by Stripe" }]
         : []),
-      { label: "Start", value: bookingDetails.startDate },
-      { label: "End", value: bookingDetails.endDate },
+      { label: "Start", value: bookingDetails.startDateEn ?? bookingDetails.startDate },
+      { label: "End", value: bookingDetails.endDateEn ?? bookingDetails.endDate },
       { label: "Amount", value: formatEnglishCurrency(bookingDetails.totalPrice) },
     ];
 
@@ -982,8 +985,8 @@ export const sendBookingTeamCancellationEmail = async (
         previewEn: `The booking for ${bookingDetails.petName} has been cancelled by our team.`,
         titleFr: "Réservation annulée",
         titleEn: "Booking cancelled",
-        subtitleFr: `Bonjour ${userName}, nous devons malheureusement annuler cette prestation.`,
-        subtitleEn: `Hello ${userName}, unfortunately we have to cancel this service.`,
+        subtitleFr: "MM Services · La Patte Dorée",
+        subtitleEn: "",
         accent: "#b91c1c",
         childrenFr: `
           <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
@@ -992,7 +995,7 @@ export const sendBookingTeamCancellationEmail = async (
           ${detailRows(rows)}
           <div style="margin:20px 0 0; padding:16px 18px; border:1px solid #fecaca; border-radius:10px; background:#fef2f2;">
             <p style="margin:0 0 8px; color:#991b1b; font-size:15px; line-height:1.5;"><strong>Motif de l'annulation :</strong></p>
-            <p style="margin:0; color:#451a1a; font-size:15px; line-height:1.7; white-space:pre-wrap;">${escapeHtml(reason)}</p>
+            <p style="margin:0; color:#451a1a; font-size:15px; line-height:1.7;">${noWrapPhonesHtml(multilineHtml(reason))}</p>
           </div>
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">
             ${escapeHtml(paymentMessage)}
@@ -1009,7 +1012,7 @@ export const sendBookingTeamCancellationEmail = async (
           ${detailRows(rowsEn, "en")}
           <div style="margin:20px 0 0; padding:16px 18px; border:1px solid #fecaca; border-radius:10px; background:#fef2f2;">
             <p style="margin:0 0 8px; color:#991b1b; font-size:15px; line-height:1.5;"><strong>Reason for cancellation:</strong></p>
-            <p style="margin:0; color:#451a1a; font-size:15px; line-height:1.7; white-space:pre-wrap;">${escapeHtml(reason)}</p>
+            <p style="margin:0; color:#451a1a; font-size:15px; line-height:1.7;">${noWrapPhonesHtml(multilineHtml(reason))}</p>
           </div>
           <p style="margin:20px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(paymentMessageEn)}</p>
           <p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">
@@ -1392,7 +1395,7 @@ export const sendBugReport = async (
 
           <div style="background: #fff0f0; padding: 15px; border-radius: 8px; border: 1px solid #ffcccc; margin: 20px 0;">
             <h3>Description :</h3>
-            <p style="white-space: pre-wrap;">${escapeHtml(description)}</p>
+            <p>${multilineHtml(description)}</p>
           </div>
           
           <p><em>Envoyé automatiquement depuis l'application.</em></p>
@@ -2030,12 +2033,110 @@ export const sendPasswordResetEmail = async (
 };
 
 
+// Texte brut vers HTML : les retours à la ligne passent en <br>, jamais par
+// white-space (Gmail mobile et Outlook l'ignorent, d'où un texte en un bloc).
+const multilineHtml = (text: string) => escapeHtml(text).replace(/\r?\n/g, "<br>");
+
+// Numéros de téléphone d'un texte libre déjà échappé : jamais coupés en fin de ligne.
+const noWrapPhonesHtml = (html: string) => html.replace(PHONE_NUMBER, (phone) => `<span style="white-space:nowrap;">${phone}</span>`);
+
+const PHONE_NUMBER = /\+\d{2}(?: ?\d){9,10}|\b0\d(?: \d{2}){4}\b/g;
+const NOTICE_TOKEN = /https?:\/\/[^\s<>"]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+\d{2}(?: ?\d){9,10}|\b0\d(?: \d{2}){4}\b/g;
+
+// Liens cliquables dans un texte brut ; le reste est échappé.
+function linkifyHtml(text: string, urlLabel?: string) {
+  let html = "";
+  let last = 0;
+  for (const match of text.matchAll(NOTICE_TOKEN)) {
+    let token = match[0];
+    const start = match.index ?? 0;
+    const trailing = /^https?:/.test(token) ? token.match(/[.,;:!?)]+$/)?.[0] ?? "" : "";
+    token = token.slice(0, token.length - trailing.length);
+    const isUrl = /^https?:/.test(token);
+    const isPhone = !isUrl && !token.includes("@");
+    const href = isUrl ? token : isPhone ? `tel:${token.replace(/ /g, "")}` : `mailto:${token}`;
+    html += multilineHtml(text.slice(last, start));
+    html += `<a href="${escapeHtml(href)}" style="color:#9a3412; text-decoration:underline;${isUrl && !urlLabel ? " word-break:break-all;" : ""}${isPhone ? " white-space:nowrap;" : ""}">${escapeHtml(isUrl && urlLabel ? urlLabel : token)}</a>${escapeHtml(trailing)}`;
+    last = start + match[0].length;
+  }
+  return html + multilineHtml(text.slice(last));
+}
+
+const NOTICE_ROW = /^([^:\n]{2,40}?) ?: (.+)$/;
+const NOTICE_SEPARATOR = /^─{3,} ENGLISH ─{3,}$/m;
+const NOTICE_TITLE_EN: Record<string, string> = {
+  "Rappel : votre réservation de demain": "Reminder: your booking tomorrow",
+  "Rappel : récupération de votre animal demain": "Reminder: pick up your pet tomorrow",
+  "Annulation pour non-présentation": "Cancellation for non-attendance",
+};
+
+// Un bloc « Libellé : valeur » sur plusieurs lignes devient un encadré de détails ;
+// une ligne « Texte : https://... » devient un bouton ; le reste, des paragraphes.
+// Partie anglaise du rappel : bouton et lien d'itinéraire repris de la partie
+// française (HTML seulement, le texte brut ne change pas).
+type NoticeExtras = { dashboardUrl?: string; directionsUrl?: string };
+
+function noticeSectionHtml(section: string, locale: "fr" | "en", accent: string, extras: NoticeExtras = {}) {
+  const blocks = section.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
+  return blocks.map((block, index) => {
+    const lines = block.split(/\r?\n/);
+    const rows = lines.map((line) => line.match(NOTICE_ROW));
+    const rowCount = rows.filter(Boolean).length;
+    if (lines.length >= 3 && rowCount >= 3 && rowCount * 2 >= lines.length) {
+      const directions = locale === "fr" ? "Ouvrir l’itinéraire" : "Open directions";
+      return `
+        <div style="margin:20px 0; padding:16px 18px; border:1px solid #eadfce; border-radius:10px; background:#fffdf9;">
+          ${lines.map((line, i) => {
+            const row = rows[i];
+            const style = `margin:${i === 0 ? "0" : "10px"} 0 0; color:#202124; font-size:15px; line-height:1.5;`;
+            const directionsRow = extras.directionsUrl && row?.[1] === "Service address"
+              ? `<p style="margin:10px 0 0; color:#202124; font-size:15px; line-height:1.5;"><strong>Directions:</strong> ${linkifyHtml(extras.directionsUrl, directions)}</p>`
+              : "";
+            return (row
+              ? `<p style="${style}"><strong>${escapeHtml(row[1])}${rowColon(locale)}</strong> ${linkifyHtml(row[2], directions)}</p>`
+              : `<p style="margin:10px 0 0; color:#5f6b76; font-size:14px; line-height:1.5;">${linkifyHtml(line)}</p>`) + directionsRow;
+          }).join("")}
+        </div>
+      `;
+    }
+    const button = lines.length === 1 ? block.match(/^([^:]{3,60}?) ?: (https?:\/\/\S+)$/) : null;
+    if (button) return actionButton(button[1], button[2], accent);
+    return `<p style="margin:${index === 0 ? "0" : "16px"} 0 0; color:#344054; font-size:15px; line-height:1.7;">${linkifyHtml(block)}</p>`;
+  }).join("") + (extras.dashboardUrl ? actionButton("View my booking", extras.dashboardUrl, accent) : "");
+}
+
+// Seul le rappel porte un lien vers la réservation ; l'annulation pour
+// non-présentation n'a ni bouton ni lien d'itinéraire en anglais.
+function reminderExtras(fr: string): NoticeExtras {
+  const dashboardUrl = fr.match(/^[^:\n]{3,60}? ?: (https?:\/\/\S+\/dashboard)$/m)?.[1];
+  if (!dashboardUrl) return {};
+  return { dashboardUrl, directionsUrl: fr.match(/^Itinéraire ?: (https?:\/\/\S+)$/m)?.[1] };
+}
+
+export function buildBookingNoticeEmail(notice: { subject: string; text: string }) {
+  const [fr, ...rest] = notice.text.split(NOTICE_SEPARATOR);
+  const en = rest.join("");
+  const accent = "#171717";
+  if (!en.trim()) {
+    return emailLayout({ preview: notice.subject, title: notice.subject, subtitle: "MM Services · La Patte Dorée", children: noticeSectionHtml(fr, "fr", accent) });
+  }
+  return bilingualEmailLayout({
+    previewFr: notice.subject,
+    previewEn: NOTICE_TITLE_EN[notice.subject] || "English version",
+    titleFr: notice.subject,
+    titleEn: NOTICE_TITLE_EN[notice.subject] || "English version",
+    subtitleFr: "MM Services · La Patte Dorée",
+    subtitleEn: "",
+    childrenFr: noticeSectionHtml(fr, "fr", accent),
+    childrenEn: noticeSectionHtml(en, "en", accent, reminderExtras(fr)),
+  });
+}
+
 export async function sendBookingNoticeEmail(notice: { id: string; to: string; subject: string; text: string }) {
   return sendTransactionalEmail({
     from: EMAIL_FROM, to: notice.to, replyTo: SUPPORT_EMAIL,
     subject: notice.subject, text: notice.text,
-    html: emailLayout({ preview: notice.subject, title: notice.subject, subtitle: "MM Services · La Patte Dorée",
-      children: `<div style="font-size:15px;line-height:1.7;white-space:pre-wrap">${escapeHtml(notice.text)}</div>` }),
+    html: buildBookingNoticeEmail(notice),
   }, notice.id);
 }
 
