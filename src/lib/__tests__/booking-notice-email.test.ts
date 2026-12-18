@@ -13,6 +13,7 @@ vi.mock("resend", () => ({ Resend: ResendMock }));
 vi.mock("@/lib/db/prisma", () => ({ prisma: { emailLog: { create: vi.fn() } } }));
 
 import { noShowMessage, reminderEvents, reminderMessage, type AttendanceBooking } from "@/lib/booking-attendance";
+import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { buildBookingNoticeEmail, sendBookingTeamCancellationEmail } from "@/lib/email";
 
 const booking: AttendanceBooking = {
@@ -34,7 +35,7 @@ describe("e-mail des avis de réservation (rappel, non-présentation)", () => {
 
   it("n'utilise plus white-space et donne un paragraphe par bloc du texte", () => {
     const html = buildBookingNoticeEmail(reminder());
-    expect(html).not.toMatch(/white-space/);
+    expect(html.replace(/<a [^>]*tel:[^>]*>/g, "")).not.toMatch(/white-space/);
     expect(html).toContain("Bonjour Camille Exemple,");
     expect(html.match(/<section lang="/g)).toHaveLength(2);
     expect(html).toContain('<section lang="en">');
@@ -60,6 +61,25 @@ describe("e-mail des avis de réservation (rappel, non-présentation)", () => {
     expect(html).toMatch(/href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=[^"]+"[^>]*>Ouvrir l’itinéraire</);
     expect(html).toMatch(/href="mailto:[^"]+"/);
     expect(html).toMatch(/href="tel:\+?\d+"/);
+  });
+
+  it("ne coupe aucun numéro de téléphone en fin de ligne", () => {
+    const html = buildBookingNoticeEmail(reminder()) + buildBookingNoticeEmail(noShowMessage(booking, 120, new Date("2026-12-19T10:15:00Z")));
+    const phones = html.match(/<a [^>]*href="tel:[^>]*>/g) ?? [];
+    expect(phones.length).toBeGreaterThanOrEqual(4);
+    for (const tag of phones) expect(tag).toContain("white-space:nowrap");
+  });
+
+  it("ajoute le bouton et l'itinéraire en anglais dans le rappel seulement", () => {
+    const html = buildBookingNoticeEmail(reminder());
+    const en = html.slice(html.indexOf('<section lang="en">'));
+    expect(html).toContain("Retrouvez votre réservation");
+    expect(en).toContain("View my booking");
+    expect(en).toContain('href="https://www.lapatte-doree.fr/dashboard"');
+    expect(en).toMatch(/<strong>Directions:<\/strong> <a href="https:\/\/www\.google\.com\/maps[^"]+"[^>]*>Open directions</);
+    const noShow = buildBookingNoticeEmail(noShowMessage(booking, 120, new Date("2026-12-19T10:15:00Z")));
+    expect(noShow).not.toContain("View my booking");
+    expect(noShow).not.toContain("Directions:");
   });
 
   it("échappe les données client (nom, animaux, téléphone)", () => {
@@ -91,7 +111,7 @@ describe("e-mail des avis de réservation (rappel, non-présentation)", () => {
     expect(html).toContain("Cancellation for non-attendance");
     expect(html).toContain("<strong>Montant réservé :</strong>");
     expect(html).toContain("<strong>Booking amount:</strong>");
-    expect(html).not.toMatch(/white-space/);
+    expect(html.replace(/<a [^>]*tel:[^>]*>/g, "")).not.toMatch(/white-space/);
   });
 
   it("gère un avis sans partie anglaise et un texte libre", () => {
@@ -115,5 +135,31 @@ describe("e-mail des avis de réservation (rappel, non-présentation)", () => {
     expect(sent[0].html).toContain("Ligne un &lt;b&gt;<br>Ligne deux");
     expect(sent[0].html).not.toMatch(/white-space/);
     vi.unstubAllEnvs();
+  });
+
+  it("annulation par l'équipe : sous-titre unique, dates anglaises dans le bloc anglais, numéros insécables", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("VERCEL_ENV", "production");
+    await sendBookingTeamCancellationEmail("camille@example.com", "Camille", "Rappelez le 07 64 46 12 70", {
+      petName: "Filou", startDate: "19 décembre 2026 à 09:30 (Paris)", endDate: "21 décembre 2026",
+      startDateEn: "19 December 2026 at 09:30 (Paris)", endDateEn: "21 December 2026", totalPrice: 120, bookingId: "ckabc12345678zz",
+    });
+    const { html, text } = sent[0];
+    expect(html).toContain("MM Services · La Patte Dorée · English version below");
+    expect(html).not.toContain("nous devons malheureusement annuler cette prestation.");
+    expect(html).not.toContain("unfortunately we have to cancel this service.");
+    const en = html.slice(html.indexOf('<section lang="en">'));
+    expect(en).toContain("19 December 2026 at 09:30 (Paris)");
+    expect(en).not.toContain("décembre");
+    expect(html).toContain('<span style="white-space:nowrap;">07 64 46 12 70</span>');
+    expect(text).toContain("Start: 19 December 2026 at 09:30 (Paris)");
+    vi.unstubAllEnvs();
+  });
+
+  it("fournit les dates de réservation en français et en anglais", () => {
+    const details = getBookingEmailDetails({ ...booking, pets: booking.pets });
+    expect(details.startDate).toBe("19 décembre 2026 à 09:30 (Paris)");
+    expect(details.startDateEn).toBe("19 December 2026 at 09:30 (Paris)");
+    expect(details.endDateEn).toBe("21 December 2026 at 18:00 (Paris)");
   });
 });
