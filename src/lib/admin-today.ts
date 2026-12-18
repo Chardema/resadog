@@ -126,6 +126,13 @@ export function getAcceptAmount(booking: {
 
 const sameDay = (start: Date, end: Date) => start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10);
 
+/** Dates d'une garde : « le {date} » pour un seul jour, sinon « du {début} au {fin} » (T5, E2). */
+export function formatStayDates(startDate: Date, endDate: Date) {
+  return sameDay(startDate, endDate)
+    ? `le ${formatStayDate(startDate)}`
+    : `du ${formatStayDate(startDate)} au ${formatStayDate(endDate)}`;
+}
+
 /** T5 : confirmation d'acceptation, en une fois ou en deux fois. */
 export function getAcceptConfirmationText(input: {
   clientName: string;
@@ -134,10 +141,7 @@ export function getAcceptConfirmationText(input: {
   endDate: Date;
   amount: AcceptAmount;
 }) {
-  const dates = sameDay(input.startDate, input.endDate)
-    ? `le ${formatStayDate(input.startDate)}`
-    : `du ${formatStayDate(input.startDate)} au ${formatStayDate(input.endDate)}`;
-  const question = `Accepter la demande de ${input.clientName} pour ${input.petNames}, ${dates} ?`;
+  const question = `Accepter la demande de ${input.clientName} pour ${input.petNames}, ${formatStayDates(input.startDate, input.endDate)} ?`;
   if (input.amount.plan === "DEPOSIT_BALANCE") {
     return `${question} ${formatEuros(input.amount.now)} € sont débités maintenant. Le solde de ${formatEuros(input.amount.balance)} € sera prélevé 7 jours avant le début.`;
   }

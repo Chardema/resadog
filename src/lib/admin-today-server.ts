@@ -21,6 +21,7 @@ import {
   TODAY_TEXTS,
   formatEuros,
   formatStay,
+  formatStayDates,
   formatTodayHeading,
   getAcceptAmount,
   getAcceptConfirmationText,
@@ -50,6 +51,8 @@ export type TodayRequestView = {
   petNames: string;
   serviceLabel: string;
   stay: string;
+  // Dates seules, sans heures (récapitulatif du matin, E2).
+  dates: string;
   amount: string;
   tag: { kind: DossierTag | "IN_PROGRESS"; label: string };
   cardHold: string;
@@ -187,6 +190,7 @@ export async function loadAdminToday(now = new Date()): Promise<AdminTodayData> 
       petNames,
       serviceLabel: getServiceLabel(booking.serviceType),
       stay: formatStay(booking),
+      dates: formatStayDates(booking.startDate, booking.endDate),
       amount: `${formatEuros(booking.totalPrice)} €`,
       tag: tag
         ? { kind: tag, label: DOSSIER_TAG_LABELS[tag] }

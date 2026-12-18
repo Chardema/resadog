@@ -28,6 +28,7 @@ import {
   type PlanEmailLocale,
   type PlanEmailSection,
 } from "@/lib/payment-plan-text";
+import type { MorningRecapContent } from "@/lib/admin-morning-recap";
 import { isProductionDeployment } from "@/lib/runtime-env";
 import { formatBookingAmount, formatClockTime, formatShortDateWithYear } from "@/lib/booking-locale-format";
 import { getBirthDateProofPath } from "@/lib/pet-birth-date-proof";
@@ -3221,6 +3222,58 @@ export const sendDayCareHoursGapTeamEmail = async (
   idempotencyKey: string,
 ) => {
   const email = buildDayCareHoursGapTeamEmail(kind, details);
+  return sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to: ADMIN_EMAIL,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+  }, idempotencyKey);
+};
+
+// Récapitulatif du matin de l'équipe (lot 3, E1 et E2 de la spec 09) : même
+// adresse que les autres alertes (ADMIN_EMAIL), bouton vers l'écran du jour.
+export function buildMorningRecapEmail(content: MorningRecapContent) {
+  const url = getAppUrl("/admin/dashboard");
+  const blockHtml = content.blocks.map((block) => `
+            <p style="margin:0 0 6px; color:#171717; font-size:16px; line-height:1.5; font-weight:700;">${escapeHtml(block.title)}</p>
+            <ul style="margin:0 0 16px; padding:0 0 0 20px; color:#171717; font-size:16px; line-height:1.5;">
+              ${block.lines.map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`).join("")}
+            </ul>
+            ${block.more ? `<p style="margin:-8px 0 16px; color:#5f6b76; font-size:15px; line-height:1.5;">${escapeHtml(block.more)}</p>` : ""}`).join("");
+  const html = `
+    <!doctype html>
+    <html lang="fr">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${escapeHtml(content.subject)}</title>
+      </head>
+      <body style="margin:0; padding:0; background:#f7f2ea; font-family:Arial, Helvetica, sans-serif; color:#1f2933;">
+        <div style="max-width:560px; margin:0 auto; padding:24px 12px;">
+          <div style="background:#ffffff; border:1px solid #eadfce; border-radius:14px; padding:20px 22px;">
+            <p style="margin:0 0 16px; color:#171717; font-size:17px; font-weight:700;">La Patte Dorée</p>
+            <p style="margin:0 0 14px; color:#171717; font-size:16px; line-height:1.6;">${escapeHtml(content.greeting)}</p>
+            ${blockHtml}
+            <p style="margin:0;">
+              <a href="${escapeHtml(url)}" style="display:block; background:${GAP_EMAIL_BUTTON}; color:#ffffff; text-decoration:none; border-radius:10px; padding:13px 16px; font-weight:700; font-size:16px; text-align:center;">${escapeHtml(content.button)}</a>
+            </p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+  const plain = [
+    content.greeting,
+    "",
+    ...content.blocks.flatMap((block) => [block.title, ...block.lines, ...(block.more ? [block.more] : []), ""]),
+    `${content.button} : ${url}`,
+  ].join("\n");
+  return { subject: content.subject, html, text: plain };
+}
+
+export const sendMorningRecapEmail = async (content: MorningRecapContent, idempotencyKey: string) => {
+  const email = buildMorningRecapEmail(content);
   return sendTransactionalEmail({
     from: EMAIL_FROM,
     to: ADMIN_EMAIL,
