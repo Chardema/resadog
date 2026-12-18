@@ -77,15 +77,15 @@ export default function AboutPage() {
           <h2 className="text-2xl font-bold text-gray-950 sm:text-3xl text-center mb-8">
             En bref
           </h2>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 sm:gap-4">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
             {FACTS.map(({ icon: Icon, label, title }) => (
               <li key={title} className="flex items-center gap-3.5 rounded-2xl border border-orange-100 bg-white p-4 shadow-sm">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <div>
-                  <p className="text-xs text-gray-500">{label}</p>
-                  <p className="text-sm font-bold text-gray-900">{title}</p>
+                <div className="min-w-0">
+                  <p className="text-xs text-gray-500 break-words">{label}</p>
+                  <p className="text-sm font-bold text-gray-900 break-words">{title}</p>
                 </div>
               </li>
             ))}
