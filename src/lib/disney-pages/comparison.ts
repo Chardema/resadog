@@ -30,8 +30,8 @@ export const DISNEY_COMPARISON: Record<RouteLocale, ComparisonTable> = {
     caption: "Official Disneyland Paris kennel or La Patte Dorée family care: the comparison",
     headers: ["Criteria", "Official Disney kennel (Animal Care Center)", "La Patte Dorée (10 mins away · Bussy-Saint-Georges)"],
     rows: [
-      ["Setting", "Individual kennel box / cage", "45 m² family apartment, zero boxes, zero cages"],
-      ["Dogs overnight", "Shared kennel (many boxes)", "Only 1 pet boarded per night"],
+      ["Setting", "Individual kennel run / cage", "45 m² family apartment, no kennel runs, no cages"],
+      ["Dogs overnight", "Shared kennel (many runs)", "Only 1 pet boarded per night"],
       ["Walks", "Not provided (you have to leave the park)", "Included: enjoy the park without leaving"],
       ["Advance booking", "Not possible (first come, first served)", "Online and confirmed before you travel"],
       ["Day / 24h price", "~25 € per day + ~25 € per night (~50 €)", "35 € day care (≤ 10 h) · 45 € 24-hour boarding"],
@@ -56,15 +56,15 @@ export const DISNEY_COMPARISON: Record<RouteLocale, ComparisonTable> = {
   },
   de: {
     caption: "Offizielle Hundepension von Disneyland Paris oder Familienbetreuung bei La Patte Dorée: der Vergleich",
-    headers: ["Kriterium", "Offizielle Disney-Hundepension (Animal Care Center)", "La Patte Dorée (10 Min. entfernt · Bussy-Saint-Georges)"],
+    headers: ["Kriterium", "Offizielle Disney-Hundepension (Animal Care Center)", "La Patte Dorée (10 Min. entfernt · Bussy-Saint-Georges)"],
     rows: [
       ["Umgebung", "Einzelbox / Zwinger", "45 m² große Familienwohnung, keine Box, kein Zwinger"],
       ["Tiere pro Nacht", "Gemeinschaftszwinger (viele Boxen)", "Nur 1 Gasttier pro Nacht"],
       ["Gassirunden", "Nicht inbegriffen (Sie müssen den Park verlassen)", "Inklusive: Sie bleiben den ganzen Tag im Park"],
       ["Vorab buchen", "Nicht möglich (wer zuerst kommt …)", "Online gebucht und bestätigt, bevor Sie abreisen"],
-      ["Preis Tag / 24 Std.", "ca. 25 € pro Tag + ca. 25 € pro Nacht (ca. 50 €)", "35 € Tagesbetreuung (≤ 10 Std.) · 45 € 24-Std.-Betreuung"],
+      ["Preis Tag / 24 Std.", "ca. 25 € pro Tag + ca. 25 € pro Nacht (ca. 50 €)", "35 € Tagesbetreuung (≤ 10 Std.) · 45 € Übernachtung bei der Tiersitterin (24 Std.)"],
       ["Fotos & Neuigkeiten", "Nein", "Fotos und Neuigkeiten während des Aufenthalts"],
-      ["Anfahrt", "Besucherparkplatz von Disney", "10 Min. mit dem Auto (A4, Ausfahrt 12) · 2 Stationen mit der RER A (8 Min.)"],
+      ["Anfahrt", "Besucherparkplatz von Disney", "10 Min. mit dem Auto (A4, Ausfahrt 12) · 2 Stationen mit der RER A (8 Min.)"],
     ],
     note: "Unabhängiger Service, nicht mit Disneyland Paris verbunden. Preise der offiziellen Hundepension ohne Gewähr und änderbar. EU-Heimtierausweis bzw. Impfpass und aktuelle Impfungen erforderlich.",
   },
@@ -83,3 +83,21 @@ export const DISNEY_COMPARISON: Record<RouteLocale, ComparisonTable> = {
     note: "Onafhankelijke dienst, niet verbonden aan Disneyland Parijs. Prijzen van de officiële kennel zijn indicatief en kunnen wijzigen. Europees dierenpaspoort of gezondheidsboekje en actuele vaccinaties verplicht.",
   },
 };
+
+// Le tableau de la page française (/garde-chien-disneyland-paris) est traduit
+// dans le navigateur par le LanguageProvider : ces paires FR → langue, tirées
+// du tableau ci-dessus, alimentent les dictionnaires EN, ES et DE.
+export function disneyComparisonDictionary(locale: "en" | "es" | "de"): Record<string, string> {
+  const fr = DISNEY_COMPARISON.fr;
+  const target = DISNEY_COMPARISON[locale];
+  const entries: Record<string, string> = { [fr.caption]: target.caption, [fr.note]: target.note };
+  fr.headers.forEach((header, index) => {
+    entries[header] = target.headers[index];
+  });
+  fr.rows.forEach((row, rowIndex) => {
+    row.forEach((cell, cellIndex) => {
+      entries[cell] = target.rows[rowIndex][cellIndex];
+    });
+  });
+  return entries;
+}

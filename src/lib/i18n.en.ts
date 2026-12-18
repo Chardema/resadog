@@ -4,12 +4,16 @@ import {
   EXTENDED_DAY_CARE_NOTICE,
   EXTRA_DURATION,
   HOUSE_SITTING_DURATION_TIERS,
+  LONG_BOARDING_DISCOUNT_RATE,
+  LONG_BOARDING_MIN_PERIODS,
   PUPPY_AGE_LABEL,
   PUPPY_SURCHARGE_NOTICE,
   YOUNG_ANIMAL_AGE_LABEL,
   YOUNG_ANIMAL_SURCHARGE,
 } from "@/lib/pricing";
+import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { generatedEnCatalogue } from "@/lib/i18n.en.generated";
+import { disneyComparisonDictionary } from "@/lib/disney-pages/comparison";
 
 // Dictionnaire EN du traducteur client (texte français → EN). Chargé à la
 // demande (import dynamique) par le LanguageProvider : un visiteur français ne
@@ -800,7 +804,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Garde familiale chien · À 10 min de Disneyland Paris": "Family dog boarding · 10 min from Disneyland Paris",
   "Garde chien et chat dans le 77": "Dog and cat sitting in Seine-et-Marne (77)",
   "✓ Attestation de connaissances ACACED · ✓ Bussy-Saint-Georges (RER A 8 min / A4 sortie 12 10 min)": "✓ ACACED certificate of knowledge · ✓ Bussy-Saint-Georges (RER A 8 min / A4 exit 12 10 min)",
-  "Horaires réels : la période de 24 h démarre à l’heure de dépôt (le passage de minuit ne déclenche jamais une seconde journée facturée).": "Real-time billing: the 24-hour period starts at drop-off time (crossing midnight never triggers a second billed day).",
+  "Horaires réels : la période de 24 h démarre à l’heure de dépôt (le passage de minuit ne déclenche jamais une seconde journée facturée).": "Actual times: the 24-hour period starts at drop-off time (crossing midnight never triggers a second billed day).",
   "Formules & Tarifs clairs": "Clear packages & pricing",
   "Quelle garde choisir pendant votre séjour à Disneyland Paris ?": "Which care option should you choose during your stay at Disneyland Paris?",
   "Besoin d'une garde fiable dans le 77 ?": "Need reliable pet sitting in Seine-et-Marne (77)?",
@@ -968,7 +972,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Chez nous · Journée jusqu’à 10 h": "At our home · Day care up to 10 hrs",
   "Chez nous · Nuit incluse": "At our home · Night included",
   "Chez vous · 30 min à 2 h": "At your home · 30 min to 2 hrs",
-  "Chez vous · Présence prolongée": "At your home · Extended presence",
+  "Chez vous · Présence prolongée": "At your home · Extended care",
   "Chien 16 € · Chat 15 €": "Dog 16 € · Cat 15 €",
   "Choisir mes horaires →": "Choose my schedule →",
   "Crédité automatiquement dès votre 1re garde": "Credited automatically from your 1st stay",
@@ -995,8 +999,8 @@ const curatedEnCatalogue: Record<string, string> = {
   "Ferrières-en-Brie": "Ferrières-en-Brie",
   "Fidélité & Avantages Premium": "Loyalty & Premium Benefits",
   "Gagnez gratuitement 1 Patte par euro dépensé dès votre première garde (jusqu’à 24 € de remise fidélité). Besoin de gardes régulières ? L’abonnement Premium offre -10 % jusqu’à 20 € par réservation, les Pattes doublées et la priorité vacances.": "Earn 1 free Paw point for every euro spent from your very first stay (up to 24 € in loyalty discounts). Need regular care? The Premium membership gives 10% off up to 20 € per booking, double Paw points, and holiday priority.",
-  "Garde chat Seine-et-Marne (77)": "Cat boarding Seine-et-Marne (77)",
-  "Garde chien Seine-et-Marne (77)": "Dog boarding Seine-et-Marne (77)",
+  "Garde chat Seine-et-Marne (77)": "Cat sitting Seine-et-Marne (77)",
+  "Garde chien Seine-et-Marne (77)": "Dog sitting Seine-et-Marne (77)",
   "Hébergement familial (24 h)": "Family boarding (24 hrs)",
   "Hébergement familial chez nous ou visites et promenades à domicile dans tout le secteur de Marne-la-Vallée :": "Family boarding at our home or home visits and walks across the Marne-la-Vallée area:",
   "Idéal journée Disneyland Paris": "Ideal for a Disneyland Paris day trip",
@@ -1017,7 +1021,7 @@ const curatedEnCatalogue: Record<string, string> = {
   "Simuler mon prix": "Simulate my price",
   "Simuler un séjour →": "Simulate a stay →",
   "Tarif calculé à la durée réelle : le compteur démarre à l’heure de dépôt (aucune double facturation au passage de minuit).": "Rate calculated on actual duration: the clock starts at drop-off time (no double billing at midnight).",
-  [PUPPY_SURCHARGE_NOTICE]: `Puppy supplement (under one year old): +${YOUNG_ANIMAL_SURCHARGE} € for day care and boarding.`,
+  [PUPPY_SURCHARGE_NOTICE]: `Puppy surcharge (under one year old): +${YOUNG_ANIMAL_SURCHARGE} € for day care and boarding.`,
   [EXTENDED_DAY_CARE_NOTICE]: `Beyond 10 hours on the same day, the day is billed at the 24-hour rate: ${DOG_24_HOUR_RATE} € for a dog, ${CAT_24_HOUR_RATE} € for a cat.`,
   "Afficher la carte": "Show the map",
   "La carte Google Maps n’est chargée qu’à votre demande, pour cette visite uniquement.": "The Google Maps map only loads at your request, for this visit only.",
@@ -1168,6 +1172,37 @@ const curatedEnCatalogue: Record<string, string> = {
   "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above.",
   // Restes de traduction relus par Traduction le 16/12 (pages locales, page Mes animaux).
   "Voir tous les tarifs": "See all prices",
+  // Relecture des pages publiques (décembre 2026) : sens, termes et textes restés en français.
+  "Formation": "Training",
+  "Logement": "Home",
+  "Appartement de 45 m²": "45 m² apartment",
+  "Ville": "Town",
+  [`${DOG_24_HOUR_RATE} € par période de 24 h pour un chien, comptée à partir de l'heure de dépôt. Un supplément de ${YOUNG_ANIMAL_SURCHARGE} € par période s'applique pour un chiot de moins d'un an, et une remise de ${LONG_BOARDING_DISCOUNT_RATE * 100} % à partir de ${LONG_BOARDING_MIN_PERIODS} périodes.`]: `${DOG_24_HOUR_RATE} € per 24-hour period for a dog, counted from drop-off time. A surcharge of ${YOUNG_ANIMAL_SURCHARGE} € per period applies for a puppy under one year old, and a discount of ${LONG_BOARDING_DISCOUNT_RATE * 100}% from ${LONG_BOARDING_MIN_PERIODS} periods.`,
+  [`En hébergement, le compteur démarre à l’heure de dépôt : chaque période de 24 h commencée est facturée (${DOG_24_HOUR_RATE} € pour un chien, ${CAT_24_HOUR_RATE} € pour un chat). Le passage de minuit ne déclenche jamais de double facturation : un dépôt le samedi à 9 h et une reprise le dimanche avant 9 h font une seule période.`]: `For boarding, the clock starts at drop-off time: each 24-hour period started is charged (${DOG_24_HOUR_RATE} € for a dog, ${CAT_24_HOUR_RATE} € for a cat). Passing midnight never triggers a second charge: drop-off on Saturday at 9am and pick-up on Sunday before 9am count as a single period.`,
+  [`L’annulation est gratuite au moins 48 h avant le début ; à moins de 48 h, 50 % du montant est retenu. Les conditions complètes, y compris en cas de paiement avec acompte, figurent dans les CGV. Côté remises : -${LONG_BOARDING_DISCOUNT_RATE * 100} % automatiques à partir de ${LONG_BOARDING_MIN_PERIODS} périodes de 24 h d’hébergement, programme de fidélité gratuit et abonnement Premium (-10 % jusqu’à ${PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking} € par réservation). Les remises ne se cumulent pas : la plus avantageuse est appliquée.`]: `Cancellation is free up to 48 hours before the start; within 48 hours, 50% of the amount is retained. The full conditions, including for payment with a deposit, are set out in the terms and conditions. Discounts: ${LONG_BOARDING_DISCOUNT_RATE * 100}% off automatically from ${LONG_BOARDING_MIN_PERIODS} 24-hour boarding periods, a free loyalty programme and the Premium subscription (10% off up to ${PREMIUM_SUBSCRIPTION.maximumDiscountPerBooking} € per booking). Discounts cannot be combined: the most favourable one is applied.`,
+  "La Patte Dorée garde vos chiens et chats près de Disneyland Paris, Val d'Europe et en Seine-et-Marne 77 : hébergement familial, visites, promenades et garderie.": "La Patte Dorée looks after your dogs and cats near Disneyland Paris, Val d'Europe and in Seine-et-Marne 77: family boarding, home visits, walks and day care.",
+  "Votre adresse sera vérifiée avant la première connexion.": "Your email address will be verified before you sign in for the first time.",
+  "Réservez une prestation de garde personnalisée pour votre chien ou votre chat.": "Book a personalised pet care service for your dog or cat.",
+  "La Patte Dorée accueille vos chiens et chats à Bussy-Saint-Georges même, dans un appartement calme de 45 m² où un seul animal est hébergé par nuit. Habitants de Bussy, vous déposez votre compagnon en quelques minutes avant le travail ou le RER A vers Paris, ou nous passons chez vous pour votre chat.": "La Patte Dorée looks after your dogs and cats right in Bussy-Saint-Georges, in a calm 45 m² apartment where only one pet stays per night. If you live in Bussy, you can drop your companion off in minutes before work or the RER A to Paris, or we visit your home for your cat.",
+  "Les besoins changent selon l'espèce, l'âge, le tempérament et la durée d'absence. La Patte Dorée permet de choisir le format de garde le plus adapté.": "Needs vary depending on species, age, temperament and length of absence. La Patte Dorée lets you choose the most suitable type of care.",
+  "Domicile pour préserver les habitudes": "In-home care to preserve routines",
+  "Quels animaux pouvez-vous garder ?": "Which animals do you look after?",
+  "Les demandes sont étudiées selon la commune. Le secteur Val d'Europe et les communes proches sont les plus fréquemment desservis.": "Requests are assessed according to the town. The Val d'Europe area and nearby towns are the most frequently served.",
+  "Comment réserver une garde animaux 77 ?": "How do I book pet care in the 77?",
+  "Ces informations permettent d'adapter la garde : alimentation, santé, habitudes, comportement et points de vigilance.": "This information helps us adapt the care: diet, health, habits, behaviour and points to watch.",
+  "Réserver une pension chien": "Book dog boarding",
+  "Organisation possible pour les absences prolongées, avec suivi régulier.": "Can be arranged for longer absences, with regular updates.",
+  "Habitudes, alimentation, santé et consignes sont renseignées avant la garde.": "Habits, diet, health and instructions are recorded before the stay.",
+  "Certains chiens vivent mal les box, le bruit ou les grands groupes. L'hébergement familial permet de garder une ambiance plus calme et plus proche du quotidien.": "Some dogs struggle with kennel runs, noise or large groups. Family boarding keeps the atmosphere calmer and closer to everyday life.",
+  "Nouvelles régulières pendant le séjour": "Regular updates during the stay",
+  "Une bonne pension commence avant l'arrivée : alimentation, traitement, ententes, habitudes de sommeil et comportements importants sont notés dans le dossier.": "Good boarding starts before arrival: diet, medication, compatibility with other animals, sleeping habits and important behaviours are noted in the file.",
+  "La pension chien se fait-elle en box ?": "Are dogs kept in kennels?",
+  "Quel est le tarif de pension chien ?": "What is the dog boarding rate?",
+  "Oui, des nouvelles et photos peuvent être partagées pendant le séjour pour vous permettre de suivre la garde.": "Yes, updates and photos can be shared during the stay so you can follow how it is going.",
+  "Tarif par jour, selon la durée quotidienne choisie. La présence comprend la compagnie, les repas, les sorties et le respect de la routine habituelle.": "Price per day, depending on the daily duration chosen. Care includes company, meals, outings and keeping to the usual routine.",
+  "Règles et suppléments": "Rules and surcharges",
+  "Le parking, les péages ou les transports exceptionnellement nécessaires sont facturés uniquement après information et accord préalable.": "Parking, tolls or exceptionally necessary transport are charged only after you have been informed and have agreed in advance.",
+  "annulation gratuite au moins 48 h avant le début ; à moins de 48 h, 50 % du montant est retenu.": "free cancellation at least 48 hours before the start; less than 48 hours before, 50% of the amount is retained.",
 };
 
 // Chaînes techniques et noms propres présents dans le catalogue généré, qui
@@ -1254,6 +1289,7 @@ export const untranslatedEnSources = [
 
 export const enDictionary: Record<string, string> = {
   ...generatedEnCatalogue,
+  ...disneyComparisonDictionary("en"),
   ...curatedEnCatalogue,
   ...Object.fromEntries(untranslatedEnSources.map((source) => [source, source])),
 };

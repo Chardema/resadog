@@ -2,12 +2,14 @@ import { DISNEY_COMPARISON } from "@/lib/disney-pages/comparison";
 import type { RouteLocale } from "@/lib/route-locale";
 
 // Tableau HTML sémantique (caption, th scope) : lisible par les moteurs et les
-// assistants IA sans JavaScript.
+// assistants IA sans JavaScript. La version française reste traduisible par le
+// LanguageProvider (disneyComparisonDictionary) ; les pages dédiées EN, ES et DE
+// sont déjà écrites dans leur langue.
 export function DisneyComparisonTable({ locale, title }: { locale: RouteLocale; title: string }) {
   const table = DISNEY_COMPARISON[locale];
 
   return (
-    <section data-no-translate className="container mx-auto px-6 py-12">
+    <section data-no-translate={locale === "fr" ? undefined : true} className="container mx-auto px-6 py-12">
       <h2 className="text-2xl font-bold text-gray-950 sm:text-3xl">{title}</h2>
       <div className="mt-6 overflow-x-auto rounded-2xl border border-orange-100 bg-white shadow-sm">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">

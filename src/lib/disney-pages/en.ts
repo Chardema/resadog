@@ -56,7 +56,7 @@ export const englishDisneyPage: DisneyPageContent = {
       { label: "Dog Day Care (up to 10 hrs)", value: "35 €", note: "Ideal for a daytime park visit" },
       { label: "24-Hour Family Boarding (overnight)", value: "45 € / 24h", note: "Ideal for late fireworks or hotel stays" },
       { label: "Puppy Surcharge (< 1 year old)", value: "+5 € / day or 24h" },
-      { label: "Long Stay Discount (14+ days)", value: "-10% automatic" },
+      { label: "Long Stay Discount (from 14 periods)", value: "-10% automatic" },
       { label: "30-Min Dog Walk / Drop-In Visit", value: "15 € – 16 €" },
     ],
     clockTitle: "Fair 24-hour clock:",
@@ -87,7 +87,7 @@ export const englishDisneyPage: DisneyPageContent = {
       },
       {
         badge: "Cage-free home",
-        caption: "Calm indoor rest at home, never in a kennel box or cage",
+        caption: "Calm indoor rest at home, never in a kennel run or cage",
         alt: "Dog resting calmly indoors in a cage-free family home at La Patte Dorée",
       },
     ],
