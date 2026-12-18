@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getBookingCompletionDate, sendGoogleReviewForBookings } from "@/lib/google-review-requests";
 import { scanBookingAuthorizations } from "@/lib/authorization-expiry";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
+import { sendMorningRecap } from "@/lib/admin-morning-recap-server";
 import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
@@ -128,6 +129,10 @@ export async function GET(request: NextRequest) {
     // reste déclenchée par l’ouverture des pages. N’échoue jamais.
     const hoursProposals = await sweepHoursProposals({ now, remind: false });
 
+    // Récapitulatif du matin de l'équipe (spec 09, R2) : un e-mail par date de
+    // Paris, seulement s'il y a quelque chose à signaler. N'échoue jamais.
+    const morningRecap = await sendMorningRecap({ now });
+
     // Compteurs du limiteur finis depuis plus de 24 h (anciennes clés en clair
     // comprises). Un échec ne bloque pas le reste de la tâche.
     let purgedRateLimits = 0;
@@ -146,6 +151,7 @@ export async function GET(request: NextRequest) {
       reviewEmailErrors,
       ...(authorizationExpiry ? { authorizationExpiry } : {}),
       hoursProposals,
+      morningRecap,
       message: `Nettoyage effectué : ${deletedAbandoned} réservation(s) abandonnée(s) supprimée(s), ${completedBookings} prestation(s) terminée(s).`
     });
   } catch (error) {
