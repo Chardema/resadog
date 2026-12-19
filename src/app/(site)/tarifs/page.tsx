@@ -45,6 +45,7 @@ import { isOfferLive } from "@/lib/offers";
 import { OffersBlock } from "@/components/offers/OffersBlock";
 import { BreakableText } from "@/components/ui/BreakableText";
 import { PLACE_NAME_TITLE_SIZE } from "@/lib/word-breaks";
+import { NextFreeDates } from "@/components/booking/NextFreeDates";
 import { Price } from "./Price";
 import { PricingSentence } from "./PricingSentence";
 
@@ -126,24 +127,24 @@ function PriceRow({
   note?: string;
 }) {
   return (
-    <div className="grid gap-3 border-b border-gray-100 py-5 last:border-0 md:grid-cols-[1.25fr_0.75fr_0.75fr] md:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-2 border-b border-gray-100 py-3 last:border-0 sm:gap-3 sm:py-5 md:grid-cols-[1.25fr_0.75fr_0.75fr]">
       <div>
-        <p className="font-bold text-gray-950">{label}</p>
-        <p className="mt-1 text-sm leading-6 text-gray-500">{unit}</p>
-        {note && <p className="mt-1 text-xs leading-5 text-gray-500">{note}</p>}
+        <p className="text-sm font-bold text-gray-950 sm:text-base">{label}</p>
+        <p className="mt-1 text-xs leading-5 text-gray-500 sm:text-sm sm:leading-6">{unit}</p>
       </div>
-      <div className="rounded-lg bg-orange-50 px-4 py-3">
+      <div className="rounded-lg bg-orange-50 px-2 py-2 sm:px-4 sm:py-3">
         <p className="text-xs font-bold uppercase tracking-wide text-orange-700">Chien</p>
-        <p className="mt-1 text-xl font-extrabold text-gray-950">
+        <p className="mt-0.5 text-lg font-extrabold text-gray-950 sm:mt-1 sm:text-xl">
           {typeof dog === "number" ? <Price amount={dog} /> : dog}
         </p>
       </div>
-      <div className="rounded-lg bg-amber-50 px-4 py-3">
+      <div className="rounded-lg bg-amber-50 px-2 py-2 sm:px-4 sm:py-3">
         <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Chat</p>
-        <p className="mt-1 text-xl font-extrabold text-gray-950">
+        <p className="mt-0.5 text-lg font-extrabold text-gray-950 sm:mt-1 sm:text-xl">
           {typeof cat === "number" ? <Price amount={cat} /> : cat}
         </p>
       </div>
+      {note && <p className="col-span-3 text-xs leading-5 text-gray-500">{note}</p>}
     </div>
   );
 }
@@ -161,47 +162,193 @@ export default function PricingPage() {
   const dogWalk90 = getServiceDisplayPriceForDuration("DOG_WALKING", "DOG", 90) || 0;
   const dogWalk120 = getServiceDisplayPriceForDuration("DOG_WALKING", "DOG", 120) || 0;
 
+  const gridTop = (
+      <div className="grid gap-6 lg:grid-cols-2">
+        <article className="rounded-2xl border border-gray-200 bg-white p-4 max-[359px]:p-3 shadow-sm sm:p-8">
+          <div className="flex items-center gap-3 max-[359px]:gap-2">
+            <div className="flex h-11 w-11 max-[359px]:h-8 max-[359px]:w-8 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
+              <MoonStar className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wide text-orange-700">Chez le pet-sitter</p>
+              <h2 className="text-2xl max-[359px]:text-xl max-[359px]:leading-6 font-bold hyphens-manual [overflow-wrap:anywhere]">
+                <BreakableText>Hébergement et garderie</BreakableText>
+              </h2>
+            </div>
+          </div>
+
+          <PriceRow
+            label="Hébergement avec nuit"
+            dog={boarding.dogPrice}
+            cat={boarding.catPrice}
+            unit="Par période de 24 h commencée"
+            note="Le calcul se fait sur la durée réelle entre le dépôt et la reprise, sans nouvelle facturation au simple passage de minuit."
+          />
+          <PriceRow
+            label="Garderie de jour"
+            dog={dayCare.dogPrice}
+            cat={dayCare.catPrice}
+            unit={`Par jour, jusqu’à ${DOG_DAY_CARE_MAX_MINUTES / 60} h`}
+            note="Plusieurs jours peuvent être réservés avec les mêmes horaires chaque jour. Au-delà de 10 h, chaque journée est facturée au tarif 24 h, sans nuit."
+          />
+
+          <div className="mt-5 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm leading-6 text-orange-950">
+            <p className="font-bold">Règle chien à retenir</p>
+            <p className="mt-1" data-no-translate>
+              <PricingSentence name="dogDayCare" />
+            </p>
+          </div>
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+            <p className="font-bold">Règle chat à retenir</p>
+            <p className="mt-1" data-no-translate>
+              <PricingSentence name="catDayCare" />
+            </p>
+          </div>
+        </article>
+
+        <article className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <CalendarClock className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Chez vous</p>
+              <h2 className="text-2xl font-bold">Garde au domicile du client</h2>
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-3">
+            {HOUSE_SITTING_DURATION_TIERS.map((tier) => (
+              <div key={tier.label} className="grid gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
+                <p className="font-bold text-gray-900">{tier.label}</p>
+                <p className="text-sm text-gray-700">Chien : <strong><Price amount={tier.prices.DOG} /></strong></p>
+                <p className="text-sm text-gray-700">Chat : <strong><Price amount={tier.prices.CAT} /></strong></p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm leading-6 text-gray-500">
+            Tarif par jour, selon la durée quotidienne choisie. La présence comprend la compagnie, les repas, les sorties et le respect de la routine habituelle.
+          </p>
+        </article>
+      </div>
+  );
+
+  const gridBottom = (
+      <div className="grid gap-6 lg:grid-cols-2">
+        <article className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Clock3 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Passage ponctuel</p>
+              <h2 className="text-2xl font-bold">Visites à domicile</h2>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {visitPrices.map((item) => (
+              <div key={item.duration} className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-center">
+                <p className="text-xs font-bold text-gray-500">{item.duration} min</p>
+                <p className="mt-2 text-sm font-bold text-orange-700">Chien <Price amount={item.dog} /></p>
+                <p className="mt-1 text-sm font-bold text-amber-700">Chat <Price amount={item.cat} /></p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm leading-6 text-gray-500" data-no-translate>
+            <PricingSentence name="catDropIn" />
+          </p>
+          <p className="mt-3 text-sm leading-6 text-orange-800">{CAT_VISIT_PRICING_DESCRIPTION}</p>
+        </article>
+
+        <article className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+              <PawPrint className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-sky-700">Sortie individuelle</p>
+              <h2 className="text-2xl font-bold">Promenade</h2>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { duration: 30, price: walking.dogPrice },
+              { duration: 60, price: dogWalk60 },
+              { duration: 90, price: dogWalk90 },
+              { duration: 120, price: dogWalk120 },
+            ].map((item) => (
+              <div key={item.duration} className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-center">
+                <p className="text-xs font-bold text-gray-500">{item.duration} min</p>
+                <p className="mt-1 text-xl font-extrabold"><Price amount={item.price} /></p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm leading-6 text-gray-500" data-no-translate>
+            <PricingSentence name="dogWalking" />
+          </p>
+        </article>
+      </div>
+  );
+
+  const requestButton = (
+    <Link
+      href="/booking"
+      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-orange-700 px-6 text-sm font-bold text-white transition-colors hover:bg-orange-800 sm:w-auto"
+    >
+      Faire une demande
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  );
+
   return (
     <div className="min-h-screen bg-[#FDFbf7] text-gray-950">
 
-      <main className="pt-24 md:pt-32">
+      <main className="pt-24 max-[359px]:pt-[4.5rem] md:pt-32">
         <section className="border-b border-orange-100 bg-white">
-          <div className="container mx-auto grid gap-8 px-6 py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+          <div className="container mx-auto grid gap-8 px-6 py-8 max-[359px]:py-4 sm:py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             {/* min-w-0 : un mot plus large que l'écran (« Hundebetreuung ») ne doit pas
                 élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
             <div className="min-w-0">
-              <p className="text-sm font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
-              <h1 className={`mt-3 max-w-3xl ${PLACE_NAME_TITLE_SIZE} font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
+              <p className="text-sm max-[359px]:text-xs font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
+              <h1 className={`mt-3 max-[359px]:mt-1.5 max-w-3xl ${PLACE_NAME_TITLE_SIZE} font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
                 <BreakableText>Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)</BreakableText>
               </h1>
-              <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-600">
+              <p className="mt-4 max-[359px]:mt-2 max-w-3xl text-base max-[359px]:text-sm leading-7 max-[359px]:leading-5 text-gray-600 sm:mt-5 sm:text-lg sm:leading-8">
                 La grille ci-dessous reprend les prix réellement utilisés par le calculateur de réservation. Le total exact dépend des dates, horaires, animaux et options choisis, puis reste affiché avant l’envoi de la demande.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/booking"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-gray-950 px-6 text-sm font-bold text-white transition-colors hover:bg-orange-800"
-                >
-                  Calculer ma réservation
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+            </div>
+
+          </div>
+        </section>
+
+        <section className="container mx-auto px-6 pt-6 max-[359px]:pt-3 sm:pt-10">
+          {gridTop}
+          <div className="mt-6 flex">
+            {requestButton}
+          </div>
+          <NextFreeDates className="mt-6 lg:max-w-xl" />
+          <div className="mt-6">{gridBottom}</div>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            {requestButton}
                 <Link
                   href="/legal/cgv"
                   className="inline-flex min-h-12 items-center justify-center rounded-lg border border-gray-200 bg-white px-6 text-sm font-bold text-gray-800 transition-colors hover:border-orange-200 hover:text-orange-700"
                 >
                   Voir les CGV
                 </Link>
-              </div>
-            </div>
-
-            <aside className="min-w-0 rounded-2xl border border-emerald-200 bg-emerald-950 p-6 text-white shadow-xl shadow-emerald-950/10">
-              <ShieldCheck className="h-7 w-7 text-emerald-300" aria-hidden="true" />
-              <h2 className="mt-4 text-xl font-bold">Des suppléments annoncés avant validation</h2>
-              <p className="mt-2 text-sm leading-6 text-emerald-100">
-                {LAST_MINUTE_DESCRIPTION}
-              </p>
-            </aside>
           </div>
+        </section>
+
+        <section className="container mx-auto px-6 pt-10">
+          <aside className="min-w-0 rounded-2xl border border-emerald-200 bg-emerald-950 p-6 text-white shadow-xl shadow-emerald-950/10">
+            <ShieldCheck className="h-7 w-7 text-emerald-300" aria-hidden="true" />
+            <h2 className="mt-4 text-xl font-bold">Des suppléments annoncés avant validation</h2>
+            <p className="mt-2 text-sm leading-6 text-emerald-100">
+              {LAST_MINUTE_DESCRIPTION}
+            </p>
+          </aside>
         </section>
 
         <section className="container mx-auto px-6 pt-12">
@@ -242,132 +389,6 @@ export default function PricingPage() {
                 </figcaption>
               </figure>
             ))}
-          </div>
-        </section>
-
-        <section className="container mx-auto px-6 py-14">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <article className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
-                  <MoonStar className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wide text-orange-700">Chez le pet-sitter</p>
-                  <h2 className="text-2xl font-bold hyphens-manual [overflow-wrap:anywhere]">
-                    <BreakableText>Hébergement et garderie</BreakableText>
-                  </h2>
-                </div>
-              </div>
-
-              <PriceRow
-                label="Hébergement avec nuit"
-                dog={boarding.dogPrice}
-                cat={boarding.catPrice}
-                unit="Par période de 24 h commencée"
-                note="Le calcul se fait sur la durée réelle entre le dépôt et la reprise, sans nouvelle facturation au simple passage de minuit."
-              />
-              <PriceRow
-                label="Garderie de jour"
-                dog={dayCare.dogPrice}
-                cat={dayCare.catPrice}
-                unit={`Par jour, jusqu’à ${DOG_DAY_CARE_MAX_MINUTES / 60} h`}
-                note="Plusieurs jours peuvent être réservés avec les mêmes horaires chaque jour. Au-delà de 10 h, chaque journée est facturée au tarif 24 h, sans nuit."
-              />
-
-              <div className="mt-5 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm leading-6 text-orange-950">
-                <p className="font-bold">Règle chien à retenir</p>
-                <p className="mt-1" data-no-translate>
-                  <PricingSentence name="dogDayCare" />
-                </p>
-              </div>
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-                <p className="font-bold">Règle chat à retenir</p>
-                <p className="mt-1" data-no-translate>
-                  <PricingSentence name="catDayCare" />
-                </p>
-              </div>
-            </article>
-
-            <article className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                  <CalendarClock className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Chez vous</p>
-                  <h2 className="text-2xl font-bold">Garde au domicile du client</h2>
-                </div>
-              </div>
-
-              <div className="mt-5 space-y-3">
-                {HOUSE_SITTING_DURATION_TIERS.map((tier) => (
-                  <div key={tier.label} className="grid gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-                    <p className="font-bold text-gray-900">{tier.label}</p>
-                    <p className="text-sm text-gray-700">Chien : <strong><Price amount={tier.prices.DOG} /></strong></p>
-                    <p className="text-sm text-gray-700">Chat : <strong><Price amount={tier.prices.CAT} /></strong></p>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-4 text-sm leading-6 text-gray-500">
-                Tarif par jour, selon la durée quotidienne choisie. La présence comprend la compagnie, les repas, les sorties et le respect de la routine habituelle.
-              </p>
-            </article>
-
-            <article className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                  <Clock3 className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Passage ponctuel</p>
-                  <h2 className="text-2xl font-bold">Visites à domicile</h2>
-                </div>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {visitPrices.map((item) => (
-                  <div key={item.duration} className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-center">
-                    <p className="text-xs font-bold text-gray-500">{item.duration} min</p>
-                    <p className="mt-2 text-sm font-bold text-orange-700">Chien <Price amount={item.dog} /></p>
-                    <p className="mt-1 text-sm font-bold text-amber-700">Chat <Price amount={item.cat} /></p>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-4 text-sm leading-6 text-gray-500" data-no-translate>
-                <PricingSentence name="catDropIn" />
-              </p>
-              <p className="mt-3 text-sm leading-6 text-orange-800">{CAT_VISIT_PRICING_DESCRIPTION}</p>
-            </article>
-
-            <article className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                  <PawPrint className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-sky-700">Sortie individuelle</p>
-                  <h2 className="text-2xl font-bold">Promenade</h2>
-                </div>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  { duration: 30, price: walking.dogPrice },
-                  { duration: 60, price: dogWalk60 },
-                  { duration: 90, price: dogWalk90 },
-                  { duration: 120, price: dogWalk120 },
-                ].map((item) => (
-                  <div key={item.duration} className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-center">
-                    <p className="text-xs font-bold text-gray-500">{item.duration} min</p>
-                    <p className="mt-1 text-xl font-extrabold"><Price amount={item.price} /></p>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-4 text-sm leading-6 text-gray-500" data-no-translate>
-                <PricingSentence name="dogWalking" />
-              </p>
-            </article>
           </div>
         </section>
 

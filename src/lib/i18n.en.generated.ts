@@ -2879,5 +2879,11 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Cannot accept: the customer's email address has not been confirmed.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is due. The card authorisation amount does not change.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is not due. The card authorisation amount does not change.",
-  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above."
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above.",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "The calendar is not available at the moment. You can choose your dates in the next step.",
+  "Voir les dates libres": "See available dates",
+  "Prochaines dates libres": "Next available dates",
+  "Faire une demande": "Make a request",
+  "Nuit": "Night",
+  "Journée": "Day"
 };
