@@ -83,17 +83,17 @@ export function HomePageClient({
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               {/* Sous 480 px, le badge passe à la ligne dans l'écran : coins de 16 px au lieu
                   de la pilule (difforme sur 2 lignes), point et icône alignés sur la 1re ligne. */}
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-orange-800 shadow-sm max-[479px]:max-w-full max-[479px]:items-start max-[479px]:rounded-2xl">
+              <div className="mb-4 max-[359px]:mb-3 inline-flex items-center gap-2 max-[359px]:gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 max-[359px]:px-3 max-[359px]:py-1 text-xs max-[359px]:text-[11px] max-[359px]:leading-4 sm:text-sm font-semibold text-orange-800 shadow-sm max-[479px]:max-w-full max-[479px]:items-start max-[479px]:rounded-2xl">
                 <span className="relative flex h-2 w-2 shrink-0 max-[479px]:mt-1">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
                 </span>
-                <MapPin className="h-4 w-4 shrink-0 text-orange-700" aria-hidden="true" />
+                <MapPin className="h-4 w-4 max-[359px]:h-3.5 max-[359px]:w-3.5 shrink-0 text-orange-700" aria-hidden="true" />
                 {/* Espace insécable dans « Disneyland Paris » : la ligne se coupe après un « · ». */}
                 <span className="min-w-0 text-balance">Bussy-Saint-Georges · Val d’Europe · Disneyland Paris</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-5 tracking-tight hyphens-manual [overflow-wrap:anywhere]">
+              <h1 className="text-3xl max-[359px]:text-[1.65rem] sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-5 max-[359px]:mb-4 tracking-tight hyphens-manual [overflow-wrap:anywhere]">
                 <span data-no-translate>{withWordBreaks(t(HERO_TITLE))}</span>{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-700 to-amber-700 relative inline-block">
                   comme chez vous.
@@ -181,7 +181,7 @@ export function HomePageClient({
                   height={900}
                   priority
                   sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="h-40 sm:h-72 lg:h-80 w-full object-cover rounded-2xl shadow-md max-lg:order-first"
+                  className="h-40 max-[359px]:h-28 sm:h-72 lg:h-80 w-full object-cover rounded-2xl shadow-md max-lg:order-first"
                 />
               )}
               <NextFreeDates />

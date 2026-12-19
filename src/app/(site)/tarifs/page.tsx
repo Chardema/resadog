@@ -164,14 +164,14 @@ export default function PricingPage() {
 
   const gridTop = (
       <div className="grid gap-6 lg:grid-cols-2">
-        <article className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
+        <article className="rounded-2xl border border-gray-200 bg-white p-4 max-[359px]:p-3 shadow-sm sm:p-8">
+          <div className="flex items-center gap-3 max-[359px]:gap-2">
+            <div className="flex h-11 w-11 max-[359px]:h-8 max-[359px]:w-8 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
               <MoonStar className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-wide text-orange-700">Chez le pet-sitter</p>
-              <h2 className="text-2xl font-bold hyphens-manual [overflow-wrap:anywhere]">
+              <h2 className="text-2xl max-[359px]:text-xl max-[359px]:leading-6 font-bold hyphens-manual [overflow-wrap:anywhere]">
                 <BreakableText>Hébergement et garderie</BreakableText>
               </h2>
             </div>
@@ -305,17 +305,17 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-[#FDFbf7] text-gray-950">
 
-      <main className="pt-24 md:pt-32">
+      <main className="pt-24 max-[359px]:pt-[4.5rem] md:pt-32">
         <section className="border-b border-orange-100 bg-white">
-          <div className="container mx-auto grid gap-8 px-6 py-8 sm:py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+          <div className="container mx-auto grid gap-8 px-6 py-8 max-[359px]:py-4 sm:py-14 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             {/* min-w-0 : un mot plus large que l'écran (« Hundebetreuung ») ne doit pas
                 élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
             <div className="min-w-0">
-              <p className="text-sm font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
-              <h1 className={`mt-3 max-w-3xl ${PLACE_NAME_TITLE_SIZE} font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
+              <p className="text-sm max-[359px]:text-xs font-extrabold uppercase tracking-wide text-orange-700">Tous les prix, avant de réserver</p>
+              <h1 className={`mt-3 max-[359px]:mt-1.5 max-w-3xl ${PLACE_NAME_TITLE_SIZE} font-extrabold leading-tight sm:text-5xl hyphens-manual [overflow-wrap:anywhere]`}>
                 <BreakableText>Tarifs de garde de chiens et chats à Bussy-Saint-Georges (77)</BreakableText>
               </h1>
-              <p className="mt-4 max-w-3xl text-base leading-7 text-gray-600 sm:mt-5 sm:text-lg sm:leading-8">
+              <p className="mt-4 max-[359px]:mt-2 max-w-3xl text-base max-[359px]:text-sm leading-7 max-[359px]:leading-5 text-gray-600 sm:mt-5 sm:text-lg sm:leading-8">
                 La grille ci-dessous reprend les prix réellement utilisés par le calculateur de réservation. Le total exact dépend des dates, horaires, animaux et options choisis, puis reste affiché avant l’envoi de la demande.
               </p>
             </div>
@@ -323,7 +323,7 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <section className="container mx-auto px-6 pt-6 sm:pt-10">
+        <section className="container mx-auto px-6 pt-6 max-[359px]:pt-3 sm:pt-10">
           {gridTop}
           <div className="mt-6 flex">
             {requestButton}
