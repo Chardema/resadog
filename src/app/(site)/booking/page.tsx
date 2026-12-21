@@ -34,7 +34,9 @@ import {
   DOG_CARE_PERIOD_MINUTES,
   isValidDayCareSchedule,
   EXTRA_DURATION,
+  getExtraNightDiscount,
   type DayPackStatus,
+  type ExtraNightSide,
   type OfferPeriod,
 } from "@/lib/pricing";
 import {
@@ -98,6 +100,8 @@ import { useBookingSubmit } from "@/components/booking/useBookingSubmit";
 import { BookingStep1 } from "@/components/booking/BookingStep1";
 import { BookingStep2 } from "@/components/booking/BookingStep2";
 import { BookingStep3 } from "@/components/booking/BookingStep3";
+import { ExtraNightOption } from "@/components/booking/ExtraNightOption";
+import { useExtraNightEnabled } from "@/components/extra-night/ExtraNightFlag";
 import { BookingBottomBar } from "@/components/booking/BookingBottomBar";
 
 const serviceDefaultTimes: Record<string, { startTime: string; endTime: string }> = {
@@ -179,6 +183,14 @@ export default function BookingPage() {
     startTime: "18:00",
     endTime: "10:00",
   });
+
+  // Nuit supplémentaire ajoutée : dates d'origine gardées pour le retrait.
+  const extraNightEnabled = useExtraNightEnabled();
+  const [extraNight, setExtraNight] = useState<{
+    side: ExtraNightSide;
+    base: { startDate: string; endDate: string };
+    extended: { startDate: string; endDate: string };
+  } | null>(null);
 
   // Passages individuels pour visites/promenades (Global)
   const [visitSlots, setVisitSlots] = useState<VisitSlot[]>([
@@ -1285,6 +1297,22 @@ export default function BookingPage() {
     priceBeforeDiscounts: originalDisplayedTotal,
     eligible: firstBookingApplies,
   });
+  // Nuit supplémentaire : hébergement, un seul animal, mêmes dates. Active
+  // tant que les dates du formulaire sont celles de la garde prolongée ; une
+  // autre date choisie l'annule d'elle-même.
+  const extraNightPet = extraNightEnabled && !isSimulationMode && useSameDates
+    && formData.serviceType === "BOARDING" && formData.petIds.length === 1
+    ? activePets.find((pet) => pet.id === formData.petIds[0]) ?? null
+    : null;
+  const extraNightSide = extraNightPet && extraNight
+    && formData.startDate === extraNight.extended.startDate
+    && formData.endDate === extraNight.extended.endDate
+    ? extraNight.side
+    : null;
+  // Même candidat que resolveBookingTotal côté serveur.
+  const extraNightFinalAmount = extraNightSide && extraNightPet
+    ? (Math.round(originalDisplayedTotal * 100) - Math.round(getExtraNightDiscount(extraNightPet.species) * 100)) / 100
+    : null;
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
@@ -1292,6 +1320,7 @@ export default function BookingPage() {
     firstBookingFinalAmount,
     coupon: couponCandidate,
     isPremium: false,
+    extraNightFinalAmount,
   });
   const premiumPreviewPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
@@ -1300,6 +1329,7 @@ export default function BookingPage() {
     firstBookingFinalAmount,
     coupon: couponCandidate,
     isPremium: true,
+    extraNightFinalAmount,
   });
   const selectedPricing = isPremium ? premiumPreviewPricing : standardPricing;
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
@@ -1334,6 +1364,7 @@ export default function BookingPage() {
         }),
         coupon: couponCandidate,
         isPremium,
+        extraNightFinalAmount,
       }).finalAmount + lastMinuteTotal
     : null;
 
@@ -1379,6 +1410,7 @@ export default function BookingPage() {
     visitSlots,
     calculateLastMinuteTotal,
     firstBookingApplies,
+    extraNightSide,
     calculateTotalPrice,
     couponStatus,
     petConfigs,
@@ -1917,6 +1949,28 @@ export default function BookingPage() {
                 selectedDiscountLabel={selectedDiscountLabel}
                 lastMinuteTotal={lastMinuteTotal}
                 finalDisplayedTotal={finalDisplayedTotal}
+                extraNightSlot={extraNightPet && formData.startDate && formData.endDate ? (
+                  <ExtraNightOption
+                    pet={extraNightPet}
+                    base={extraNightSide && extraNight ? extraNight.base : { startDate: formData.startDate, endDate: formData.endDate }}
+                    startTime={formData.startTime}
+                    endTime={formData.endTime}
+                    isPremium={isPremium}
+                    requestedAt={pricingNow}
+                    selectedSide={extraNightSide}
+                    canOffer={!couponCandidate && firstBookingFinalAmount === null}
+                    pageTotal={finalDisplayedTotal}
+                    onAdd={(preview) => {
+                      const base = { startDate: formData.startDate, endDate: formData.endDate };
+                      setExtraNight({ side: preview.side, base, extended: { startDate: preview.startDate, endDate: preview.endDate } });
+                      setFormData((prev) => ({ ...prev, startDate: preview.startDate, endDate: preview.endDate }));
+                    }}
+                    onRemove={() => {
+                      if (extraNight) setFormData((prev) => ({ ...prev, ...extraNight.base }));
+                      setExtraNight(null);
+                    }}
+                  />
+                ) : null}
                 estimatedPaws={estimatedPaws}
                 standardPaws={standardPaws}
                 premiumPreviewTotal={premiumPreviewTotal}

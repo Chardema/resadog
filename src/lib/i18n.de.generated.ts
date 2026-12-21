@@ -2889,5 +2889,9 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Annahme nicht möglich: Die E-Mail-Adresse des Kunden ist nicht bestätigt.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "Das bestätigte Geburtsdatum weicht von den Angaben des Kunden ab: Der Welpenzuschlag fällt nicht an. Der Betrag der Zahlungsautorisierung auf der Karte ändert sich nicht.",
-  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben."
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Annahme nicht möglich: Bitte beachten Sie die rot markierten Punkte oben.",
+  "−20 % sur cette nuit": "−20 % auf diese Nacht",
+  "La nuit supplémentaire n’est pas disponible pour cette demande. Retirez-la, puis validez de nouveau.": "Die zusätzliche Nacht ist für diese Anfrage nicht verfügbar. Entfernen Sie sie und bestätigen Sie erneut.",
+  "Nuit supplémentaire: après la garde": "Zusätzliche Nacht: nach der Betreuung",
+  "Nuit supplémentaire: avant la garde": "Zusätzliche Nacht: vor der Betreuung"
 };

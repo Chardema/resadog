@@ -18,7 +18,8 @@ type DiscountCandidate = {
 
 const toCents = (amount: number) => Math.round(Math.max(0, amount) * 100);
 
-// Égalité : remise de grille > offre 1re réservation > Premium > code.
+// Égalité : nuit supplémentaire > remise de grille > offre 1re réservation >
+// Premium > code.
 const PRIORITY: Record<BookingDiscountSource, number> = {
   NONE: 0,
   COUPON: 1,
@@ -27,6 +28,7 @@ const PRIORITY: Record<BookingDiscountSource, number> = {
   LONG_STAY: 4,
   WEEKDAY: 4,
   DAY_PACK: 4,
+  EXTRA_NIGHT: 5,
 };
 
 /**
@@ -60,6 +62,9 @@ export function selectBestBookingDiscount(input: {
   firstBookingFinalAmount?: number | null;
   coupon?: CouponCandidate | null;
   isPremium: boolean;
+  // Nuit supplémentaire : prix avant remises moins la remise de la nuit
+  // ajoutée (getExtraNightDiscount), déjà vérifiée par le serveur.
+  extraNightFinalAmount?: number | null;
 }) {
   const originalCents = toCents(input.originalAmount);
   const capped = (amount: number) => Math.min(originalCents, toCents(amount));
@@ -76,6 +81,7 @@ export function selectBestBookingDiscount(input: {
   if (typeof input.firstBookingFinalAmount === "number") add("FIRST_BOOKING", capped(input.firstBookingFinalAmount));
   // Tous les codes, y compris CUSTOM_TOTAL, passent par la même comparaison.
   if (input.coupon) add("COUPON", capped(input.coupon.finalAmount));
+  if (typeof input.extraNightFinalAmount === "number") add("EXTRA_NIGHT", capped(input.extraNightFinalAmount));
 
   const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalCents / 100) : null;
   if (premiumDiscount && premiumDiscount.discountAmount > 0) add("PREMIUM", toCents(premiumDiscount.finalAmount));
@@ -115,6 +121,8 @@ export function resolveBookingTotal(input: {
   firstBookingFinalAmount?: number | null;
   coupon?: CouponCandidate | null;
   isPremium: boolean;
+  // Remise de la nuit ajoutée (getExtraNightDiscount), en euros.
+  extraNightDiscount?: number | null;
 }) {
   const selected = selectBestBookingDiscount({
     originalAmount: input.price.priceBeforeDiscounts,
@@ -123,6 +131,9 @@ export function resolveBookingTotal(input: {
     firstBookingFinalAmount: input.firstBookingFinalAmount,
     coupon: input.coupon,
     isPremium: input.isPremium,
+    extraNightFinalAmount: typeof input.extraNightDiscount === "number"
+      ? (toCents(input.price.priceBeforeDiscounts) - toCents(input.extraNightDiscount)) / 100
+      : null,
   });
   return {
     selected,

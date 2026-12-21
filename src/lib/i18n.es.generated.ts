@@ -2879,5 +2879,9 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "No se puede aceptar: la dirección de correo electrónico del cliente no está confirmada.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "la fecha de nacimiento verificada no coincide con lo que indicó el cliente: no corresponde el suplemento cachorro. El importe de la autorización en la tarjeta no cambia.",
-  "Impossible d’accepter : voir les points en rouge ci-dessus.": "No se puede aceptar: consulte los puntos en rojo indicados arriba."
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "No se puede aceptar: consulte los puntos en rojo indicados arriba.",
+  "−20 % sur cette nuit": "−20 % en esta noche",
+  "La nuit supplémentaire n’est pas disponible pour cette demande. Retirez-la, puis validez de nouveau.": "La noche adicional no está disponible para esta solicitud. Quítela y vuelva a confirmar.",
+  "Nuit supplémentaire: après la garde": "Noche adicional: después de la estancia",
+  "Nuit supplémentaire: avant la garde": "Noche adicional: antes de la estancia"
 };

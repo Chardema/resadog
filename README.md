@@ -75,6 +75,8 @@ Voir [la procédure de production](docs/PRODUCTION_DEPLOYMENT.md) et [le dossier
 
 L'alerte de disponibilité est désactivée tant que `ALERTE_DISPONIBILITE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/ALERTE_DISPONIBILITE.md).
 
+La nuit supplémentaire est désactivée tant que `NUIT_SUPPLEMENTAIRE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/NUIT_SUPPLEMENTAIRE.md).
+
 ## Licence
 
 Projet propriétaire.

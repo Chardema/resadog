@@ -45,6 +45,8 @@ import {
   handleHoursGapRefundChanged,
   isHoursGapMetadata,
 } from "@/lib/day-care-hours-gap";
+import { isExtraNightMetadata } from "@/lib/extra-night";
+import { getExtraNightEmailOffer, handleExtraNightCheckoutCompleted, handleExtraNightCheckoutExpired } from "@/lib/extra-night-server";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
@@ -90,6 +92,8 @@ export async function POST(request: NextRequest) {
       case "payment_intent.canceled":
         // Écart de garderie : capture immédiate, aucune autorisation à expirer.
         if (isHoursGapMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
+        // Nuit supplémentaire : autorisation libérée par le site, garde inchangée.
+        if (isExtraNightMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
         assertExpiryNotified(await expireBookingAuthorization(event.data.object as Stripe.PaymentIntent));
         break;
 
@@ -325,6 +329,8 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   // Écart de garderie : appliqué par checkout.session.completed seulement.
   // Jamais de confirmation, de fidélité, de facture ni de Payment ici.
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
+  // Nuit supplémentaire : traitée par checkout.session.completed seulement.
+  if (isExtraNightMetadata(paymentIntent.metadata)) return;
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -418,7 +424,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
             await sendBookingConfirmationEmail(
               booking.client.email,
               booking.client.name || "Client",
-              getBookingEmailDetails(booking),
+              { ...getBookingEmailDetails(booking), extraNight: await getExtraNightEmailOffer(booking.id, booking.clientId) },
               { idempotencyKey: `booking-confirmation-${booking.id}` }
             );
           }
@@ -438,6 +444,8 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
   // Écart de garderie : le client est encore sur la page Checkout et peut
   // réessayer ; la réservation et son paiement ne bougent pas.
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
+  // Nuit supplémentaire : traitée par checkout.session.completed seulement.
+  if (isExtraNightMetadata(paymentIntent.metadata)) return;
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -765,6 +773,12 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     return;
   }
 
+  // Nuit supplémentaire : place revérifiée sous verrou, puis capture.
+  if (isExtraNightMetadata(session.metadata)) {
+    await handleExtraNightCheckoutCompleted(session);
+    return;
+  }
+
   // Gestion RÉSERVATION (existant)
   const bookingIds = getBookingIds(session.metadata);
 
@@ -928,6 +942,11 @@ async function storeCheckoutDepositPlan(
 async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
   if (isHoursGapMetadata(session.metadata)) {
     await handleHoursGapCheckoutExpired(session);
+    return;
+  }
+
+  if (isExtraNightMetadata(session.metadata)) {
+    await handleExtraNightCheckoutExpired(session);
     return;
   }
 

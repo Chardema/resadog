@@ -5,6 +5,7 @@ import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE } from "@/lib/coup
 import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
+import type { ExtraNightSide } from "@/lib/pricing";
 import { getBalanceMandateRequiredError, type toPaymentPlanLocale } from "@/lib/payment-plan-text";
 import { getUniqueVisitDates, getValidVisitSlots, isHourlyService } from "./bookingShared";
 import type { useCouponCodes } from "./useCouponCodes";
@@ -34,6 +35,7 @@ export function useBookingSubmit({
   visitSlots,
   calculateLastMinuteTotal,
   firstBookingApplies,
+  extraNightSide,
   calculateTotalPrice,
   couponStatus,
   petConfigs,
@@ -70,6 +72,7 @@ export function useBookingSubmit({
   visitSlots: VisitSlot[];
   calculateLastMinuteTotal: () => number;
   firstBookingApplies: boolean;
+  extraNightSide: ExtraNightSide | null;
   calculateTotalPrice: () => number;
   couponStatus: CouponCodes["couponStatus"];
   petConfigs: Record<string, DateConfig>;
@@ -135,6 +138,8 @@ export function useBookingSubmit({
             serviceType: formData.serviceType,
             expectedLastMinuteFee: calculateLastMinuteTotal(),
             expectFirstBookingOffer: firstBookingApplies,
+            // Dates déjà prolongées : le serveur recalcule la remise de la nuit.
+            ...(extraNightSide ? { extraNight: extraNightSide } : {}),
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,

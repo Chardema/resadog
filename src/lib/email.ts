@@ -6,6 +6,7 @@ import { getServiceDisplayPrice } from "@/lib/pricing";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import type { BookingPricingSummary } from "@/lib/booking-pricing-summary";
+import type { ExtraNightEmailBlock } from "@/lib/extra-night-texts";
 import { getCouponDiscountLabel } from "@/lib/offers";
 import { translateFrenchText } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n-core";
@@ -546,6 +547,21 @@ function getWelcomeRates() {
   };
 }
 
+// Nuit supplémentaire : proposition sans paiement, le bouton ouvre la page.
+function extraNightEmailHtml(block: ExtraNightEmailBlock, url: string) {
+  return `
+    <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; background:#fff7ed;">
+      <p style="margin:0; color:#9a3412; font-size:15px; font-weight:700; line-height:1.5;">${escapeHtml(block.heading)}</p>
+      <p style="margin:8px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(block.offer)}</p>
+      ${block.times ? `<p style="margin:4px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(block.times)}</p>` : ""}
+      ${actionButton(block.button, url, "#9a3412")}
+    </div>
+  `;
+}
+
+const extraNightEmailText = (block: ExtraNightEmailBlock, url: string) =>
+  ["", block.heading, block.offer, ...(block.times ? [block.times] : []), `${block.button} : ${url}`];
+
 export const sendBookingConfirmationEmail = async (
   email: string,
   userName: string,
@@ -558,10 +574,14 @@ export const sendBookingConfirmationEmail = async (
     bookingId?: string;
     serviceAddress?: string;
     pricingSummary?: BookingPricingSummary | null;
+    // Réglage NUIT_SUPPLEMENTAIRE_ACTIVE seulement (getExtraNightEmailOffer).
+    extraNight?: { path: string; fr: ExtraNightEmailBlock; en: ExtraNightEmailBlock } | null;
   },
   options?: { idempotencyKey?: string }
 ) => {
   try {
+    const extraNight = bookingDetails.extraNight ?? null;
+    const extraNightUrl = extraNight ? `${APP_URL}${extraNight.path}` : "";
     const rows = [
       ...(bookingDetails.bookingId ? [{ label: "Réservation", value: `#${bookingDetails.bookingId.slice(-8).toUpperCase()}` }] : []),
       { label: "Animal", value: bookingDetails.petName },
@@ -603,6 +623,7 @@ export const sendBookingConfirmationEmail = async (
             ...BOOKING_ITEMS_FR.map((item) => `- ${item}`),
             "",
             `Nous vous recontactons si nécessaire avant l'arrivée de ${bookingDetails.petName}.`,
+            ...(extraNight ? extraNightEmailText(extraNight.fr, extraNightUrl) : []),
           ],
           rows,
           url: `${APP_URL}/dashboard`,
@@ -618,6 +639,7 @@ export const sendBookingConfirmationEmail = async (
             ...BOOKING_ITEMS_EN.map((item) => `- ${item}`),
             "",
             `We will contact you if needed before ${bookingDetails.petName} arrives.`,
+            ...(extraNight ? extraNightEmailText(extraNight.en, extraNightUrl) : []),
           ],
           rows: rowsEn,
           url: `${APP_URL}/dashboard`,
@@ -648,6 +670,7 @@ export const sendBookingConfirmationEmail = async (
             Nous vous recontactons si nécessaire pour caler les derniers détails pratiques avant l'arrivée de ${escapeHtml(bookingDetails.petName)}.
           </p>
           ${actionButton("Voir ma réservation", `${APP_URL}/dashboard`, "#15803d")}
+          ${extraNight ? extraNightEmailHtml(extraNight.fr, extraNightUrl) : ""}
         `,
         childrenEn: `
           <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
@@ -666,6 +689,7 @@ export const sendBookingConfirmationEmail = async (
             We will contact you if needed to confirm the final practical details before ${escapeHtml(bookingDetails.petName)} arrives.
           </p>
           ${actionButton("View my booking", `${APP_URL}/dashboard`, "#15803d")}
+          ${extraNight ? extraNightEmailHtml(extraNight.en, extraNightUrl) : ""}
         `,
       }),
       replyTo: SUPPORT_EMAIL,

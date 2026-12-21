@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Check, CheckCircle2, Info, MessageCircleQuestion } from "lucide-react";
 import type { useSession } from "next-auth/react";
 import Link from "next/link";
-import type { Dispatch, JSX, RefObject, SetStateAction } from "react";
+import type { Dispatch, JSX, ReactNode, RefObject, SetStateAction } from "react";
 import AuthLink from "@/components/auth/AuthLink";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -90,6 +90,8 @@ type BookingStep3Props = {
   selectedDiscountLabel: string | JSX.Element | null;
   lastMinuteTotal: number;
   finalDisplayedTotal: number;
+  // Nuit supplémentaire (réglage actif seulement), sous le total.
+  extraNightSlot?: ReactNode;
   estimatedPaws: number;
   standardPaws: number;
   premiumPreviewTotal: number;
@@ -157,6 +159,7 @@ export function BookingStep3({
   selectedDiscountLabel,
   lastMinuteTotal,
   finalDisplayedTotal,
+  extraNightSlot,
   estimatedPaws,
   standardPaws,
   premiumPreviewTotal,
@@ -457,6 +460,8 @@ export function BookingStep3({
                                   {couponTexts.updatedBadge}
                                 </span>
                             )}
+
+                            {extraNightSlot}
 
                             <div className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-white via-orange-50 to-amber-50 text-sm text-gray-800 shadow-sm">
                                 <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">

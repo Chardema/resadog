@@ -2879,5 +2879,9 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Impossible d’accepter : l’adresse e-mail du client n’est pas confirmée.": "Cannot accept: the customer's email address has not been confirmed.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot est dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is due. The card authorisation amount does not change.",
   "la date de naissance vérifiée ne correspond pas à ce que le client a indiqué : le supplément chiot n’est pas dû. Le montant réservé sur la carte ne change pas.": "the verified date of birth does not match what the customer entered: the puppy supplement is not due. The card authorisation amount does not change.",
-  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above."
+  "Impossible d’accepter : voir les points en rouge ci-dessus.": "Cannot accept: see the points in red above.",
+  "−20 % sur cette nuit": "−20% on this night",
+  "La nuit supplémentaire n’est pas disponible pour cette demande. Retirez-la, puis validez de nouveau.": "The extra night is not available for this request. Remove it, then confirm again.",
+  "Nuit supplémentaire: après la garde": "Extra night: after the stay",
+  "Nuit supplémentaire: avant la garde": "Extra night: before the stay"
 };

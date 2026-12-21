@@ -7,6 +7,7 @@ import { distributedRateLimit } from "@/lib/rate-limit";
 import { buildSpecialRequests, extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
 import { getFirstBookingOfferFinalAmount, resolveBookingTotal } from "@/lib/booking-discounts";
 import { getFirstBookingEligibility } from "@/lib/first-booking-offer";
+import { getBookingExtraNightDiscount, isExtraNightEnabled } from "@/lib/extra-night";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
@@ -83,6 +84,8 @@ const createBookingSchema = z.object({
   expectFirstBookingOffer: z.boolean().optional(),
   // Total affiché par la page : seulement comparé au total calculé ici.
   expectedTotal: z.number().nonnegative().optional(),
+  // Nuit supplémentaire cochée dans le tunnel : dates déjà prolongées.
+  extraNight: z.enum(["BEFORE", "AFTER"]).optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -311,6 +314,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Le tarif de cette réservation est invalide" }, { status: 400 });
     }
 
+    // Nuit supplémentaire : remise de la nuit en candidat du non-cumul,
+    // recalculée ici. Réglage coupé ou choix non recevable : refus, rien n'est créé.
+    const extraNightDiscount = validatedData.extraNight
+      ? getBookingExtraNightDiscount({
+          enabled: isExtraNightEnabled(),
+          side: validatedData.extraNight,
+          serviceType,
+          pets: pricingContextPets,
+          startDate,
+          endDate,
+          startTime,
+          endTime,
+          extendedQuantity: priceResult.quantity,
+          requestedAt,
+        })
+      : null;
+    if (validatedData.extraNight && extraNightDiscount === null) {
+      return NextResponse.json(
+        {
+          error: "La nuit supplémentaire n’est pas disponible pour cette demande. Retirez-la, puis validez de nouveau.",
+          code: "EXTRA_NIGHT_UNAVAILABLE",
+        },
+        { status: 400 }
+      );
+    }
+
     // Les remises de grille (long séjour, offres), les coupons et Premium ne se cumulent pas.
     // Toutes les options sont comparées au même prix avant remises de toute la réservation
     // et la plus avantageuse est retenue.
@@ -367,6 +396,7 @@ export async function POST(request: NextRequest) {
       firstBookingFinalAmount: getFirstBookingOfferFinalAmount({ serviceType, priceBeforeDiscounts, eligible }),
       coupon: couponCandidate,
       isPremium,
+      extraNightDiscount,
     });
     const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveWithFirstBooking(firstBooking.eligible);
 
@@ -423,6 +453,8 @@ export async function POST(request: NextRequest) {
       selectedDiscount.appliedCouponCode ? `Code promo: ${selectedDiscount.appliedCouponCode}` : null,
       isPremium ? "Premium actif: Pattes doublées" : null,
       premiumDiscount ? `Avantage Premium: -${premiumDiscount.discountAmount}€` : null,
+      validatedData.extraNight === "BEFORE" ? "Nuit supplémentaire: avant la garde" : null,
+      validatedData.extraNight === "AFTER" ? "Nuit supplémentaire: après la garde" : null,
       invoicePricingNote + (priceResult.lastMinuteFee > 0 ? " ; supplément réservation de dernière minute 10.00 EUR inclus, après remises" : ""),
     ].filter(Boolean).join("\n") || null;
 

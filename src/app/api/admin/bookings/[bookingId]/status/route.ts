@@ -15,6 +15,7 @@ import {
   releaseBookingConfirmationClaim,
 } from "@/lib/booking-confirmation";
 import { awardBookingLoyalty, reverseBookingLoyalty } from "@/lib/loyalty-ledger";
+import { getExtraNightEmailOffer } from "@/lib/extra-night-server";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { completeBookings } from "@/lib/complete-bookings";
 import type { BookingStatus } from "@prisma/client";
@@ -356,7 +357,10 @@ export async function PATCH(
         if (isDepositBalanceBooking(booking)) {
           await sendDepositConfirmationEmail(booking);
         } else {
-          const bookingDetails = getBookingEmailDetails(booking);
+          const bookingDetails = {
+            ...getBookingEmailDetails(booking),
+            extraNight: await getExtraNightEmailOffer(booking.id, booking.clientId),
+          };
           await sendBookingConfirmationEmail(
             booking.client.email,
             booking.client.name || "Client",

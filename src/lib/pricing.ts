@@ -82,6 +82,35 @@ export function isExtendedDayCareDuration(dailyDurationMinutes: number) {
 }
 export const LONG_BOARDING_MIN_PERIODS = 14;
 export const LONG_BOARDING_DISCOUNT_RATE = 0.1;
+// Nuit supplémentaire (hébergement) : une seule période de 24 h ajoutée juste
+// avant ou juste après la garde, remisée de 20 % sur son tarif de base seul
+// (suppléments exclus). Elle entre dans le non-cumul comme les autres remises.
+export const EXTRA_NIGHT_DISCOUNT_RATE = 0.2;
+export type ExtraNightSide = "BEFORE" | "AFTER";
+
+/** Remise de la nuit ajoutée : 20 % du tarif de base d'une période (chien 9 €, chat 7 €). */
+export function getExtraNightDiscount(species: Species) {
+  const base = species === "CAT" ? CAT_24_HOUR_RATE : DOG_24_HOUR_RATE;
+  return Math.round(base * EXTRA_NIGHT_DISCOUNT_RATE * 100) / 100;
+}
+
+/**
+ * Dates de la garde prolongée : même heure, un jour plus tôt (avant) ou plus
+ * tard (après). La durée gagne exactement 24 h, donc une seule période.
+ */
+export function extendBookingDates(input: { startDate: string; endDate: string }, side: ExtraNightSide) {
+  return side === "BEFORE"
+    ? { startDate: toDateKey(addDays(parseDateKey(input.startDate), -1)), endDate: input.endDate }
+    : { startDate: input.startDate, endDate: toDateKey(addDays(parseDateKey(input.endDate), 1)) };
+}
+
+/** Nuit ajoutée, du {debut} au {fin}. */
+export function getExtraNightDates(input: { startDate: string; endDate: string }, side: ExtraNightSide) {
+  const extended = extendBookingDates(input, side);
+  return side === "BEFORE"
+    ? { nightStart: extended.startDate, nightEnd: input.startDate }
+    : { nightStart: input.endDate, nightEnd: extended.endDate };
+}
 export const CAT_VISIT_INCLUDED_CATS = 2;
 export const CAT_VISIT_ADDITIONAL_RATE = 3;
 export const CAT_VISIT_PRICING_DESCRIPTION = `Visites de chats au même domicile : ${CAT_VISIT_INCLUDED_CATS} chats inclus, puis +${CAT_VISIT_ADDITIONAL_RATE} € par chat supplémentaire et par visite. La durée est commune à tous les chats.`;
