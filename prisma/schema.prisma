@@ -883,3 +883,38 @@ model BookingNotice {
   createdAt DateTime @default(now())
   @@index([state, createdAt])
 }
+
+// Alerte de disponibilité (planche 17) : une recherche complète, une adresse.
+// L'adresse est effacée à la désinscription, après l'envoi de l'alerte ou au
+// début demandé ; les jetons ne sont enregistrés que hachés (sha256). La
+// recherche (service, espèce, dates) reste pour le lien « Voir les
+// disponibilités », qui ne contient jamais l'adresse.
+model AvailabilityAlert {
+  id                   String    @id @default(cuid())
+  // PENDING (adresse à confirmer), ACTIVE, SENDING (envoi en cours),
+  // NOTIFIED (alerte envoyée). Désinscription ou début passé : ligne supprimée.
+  status               String    @default("PENDING")
+  email                String?
+  // sha256(adresse + recherche) tant que l'alerte vit : une seule alerte par
+  // adresse et recherche identiques. Vidé à l'envoi.
+  activeKey            String?   @unique
+  serviceType          ServiceType
+  species              String
+  startDate            String
+  endDate              String
+  locale               String    @default("fr")
+  confirmTokenHash     String?   @unique
+  unsubscribeTokenHash String?   @unique
+  searchTokenHash      String?   @unique
+  confirmedAt          DateTime?
+  // Envoi réservé jusqu'à cette heure (traitement concurrent ou interrompu).
+  lockedUntil          DateTime?
+  notifiedAt           DateTime?
+  linkExpiresAt        DateTime?
+  // Début demandé (minuit, heure de Paris) : rien n'est gardé au-delà.
+  purgeAt              DateTime
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([status, purgeAt])
+}

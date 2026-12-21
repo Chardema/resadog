@@ -32,6 +32,9 @@ import { isValidStay, resolveStayEnd, type CalendarRules } from "@/lib/calendar-
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { usePublicAvailability } from "./usePublicAvailability";
 import { isPublicCalendarServiceType } from "@/lib/public-calendar";
+import { AvailabilityAlertOffer } from "@/components/alerte/AvailabilityAlertOffer";
+import { useAvailabilityAlertEnabled } from "@/components/alerte/AvailabilityAlertFlag";
+import { alertSpeciesForPets } from "@/lib/availability-alert-texts";
 import { boardingDefaultTime, defaultVisitDuration, defaultVisitTime, isHourlyService, localeCodes, sortVisitSlots } from "./bookingShared";
 import type { DateConfig, VisitSlot } from "./types";
 export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], dayCarePickup, onDayCarePickupChange, onAwaitingEndChange, keepDuration }: {
@@ -64,9 +67,34 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
   const calendarEligible = isPublicCalendarServiceType(serviceType);
   const availability = usePublicAvailability(serviceType);
   const calendarOn = calendarEligible && availability.status !== "unavailable";
+  // Alerte de disponibilité (réglage serveur) : période refusée car complète.
+  const alertEnabled = useAvailabilityAlertEnabled();
+  const [fullRange, setFullRange] = useState<{ serviceType: string; start: string; end: string } | null>(null);
+  const shownFullRange = alertEnabled && fullRange?.serviceType === serviceType ? fullRange : null;
   const renderCalendar = (mode: "nights" | "days", onSelect: (startDate: string, endDate: string) => void) =>
     calendarEligible ? (
-      <AvailabilityCalendar availability={availability} mode={mode} startDate={config.startDate} endDate={config.endDate} today={today} onSelect={onSelect} onAwaitingEndChange={onAwaitingEndChange} keepDuration={keepDuration} />
+      <>
+        <AvailabilityCalendar
+          availability={availability}
+          mode={mode}
+          startDate={config.startDate}
+          endDate={config.endDate}
+          today={today}
+          onSelect={alertEnabled ? (startDate, endDate) => { setFullRange(null); onSelect(startDate, endDate); } : onSelect}
+          onAwaitingEndChange={onAwaitingEndChange}
+          keepDuration={keepDuration}
+          onFullRange={alertEnabled ? (start, end) => setFullRange({ serviceType, start, end }) : undefined}
+        />
+        {shownFullRange && isPublicCalendarServiceType(serviceType) && (
+          <AvailabilityAlertOffer
+            key={`${shownFullRange.start}:${shownFullRange.end}`}
+            serviceType={serviceType}
+            species={alertSpeciesForPets(pricingPets)}
+            startDate={shownFullRange.start}
+            endDate={shownFullRange.end}
+          />
+        )}
+      </>
     ) : null;
 
   const formatDate = (dateKey: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>

@@ -73,6 +73,8 @@ Le projet Vercel est `pattedoree`. Le flux recommandé est :
 
 Voir [la procédure de production](docs/PRODUCTION_DEPLOYMENT.md) et [le dossier de stabilisation V2](docs/PHASE_1_V2_STABILISATION.md).
 
+L'alerte de disponibilité est désactivée tant que `ALERTE_DISPONIBILITE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/ALERTE_DISPONIBILITE.md).
+
 ## Licence
 
 Projet propriétaire.

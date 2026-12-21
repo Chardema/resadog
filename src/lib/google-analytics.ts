@@ -45,10 +45,11 @@ export function getGoogleAdsId() {
 export const DEFAULT_BOOKING_CONVERSION_VALUE = 45;
 
 // Pages jamais mesurées : l'administration (sessions internes) et la page
-// privée de suivi (C33). Leurs racines de layout (src/app/(admin)/layout.tsx,
-// src/app/(suivi)/layout.tsx) n'injectent déjà ni consentement ni gtag.js ;
-// ce garde-fou couvre aussi tout appel direct au chargement.
-export const GOOGLE_ANALYTICS_EXCLUDED_PATH_PREFIXES = ["/admin", "/suivi"] as const;
+// privée de suivi (C33), avec les liens de l'alerte de disponibilité. Leurs
+// racines de layout (src/app/(admin)/layout.tsx, src/app/(suivi)/layout.tsx)
+// n'injectent déjà ni consentement ni gtag.js ; ce garde-fou couvre aussi tout
+// appel direct au chargement.
+export const GOOGLE_ANALYTICS_EXCLUDED_PATH_PREFIXES = ["/admin", "/suivi", "/alerte"] as const;
 
 export function isGoogleAnalyticsExcludedPath(pathname: string | null | undefined) {
   if (!pathname) return false;

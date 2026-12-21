@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { AvailabilityAlertFlagProvider } from "@/components/alerte/AvailabilityAlertFlag";
+import { isAvailabilityAlertEnabled } from "@/lib/availability-alert";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -9,5 +11,7 @@ export const metadata = buildMetadata({
 });
 
 export default function BookingLayout({ children }: { children: ReactNode }) {
-  return children;
+  // Réglage absent : la page reste exactement celle d'avant.
+  if (!isAvailabilityAlertEnabled()) return children;
+  return <AvailabilityAlertFlagProvider>{children}</AvailabilityAlertFlagProvider>;
 }

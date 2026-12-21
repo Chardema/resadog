@@ -16,6 +16,7 @@ import {
   monthKeyOf,
   moveFocusDate,
   adjustKeptSelection,
+  refusedRange,
   selectDate,
   selectDateKeepingDuration,
   type CalendarRules,
@@ -32,7 +33,7 @@ const SKELETON_CELLS = 42;
 const cellBase =
   "relative flex h-11 min-w-0 w-full items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1";
 
-export function AvailabilityCalendar({ availability, mode, startDate, endDate, today, onSelect, onAwaitingEndChange, keepDuration }: {
+export function AvailabilityCalendar({ availability, mode, startDate, endDate, today, onSelect, onAwaitingEndChange, keepDuration, onFullRange }: {
   availability: PublicAvailability;
   mode: CalendarSelectionMode;
   startDate: string;
@@ -43,6 +44,8 @@ export function AvailabilityCalendar({ availability, mode, startDate, endDate, t
   onAwaitingEndChange?: (awaitingEnd: boolean) => void;
   /** Reprise d'une garde (C16) : nuits ou jours remplis d'office au 1er toucher. */
   keepDuration?: number;
+  /** Alerte de disponibilité : clic refusé sur une période dont une date est prise. */
+  onFullRange?: (startDate: string, endDate: string) => void;
 }) {
   const { t, locale } = useLanguage();
   const localeCode = localeCodes[locale];
@@ -85,11 +88,12 @@ export function AvailabilityCalendar({ availability, mode, startDate, endDate, t
       onSelect={onSelect}
       onAwaitingEndChange={onAwaitingEndChange}
       keepDuration={keepDuration}
+      onFullRange={onFullRange}
     />
   );
 }
 
-function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCode, onSelect, onAwaitingEndChange, keepDuration }: {
+function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCode, onSelect, onAwaitingEndChange, keepDuration, onFullRange }: {
   availability: Extract<PublicAvailability, { status: "ready" }>;
   mode: CalendarSelectionMode;
   startDate: string;
@@ -99,6 +103,7 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
   onSelect: (startDate: string, endDate: string) => void;
   onAwaitingEndChange?: (awaitingEnd: boolean) => void;
   keepDuration?: number;
+  onFullRange?: (startDate: string, endDate: string) => void;
 }) {
   const { t } = useLanguage();
   const rules: CalendarRules = {
@@ -175,13 +180,20 @@ function ReadyCalendar({ availability, mode, startDate, endDate, today, localeCo
         ? adjustKeptSelection(rules, selection, date)
         : selectDate(rules, selection, date);
     setFocusDate(date);
-    if (!next) return;
+    // Alerte de disponibilité : période demandée dont une date est prise
+    // (clic sur un jour pris, ou départ au-delà d'un jour pris).
+    const refused = onFullRange ? refusedRange(rules, clickSelection, date) : null;
+    if (!next) {
+      if (refused) onFullRange?.(refused.start, refused.end);
+      return;
+    }
     if (keepNow) setKeepFirstTap(false);
     setKept(keepNow && !next.awaitingEnd ? { start: next.start, end: next.end } : null);
     setAnchor(next.awaitingEnd ? { start: next.start, end: next.end } : null);
     // Dans le même rendu que les dates : la page ne revalide pas la nuit posée par l'arrivée.
     onAwaitingEndChange?.(next.awaitingEnd);
     onSelect(next.start, next.end);
+    if (refused) onFullRange?.(refused.start, refused.end);
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, date: string) => {
