@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE } from "@/lib/coupon-codes";
 import { ISOLATED_NIGHT_CHANGED_CODE, ISOLATED_NIGHT_LOST_CODE } from "@/lib/nuit-isolee";
+import { REFERRAL_LOST_CODE } from "@/lib/parrainage";
 import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
@@ -39,6 +40,7 @@ export function useBookingSubmit({
   extraNightSide,
   isolatedNightStartDate,
   setIsolatedNightDeclined,
+  onReferralLost,
   calculateTotalPrice,
   couponStatus,
   petConfigs,
@@ -79,6 +81,8 @@ export function useBookingSubmit({
   // Date de la nuit isolée affichée avec sa remise (null sinon).
   isolatedNightStartDate: string | null;
   setIsolatedNightDeclined: (declined: { startDate: string; previousTotal: number }) => void;
+  // Parrainage perdu au paiement (code expiré ou première garde consommée).
+  onReferralLost: (reason: "EXPIRED" | "NOT_FIRST") => void;
   calculateTotalPrice: () => number;
   couponStatus: CouponCodes["couponStatus"];
   petConfigs: Record<string, DateConfig>;
@@ -282,6 +286,12 @@ export function useBookingSubmit({
         if (!resCheckout.ok && dataCheckout.code === ISOLATED_NIGHT_LOST_CODE) {
           // Voisine libérée avant paiement : prix sans la remise, le client revalide.
           if (isolatedNightStartDate) setIsolatedNightDeclined({ startDate: isolatedNightStartDate, previousTotal: finalDisplayedTotal });
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === REFERRAL_LOST_CODE) {
+          // Avantage du filleul perdu avant paiement : prix sans la remise, le
+          // client revalide (une nouvelle demande est créée).
+          onReferralLost(dataCheckout.reason === "EXPIRED" ? "EXPIRED" : "NOT_FIRST");
           setServerDepositPlan(null);
         }
         if (!resCheckout.ok) throw new Error(dataCheckout.error);

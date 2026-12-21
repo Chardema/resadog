@@ -2888,5 +2888,7 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Nuit supplémentaire: avant la garde": "Extra night: before the stay",
   "Nuit isolée · −15 %": "Single night · −15%",
   "Une nuit voisine vient de se libérer. La remise ne s’applique plus. Vérifiez le nouveau prix avant de payer.": "A neighbouring night has just become free. The discount no longer applies. Check the new price before you pay.",
-  "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Your booking is unchanged. This night is no longer available."
+  "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Your booking is unchanged. This night is no longer available.",
+  "Session Checkout non expirée après perte du parrainage:": "Checkout session not expired after loss of the referral:",
+  "Remise parrainage": "Referral discount"
 };

@@ -2888,5 +2888,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Nuit supplémentaire: avant la garde": "Noche adicional: antes de la estancia",
   "Nuit isolée · −15 %": "Noche suelta · −15 %",
   "Une nuit voisine vient de se libérer. La remise ne s’applique plus. Vérifiez le nouveau prix avant de payer.": "Una noche contigua acaba de quedar libre. El descuento ya no se aplica. Compruebe el nuevo precio antes de pagar.",
-  "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Su reserva no ha cambiado. Esta noche ya no está disponible."
+  "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Su reserva no ha cambiado. Esta noche ya no está disponible.",
+  "Session Checkout non expirée après perte du parrainage:": "Sesión de Checkout no caducada tras la pérdida de la recomendación:",
+  "Remise parrainage": "Descuento por recomendación"
 };

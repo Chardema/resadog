@@ -6,6 +6,7 @@ import { scanBookingAuthorizations } from "@/lib/authorization-expiry";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { sendMorningRecap } from "@/lib/admin-morning-recap-server";
 import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
+import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
@@ -102,6 +103,7 @@ export async function GET(request: NextRequest) {
 
       if (updated.count === 0) continue;
       completedBookings += 1;
+      await creditReferralAfterEvent(booking.id);
 
       completed.push(booking);
     }

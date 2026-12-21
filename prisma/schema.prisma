@@ -52,6 +52,11 @@ model User {
   reviewRequests      ReviewRequest[]
   autoApplyCoupon     Coupon?              @relation("UserAutoApplyCoupon", fields: [autoApplyCouponId], references: [id], onDelete: SetNull)
 
+  // Parrainage (tables à part : aucune colonne ajoutée à User).
+  referralCode     ReferralCode?
+  referralsGiven   Referral[] @relation("ReferralReferrer")
+  referralReceived Referral?  @relation("ReferralReferee")
+
   @@index([email])
   @@index([autoApplyCouponId])
   @@index([stripeCustomerId])
@@ -273,6 +278,7 @@ model Booking {
   hoursProposals      BookingHoursProposal[]
   trackingLink        BookingTrackingLink?
   extraNight          BookingExtraNight?
+  referral            Referral?
 
   @@index([clientId])
   @@index([petId])
@@ -451,6 +457,7 @@ enum BookingDiscountSource {
   COUPON
   EXTRA_NIGHT // Nuit supplémentaire : -20 % sur la nuit ajoutée
   ISOLATED_NIGHT // Nuit isolée : -15 % sur une nuit libre entre deux nuits occupées
+  REFERRAL // Parrainage : -10 € sur la première garde du filleul
 }
 
 enum CancellationOrigin {
@@ -808,6 +815,7 @@ enum LoyaltyTransactionType {
   REDEEM
   REVERSAL
   ADJUSTMENT
+  REFERRAL_CREDIT // Crédit du parrain, lié à la garde du filleul (une seule fois)
 }
 
 // ============================================
@@ -963,4 +971,34 @@ model AvailabilityAlert {
   updatedAt            DateTime  @updatedAt
 
   @@index([status, purgeAt])
+}
+
+// Parrainage : code à partager, créé à la première visite de la page.
+model ReferralCode {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+// Parrainage : un filleul n'est rattaché qu'à un seul parrain (refereeId
+// unique). L'avantage du filleul vaut 90 jours à partir de createdAt
+// (expiresAt). bookingId : première garde du filleul retenue pour le crédit
+// du parrain ; le crédit lui-même est une ligne REFERRAL_CREDIT du registre
+// de fidélité, unique par garde (LoyaltyTransaction @@unique([bookingId, type])).
+model Referral {
+  id         String    @id @default(cuid())
+  code       String
+  referrerId String
+  referrer   User      @relation("ReferralReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  refereeId  String    @unique
+  referee    User      @relation("ReferralReferee", fields: [refereeId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  bookingId  String?   @unique
+  booking    Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  creditedAt DateTime?
+
+  @@index([referrerId])
 }

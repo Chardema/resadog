@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { getTodayDateKey } from "@/lib/booking-dates";
 import { isDirectPayment } from "@/lib/direct-booking";
+import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 
 const schema = z.object({ action: z.enum(["PAID", "CANCEL"]), reference: z.string().trim().min(5).max(500), date: z.iso.date(), refunded: z.boolean().default(false) }).refine(v => v.date <= getTodayDateKey(), "La date ne peut pas être dans le futur.");
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ bookingId: string }> }) {
@@ -36,6 +37,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       }
       await tx.booking.update({ where: { id: bookingId }, data: { notes: `${booking.notes || ""}\n${input.action} enregistré par ${session.user.id} le ${new Date().toISOString()} ; date réelle ${input.date} ; ${input.reference}` } });
     });
+    // Parrainage : paiement enregistré, le parrain est crédité si la garde est réalisée.
+    if (input.action === "PAID") await creditReferralAfterEvent(bookingId);
     return NextResponse.json({ success: true, message: "Enregistrement effectué. Aucun transfert bancaire ni message automatique." });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Modification impossible." }, { status: 409 });

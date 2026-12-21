@@ -13,6 +13,8 @@ import {
 } from "@/lib/nuit-isolee-server";
 import { hasIsolatedNightChanged, isIsolatedNightEnabled, ISOLATED_NIGHT_CHANGED_CODE } from "@/lib/nuit-isolee";
 import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
+import { getReferralFinalAmount, isReferralEnabled } from "@/lib/parrainage";
+import { getRefereeOffer, linkReferralBooking } from "@/lib/parrainage-server";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, getIsolatedNightDiscount, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
@@ -412,6 +414,11 @@ export async function POST(request: NextRequest) {
     // Offre 1re réservation : éligibilité décidée ici uniquement (compte, e-mail
     // vérifié, aucune réservation consommante), en concurrence avec le reste.
     const firstBooking = await getFirstBookingEligibility({ userId: session.user.id, serviceType, requestedAt });
+    // Parrainage : avantage du filleul décidé ici uniquement (code rattaché,
+    // avantage non échu, première garde, seuil hors options et suppléments).
+    // Réglage coupé : aucune requête, aucun candidat.
+    const referralOffer = isReferralEnabled() ? await getRefereeOffer(session.user.id, requestedAt) : null;
+    const referralFinalAmount = getReferralFinalAmount({ active: referralOffer?.active === true, price: priceResult });
     const resolveWithFirstBooking = (eligible: boolean, isolatedDiscount: number | null = isolatedNightDiscount) => resolveBookingTotal({
       price: priceResult,
       firstBookingFinalAmount: getFirstBookingOfferFinalAmount({ serviceType, priceBeforeDiscounts, eligible }),
@@ -419,6 +426,7 @@ export async function POST(request: NextRequest) {
       isPremium,
       extraNightDiscount,
       isolatedNightDiscount: isolatedDiscount,
+      referralFinalAmount,
     });
     const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveWithFirstBooking(firstBooking.eligible);
 
@@ -498,6 +506,7 @@ export async function POST(request: NextRequest) {
       validatedData.extraNight === "BEFORE" ? "Nuit supplémentaire: avant la garde" : null,
       validatedData.extraNight === "AFTER" ? "Nuit supplémentaire: après la garde" : null,
       selectedDiscount.source === "ISOLATED_NIGHT" ? "Nuit isolée: -15 % sur cette nuit" : null,
+      selectedDiscount.source === "REFERRAL" ? `Parrainage: -${selectedDiscount.discountAmount}€` : null,
       invoicePricingNote + (priceResult.lastMinuteFee > 0 ? " ; supplément réservation de dernière minute 10.00 EUR inclus, après remises" : ""),
     ].filter(Boolean).join("\n") || null;
 
@@ -553,6 +562,7 @@ export async function POST(request: NextRequest) {
           client: { select: { name: true, email: true } },
         },
       });
+      if (referralOffer?.active && referralFinalAmount !== null) await linkReferralBooking(referralOffer.referralId, booking.id);
 
       return NextResponse.json({
         success: true,
@@ -690,6 +700,8 @@ export async function POST(request: NextRequest) {
           client: { select: { name: true, email: true } },
         },
     });
+    // Garde retenue pour le crédit du parrain, quel que soit l'avantage retenu.
+    if (referralOffer?.active && referralFinalAmount !== null) await linkReferralBooking(referralOffer.referralId, booking.id);
 
     return NextResponse.json({
       success: true,

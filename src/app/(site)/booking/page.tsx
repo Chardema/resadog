@@ -105,6 +105,10 @@ import { ExtraNightOption } from "@/components/booking/ExtraNightOption";
 import { useIsolatedNightEnabled } from "@/components/nuit-isolee/IsolatedNightFlag";
 import { IsolatedNightProbe } from "@/components/nuit-isolee/IsolatedNightProbe";
 import { IsolatedNightSummary } from "@/components/nuit-isolee/IsolatedNightSummary";
+import { useReferralOffer } from "@/components/parrainage/useReferralOffer";
+import { useReferralEnabled } from "@/components/parrainage/ReferralFlag";
+import { ReferralSummary, type ReferralSummaryState } from "@/components/parrainage/ReferralSummary";
+import { getReferralFinalAmount, meetsReferralThreshold, REFERRAL_CREDIT_CODE_PREFIX } from "@/lib/parrainage";
 import { ISOLATED_NIGHT_CHANGED_CODE, isInIsolatedNightWindow, isSingleNightStay } from "@/lib/nuit-isolee";
 import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
 import { useExtraNightEnabled } from "@/components/extra-night/ExtraNightFlag";
@@ -521,6 +525,10 @@ export default function BookingPage() {
   ]); // Re-sync when switching mode
 
   const { firstBookingEligible, setFirstBookingEligible } = useFirstBookingOffer(status);
+  const referralEnabled = useReferralEnabled();
+  const { referralOffer, setReferralOffer } = useReferralOffer(status);
+  // Parrainage perdu au paiement : message et « Continuer sans code ».
+  const [referralLost, setReferralLost] = useState<"EXPIRED" | "NOT_FIRST" | null>(null);
 
   const isPremium = usePremiumStatus(session);
 
@@ -722,6 +730,7 @@ export default function BookingPage() {
         breakdown: service?.unit || "unité",
         isPuppy: false,
         surchargeTotal: 0,
+        supplementTotal: 0,
         quantity: 0,
         unitPrice: 0,
         priceLines: [] as DisplayPriceLine[],
@@ -839,6 +848,8 @@ export default function BookingPage() {
         breakdown,
         isPuppy: isYoung,
         surchargeTotal: lastMinuteFee,
+        // Parrainage : suppléments (chiot, durée prolongée) exclus du seuil.
+        supplementTotal: petPrice.supplements + durationExtraTotal,
         quantity: petPrice.quantity,
         unitPrice: petPrice.unitPrice,
         priceLines,
@@ -873,6 +884,14 @@ export default function BookingPage() {
       ? { startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }
       : petConfigs[id];
     return sum + (pet && config ? calculatePriceDetailForPet(config, pet).surchargeTotal : 0);
+  }, 0);
+
+  const calculateSupplementsTotal = () => activePetIds.reduce((sum, id) => {
+    const pet = activePets.find(p => p.id === id);
+    const config = useSameDates
+      ? { startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }
+      : petConfigs[id];
+    return sum + (pet && config ? calculatePriceDetailForPet(config, pet).supplementTotal : 0);
   }, 0);
 
   // Remise de grille retenue par le calcul serveur (long séjour, offre semaine…).
@@ -1343,6 +1362,10 @@ export default function BookingPage() {
   const isolatedNightFinalAmount = isolatedNightDiscount !== null
     ? (Math.round(originalDisplayedTotal * 100) - Math.round(isolatedNightDiscount * 100)) / 100
     : null;
+  // Parrainage : même candidat que resolveBookingTotal côté serveur.
+  const referralPrice = { priceBeforeDiscounts: originalDisplayedTotal, supplements: calculateSupplementsTotal(), durationExtra: 0 };
+  const referralActive = !isSimulationMode && referralOffer?.active === true;
+  const referralFinalAmount = getReferralFinalAmount({ active: referralActive, price: referralPrice });
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
@@ -1352,6 +1375,7 @@ export default function BookingPage() {
     isPremium: false,
     extraNightFinalAmount,
     isolatedNightFinalAmount,
+    referralFinalAmount,
   });
   const premiumPreviewPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
@@ -1362,8 +1386,21 @@ export default function BookingPage() {
     isPremium: true,
     extraNightFinalAmount,
     isolatedNightFinalAmount,
+    referralFinalAmount,
   });
   const selectedPricing = isPremium ? premiumPreviewPricing : standardPricing;
+  // Crédit du parrain saisi comme code : non retenu, il reste intact.
+  const referralCreditKept = referralEnabled && Boolean(couponCandidate?.code.startsWith(REFERRAL_CREDIT_CODE_PREFIX))
+    && selectedPricing.source !== "COUPON";
+  const referralSummaryState: ReferralSummaryState | null = referralLost
+    ? { kind: "lost", reason: referralLost === "EXPIRED" ? "p3a" : "p3c", onContinue: () => { setReferralLost(null); setError(""); } }
+    : referralActive && referralOffer
+      ? !meetsReferralThreshold(referralPrice)
+        ? { kind: "threshold" }
+        : selectedPricing.source === "REFERRAL"
+          ? { kind: "applied", discountAmount: selectedPricing.discountAmount, expiresAt: referralOffer.expiresAt }
+          : { kind: "other" }
+      : referralCreditKept ? { kind: "creditKept" } : null;
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
   const couponIsSelected = selectedPricing.source === "COUPON";
   const customTotalKeptWithPremium = hasCustomTotalCoupon && premiumPreviewPricing.source === "COUPON";
@@ -1397,7 +1434,8 @@ export default function BookingPage() {
         coupon: couponCandidate,
         isPremium,
         extraNightFinalAmount,
-    isolatedNightFinalAmount,
+        isolatedNightFinalAmount,
+        referralFinalAmount,
       }).finalAmount + lastMinuteTotal
     : null;
 
@@ -1446,6 +1484,10 @@ export default function BookingPage() {
     extraNightSide,
     isolatedNightStartDate: selectedPricing.source === "ISOLATED_NIGHT" ? formData.startDate : null,
     setIsolatedNightDeclined,
+    onReferralLost: (reason) => {
+      setReferralLost(reason);
+      setReferralOffer((offer) => (offer ? { ...offer, active: false, reason } : offer));
+    },
     calculateTotalPrice,
     couponStatus,
     petConfigs,
@@ -2025,6 +2067,7 @@ export default function BookingPage() {
                     ) : null}
                   </>
                 ) : null}
+                {referralSummaryState ? <ReferralSummary locale={locale} state={referralSummaryState} /> : null}
                 {extraNightPet && formData.startDate && formData.endDate ? (
                   <ExtraNightOption
                     pet={extraNightPet}

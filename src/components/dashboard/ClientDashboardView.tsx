@@ -11,6 +11,7 @@ import {
   CalendarPlus,
   CheckCircle2,
   Clock,
+  Gift,
   Heart,
   History,
   PawPrint,
@@ -21,6 +22,8 @@ import {
 } from "lucide-react";
 import { HoursProposalBanner, type HoursProposalBannerItem } from "@/components/booking/HoursProposalBanner";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { useReferralEnabled } from "@/components/parrainage/ReferralFlag";
+import { getReferralText } from "@/lib/parrainage-texts";
 import { getServiceLabel } from "@/lib/services";
 import { calculatePremiumDiscount } from "@/lib/loyalty";
 import { formatBookingAmount, formatGermanDateRange, formatLongBookingDate, formatPawCount, pawsLabel } from "@/lib/booking-locale-format";
@@ -192,6 +195,7 @@ export function ClientDashboardView({
 }) {
   const { locale } = useLanguage();
   const de = locale === "de";
+  const referralEnabled = useReferralEnabled();
   const isSubscribed = data?.subscription?.status === "ACTIVE";
   const hasCanceledSub = data?.subscription?.status === "CANCELED";
   const nextBooking = data?.upcomingBookings[0] || null;
@@ -521,6 +525,16 @@ export function ClientDashboardView({
               icon={History}
               tone="orange"
             />
+            {referralEnabled && (
+              <div data-no-translate>
+                <ActionCard
+                  title={getReferralText(locale, "title")}
+                  description={getReferralText(locale, "subtitle")}
+                  href="/dashboard/parrainage"
+                  icon={Gift}
+                />
+              </div>
+            )}
           </motion.div>
         </section>
       </main>

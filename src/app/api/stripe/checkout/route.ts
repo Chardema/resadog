@@ -17,6 +17,9 @@ import { recheckFirstBookingAtCheckout } from "@/lib/first-booking-offer";
 import { ISOLATED_NIGHT_LOST_CODE, ISOLATED_NIGHT_TAKEN_CODE } from "@/lib/nuit-isolee";
 import { recheckIsolatedNightInDb } from "@/lib/nuit-isolee-server";
 import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
+import { isReferralEnabled, REFERRAL_LOST_CODE } from "@/lib/parrainage";
+import { recheckReferralAtCheckout } from "@/lib/parrainage-server";
+import { getReferralText } from "@/lib/parrainage-texts";
 import {
   BOOKING_INVOICE_VERSION,
   getLegalDocumentVersion,
@@ -201,6 +204,29 @@ export async function POST(request: NextRequest) {
         {
           error: "L’offre 1re réservation ne s’applique plus : une autre de vos réservations a déjà été payée ou acceptée. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
           code: "FIRST_BOOKING_OFFER_LOST",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Parrainage : avantage du filleul revérifié avant toute session (échéance,
+    // première garde sous verrou). Perdu : la session ouverte est expirée et le
+    // client revalide le nouveau prix (nouvelle demande).
+    for (const booking of bookings) {
+      if (booking.discountSource !== "REFERRAL" || !isReferralEnabled()) continue;
+      const outcome = await recheckReferralAtCheckout(booking, new Date());
+      if (outcome === "OK") continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte du parrainage:", expireError);
+        });
+      }
+      return NextResponse.json(
+        {
+          error: getReferralText("fr", outcome === "EXPIRED" ? "p3a" : "p3c"),
+          code: REFERRAL_LOST_CODE,
+          reason: outcome,
         },
         { status: 409 }
       );

@@ -17,6 +17,7 @@ import Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { awardBookingLoyalty } from "@/lib/loyalty-ledger";
+import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { readCheckoutDepositRecord } from "@/lib/checkout-payment-plan";
 import {
@@ -434,6 +435,8 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
       }
     }
     await awardBookingLoyalty(bookingId);
+    // Parrainage : paiement reçu, le parrain est crédité si la garde est réalisée.
+    await creditReferralAfterEvent(bookingId);
   }
 
   await ensureBookingInvoice(paymentIntent);

@@ -19,17 +19,18 @@ type DiscountCandidate = {
 const toCents = (amount: number) => Math.round(Math.max(0, amount) * 100);
 
 // Égalité : nuit supplémentaire > remise de grille > offre 1re réservation >
-// Premium > code.
+// parrainage > Premium > code.
 const PRIORITY: Record<BookingDiscountSource, number> = {
   NONE: 0,
   COUPON: 1,
   PREMIUM: 2,
-  FIRST_BOOKING: 3,
-  LONG_STAY: 4,
-  WEEKDAY: 4,
-  DAY_PACK: 4,
-  EXTRA_NIGHT: 5,
-  ISOLATED_NIGHT: 5,
+  REFERRAL: 3,
+  FIRST_BOOKING: 4,
+  LONG_STAY: 5,
+  WEEKDAY: 5,
+  DAY_PACK: 5,
+  EXTRA_NIGHT: 6,
+  ISOLATED_NIGHT: 6,
 };
 
 /**
@@ -69,6 +70,9 @@ export function selectBestBookingDiscount(input: {
   // Nuit isolée : prix avant remises moins la remise de la nuit
   // (getIsolatedNightDiscount), déjà vérifiée par le serveur.
   isolatedNightFinalAmount?: number | null;
+  // Parrainage : getReferralFinalAmount, avantage du filleul déjà vérifié par
+  // le serveur.
+  referralFinalAmount?: number | null;
 }) {
   const originalCents = toCents(input.originalAmount);
   const capped = (amount: number) => Math.min(originalCents, toCents(amount));
@@ -87,6 +91,7 @@ export function selectBestBookingDiscount(input: {
   if (input.coupon) add("COUPON", capped(input.coupon.finalAmount));
   if (typeof input.extraNightFinalAmount === "number") add("EXTRA_NIGHT", capped(input.extraNightFinalAmount));
   if (typeof input.isolatedNightFinalAmount === "number") add("ISOLATED_NIGHT", capped(input.isolatedNightFinalAmount));
+  if (typeof input.referralFinalAmount === "number") add("REFERRAL", capped(input.referralFinalAmount));
 
   const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalCents / 100) : null;
   if (premiumDiscount && premiumDiscount.discountAmount > 0) add("PREMIUM", toCents(premiumDiscount.finalAmount));
@@ -130,6 +135,8 @@ export function resolveBookingTotal(input: {
   extraNightDiscount?: number | null;
   // Remise de la nuit isolée (getIsolatedNightDiscount), en euros.
   isolatedNightDiscount?: number | null;
+  // Parrainage : getReferralFinalAmount, en euros.
+  referralFinalAmount?: number | null;
 }) {
   const selected = selectBestBookingDiscount({
     originalAmount: input.price.priceBeforeDiscounts,
@@ -144,6 +151,7 @@ export function resolveBookingTotal(input: {
     isolatedNightFinalAmount: typeof input.isolatedNightDiscount === "number"
       ? (toCents(input.price.priceBeforeDiscounts) - toCents(input.isolatedNightDiscount)) / 100
       : null,
+    referralFinalAmount: input.referralFinalAmount,
   });
   return {
     selected,

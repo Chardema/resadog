@@ -79,6 +79,8 @@ La nuit supplémentaire est désactivée tant que `NUIT_SUPPLEMENTAIRE_ACTIVE` n
 
 La nuit isolée est désactivée tant que `NUIT_ISOLEE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/NUIT_ISOLEE.md).
 
+Le parrainage est désactivé tant que `PARRAINAGE_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/PARRAINAGE.md).
+
 ## Licence
 
 Projet propriétaire.

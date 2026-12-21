@@ -578,7 +578,7 @@ export function calculateBookingPrice(input: {
     : null;
   const emptyResult = {
     total: 0, quantity: 0, durationExtra: 0, lastMinuteFee: 0, serviceDurationMinutes, durationTier: null, pets: [],
-    priceBeforeDiscounts: 0, gridDiscount: NO_GRID_DISCOUNT, offerPeriods: [] as OfferPeriod[],
+    priceBeforeDiscounts: 0, supplements: 0, gridDiscount: NO_GRID_DISCOUNT, offerPeriods: [] as OfferPeriod[],
     dayPack: NO_DAY_PACK,
   };
 
@@ -611,12 +611,19 @@ export function calculateBookingPrice(input: {
     };
 
     const rateGroups: PriceRateGroup[] = [];
+    let supplements = 0;
+    const addSupplements = (lines: PriceLine[]) => {
+      supplements += lines
+        .filter((line) => line.type === "surcharge")
+        .reduce((sum, line) => sum + line.amount, 0);
+    };
 
     if (hourly) {
       slots.forEach((slot) => {
         const unit = getUnitPrice(input.serviceType, {
           ...petInput,
         }, serviceDurationMinutes, sameVisitCats.findIndex((candidate) => candidate.id === pet.id));
+        addSupplements(unit.lines);
         addRateGroup(rateGroups, getRateLabel(unit.lines), unit.price, "base", slot.date);
       });
     } else {
@@ -628,6 +635,7 @@ export function calculateBookingPrice(input: {
         const unit = getUnitPrice(input.serviceType, {
           ...petInput,
         }, serviceDurationMinutes);
+        addSupplements(unit.lines);
         addRateGroup(rateGroups, getRateLabel(unit.lines), unit.price, "base", dateKey);
       });
     }
@@ -636,6 +644,7 @@ export function calculateBookingPrice(input: {
       pet,
       isYoung: petInput.isYoung,
       rateGroups,
+      supplements,
       grossTotal: rateGroups.reduce((sum, group) => sum + group.total, 0),
     };
   });
@@ -705,7 +714,7 @@ export function calculateBookingPrice(input: {
 
   let total = 0;
   let priceBeforeDiscounts = 0;
-  const pets = grossPets.map(({ pet, rateGroups, grossTotal }, index) => {
+  const pets = grossPets.map(({ pet, rateGroups, grossTotal, supplements }, index) => {
     let petTotal = grossTotal;
     priceBeforeDiscounts += grossTotal;
 
@@ -732,6 +741,8 @@ export function calculateBookingPrice(input: {
         type: group.type,
       })),
       rateGroups,
+      // Supplément chiot compris dans le prix avant remise de cet animal.
+      supplements: Math.round(supplements * 100) / 100,
     };
   });
 
@@ -769,6 +780,8 @@ export function calculateBookingPrice(input: {
     pets,
     // Prix avant toute remise, hors dernière minute.
     priceBeforeDiscounts: Math.round(priceBeforeDiscounts * 100) / 100,
+    // Suppléments par animal (chiot) inclus dans priceBeforeDiscounts.
+    supplements: Math.round(pets.reduce((sum, { supplements }) => sum + supplements, 0) * 100) / 100,
     gridDiscount: {
       source: gridSource,
       amount: gridSource === "NONE" ? 0 : candidates[gridSource],
