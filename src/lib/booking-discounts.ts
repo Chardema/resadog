@@ -19,12 +19,13 @@ type DiscountCandidate = {
 const toCents = (amount: number) => Math.round(Math.max(0, amount) * 100);
 
 // Égalité : nuit supplémentaire > remise de grille > offre 1re réservation >
-// parrainage > Premium > code.
+// offre résidents > parrainage > Premium > code.
 const PRIORITY: Record<BookingDiscountSource, number> = {
   NONE: 0,
   COUPON: 1,
   PREMIUM: 2,
   REFERRAL: 3,
+  RESIDENT: 3.5,
   FIRST_BOOKING: 4,
   LONG_STAY: 5,
   WEEKDAY: 5,
@@ -73,6 +74,9 @@ export function selectBestBookingDiscount(input: {
   // Parrainage : getReferralFinalAmount, avantage du filleul déjà vérifié par
   // le serveur.
   referralFinalAmount?: number | null;
+  // Résidents de Bussy-Saint-Georges : getResidentFinalAmount, commune et
+  // usage unique déjà vérifiés par le serveur.
+  residentFinalAmount?: number | null;
 }) {
   const originalCents = toCents(input.originalAmount);
   const capped = (amount: number) => Math.min(originalCents, toCents(amount));
@@ -92,6 +96,7 @@ export function selectBestBookingDiscount(input: {
   if (typeof input.extraNightFinalAmount === "number") add("EXTRA_NIGHT", capped(input.extraNightFinalAmount));
   if (typeof input.isolatedNightFinalAmount === "number") add("ISOLATED_NIGHT", capped(input.isolatedNightFinalAmount));
   if (typeof input.referralFinalAmount === "number") add("REFERRAL", capped(input.referralFinalAmount));
+  if (typeof input.residentFinalAmount === "number") add("RESIDENT", capped(input.residentFinalAmount));
 
   const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalCents / 100) : null;
   if (premiumDiscount && premiumDiscount.discountAmount > 0) add("PREMIUM", toCents(premiumDiscount.finalAmount));
@@ -137,6 +142,8 @@ export function resolveBookingTotal(input: {
   isolatedNightDiscount?: number | null;
   // Parrainage : getReferralFinalAmount, en euros.
   referralFinalAmount?: number | null;
+  // Résidents de Bussy-Saint-Georges : getResidentFinalAmount, en euros.
+  residentFinalAmount?: number | null;
 }) {
   const selected = selectBestBookingDiscount({
     originalAmount: input.price.priceBeforeDiscounts,
@@ -152,6 +159,7 @@ export function resolveBookingTotal(input: {
       ? (toCents(input.price.priceBeforeDiscounts) - toCents(input.isolatedNightDiscount)) / 100
       : null,
     referralFinalAmount: input.referralFinalAmount,
+    residentFinalAmount: input.residentFinalAmount,
   });
   return {
     selected,

@@ -81,6 +81,8 @@ La nuit isolée est désactivée tant que `NUIT_ISOLEE_ACTIVE` n'est pas à `tru
 
 Le parrainage est désactivé tant que `PARRAINAGE_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/PARRAINAGE.md).
 
+L'offre résidents de Bussy-Saint-Georges est désactivée tant que `RESIDENTS_BUSSY_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/RESIDENTS_BUSSY.md).
+
 ## Licence
 
 Projet propriétaire.

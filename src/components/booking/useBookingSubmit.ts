@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE } from "@/lib/coupon-codes";
 import { ISOLATED_NIGHT_CHANGED_CODE, ISOLATED_NIGHT_LOST_CODE } from "@/lib/nuit-isolee";
 import { REFERRAL_LOST_CODE } from "@/lib/parrainage";
+import { RESIDENT_LOST_CODE } from "@/lib/residents";
 import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
@@ -41,6 +42,8 @@ export function useBookingSubmit({
   isolatedNightStartDate,
   setIsolatedNightDeclined,
   onReferralLost,
+  residentAddress,
+  onResidentLost,
   calculateTotalPrice,
   couponStatus,
   petConfigs,
@@ -83,6 +86,10 @@ export function useBookingSubmit({
   setIsolatedNightDeclined: (declined: { startDate: string; previousTotal: number }) => void;
   // Parrainage perdu au paiement (code expiré ou première garde consommée).
   onReferralLost: (reason: "EXPIRED" | "NOT_FIRST") => void;
+  // Offre résidents affichée : adresse déclarée, revérifiée par le serveur.
+  residentAddress: string | null;
+  // Offre résidents consommée par une autre demande avant le paiement.
+  onResidentLost: () => void;
   calculateTotalPrice: () => number;
   couponStatus: CouponCodes["couponStatus"];
   petConfigs: Record<string, DateConfig>;
@@ -152,6 +159,8 @@ export function useBookingSubmit({
             ...(extraNightSide ? { extraNight: extraNightSide } : {}),
             // Remise affichée : le serveur reste seul juge de la nuit isolée.
             ...(isolatedNightStartDate ? { expectIsolatedNight: true } : {}),
+            // Offre résidents : commune et usage unique décidés par le serveur.
+            ...(residentAddress ? { residentAddress } : {}),
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,
@@ -292,6 +301,12 @@ export function useBookingSubmit({
           // Avantage du filleul perdu avant paiement : prix sans la remise, le
           // client revalide (une nouvelle demande est créée).
           onReferralLost(dataCheckout.reason === "EXPIRED" ? "EXPIRED" : "NOT_FIRST");
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === RESIDENT_LOST_CODE) {
+          // Offre résidents déjà utilisée : prix sans la remise, le client
+          // revalide (une nouvelle demande est créée).
+          onResidentLost();
           setServerDepositPlan(null);
         }
         if (!resCheckout.ok) throw new Error(dataCheckout.error);

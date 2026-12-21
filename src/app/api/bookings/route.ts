@@ -15,6 +15,8 @@ import { hasIsolatedNightChanged, isIsolatedNightEnabled, ISOLATED_NIGHT_CHANGED
 import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
 import { getReferralFinalAmount, isReferralEnabled } from "@/lib/parrainage";
 import { getRefereeOffer, linkReferralBooking } from "@/lib/parrainage-server";
+import { checkResidentCommune, getResidentFinalAmount, isResidentOfferEnabled, isResidentOfferService } from "@/lib/residents";
+import { getResidentOfferUsageForUser } from "@/lib/residents-server";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
 import { calculateBookingPrice, calculateSameDayDurationMinutes, getIsolatedNightDiscount, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
@@ -95,6 +97,9 @@ const createBookingSchema = z.object({
   extraNight: z.enum(["BEFORE", "AFTER"]).optional(),
   // Nuit isolée : le navigateur affichait la remise. Le serveur décide seul.
   expectIsolatedNight: z.boolean().optional(),
+  // Offre résidents : adresse de résidence déclarée. Commune et usage unique
+  // sont vérifiés ici ; rien n'est consommé avant l'autorisation du paiement.
+  residentAddress: z.string().trim().min(1).max(300).optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -419,6 +424,20 @@ export async function POST(request: NextRequest) {
     // Réglage coupé : aucune requête, aucun candidat.
     const referralOffer = isReferralEnabled() ? await getRefereeOffer(session.user.id, requestedAt) : null;
     const referralFinalAmount = getReferralFinalAmount({ active: referralOffer?.active === true, price: priceResult });
+    // Offre résidents : commune lue dans l'adresse déclarée (sans justificatif),
+    // usage unique par e-mail normalisé. Réglage coupé ou adresse absente :
+    // aucune requête, aucun candidat.
+    const residentCommune = isResidentOfferEnabled() && validatedData.residentAddress && isResidentOfferService(serviceType)
+      ? checkResidentCommune(validatedData.residentAddress)
+      : null;
+    const residentUsage = residentCommune === "MATCH" ? await getResidentOfferUsageForUser(session.user.id) : null;
+    const residentFinalAmount = getResidentFinalAmount({
+      enabled: residentCommune !== null,
+      serviceType,
+      commune: residentCommune,
+      available: residentUsage === "AVAILABLE",
+      price: priceResult,
+    });
     const resolveWithFirstBooking = (eligible: boolean, isolatedDiscount: number | null = isolatedNightDiscount) => resolveBookingTotal({
       price: priceResult,
       firstBookingFinalAmount: getFirstBookingOfferFinalAmount({ serviceType, priceBeforeDiscounts, eligible }),
@@ -427,6 +446,7 @@ export async function POST(request: NextRequest) {
       extraNightDiscount,
       isolatedNightDiscount: isolatedDiscount,
       referralFinalAmount,
+      residentFinalAmount,
     });
     const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveWithFirstBooking(firstBooking.eligible);
 
@@ -507,6 +527,7 @@ export async function POST(request: NextRequest) {
       validatedData.extraNight === "AFTER" ? "Nuit supplémentaire: après la garde" : null,
       selectedDiscount.source === "ISOLATED_NIGHT" ? "Nuit isolée: -15 % sur cette nuit" : null,
       selectedDiscount.source === "REFERRAL" ? `Parrainage: -${selectedDiscount.discountAmount}€` : null,
+      selectedDiscount.source === "RESIDENT" ? `Offre résidents Bussy-Saint-Georges: -${selectedDiscount.discountAmount}€ (commune déclarée, sans justificatif) ; adresse: ${validatedData.residentAddress}` : null,
       invoicePricingNote + (priceResult.lastMinuteFee > 0 ? " ; supplément réservation de dernière minute 10.00 EUR inclus, après remises" : ""),
     ].filter(Boolean).join("\n") || null;
 

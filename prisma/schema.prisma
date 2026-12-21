@@ -279,6 +279,7 @@ model Booking {
   trackingLink        BookingTrackingLink?
   extraNight          BookingExtraNight?
   referral            Referral?
+  residentOfferUse    ResidentOfferUse?
 
   @@index([clientId])
   @@index([petId])
@@ -458,6 +459,7 @@ enum BookingDiscountSource {
   EXTRA_NIGHT // Nuit supplémentaire : -20 % sur la nuit ajoutée
   ISOLATED_NIGHT // Nuit isolée : -15 % sur une nuit libre entre deux nuits occupées
   REFERRAL // Parrainage : -10 € sur la première garde du filleul
+  RESIDENT // Résidents de Bussy-Saint-Georges : -10 % une seule fois (visite à domicile ou garderie)
 }
 
 enum CancellationOrigin {
@@ -1001,4 +1003,22 @@ model Referral {
   creditedAt DateTime?
 
   @@index([referrerId])
+}
+
+// Offre résidents de Bussy-Saint-Georges : une seule utilisation par e-mail
+// normalisé (emailKey unique), visite à domicile et garderie confondues. La
+// ligne est écrite à l'autorisation du paiement (ou à l'acceptation), jamais
+// à la simulation. Une ligne dont la réservation ne consomme plus l'offre
+// (refus, expiration, annulation avant acceptation) est reprise par la
+// réservation suivante.
+model ResidentOfferUse {
+  id        String   @id @default(cuid())
+  emailKey  String   @unique
+  userId    String
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }

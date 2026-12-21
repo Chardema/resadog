@@ -2890,5 +2890,11 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Une nuit voisine vient de se libérer. La remise ne s’applique plus. Vérifiez le nouveau prix avant de payer.": "A neighbouring night has just become free. The discount no longer applies. Check the new price before you pay.",
   "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Your booking is unchanged. This night is no longer available.",
   "Session Checkout non expirée après perte du parrainage:": "Checkout session not expired after loss of the referral:",
-  "Remise parrainage": "Referral discount"
+  "Remise parrainage": "Referral discount",
+  "€ (commune déclarée, sans justificatif) ; adresse:": "€ (declared town, no proof) ; address:",
+  "Consommation offre résidents impossible :": "Residents' offer could not be consumed:",
+  "Offre résidents (−10 %)": "Residents’ offer (−10%)",
+  "Offre résidents Bussy-Saint-Georges: -": "Bussy-Saint-Georges residents' offer: -",
+  "Offre résidents indisponible :": "Residents' offer unavailable:",
+  "Session Checkout non expirée après perte de l’offre résidents:": "Checkout session not expired after loss of the residents' offer:"
 };

@@ -39,6 +39,8 @@ import {
 } from "@/lib/balance-collection";
 import { getDepositPlanTeamRefundState, syncBalanceRefund } from "@/lib/deposit-cancellation";
 import { flagFirstBookingConflicts } from "@/lib/first-booking-offer";
+import { isResidentOfferEnabled } from "@/lib/residents";
+import { consumeResidentOfferAfterAuthorization } from "@/lib/residents-server";
 import { isOfferConfigured } from "@/lib/offers";
 import {
   handleHoursGapCheckoutCompleted,
@@ -831,6 +833,26 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     } catch (error) {
       // L'acceptation admin revérifie de toute façon le droit.
       console.error("Signalement offre 1re réservation impossible :", error);
+    }
+  }
+
+  // Offre résidents : consommée à l'autorisation du paiement, une seule fois par
+  // e-mail normalisé. Deuxième demande remisée autorisée en parallèle :
+  // signalée, l'acceptation admin la bloquera. Le prix n'est jamais modifié.
+  if (isResidentOfferEnabled()) {
+    const residentBookings = await prisma.booking.findMany({
+      where: { id: { in: bookingIds }, discountSource: "RESIDENT" },
+      select: { id: true, clientId: true },
+    });
+    for (const booking of residentBookings) {
+      try {
+        if (await consumeResidentOfferAfterAuthorization(booking) === "CONFLICT") {
+          console.warn("[offre résidents] demande signalée :", booking.id);
+        }
+      } catch (error) {
+        // L'acceptation admin consomme ou refuse de toute façon l'offre.
+        console.error("Consommation offre résidents impossible :", error);
+      }
     }
   }
 

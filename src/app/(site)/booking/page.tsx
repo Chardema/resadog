@@ -109,6 +109,9 @@ import { useReferralOffer } from "@/components/parrainage/useReferralOffer";
 import { useReferralEnabled } from "@/components/parrainage/ReferralFlag";
 import { ReferralSummary, type ReferralSummaryState } from "@/components/parrainage/ReferralSummary";
 import { getReferralFinalAmount, meetsReferralThreshold, REFERRAL_CREDIT_CODE_PREFIX } from "@/lib/parrainage";
+import { useResidentOffer } from "@/components/residents/useResidentOffer";
+import { ResidentOffer } from "@/components/residents/ResidentOffer";
+import { checkResidentCommune, getResidentFinalAmount, getResidentOfferState, isResidentOfferService } from "@/lib/residents";
 import { ISOLATED_NIGHT_CHANGED_CODE, isInIsolatedNightWindow, isSingleNightStay } from "@/lib/nuit-isolee";
 import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
 import { useExtraNightEnabled } from "@/components/extra-night/ExtraNightFlag";
@@ -529,6 +532,12 @@ export default function BookingPage() {
   const { referralOffer, setReferralOffer } = useReferralOffer(status);
   // Parrainage perdu au paiement : message et « Continuer sans code ».
   const [referralLost, setReferralLost] = useState<"EXPIRED" | "NOT_FIRST" | null>(null);
+  // Offre résidents : adresse saisie (null : reprise de l'adresse de la
+  // visite), adresse vérifiée, et offre écartée volontairement par le client.
+  const { residentEnabled, residentUsage, setResidentUsage } = useResidentOffer(status);
+  const [residentAddressDraft, setResidentAddressDraft] = useState<string | null>(null);
+  const [residentCheckedAddress, setResidentCheckedAddress] = useState<string | null>(null);
+  const [residentDeclined, setResidentDeclined] = useState(false);
 
   const isPremium = usePremiumStatus(session);
 
@@ -1366,6 +1375,21 @@ export default function BookingPage() {
   const referralPrice = { priceBeforeDiscounts: originalDisplayedTotal, supplements: calculateSupplementsTotal(), durationExtra: 0 };
   const referralActive = !isSimulationMode && referralOffer?.active === true;
   const referralFinalAmount = getReferralFinalAmount({ active: referralActive, price: referralPrice });
+  // Offre résidents : même candidat que resolveBookingTotal côté serveur (même
+  // prix hors options et suppléments). Une seule demande à la fois.
+  const residentCommune = residentCheckedAddress !== null ? checkResidentCommune(residentCheckedAddress) : null;
+  const residentState = residentEnabled && useSameDates
+    ? getResidentOfferState({ serviceType: formData.serviceType, used: residentUsage === "USED", commune: residentCommune })
+    : null;
+  const residentFinalAmount = residentDeclined ? null : getResidentFinalAmount({
+    enabled: residentState === "APPLIED",
+    serviceType: formData.serviceType,
+    commune: residentCommune,
+    available: residentUsage !== "USED",
+    price: referralPrice,
+  });
+  const showResidentOffer = residentState !== null && !residentDeclined
+    && (isResidentOfferService(formData.serviceType) || residentCheckedAddress !== null);
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
@@ -1376,6 +1400,7 @@ export default function BookingPage() {
     extraNightFinalAmount,
     isolatedNightFinalAmount,
     referralFinalAmount,
+    residentFinalAmount,
   });
   const premiumPreviewPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
@@ -1387,6 +1412,7 @@ export default function BookingPage() {
     extraNightFinalAmount,
     isolatedNightFinalAmount,
     referralFinalAmount,
+    residentFinalAmount,
   });
   const selectedPricing = isPremium ? premiumPreviewPricing : standardPricing;
   // Crédit du parrain saisi comme code : non retenu, il reste intact.
@@ -1436,6 +1462,7 @@ export default function BookingPage() {
         extraNightFinalAmount,
         isolatedNightFinalAmount,
         referralFinalAmount,
+        residentFinalAmount,
       }).finalAmount + lastMinuteTotal
     : null;
 
@@ -1488,6 +1515,8 @@ export default function BookingPage() {
       setReferralLost(reason);
       setReferralOffer((offer) => (offer ? { ...offer, active: false, reason } : offer));
     },
+    residentAddress: residentFinalAmount !== null ? residentCheckedAddress : null,
+    onResidentLost: () => setResidentUsage("USED"),
     calculateTotalPrice,
     couponStatus,
     petConfigs,
@@ -2068,6 +2097,21 @@ export default function BookingPage() {
                   </>
                 ) : null}
                 {referralSummaryState ? <ReferralSummary locale={locale} state={referralSummaryState} /> : null}
+                {showResidentOffer && residentState ? (
+                  <ResidentOffer
+                    locale={locale}
+                    state={residentState}
+                    selected={selectedPricing.source === "RESIDENT"}
+                    address={residentAddressDraft ?? (formData.serviceType === "DROP_IN" ? formData.serviceAddress : "")}
+                    onAddressChange={setResidentAddressDraft}
+                    onCheck={() => setResidentCheckedAddress((residentAddressDraft ?? (formData.serviceType === "DROP_IN" ? formData.serviceAddress : "")).trim())}
+                    onEdit={() => setResidentCheckedAddress(null)}
+                    onDecline={() => setResidentDeclined(true)}
+                    baseAmount={originalDisplayedTotal}
+                    discountAmount={selectedPricing.discountAmount}
+                    usualTotal={finalDisplayedTotal}
+                  />
+                ) : null}
                 {extraNightPet && formData.startDate && formData.endDate ? (
                   <ExtraNightOption
                     pet={extraNightPet}

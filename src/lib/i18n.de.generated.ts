@@ -2900,5 +2900,11 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Une nuit voisine vient de se libérer. La remise ne s’applique plus. Vérifiez le nouveau prix avant de payer.": "Eine benachbarte Nacht ist gerade frei geworden. Der Rabatt gilt nicht mehr. Prüfen Sie den neuen Preis, bevor Sie zahlen.",
   "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Ihre Buchung bleibt unverändert. Diese Nacht ist nicht mehr verfügbar.",
   "Session Checkout non expirée après perte du parrainage:": "Checkout-Sitzung nach Verlust der Empfehlung nicht abgelaufen:",
-  "Remise parrainage": "Empfehlungsrabatt"
+  "Remise parrainage": "Empfehlungsrabatt",
+  "€ (commune déclarée, sans justificatif) ; adresse:": "€ (angegebene Gemeinde, ohne Nachweis) ; Adresse:",
+  "Consommation offre résidents impossible :": "Angebot für Einwohner konnte nicht verbraucht werden:",
+  "Offre résidents (−10 %)": "Angebot für Einwohner (−10 %)",
+  "Offre résidents Bussy-Saint-Georges: -": "Angebot für Einwohner von Bussy-Saint-Georges: -",
+  "Offre résidents indisponible :": "Angebot für Einwohner nicht verfügbar:",
+  "Session Checkout non expirée après perte de l’offre résidents:": "Checkout-Sitzung nach Verlust des Angebots für Einwohner nicht abgelaufen:"
 };
