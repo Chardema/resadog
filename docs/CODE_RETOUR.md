@@ -6,13 +6,15 @@ Un client qui n'a pas réservé depuis trois mois reçoit un code personnel. Ce 
 
 - Une nuit seulement, en hébergement (`BOARDING`), un seul animal. Le calcul est fait en centimes (`computeReturnCodeNight`, `src/lib/code-retour.ts`). Les étapes s'enchaînent ainsi :
   1. la remise de 10 % déjà acquise (remise longue durée) ;
-  2. le code : 10 % du restant de cette nuit ;
+  2. le code : 10 % du restant de cette nuit, sans faire passer cette nuit sous 30 € ;
   3. le crédit de parrainage, en dernier, sans faire passer cette nuit sous 30 €. Le crédit restant garde son échéance initiale.
+- Plancher : après le code et le crédit, la nuit ne descend jamais sous 30 € (`RETURN_CODE_FLOOR_CENTS`), pour un chien comme pour un chat. La part de remise ou de crédit bloquée par le plancher est perdue pour ce code : elle n'est jamais reportée sur une autre nuit ni sur une autre réservation. Le crédit non débité reste sur le crédit de parrainage, avec son échéance initiale. Si la remise longue durée a déjà fait passer la nuit sous 30 €, le code ne donne rien et le prix n'est pas relevé.
 - Exemples :
-  - 45,00 € → 40,50 € → 36,45 €. Avec 10 € de crédit, 6,45 € sont utilisés et 3,55 € restent, soit 30,00 € pour la nuit (40,00 € avec le supplément de dernière minute).
-  - Sans remise initiale : 45,00 € → 40,50 €, puis 30,50 € avec 10 € de crédit.
+  - Chien, 45,00 € → 40,50 € → 36,45 €. Avec 10 € de crédit, 6,45 € sont utilisés et 3,55 € restent, soit 30,00 € pour la nuit (40,00 € avec le supplément de dernière minute).
+  - Chien sans remise initiale : 45,00 € → 40,50 €, puis 30,50 € avec 10 € de crédit.
   - Avec 2 € de crédit : 36,45 € → 34,45 €.
-- Plancher à trancher : une nuit à 35,00 € donne 31,50 € puis 28,35 €. Ce prix n'est jamais relevé à 30 €. Deux simulations sont gardées dans la note de la demande : A, appliquée, à 28,35 €, et B, non appliquée, à 30 €. L'administration affiche « Code de retour : plancher à trancher ».
+  - Chat, 35,00 € → 31,50 € → 30,00 € : le code donne 1,50 € au lieu de 3,15 €. Les 1,65 € restants sont perdus et aucun crédit n'est utilisé. La note de la demande l'indique et l'administration affiche « Code de retour : plancher de 30 € atteint ».
+  - Chat sans remise initiale : 35,00 € → 31,50 €, puis 30,00 € avec 1,50 € de crédit.
 - Une seule remise, la plus avantageuse (`selectBestBookingDiscount`, candidat `RETURN_CODE`). Le code est comparé aussi aux offres « Nuit isolée » et « Nuit en plus », avec lesquelles il ne se cumule pas. À égalité, ces deux offres l'emportent. Quand une autre offre est retenue, le code n'est pas consommé : le texte C4 indique qu'il reste disponible.
 - Options et suppléments restent hors remise.
 - Le crédit de parrainage n'est utilisé que si `PARRAINAGE_ACTIF` vaut `true`. Le crédit utilisé est celui qui expire le premier.
@@ -50,7 +52,7 @@ Le réglage est lu au rendu de la mise en page `src/app/(site)/booking/layout.ts
 
 ## Mise en service
 
-1. Trancher le cas du plancher (28,35 € ou 30 €) et confirmer le nom du code (`RETURN_CODE_NAME`, `src/lib/code-retour-texts.ts`).
+1. Confirmer le nom du code (`RETURN_CODE_NAME`, `src/lib/code-retour-texts.ts`).
 2. Appliquer la migration `prisma/migrations/20261221170000_add_return_code`. Elle ajoute la valeur `RETURN_CODE`, les tables `ReturnCode` et `ReturnCodeUse`, et la colonne `Booking.returnCodePlan`. Pour revenir en arrière, utiliser le `down.sql` du même dossier.
 3. Enregistrer les codes envoyés dans `ReturnCode` (code, client, e-mail, date d'envoi, échéance). L'envoi lui-même ne fait pas partie du site.
 4. Définir `CODE_RETOUR_ACTIF=true`, puis redéployer.

@@ -8,8 +8,9 @@
 //   e-mail ;
 // - même test sur l'historique des comptes liés (même e-mail en minuscules ou
 //   même téléphone), comme l'offre 1re réservation.
-// Rien n'est consommé à la simulation, ni quand la commune n'est pas vérifiée :
-// la ligne n'est écrite qu'à l'autorisation du paiement ou à l'acceptation.
+// Rien n'est consommé à la simulation, ni quand la déclaration de commune
+// échoue (l'offre reste disponible) : la ligne n'est écrite qu'à
+// l'autorisation du paiement ou à l'acceptation.
 
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";

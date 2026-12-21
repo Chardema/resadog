@@ -177,8 +177,7 @@ export async function quoteReturnCode(
     creditUsedCents: night.creditUsedCents,
     creditRemainingCents: night.creditRemainingCents,
     creditExpiresAt: check.credit ? check.credit.expiresAt.toISOString() : null,
-    floorToDecide: night.floorToDecide,
-    floorSimulationCents: night.floorSimulationCents,
+    codeDiscountLostCents: night.codeDiscountLostCents,
   };
   return {
     ok: true as const,

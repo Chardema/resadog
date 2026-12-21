@@ -5,12 +5,12 @@
 // Calcul sur une seule nuit d'hébergement, en centimes, options et
 // suppléments exclus :
 // 1. remise hébergement de 10 % si elle est déjà acquise (remise longue durée) ;
-// 2. code : 10 % du restant de cette nuit ;
+// 2. code : 10 % du restant de cette nuit, sans descendre sous 30 € ;
 // 3. crédit de parrainage en dernier, seulement au-dessus de 30 € sur cette
 //    nuit ; le reliquat garde son échéance initiale.
-// Le prix de la nuit n'est jamais relevé à 30 € : sous ce plancher, aucun
-// crédit n'est débité et le cas est signalé « à trancher » (deux simulations
-// distinctes, voir computeReturnCodeNight).
+// Plancher de 30 € la nuit, chien comme chat : la part de remise ou de crédit
+// bloquée par le plancher est perdue pour ce code, jamais reportée sur une
+// autre nuit ni sur une autre réservation.
 
 import { CAT_24_HOUR_RATE, DOG_24_HOUR_RATE } from "@/lib/pricing";
 import type { GridDiscountSource } from "@/lib/offers";
@@ -18,7 +18,8 @@ import type { GridDiscountSource } from "@/lib/offers";
 export const RETURN_CODE_RATE = 0.1;
 // Remise hébergement de 10 % déjà acquise : la remise longue durée.
 export const RETURN_CODE_INITIAL_RATE = 0.1;
-export const RETURN_CODE_CREDIT_FLOOR_CENTS = 3000;
+// Prix minimal de la nuit après le code et le crédit, chien comme chat.
+export const RETURN_CODE_FLOOR_CENTS = 3000;
 export const RETURN_CODE_VALIDITY_DAYS = 30;
 export const RETURN_CODE_INACTIVITY_MONTHS = 3;
 export const RETURN_CODE_SERVICE = "BOARDING";
@@ -57,13 +58,9 @@ export type ReturnCodeNight = {
   afterCodeCents: number;
   creditUsedCents: number;
   creditRemainingCents: number;
-  // Prix appliqué à la nuit (simulation A) : jamais relevé.
   finalNightCents: number;
-  // Nuit sous 30 € après le code : cas à trancher avant activation.
-  floorToDecide: boolean;
-  // Simulation B (minimum absolu évoqué par le brouillon), affichée à l'équipe
-  // seulement, jamais appliquée.
-  floorSimulationCents: number;
+  // Part de la remise du code bloquée par le plancher : perdue, non reportée.
+  codeDiscountLostCents: number;
 };
 
 export function computeReturnCodeNight(input: {
@@ -74,10 +71,13 @@ export function computeReturnCodeNight(input: {
   const nightCents = Math.max(0, Math.round(input.nightCents));
   const initialDiscountCents = input.initialDiscount ? tenPercent(nightCents) : 0;
   const afterInitialCents = nightCents - initialDiscountCents;
-  const codeDiscountCents = tenPercent(afterInitialCents);
+  // Nuit déjà sous 30 € après la remise longue durée : aucune remise du code,
+  // le prix n'est pas relevé.
+  const fullCodeDiscountCents = tenPercent(afterInitialCents);
+  const codeDiscountCents = Math.min(fullCodeDiscountCents, Math.max(0, afterInitialCents - RETURN_CODE_FLOOR_CENTS));
   const afterCodeCents = afterInitialCents - codeDiscountCents;
   const creditCents = Math.max(0, Math.round(input.creditCents));
-  const creditUsedCents = Math.min(creditCents, Math.max(0, afterCodeCents - RETURN_CODE_CREDIT_FLOOR_CENTS));
+  const creditUsedCents = Math.min(creditCents, Math.max(0, afterCodeCents - RETURN_CODE_FLOOR_CENTS));
   return {
     nightCents,
     initialDiscountCents,
@@ -87,8 +87,7 @@ export function computeReturnCodeNight(input: {
     creditUsedCents,
     creditRemainingCents: creditCents - creditUsedCents,
     finalNightCents: afterCodeCents - creditUsedCents,
-    floorToDecide: afterCodeCents < RETURN_CODE_CREDIT_FLOOR_CENTS,
-    floorSimulationCents: Math.max(afterCodeCents, RETURN_CODE_CREDIT_FLOOR_CENTS),
+    codeDiscountLostCents: fullCodeDiscountCents - codeDiscountCents,
   };
 }
 
@@ -237,8 +236,7 @@ export type ReturnCodePlan = {
   creditUsedCents: number;
   creditRemainingCents: number;
   creditExpiresAt: string | null;
-  floorToDecide: boolean;
-  floorSimulationCents: number;
+  codeDiscountLostCents: number;
 };
 
 export function parseReturnCodePlan(value: unknown): ReturnCodePlan | null {
@@ -252,11 +250,10 @@ export function parseReturnCodePlan(value: unknown): ReturnCodePlan | null {
 const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
 /**
- * Note pour l'équipe (demande et journal) quand la nuit passe sous 30 € :
- * simulation A appliquée, simulation B affichée seulement.
+ * Note pour l'équipe (demande) quand le plancher de 30 € a limité la remise
+ * du code : la part bloquée est perdue, jamais reportée.
  */
-export function getReturnCodeFloorNote(plan: Pick<ReturnCodePlan, "floorToDecide" | "nightCents" | "codeDiscountCents" | "initialDiscountCents" | "floorSimulationCents">) {
-  if (!plan.floorToDecide) return null;
-  const applied = plan.nightCents - plan.initialDiscountCents - plan.codeDiscountCents;
-  return `Code de retour, plancher à trancher : nuit à ${euros(applied)} € appliquée (simulation A, aucun crédit débité), ${euros(plan.floorSimulationCents)} € avec minimum absolu (simulation B, non appliquée).`;
+export function getReturnCodeFloorNote(plan: Pick<ReturnCodePlan, "codeDiscountLostCents">) {
+  if (!(plan.codeDiscountLostCents > 0)) return null;
+  return `Code de retour, plancher de 30 € la nuit : remise du code limitée, ${euros(plan.codeDiscountLostCents)} € non accordés et non reportés.`;
 }

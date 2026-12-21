@@ -8,8 +8,8 @@ import type { ResidentOfferState } from "@/lib/residents";
 import { getResidentText, type ResidentTextKey } from "@/lib/residents-texts";
 
 // Offre résidents de Bussy-Saint-Georges dans le récapitulatif (planche 21).
-// La commune est lue dans l'adresse déclarée ; le serveur refait la même
-// vérification, contrôle l'usage unique et recalcule le prix avant le
+// La commune déclarée par le client est lue dans son adresse (méthode R2, à
+// l'essai) ; le serveur refait la même lecture, contrôle l'usage unique et recalcule le prix avant le
 // paiement.
 
 type Props = {

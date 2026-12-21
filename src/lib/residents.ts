@@ -5,9 +5,9 @@
 // première garderie (DAY_CARE). Hébergement et garde à domicile exclus. Le
 // droit est unique pour les deux prestations confondues.
 //
-// Vérification de la commune (méthode R2, à confirmer avant activation) : on
-// lit la commune déclarée dans l'adresse de résidence saisie par le client.
-// Aucun justificatif n'est demandé : cette méthode ne prouve pas le domicile.
+// Commune déclarée (méthode R2, à l'essai) : on lit la commune déclarée par le
+// client dans l'adresse de résidence qu'il saisit, sans vérification d'adresse
+// supplémentaire ni justificatif. Cette méthode ne prouve pas le domicile.
 
 export const RESIDENT_OFFER_RATE = 0.1;
 export const RESIDENT_OFFER_SERVICES: readonly string[] = ["DROP_IN", "DAY_CARE"];

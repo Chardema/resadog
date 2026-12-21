@@ -7,19 +7,19 @@ Un habitant de Bussy-Saint-Georges économise 10 % sur sa première visite à do
 - Remise : 10 % (`RESIDENT_OFFER_RATE`) du prix hors options et suppléments, avant remise, arrondie au centime une seule fois. Exemples : 35,00 € → 31,50 € ; 15,00 € → 13,50 €.
 - Prestations : visite à domicile (`DROP_IN`) et garderie (`DAY_CARE`). Hébergement et garde à domicile sont exclus (`RESIDENT_OFFER_SERVICES`).
 - Usage unique, les deux prestations confondues. La clé est l'e-mail normalisé : table `ResidentOfferUse`, clé unique `emailKey` (et `bookingId`). Une simulation sans compte puis un compte créé avec le même e-mail donnent la même clé. Les comptes liés (même e-mail en minuscules ou même téléphone) sont aussi contrôlés, comme pour l'offre 1re réservation.
-- Rien n'est consommé à la simulation, ni quand la commune n'est pas vérifiée. La ligne est écrite à l'autorisation du paiement (webhook) ou, à défaut, à l'acceptation de la demande.
+- Rien n'est consommé à la simulation, ni quand la déclaration de commune échoue : l'offre reste disponible et le client peut corriger son adresse ou l'utiliser plus tard. La ligne est écrite à l'autorisation du paiement (webhook) ou, à défaut, à l'acceptation de la demande.
 - Deux demandes simultanées : la première autorisation reçue obtient l'offre. L'autre demande est signalée dans l'administration (« Offre résidents déjà utilisée : à refuser ») et son acceptation est bloquée. Une demande refusée, expirée ou annulée avant acceptation libère l'offre.
 - Une seule remise, la plus avantageuse (`selectBestBookingDiscount`, candidat `RESIDENT`). Options et suppléments restent hors remise. Le supplément de dernière minute (`LAST_MINUTE_FEE`) et le crédit de parrainage restent des constantes inchangées.
 
-## Vérification de la commune (méthode R2, à confirmer avant activation)
+## Commune déclarée (méthode R2, à l'essai)
 
-La commune est lue dans l'adresse de résidence déclarée par le client (`checkResidentCommune`, `src/lib/residents.ts`).
+Méthode retenue à l'essai : la résidence repose sur la commune déclarée par le client, lue dans l'adresse de résidence qu'il saisit (`checkResidentCommune`, `src/lib/residents.ts`). Aucune vérification d'adresse supplémentaire n'est faite.
 
 - Acceptée : « Bussy-Saint-Georges » ou « Bussy Saint Georges », sans tenir compte des majuscules ni des espaces en trop.
 - Le code postal 77600 seul ne suffit jamais : il couvre plusieurs communes.
 - Commune absente, incohérente (autre code postal que 77600) ou ambiguë (« Bussy-St-Georges », « Bussy » seul) : texte R2 avec « Modifier l’adresse » et « Continuer sans la remise locale ».
 - Autre commune identifiée : texte R3, tarif habituel.
-- Aucun justificatif n'est demandé. Cette vérification ne prouve pas le domicile : elle repose sur la déclaration du client. L'adresse déclarée est recopiée dans la note de la demande pour l'administration.
+- Aucun justificatif n'est demandé. Cette lecture ne prouve pas le domicile : elle repose sur la déclaration du client. L'adresse déclarée est recopiée dans la note de la demande pour l'administration, avec la mention « commune déclarée par le client, essai ».
 
 ## Réglage
 
@@ -37,13 +37,12 @@ Le réglage est lu au rendu de la mise en page `src/app/(site)/booking/layout.ts
 
 ## Mise en service
 
-1. Faire valider la méthode R2 ci-dessus.
-2. Appliquer la migration `prisma/migrations/20261221160000_add_resident_offer`. Elle ajoute la valeur `RESIDENT` et la table `ResidentOfferUse`. Pour revenir en arrière, utiliser le `down.sql` du même dossier.
-3. Définir `RESIDENTS_BUSSY_ACTIF=true`, puis redéployer.
+1. Appliquer la migration `prisma/migrations/20261221160000_add_resident_offer`. Elle ajoute la valeur `RESIDENT` et la table `ResidentOfferUse`. Pour revenir en arrière, utiliser le `down.sql` du même dossier.
+2. Définir `RESIDENTS_BUSSY_ACTIF=true`, puis redéployer.
 
 ## Contrôles côté serveur
 
-- Le prix est recalculé à la création de la demande (`/api/bookings`) avec la même vérification de commune et le contrôle d'usage unique (`src/lib/residents-server.ts`).
+- Le prix est recalculé à la création de la demande (`/api/bookings`) avec la même lecture de la commune déclarée et le contrôle d'usage unique (`src/lib/residents-server.ts`).
 - Au paiement (`/api/stripe/checkout`), l'offre est recontrôlée sous verrou. Si une autre réservation l'a consommée, la réponse est 409 `RESIDENT_LOST`, aucune session n'est ouverte, et le tunnel affiche le texte R4 avec « Continuer au tarif habituel ».
 
 ## Textes

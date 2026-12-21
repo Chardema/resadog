@@ -274,6 +274,22 @@ describe("usage unique", () => {
     expect(memory.writes()).toBe(0);
   });
 
+  it("déclaration de commune en échec : offre non consommée, gardée pour une déclaration corrigée", async () => {
+    const users = [{ id: "u1", email: "client@example.test", phone: null }];
+    const bookings: MemoryBooking[] = [];
+    const memory = memoryRepository(users, bookings);
+    for (const address of ["12 rue de la Paix, 77600", "3 rue Jean Jaurès, 77600 Bussy-St-Georges", "8 avenue du Parc, 77600 Bussy"]) {
+      expect(offer("DROP_IN", 35, { commune: checkResidentCommune(address) })).toBeNull();
+    }
+    await expect(getResidentOfferUsage("u1", memory.repository)).resolves.toBe("AVAILABLE");
+    expect(memory.writes()).toBe(0);
+    const corrected = checkResidentCommune("12 rue de la Paix, 77600 Bussy-Saint-Georges");
+    expect(corrected).toBe("MATCH");
+    expect(offer("DROP_IN", 35, { commune: corrected })).toBe(31.5);
+    bookings.push(booking("visite", "u1"));
+    await expect(consumeResidentOffer({ id: "visite", clientId: "u1" }, memory.repository)).resolves.toBe("CONSUMED");
+  });
+
   it("deux demandes simultanées (visite et garderie) : une seule obtient l'offre", async () => {
     const users = [{ id: "u1", email: "client@example.test", phone: null }];
     const bookings = [booking("visite", "u1"), booking("garderie", "u1")];

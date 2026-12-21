@@ -53,7 +53,7 @@ describe("calcul sur une nuit, en centimes", () => {
     expect(result.creditUsedCents).toBe(645);
     expect(result.creditRemainingCents).toBe(355);
     expect(result.finalNightCents).toBe(3000);
-    expect(result.floorToDecide).toBe(false);
+    expect(result.codeDiscountLostCents).toBe(0);
   });
 
   it("dernière minute ajoutée après : 40 €", () => {
@@ -89,22 +89,75 @@ describe("calcul sur une nuit, en centimes", () => {
     expect(result.finalNightCents).toBe(3445);
   });
 
-  it("cas isolé 35 € → 31,50 € → 28,35 € : aucun relèvement, deux simulations, à trancher", () => {
+  it("chat 35 € → 31,50 € → 30 € : plancher atteint, reste du code perdu, aucun crédit débité", () => {
     const result = night(3500, true, 1000);
     expect(result.afterInitialCents).toBe(3150);
-    expect(result.afterCodeCents).toBe(2835);
-    // Simulation A, appliquée : prix non relevé, aucun crédit débité.
-    expect(result.finalNightCents).toBe(2835);
+    expect(result.codeDiscountCents).toBe(150);
+    expect(result.codeDiscountLostCents).toBe(165);
+    expect(result.afterCodeCents).toBe(3000);
+    expect(result.finalNightCents).toBe(3000);
     expect(result.creditUsedCents).toBe(0);
     expect(result.creditRemainingCents).toBe(1000);
-    // Simulation B, affichée seulement.
-    expect(result.floorSimulationCents).toBe(3000);
-    expect(result.floorToDecide).toBe(true);
     const note = getReturnCodeFloorNote(result);
-    expect(note).toContain("à trancher");
-    expect(note).toContain("28,35 €");
-    expect(note).toContain("30,00 €");
+    expect(note).toContain("plancher de 30 €");
+    expect(note).toContain("1,65 €");
+    expect(note).toContain("non reportés");
     expect(getReturnCodeFloorNote(night(4500, true))).toBeNull();
+  });
+
+  it("chat sans remise initiale : 31,50 €, crédit utilisé jusqu'à 30 € seulement", () => {
+    const result = night(3500, false, 1000);
+    expect(result.codeDiscountCents).toBe(350);
+    expect(result.codeDiscountLostCents).toBe(0);
+    expect(result.creditUsedCents).toBe(150);
+    expect(result.creditRemainingCents).toBe(850);
+    expect(result.finalNightCents).toBe(3000);
+  });
+
+  it("chien au plancher : nuit à 32 € après remise initiale, code limité à 2 €", () => {
+    const result = night(3556, true, 1000);
+    expect(result.afterInitialCents).toBe(3200);
+    expect(result.codeDiscountCents).toBe(200);
+    expect(result.codeDiscountLostCents).toBe(120);
+    expect(result.finalNightCents).toBe(3000);
+    expect(result.creditUsedCents).toBe(0);
+  });
+
+  it("nuit déjà sous 30 € après la remise initiale : aucune remise du code, prix non relevé", () => {
+    const result = night(3200, true, 1000);
+    expect(result.afterInitialCents).toBe(2880);
+    expect(result.codeDiscountCents).toBe(0);
+    expect(result.finalNightCents).toBe(2880);
+    expect(result.creditUsedCents).toBe(0);
+  });
+
+  it("jamais sous 30 € la nuit, chien comme chat, avec ou sans crédit", () => {
+    for (const nightCents of [3000, 3100, 3333, 3500, 3600, 4500, 5000]) {
+      for (const initialDiscount of [false, true]) {
+        for (const creditCents of [0, 200, 1000, 5000]) {
+          const result = night(nightCents, initialDiscount, creditCents);
+          expect(result.finalNightCents).toBeGreaterThanOrEqual(Math.min(3000, result.afterInitialCents));
+          expect(result.codeDiscountCents + result.codeDiscountLostCents).toBe(Math.round(result.afterInitialCents / 10));
+        }
+      }
+    }
+  });
+
+  it("chat en hébergement long : remise du code limitée à une nuit, reste non reporté sur les autres nuits", () => {
+    const priced = calculateBookingPrice({
+      serviceType: "BOARDING",
+      pets: [{ id: "a", species: "CAT", age: 5 }],
+      startDate: "2027-03-01",
+      endDate: "2027-03-16",
+      startTime: "10:00",
+      endTime: "10:00",
+      requestedAt: new Date("2027-01-01T09:00:00.000Z"),
+    });
+    expect(priced.gridDiscount.source).toBe("LONG_STAY");
+    const candidate = getReturnCodeCandidate({ price: priced, species: "CAT", creditCents: 1000 });
+    expect(candidate.night.codeDiscountCents).toBe(150);
+    expect(candidate.creditUsedCents).toBe(0);
+    expect(Math.round((priced.total - priced.lastMinuteFee - candidate.finalAmount) * 100)).toBe(150);
   });
 
   it("une nuit seulement : les autres nuits gardent leur tarif", () => {
@@ -328,14 +381,19 @@ function memoryRepository(users: ReturnCodeIdentity[], bookings: MemoryBooking[]
 
 const CLIENT = { id: "u1", email: "client@example.test", phone: null };
 
-async function planFor(repository: ReturnCodeRepository, userId = "u1", nightPrice = 45) {
+async function planFor(repository: ReturnCodeRepository, userId = "u1", nightPrice = 45, species = "DOG", longStay = false) {
   const quote = await quoteReturnCode({
     userId,
     code: " retour-test1 ",
     now: NOW,
     serviceType: "BOARDING",
-    pets: [{ species: "DOG" }],
-    price: { priceBeforeDiscounts: nightPrice, total: nightPrice, lastMinuteFee: 0, gridDiscount: { source: "NONE" } },
+    pets: [{ species }],
+    price: {
+      priceBeforeDiscounts: nightPrice,
+      total: longStay ? nightPrice * 0.9 : nightPrice,
+      lastMinuteFee: 0,
+      gridDiscount: { source: longStay ? "LONG_STAY" : "NONE" },
+    },
     withCredit: true,
   }, repository);
   if (!quote.ok) throw new Error(quote.reason);
@@ -447,6 +505,39 @@ describe("consommation unique du code et du crédit", () => {
     const coupon = memory.coupons.get("parrain1");
     expect(coupon?.remainingCents).toBe(355);
     expect(coupon?.expiresAt).toEqual(CREDIT_EXPIRY);
+  });
+});
+
+describe("plancher de 30 € : reste perdu, jamais reporté", () => {
+  it("chat au plancher : code consommé, reste perdu, crédit non débité, code refusé ensuite", async () => {
+    const bookings = [pastStay("u1"), booking("chat", "u1"), booking("suivante", "u1")];
+    const memory = memoryRepository([CLIENT], bookings);
+    const plan = await planFor(memory.repository, "u1", 35, "CAT", true);
+    expect(plan.codeDiscountCents).toBe(150);
+    expect(plan.codeDiscountLostCents).toBe(165);
+    expect(plan.creditUsedCents).toBe(0);
+    expect(plan.creditCouponId).toBeNull();
+    await expect(consumeReturnCode({ id: "chat", clientId: "u1", plan }, NOW, memory.repository)).resolves.toBe("CONSUMED");
+    // Crédit non utilisé à cause du plancher : pas débité par ce code.
+    expect(memory.coupons.get("parrain1")?.remainingCents).toBe(1000);
+    // Le reste de remise n'est pas reporté sur une autre réservation.
+    await expect(checkReturnCode({ userId: "u1", code: "RETOUR-TEST1", now: NOW, withCredit: true }, memory.repository))
+      .resolves.toEqual({ ok: false, reason: "USED" });
+    await expect(consumeReturnCode({ id: "suivante", clientId: "u1", plan }, NOW, memory.repository)).resolves.toBe("CONFLICT");
+  });
+
+  it("chien au plancher : crédit utilisé jusqu'à 30 € seulement, le reste n'est pas reporté sur une autre nuit", async () => {
+    const bookings = [pastStay("u1"), booking("chien", "u1")];
+    const memory = memoryRepository([CLIENT], bookings);
+    memory.coupons.get("parrain1")!.remainingCents = 2000;
+    const plan = await planFor(memory.repository, "u1", 135, "DOG", true);
+    // 45 € → 40,50 € → 36,45 € → 30 € : 6,45 € de crédit sur cette nuit seulement.
+    expect(plan.codeDiscountCents).toBe(405);
+    expect(plan.codeDiscountLostCents).toBe(0);
+    expect(plan.creditUsedCents).toBe(645);
+    expect(plan.creditRemainingCents).toBe(1355);
+    await expect(consumeReturnCode({ id: "chien", clientId: "u1", plan }, NOW, memory.repository)).resolves.toBe("CONSUMED");
+    expect(memory.coupons.get("parrain1")?.remainingCents).toBe(1355);
   });
 });
 

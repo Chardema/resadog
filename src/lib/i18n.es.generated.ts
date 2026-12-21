@@ -2891,7 +2891,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Su reserva no ha cambiado. Esta noche ya no está disponible.",
   "Session Checkout non expirée après perte du parrainage:": "Sesión de Checkout no caducada tras la pérdida de la recomendación:",
   "Remise parrainage": "Descuento por recomendación",
-  "€ (commune déclarée, sans justificatif) ; adresse:": "€ (municipio declarado, sin justificante) ; dirección:",
+  "€ (commune déclarée par le client, essai, sans justificatif) ; adresse:": "€ (municipio declarado por el cliente, prueba, sin justificante) ; dirección:",
   "Consommation offre résidents impossible :": "No se pudo consumir la oferta para residentes:",
   "Offre résidents (−10 %)": "Oferta para residentes (−10 %)",
   "Offre résidents Bussy-Saint-Georges: -": "Oferta para residentes de Bussy-Saint-Georges: -",

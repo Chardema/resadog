@@ -556,7 +556,7 @@ export async function POST(request: NextRequest) {
       validatedData.extraNight === "AFTER" ? "Nuit supplémentaire: après la garde" : null,
       selectedDiscount.source === "ISOLATED_NIGHT" ? "Nuit isolée: -15 % sur cette nuit" : null,
       selectedDiscount.source === "REFERRAL" ? `Parrainage: -${selectedDiscount.discountAmount}€` : null,
-      selectedDiscount.source === "RESIDENT" ? `Offre résidents Bussy-Saint-Georges: -${selectedDiscount.discountAmount}€ (commune déclarée, sans justificatif) ; adresse: ${validatedData.residentAddress}` : null,
+      selectedDiscount.source === "RESIDENT" ? `Offre résidents Bussy-Saint-Georges: -${selectedDiscount.discountAmount}€ (commune déclarée par le client, essai, sans justificatif) ; adresse: ${validatedData.residentAddress}` : null,
       selectedDiscount.source === "RETURN_CODE" && returnCodePlan
         ? `Code de retour ${returnCodePlan.code}: -${(returnCodePlan.codeDiscountCents / 100).toFixed(2)}€ sur une nuit${selectedDiscount.returnCodeCreditUsedCents > 0 ? ` ; crédit parrainage utilisé -${(selectedDiscount.returnCodeCreditUsedCents / 100).toFixed(2)}€, reste ${(returnCodePlan.creditRemainingCents / 100).toFixed(2)}€` : ""}`
         : null,
@@ -569,9 +569,6 @@ export async function POST(request: NextRequest) {
     const returnCodeData = isReturnCodeEnabled()
       ? { returnCodePlan: selectedDiscount.source === "RETURN_CODE" && returnCodePlan ? returnCodePlan : Prisma.DbNull }
       : {};
-    if (selectedDiscount.source === "RETURN_CODE" && returnCodePlan?.floorToDecide) {
-      console.warn("[code de retour] plancher à trancher :", getReturnCodeFloorNote(returnCodePlan));
-    }
 
     const pendingDuplicateCandidates = await prisma.booking.findMany({
       where: {

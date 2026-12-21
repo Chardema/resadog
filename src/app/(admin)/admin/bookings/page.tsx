@@ -680,9 +680,9 @@ export default function AdminBookingsPage() {
                             Offre 1re réservation déjà utilisée : à refuser
                           </span>
                         ))}
-                        {booking.discountSource === "RETURN_CODE" && booking.notes?.includes("plancher à trancher") && (
-                          <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200" title={booking.notes.split("\n").find((line) => line.includes("plancher à trancher"))}>
-                            Code de retour : plancher à trancher
+                        {booking.discountSource === "RETURN_CODE" && booking.notes?.includes("plancher de 30 €") && (
+                          <span className="rounded-full bg-gray-50 px-3 py-1 text-xs font-bold text-gray-700 ring-1 ring-gray-200" title={booking.notes.split("\n").find((line) => line.includes("plancher de 30 €"))}>
+                            Code de retour : plancher de 30 € atteint
                           </span>
                         )}
                         {isPremium && (
