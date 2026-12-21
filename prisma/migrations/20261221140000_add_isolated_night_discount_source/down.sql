@@ -1,0 +1,5 @@
+-- Retour arrière de 20261221140000_add_isolated_night_discount_source (à la main).
+-- Couper d'abord NUIT_ISOLEE_ACTIVE.
+-- PostgreSQL ne sait pas retirer une valeur d'enum : 'ISOLATED_NIGHT' reste
+-- dans "BookingDiscountSource", sans effet tant qu'aucune ligne ne l'utilise.
+-- Aucune instruction à exécuter.

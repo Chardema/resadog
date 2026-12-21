@@ -8,9 +8,14 @@ import { buildSpecialRequests, extractServiceDetails, stripServiceDetails } from
 import { getFirstBookingOfferFinalAmount, resolveBookingTotal } from "@/lib/booking-discounts";
 import { getFirstBookingEligibility } from "@/lib/first-booking-offer";
 import { getBookingExtraNightDiscount, isExtraNightEnabled } from "@/lib/extra-night";
+import {
+  assessIsolatedNightInDb,
+} from "@/lib/nuit-isolee-server";
+import { hasIsolatedNightChanged, isIsolatedNightEnabled, ISOLATED_NIGHT_CHANGED_CODE } from "@/lib/nuit-isolee";
+import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
-import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
+import { calculateBookingPrice, calculateSameDayDurationMinutes, getIsolatedNightDiscount, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
 import { calculateCouponDiscount, getCouponRefusal } from "@/lib/coupon-pricing";
 import { hasExpectedTotalChanged, PRICE_CHANGED_CODE, type CouponReasonCode, type CouponRefusal } from "@/lib/coupon-codes";
 import { getServicePetLimitError, isHourlyServiceType, isOvernightServiceType, SERVICE_TYPES } from "@/lib/services";
@@ -86,6 +91,8 @@ const createBookingSchema = z.object({
   expectedTotal: z.number().nonnegative().optional(),
   // Nuit supplémentaire cochée dans le tunnel : dates déjà prolongées.
   extraNight: z.enum(["BEFORE", "AFTER"]).optional(),
+  // Nuit isolée : le navigateur affichait la remise. Le serveur décide seul.
+  expectIsolatedNight: z.boolean().optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -340,6 +347,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Nuit isolée : éligibilité lue dans le calendrier réel (nuits voisines),
+    // jamais fournie par le navigateur.
+    const isolatedNight = await assessIsolatedNightInDb(prisma, {
+      enabled: isIsolatedNightEnabled(),
+      serviceType,
+      pets: pets.map((pet) => ({ id: pet.id, species: pet.species })),
+      startDate,
+      endDate,
+      startTime,
+      quantity: priceResult.quantity,
+      now: requestedAt,
+    });
+    const isolatedNightDiscount = isolatedNight.eligible ? isolatedNight.discount : null;
+
     // Les remises de grille (long séjour, offres), les coupons et Premium ne se cumulent pas.
     // Toutes les options sont comparées au même prix avant remises de toute la réservation
     // et la plus avantageuse est retenue.
@@ -391,12 +412,13 @@ export async function POST(request: NextRequest) {
     // Offre 1re réservation : éligibilité décidée ici uniquement (compte, e-mail
     // vérifié, aucune réservation consommante), en concurrence avec le reste.
     const firstBooking = await getFirstBookingEligibility({ userId: session.user.id, serviceType, requestedAt });
-    const resolveWithFirstBooking = (eligible: boolean) => resolveBookingTotal({
+    const resolveWithFirstBooking = (eligible: boolean, isolatedDiscount: number | null = isolatedNightDiscount) => resolveBookingTotal({
       price: priceResult,
       firstBookingFinalAmount: getFirstBookingOfferFinalAmount({ serviceType, priceBeforeDiscounts, eligible }),
       coupon: couponCandidate,
       isPremium,
       extraNightDiscount,
+      isolatedNightDiscount: isolatedDiscount,
     });
     const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveWithFirstBooking(firstBooking.eligible);
 
@@ -414,6 +436,26 @@ export async function POST(request: NextRequest) {
             : "L’offre 1re réservation ne s’applique plus à votre compte, le total a donc changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
           code: "FIRST_BOOKING_OFFER_CHANGED",
           firstBookingEligible: firstBooking.eligible,
+        },
+        { status: 409 }
+      );
+    }
+    // Nuit isolée : le navigateur affichait la remise, une nuit voisine s'est
+    // libérée depuis. Rien n'est créé : nouveau total, nouvel accord (I3).
+    if (
+      pets.length === 1
+      && hasIsolatedNightChanged({
+        browserExpects: validatedData.expectIsolatedNight === true,
+        eligible: isolatedNight.eligible,
+        totalWith: resolveWithFirstBooking(firstBooking.eligible, getIsolatedNightDiscount(pets[0].species)).finalTotal,
+        totalWithout: finalTotal,
+      })
+    ) {
+      return NextResponse.json(
+        {
+          error: getIsolatedNightText("fr", "i3"),
+          code: ISOLATED_NIGHT_CHANGED_CODE,
+          newTotal: finalTotal,
         },
         { status: 409 }
       );
@@ -455,6 +497,7 @@ export async function POST(request: NextRequest) {
       premiumDiscount ? `Avantage Premium: -${premiumDiscount.discountAmount}€` : null,
       validatedData.extraNight === "BEFORE" ? "Nuit supplémentaire: avant la garde" : null,
       validatedData.extraNight === "AFTER" ? "Nuit supplémentaire: après la garde" : null,
+      selectedDiscount.source === "ISOLATED_NIGHT" ? "Nuit isolée: -15 % sur cette nuit" : null,
       invoicePricingNote + (priceResult.lastMinuteFee > 0 ? " ; supplément réservation de dernière minute 10.00 EUR inclus, après remises" : ""),
     ].filter(Boolean).join("\n") || null;
 

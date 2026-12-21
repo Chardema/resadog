@@ -31,6 +31,8 @@ import {
 import { isValidStay, resolveStayEnd, type CalendarRules } from "@/lib/calendar-grid";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 import { usePublicAvailability } from "./usePublicAvailability";
+import { useIsolatedNightEnabled } from "@/components/nuit-isolee/IsolatedNightFlag";
+import { getIsolatedNightDays } from "@/lib/nuit-isolee";
 import { isPublicCalendarServiceType } from "@/lib/public-calendar";
 import { AvailabilityAlertOffer } from "@/components/alerte/AvailabilityAlertOffer";
 import { useAvailabilityAlertEnabled } from "@/components/alerte/AvailabilityAlertFlag";
@@ -67,6 +69,11 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
   const calendarEligible = isPublicCalendarServiceType(serviceType);
   const availability = usePublicAvailability(serviceType);
   const calendarOn = calendarEligible && availability.status !== "unavailable";
+  // Nuit isolée (réglage serveur) : repère sur les nuits concernées, hébergement seulement.
+  const isolatedNightEnabled = useIsolatedNightEnabled();
+  const isolatedDays = isolatedNightEnabled && serviceType === "BOARDING" && availability.status === "ready"
+    ? new Set(getIsolatedNightDays({ unavailable: availability.unavailable, noDeparture: availability.noDeparture, now: new Date(), startTime: config.startTime }))
+    : undefined;
   // Alerte de disponibilité (réglage serveur) : période refusée car complète.
   const alertEnabled = useAvailabilityAlertEnabled();
   const [fullRange, setFullRange] = useState<{ serviceType: string; start: string; end: string } | null>(null);
@@ -84,6 +91,7 @@ export const DateSelector = ({ config, onChange, serviceType, pricingPets = [], 
           onAwaitingEndChange={onAwaitingEndChange}
           keepDuration={keepDuration}
           onFullRange={alertEnabled ? (start, end) => setFullRange({ serviceType, start, end }) : undefined}
+          isolatedDays={isolatedDays}
         />
         {shownFullRange && isPublicCalendarServiceType(serviceType) && (
           <AvailabilityAlertOffer

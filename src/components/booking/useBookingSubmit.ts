@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE } from "@/lib/coupon-codes";
+import { ISOLATED_NIGHT_CHANGED_CODE, ISOLATED_NIGHT_LOST_CODE } from "@/lib/nuit-isolee";
 import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
@@ -36,6 +37,8 @@ export function useBookingSubmit({
   calculateLastMinuteTotal,
   firstBookingApplies,
   extraNightSide,
+  isolatedNightStartDate,
+  setIsolatedNightDeclined,
   calculateTotalPrice,
   couponStatus,
   petConfigs,
@@ -73,6 +76,9 @@ export function useBookingSubmit({
   calculateLastMinuteTotal: () => number;
   firstBookingApplies: boolean;
   extraNightSide: ExtraNightSide | null;
+  // Date de la nuit isolée affichée avec sa remise (null sinon).
+  isolatedNightStartDate: string | null;
+  setIsolatedNightDeclined: (declined: { startDate: string; previousTotal: number }) => void;
   calculateTotalPrice: () => number;
   couponStatus: CouponCodes["couponStatus"];
   petConfigs: Record<string, DateConfig>;
@@ -140,6 +146,8 @@ export function useBookingSubmit({
             expectFirstBookingOffer: firstBookingApplies,
             // Dates déjà prolongées : le serveur recalcule la remise de la nuit.
             ...(extraNightSide ? { extraNight: extraNightSide } : {}),
+            // Remise affichée : le serveur reste seul juge de la nuit isolée.
+            ...(isolatedNightStartDate ? { expectIsolatedNight: true } : {}),
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,
@@ -198,13 +206,18 @@ export function useBookingSubmit({
                 body: JSON.stringify(bookingData),
              });
              const data = await res.json();
-             if (!res.ok && (data.code === PRICE_CHANGED_CODE || data.code === FIRST_BOOKING_OFFER_CHANGED_CODE)) {
+             if (!res.ok && (data.code === PRICE_CHANGED_CODE || data.code === FIRST_BOOKING_OFFER_CHANGED_CODE || data.code === ISOLATED_NIGHT_CHANGED_CODE)) {
                // Rien n'est créé. Le serveur fait foi : le récapitulatif est
                // recalculé, un seul message (collé à la barre) et le bouton
                // devient « Voir le nouveau total ».
                if (data.code === PRICE_CHANGED_CODE) {
                  setBookingConflict({ code: PRICE_CHANGED_CODE, newTotal: Number(data.newTotal) || 0 });
                  retryCouponRevalidation();
+               } else if (data.code === ISOLATED_NIGHT_CHANGED_CODE) {
+                 // Voisine libérée : la remise ne s'applique plus, nouveau total
+                 // affiché et accord redemandé.
+                 if (isolatedNightStartDate) setIsolatedNightDeclined({ startDate: isolatedNightStartDate, previousTotal: finalDisplayedTotal });
+                 setBookingConflict({ code: ISOLATED_NIGHT_CHANGED_CODE, message: "", newTotal: Number(data.newTotal) || 0 });
                } else {
                  setFirstBookingEligible(data.firstBookingEligible === true);
                  setBookingConflict({ code: FIRST_BOOKING_OFFER_CHANGED_CODE, message: typeof data.error === "string" ? data.error : "" });
@@ -264,6 +277,11 @@ export function useBookingSubmit({
           // Droit perdu avant paiement : nouveau prix affiché, le client revalide
           // (une nouvelle demande est créée au prix sans l'offre).
           setFirstBookingEligible(false);
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === ISOLATED_NIGHT_LOST_CODE) {
+          // Voisine libérée avant paiement : prix sans la remise, le client revalide.
+          if (isolatedNightStartDate) setIsolatedNightDeclined({ startDate: isolatedNightStartDate, previousTotal: finalDisplayedTotal });
           setServerDepositPlan(null);
         }
         if (!resCheckout.ok) throw new Error(dataCheckout.error);

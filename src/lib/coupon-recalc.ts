@@ -57,6 +57,7 @@ export function getPriceUpdateVariant(before: CouponPriceSnapshot, after: Coupon
 export const BAR_BANNER_ORDER = [
   "PRICE_CHANGED",
   "FIRST_BOOKING_OFFER_CHANGED",
+  "ISOLATED_NIGHT_CHANGED",
   "COUPON_REMOVED",
   "RECALC_FAILED",
   "PRICE_UPDATED",

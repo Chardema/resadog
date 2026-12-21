@@ -68,7 +68,7 @@ export function hasLiveOffer(now = new Date(), config: OffersConfig = OFFERS) {
 
 // --- Sources et libellés de remise -----------------------------------------
 
-export type DiscountSource = "NONE" | "LONG_STAY" | "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK" | "PREMIUM" | "COUPON" | "EXTRA_NIGHT";
+export type DiscountSource = "NONE" | "LONG_STAY" | "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK" | "PREMIUM" | "COUPON" | "EXTRA_NIGHT" | "ISOLATED_NIGHT";
 export type GridDiscountSource = "LONG_STAY" | "WEEKDAY" | "DAY_PACK";
 
 export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, string> = {
@@ -80,6 +80,8 @@ export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, str
   COUPON: "Code promo",
   // Nuit supplémentaire : remise de la seule période ajoutée.
   EXTRA_NIGHT: "−20 % sur cette nuit",
+  // Nuit isolée : libellé de la planche.
+  ISOLATED_NIGHT: "Nuit isolée · −15 %",
 };
 
 // Libellé de la remise d'un code promo, écrit dans chaque langue autour du

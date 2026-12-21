@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { useSession } from "next-auth/react";
+import { ISOLATED_NIGHT_CHANGED_CODE } from "@/lib/nuit-isolee";
 import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE, type CouponValidateSuccess } from "@/lib/coupon-codes";
 import type { PriceUpdateVariant } from "@/lib/coupon-messages";
 import { createCouponRevalidator, type CouponPriceSnapshot, type CouponRefusalInfo } from "@/lib/coupon-recalc";
@@ -50,7 +51,7 @@ export function useCouponCodes({
   // Refus 409 de /api/bookings (M-C ou offre 1re réservation) ; le bouton de
   // paiement devient « Voir le nouveau total » jusqu'au premier appui.
   const [bookingConflict, setBookingConflict] = useState<
-    { code: typeof PRICE_CHANGED_CODE; newTotal: number } | { code: typeof FIRST_BOOKING_OFFER_CHANGED_CODE; message: string } | null
+    { code: typeof PRICE_CHANGED_CODE; newTotal: number } | { code: typeof FIRST_BOOKING_OFFER_CHANGED_CODE; message: string } | { code: typeof ISOLATED_NIGHT_CHANGED_CODE; message: string; newTotal: number } | null
   >(null);
   const [reviewTotalPending, setReviewTotalPending] = useState(false);
   // Coupon offert au compte : jamais écrit dans le champ avant d'être appliqué.

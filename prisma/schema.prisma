@@ -450,6 +450,7 @@ enum BookingDiscountSource {
   PREMIUM
   COUPON
   EXTRA_NIGHT // Nuit supplémentaire : -20 % sur la nuit ajoutée
+  ISOLATED_NIGHT // Nuit isolée : -15 % sur une nuit libre entre deux nuits occupées
 }
 
 enum CancellationOrigin {

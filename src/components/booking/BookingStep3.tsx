@@ -73,7 +73,7 @@ type BookingStep3Props = {
   couponPendingText: string;
   calendarAwaitingEnd: boolean;
   couponPriceUpdate: { before: number; after: number; code: string; variant: PriceUpdateVariant; bannerOpen: boolean; } | null;
-  bookingConflict: { code: "PRICE_CHANGED"; newTotal: number; } | { code: "FIRST_BOOKING_OFFER_CHANGED"; message: string; } | null;
+  bookingConflict: { code: "PRICE_CHANGED"; newTotal: number; } | { code: "FIRST_BOOKING_OFFER_CHANGED"; message: string; } | { code: "ISOLATED_NIGHT_CHANGED"; message: string; newTotal: number } | null;
   reviewTotalPending: boolean;
   calculatePriceDetailForPet: (config: DateConfig, pet: Pet) => { total: number; breakdown: string; isPuppy: boolean; surchargeTotal: number; quantity: number; unitPrice: number; priceLines: DisplayPriceLine[]; discountTotal: number; gridSource: "NONE" | GridDiscountSource; offerPeriods: OfferPeriod[]; dayPack: DayPackStatus; };
   formatAmount: (value: number | null | undefined) => string;

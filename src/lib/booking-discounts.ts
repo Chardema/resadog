@@ -29,6 +29,7 @@ const PRIORITY: Record<BookingDiscountSource, number> = {
   WEEKDAY: 4,
   DAY_PACK: 4,
   EXTRA_NIGHT: 5,
+  ISOLATED_NIGHT: 5,
 };
 
 /**
@@ -65,6 +66,9 @@ export function selectBestBookingDiscount(input: {
   // Nuit supplémentaire : prix avant remises moins la remise de la nuit
   // ajoutée (getExtraNightDiscount), déjà vérifiée par le serveur.
   extraNightFinalAmount?: number | null;
+  // Nuit isolée : prix avant remises moins la remise de la nuit
+  // (getIsolatedNightDiscount), déjà vérifiée par le serveur.
+  isolatedNightFinalAmount?: number | null;
 }) {
   const originalCents = toCents(input.originalAmount);
   const capped = (amount: number) => Math.min(originalCents, toCents(amount));
@@ -82,6 +86,7 @@ export function selectBestBookingDiscount(input: {
   // Tous les codes, y compris CUSTOM_TOTAL, passent par la même comparaison.
   if (input.coupon) add("COUPON", capped(input.coupon.finalAmount));
   if (typeof input.extraNightFinalAmount === "number") add("EXTRA_NIGHT", capped(input.extraNightFinalAmount));
+  if (typeof input.isolatedNightFinalAmount === "number") add("ISOLATED_NIGHT", capped(input.isolatedNightFinalAmount));
 
   const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalCents / 100) : null;
   if (premiumDiscount && premiumDiscount.discountAmount > 0) add("PREMIUM", toCents(premiumDiscount.finalAmount));
@@ -123,6 +128,8 @@ export function resolveBookingTotal(input: {
   isPremium: boolean;
   // Remise de la nuit ajoutée (getExtraNightDiscount), en euros.
   extraNightDiscount?: number | null;
+  // Remise de la nuit isolée (getIsolatedNightDiscount), en euros.
+  isolatedNightDiscount?: number | null;
 }) {
   const selected = selectBestBookingDiscount({
     originalAmount: input.price.priceBeforeDiscounts,
@@ -133,6 +140,9 @@ export function resolveBookingTotal(input: {
     isPremium: input.isPremium,
     extraNightFinalAmount: typeof input.extraNightDiscount === "number"
       ? (toCents(input.price.priceBeforeDiscounts) - toCents(input.extraNightDiscount)) / 100
+      : null,
+    isolatedNightFinalAmount: typeof input.isolatedNightDiscount === "number"
+      ? (toCents(input.price.priceBeforeDiscounts) - toCents(input.isolatedNightDiscount)) / 100
       : null,
   });
   return {

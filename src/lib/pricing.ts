@@ -88,6 +88,17 @@ export const LONG_BOARDING_DISCOUNT_RATE = 0.1;
 export const EXTRA_NIGHT_DISCOUNT_RATE = 0.2;
 export type ExtraNightSide = "BEFORE" | "AFTER";
 
+// Nuit isolée (hébergement) : une nuit libre entre deux nuits occupées,
+// réservée seule, remisée de 15 % sur son tarif de base (suppléments exclus).
+// Elle entre dans le non-cumul comme les autres remises.
+export const ISOLATED_NIGHT_DISCOUNT_RATE = 0.15;
+
+/** Remise de la nuit isolée : 15 % du tarif de base d'une période (chien 6,75 €, chat 5,25 €). */
+export function getIsolatedNightDiscount(species: Species) {
+  const base = species === "CAT" ? CAT_24_HOUR_RATE : DOG_24_HOUR_RATE;
+  return Math.round(base * ISOLATED_NIGHT_DISCOUNT_RATE * 100) / 100;
+}
+
 /** Remise de la nuit ajoutée : 20 % du tarif de base d'une période (chien 9 €, chat 7 €). */
 export function getExtraNightDiscount(species: Species) {
   const base = species === "CAT" ? CAT_24_HOUR_RATE : DOG_24_HOUR_RATE;

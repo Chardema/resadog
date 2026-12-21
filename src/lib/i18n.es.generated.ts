@@ -2883,5 +2883,10 @@ export const generatedEsCatalogue: Record<string, string> = {
   "−20 % sur cette nuit": "−20 % en esta noche",
   "La nuit supplémentaire n’est pas disponible pour cette demande. Retirez-la, puis validez de nouveau.": "La noche adicional no está disponible para esta solicitud. Quítela y vuelva a confirmar.",
   "Nuit supplémentaire: après la garde": "Noche adicional: después de la estancia",
-  "Nuit supplémentaire: avant la garde": "Noche adicional: antes de la estancia"
+  "Session Checkout non expirée après perte de la nuit isolée:": "Sesión de Checkout no caducada tras la pérdida de la noche suelta:",
+  "Nuit isolée: -15 % sur cette nuit": "Noche suelta: -15 % en esta noche",
+  "Nuit supplémentaire: avant la garde": "Noche adicional: antes de la estancia",
+  "Nuit isolée · −15 %": "Noche suelta · −15 %",
+  "Une nuit voisine vient de se libérer. La remise ne s’applique plus. Vérifiez le nouveau prix avant de payer.": "Una noche contigua acaba de quedar libre. El descuento ya no se aplica. Compruebe el nuevo precio antes de pagar.",
+  "Votre réservation reste inchangée. Cette nuit n’est plus disponible.": "Su reserva no ha cambiado. Esta noche ya no está disponible."
 };

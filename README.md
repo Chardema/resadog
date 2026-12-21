@@ -77,6 +77,8 @@ L'alerte de disponibilité est désactivée tant que `ALERTE_DISPONIBILITE_ACTIV
 
 La nuit supplémentaire est désactivée tant que `NUIT_SUPPLEMENTAIRE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/NUIT_SUPPLEMENTAIRE.md).
 
+La nuit isolée est désactivée tant que `NUIT_ISOLEE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/NUIT_ISOLEE.md).
+
 ## Licence
 
 Projet propriétaire.

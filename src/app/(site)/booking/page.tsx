@@ -35,6 +35,7 @@ import {
   isValidDayCareSchedule,
   EXTRA_DURATION,
   getExtraNightDiscount,
+  getIsolatedNightDiscount,
   type DayPackStatus,
   type ExtraNightSide,
   type OfferPeriod,
@@ -101,6 +102,11 @@ import { BookingStep1 } from "@/components/booking/BookingStep1";
 import { BookingStep2 } from "@/components/booking/BookingStep2";
 import { BookingStep3 } from "@/components/booking/BookingStep3";
 import { ExtraNightOption } from "@/components/booking/ExtraNightOption";
+import { useIsolatedNightEnabled } from "@/components/nuit-isolee/IsolatedNightFlag";
+import { IsolatedNightProbe } from "@/components/nuit-isolee/IsolatedNightProbe";
+import { IsolatedNightSummary } from "@/components/nuit-isolee/IsolatedNightSummary";
+import { ISOLATED_NIGHT_CHANGED_CODE, isInIsolatedNightWindow, isSingleNightStay } from "@/lib/nuit-isolee";
+import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
 import { useExtraNightEnabled } from "@/components/extra-night/ExtraNightFlag";
 import { BookingBottomBar } from "@/components/booking/BookingBottomBar";
 
@@ -191,6 +197,12 @@ export default function BookingPage() {
     base: { startDate: string; endDate: string };
     extended: { startDate: string; endDate: string };
   } | null>(null);
+
+  // Nuit isolée : date jugée isolée par le calendrier public, et date pour
+  // laquelle le serveur a retiré la remise (voisine libérée).
+  const isolatedNightEnabled = useIsolatedNightEnabled();
+  const [isolatedNightEligibleFor, setIsolatedNightEligibleFor] = useState<string | null>(null);
+  const [isolatedNightDeclined, setIsolatedNightDeclined] = useState<{ startDate: string; previousTotal: number } | null>(null);
 
   // Passages individuels pour visites/promenades (Global)
   const [visitSlots, setVisitSlots] = useState<VisitSlot[]>([
@@ -1313,6 +1325,24 @@ export default function BookingPage() {
   const extraNightFinalAmount = extraNightSide && extraNightPet
     ? (Math.round(originalDisplayedTotal * 100) - Math.round(getExtraNightDiscount(extraNightPet.species) * 100)) / 100
     : null;
+  // Nuit isolée : même candidat que resolveBookingTotal côté serveur. Écartée
+  // dès que les dates ne sont plus une seule nuit, ou après un refus serveur.
+  const isolatedNightPet = isolatedNightEnabled && !isSimulationMode && useSameDates
+    && formData.serviceType === "BOARDING" && formData.petIds.length === 1
+    ? activePets.find((pet) => pet.id === formData.petIds[0]) ?? null
+    : null;
+  const isolatedNightActive = Boolean(
+    isolatedNightPet
+    && isolatedNightEligibleFor === formData.startDate
+    && isolatedNightDeclined?.startDate !== formData.startDate
+    && !extraNightSide
+    && isSingleNightStay({ serviceType: formData.serviceType, petCount: 1, startDate: formData.startDate, endDate: formData.endDate, quantity: 1 })
+    && isInIsolatedNightWindow({ startDate: formData.startDate, startTime: formData.startTime, now: pricingNow })
+  );
+  const isolatedNightDiscount = isolatedNightActive && isolatedNightPet ? getIsolatedNightDiscount(isolatedNightPet.species) : null;
+  const isolatedNightFinalAmount = isolatedNightDiscount !== null
+    ? (Math.round(originalDisplayedTotal * 100) - Math.round(isolatedNightDiscount * 100)) / 100
+    : null;
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
@@ -1321,6 +1351,7 @@ export default function BookingPage() {
     coupon: couponCandidate,
     isPremium: false,
     extraNightFinalAmount,
+    isolatedNightFinalAmount,
   });
   const premiumPreviewPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
@@ -1330,6 +1361,7 @@ export default function BookingPage() {
     coupon: couponCandidate,
     isPremium: true,
     extraNightFinalAmount,
+    isolatedNightFinalAmount,
   });
   const selectedPricing = isPremium ? premiumPreviewPricing : standardPricing;
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
@@ -1365,6 +1397,7 @@ export default function BookingPage() {
         coupon: couponCandidate,
         isPremium,
         extraNightFinalAmount,
+    isolatedNightFinalAmount,
       }).finalAmount + lastMinuteTotal
     : null;
 
@@ -1411,6 +1444,8 @@ export default function BookingPage() {
     calculateLastMinuteTotal,
     firstBookingApplies,
     extraNightSide,
+    isolatedNightStartDate: selectedPricing.source === "ISOLATED_NIGHT" ? formData.startDate : null,
+    setIsolatedNightDeclined,
     calculateTotalPrice,
     couponStatus,
     petConfigs,
@@ -1483,9 +1518,13 @@ export default function BookingPage() {
   // Un seul bandeau collé à la barre, dans l'ordre M-C, offre 1re
   // réservation, M-B, M-F, M-A ; jamais à l'étape 1 (ni champ ni total).
   const couponRemoved = couponRefusal?.wasApplied ? couponRefusal : null;
+  // I3 puis le nouveau total (texte déjà écrit dans la langue).
+  const isolatedNightChangedText = (newTotal: number) =>
+    `${getIsolatedNightText(locale, "i3")} ${getIsolatedNightText(locale, "newTotal")} : ${formatEuroAmount(newTotal, locale)}`;
   const barBanner = step === 1 ? null : pickBarBanner({
     PRICE_CHANGED: bookingConflict?.code === PRICE_CHANGED_CODE,
     FIRST_BOOKING_OFFER_CHANGED: bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE,
+    ISOLATED_NIGHT_CHANGED: bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE,
     COUPON_REMOVED: Boolean(couponRemoved),
     RECALC_FAILED: couponRecalc.kind === "failed",
     PRICE_UPDATED: Boolean(couponPriceUpdate?.bannerOpen),
@@ -1501,6 +1540,8 @@ export default function BookingPage() {
       ? getPriceChangedText(locale, bookingConflict.newTotal)
       : barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE
         ? t(bookingConflict.message)
+        : barBanner === "ISOLATED_NIGHT_CHANGED" && bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE
+          ? isolatedNightChangedText(bookingConflict.newTotal)
         : barBanner === "RECALC_FAILED"
           ? couponTexts.recalcFailed
           : barBanner === "PRICE_UPDATED" && couponPriceUpdate
@@ -1657,6 +1698,9 @@ export default function BookingPage() {
     }
     if (barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE) {
       return frame("red", warning, <div>{bookingConflict.message}</div>);
+    }
+    if (barBanner === "ISOLATED_NIGHT_CHANGED" && bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE) {
+      return frame("red", warning, <div data-no-translate>{isolatedNightChangedText(bookingConflict.newTotal)}</div>);
     }
     if (barBanner === "COUPON_REMOVED" && couponRemoved) {
       // Version courte de M-B : non annoncée (le message complet l'est déjà).
@@ -1949,7 +1993,39 @@ export default function BookingPage() {
                 selectedDiscountLabel={selectedDiscountLabel}
                 lastMinuteTotal={lastMinuteTotal}
                 finalDisplayedTotal={finalDisplayedTotal}
-                extraNightSlot={extraNightPet && formData.startDate && formData.endDate ? (
+                extraNightSlot={<>
+                {isolatedNightPet ? (
+                  <>
+                    <IsolatedNightProbe
+                      serviceType={formData.serviceType}
+                      petCount={formData.petIds.length}
+                      startDate={formData.startDate}
+                      endDate={formData.endDate}
+                      startTime={formData.startTime}
+                      now={pricingNow}
+                      onChange={(eligible) => setIsolatedNightEligibleFor(eligible ? formData.startDate : null)}
+                    />
+                    {isolatedNightDiscount !== null ? (
+                      <IsolatedNightSummary
+                        locale={locale}
+                        species={isolatedNightPet.species}
+                        baseAmount={originalDisplayedTotal}
+                        discountAmount={isolatedNightDiscount}
+                        lastMinuteFee={lastMinuteTotal}
+                      />
+                    ) : isolatedNightDeclined?.startDate === formData.startDate && bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE ? (
+                      <IsolatedNightSummary
+                        locale={locale}
+                        species={isolatedNightPet.species}
+                        baseAmount={originalDisplayedTotal}
+                        discountAmount={0}
+                        lastMinuteFee={lastMinuteTotal}
+                        changed={{ previousTotal: isolatedNightDeclined.previousTotal, newTotal: finalDisplayedTotal }}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+                {extraNightPet && formData.startDate && formData.endDate ? (
                   <ExtraNightOption
                     pet={extraNightPet}
                     base={extraNightSide && extraNight ? extraNight.base : { startDate: formData.startDate, endDate: formData.endDate }}
@@ -1971,6 +2047,7 @@ export default function BookingPage() {
                     }}
                   />
                 ) : null}
+                </>}
                 estimatedPaws={estimatedPaws}
                 standardPaws={standardPaws}
                 premiumPreviewTotal={premiumPreviewTotal}

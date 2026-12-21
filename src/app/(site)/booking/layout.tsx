@@ -3,6 +3,8 @@ import { AvailabilityAlertFlagProvider } from "@/components/alerte/AvailabilityA
 import { isAvailabilityAlertEnabled } from "@/lib/availability-alert";
 import { ExtraNightFlagProvider } from "@/components/extra-night/ExtraNightFlag";
 import { isExtraNightEnabled } from "@/lib/extra-night";
+import { IsolatedNightFlagProvider } from "@/components/nuit-isolee/IsolatedNightFlag";
+import { isIsolatedNightEnabled } from "@/lib/nuit-isolee";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -16,6 +18,7 @@ export default function BookingLayout({ children }: { children: ReactNode }) {
   // Réglages absents : la page reste exactement celle d'avant.
   let content = children;
   if (isExtraNightEnabled()) content = <ExtraNightFlagProvider>{content}</ExtraNightFlagProvider>;
+  if (isIsolatedNightEnabled()) content = <IsolatedNightFlagProvider>{content}</IsolatedNightFlagProvider>;
   if (!isAvailabilityAlertEnabled()) return content;
   return <AvailabilityAlertFlagProvider>{content}</AvailabilityAlertFlagProvider>;
 }
