@@ -65,7 +65,7 @@ export function ResidentOffer(props: Props) {
           type="button"
           onClick={props.onCheck}
           disabled={props.address.trim().length === 0}
-          className="mt-2 min-h-11 max-w-full rounded-lg bg-emerald-700 px-3 text-sm font-bold text-white disabled:opacity-50"
+          className="mt-2 min-h-11 max-w-full rounded-lg bg-orange-800 px-3 text-sm font-bold text-white hover:bg-orange-900 disabled:opacity-50"
         >
           {t("check")}
         </button>

@@ -2146,6 +2146,7 @@ export default function BookingPage() {
                         discountAmount={0}
                         lastMinuteFee={lastMinuteTotal}
                         changed={{ previousTotal: isolatedNightDeclined.previousTotal, newTotal: finalDisplayedTotal }}
+                        onConfirm={() => setReviewTotalPending(false)}
                       />
                     ) : null}
                   </>

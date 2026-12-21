@@ -19,9 +19,11 @@ type Props = {
   lastMinuteFee: number;
   // Rempli quand le serveur a retiré la remise : total attendu avant, et après.
   changed?: { previousTotal: number; newTotal: number } | null;
+  // Prix modifié : le client accepte le nouveau total avant de payer.
+  onConfirm?: () => void;
 };
 
-export function IsolatedNightSummary({ locale, species, baseAmount, discountAmount, lastMinuteFee, changed }: Props) {
+export function IsolatedNightSummary({ locale, species, baseAmount, discountAmount, lastMinuteFee, changed, onConfirm }: Props) {
   const t = (key: IsolatedNightTextKey, values?: Record<string, string>) => getIsolatedNightText(locale, key, values);
   const price = (amount: number) => isolatedNightPrice(amount, locale);
   const isDog = species === "DOG";
@@ -37,7 +39,13 @@ export function IsolatedNightSummary({ locale, species, baseAmount, discountAmou
           <Row label={t(isDog ? "standardRateDog" : "standardRateCat")} value={price(baseAmount)} />
           <Row label={t("newTotal")} value={price(changed.newTotal)} strong />
         </dl>
-        <p className="mt-2 font-bold text-amber-900">{t("changedAction")}</p>
+        <button
+          type="button"
+          onClick={onConfirm}
+          className="mt-3 min-h-11 w-full rounded-xl bg-orange-800 px-4 text-sm font-bold text-white hover:bg-orange-900"
+        >
+          {t("changedAction")}
+        </button>
       </section>
     );
   }

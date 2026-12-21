@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Copy, Gift } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { labelColon } from "@/lib/booking-locale-format";
-import type { ReferralRefusal, ReferrerStatus } from "@/lib/parrainage";
+import { REFERRAL_AMOUNT, type ReferralRefusal, type ReferrerStatus } from "@/lib/parrainage";
 import { formatReferralDate, formatReferralDeadline, getReferralText, referralPrice, type ReferralTextKey } from "@/lib/parrainage-texts";
 
 // Page « Parrainer un proche » (planche 20). Le parrain ne voit que le statut
@@ -109,7 +109,7 @@ export function ReferralView({ code, sharedCode, offer, rows }: Props) {
           <button
             type="button"
             onClick={copyLink}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-bold text-white hover:bg-orange-700"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-orange-800 px-4 py-2 text-sm font-bold text-white hover:bg-orange-900"
           >
             {copied ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
             {copied ? t("copied") : t("copyLink")}
@@ -139,6 +139,14 @@ export function ReferralView({ code, sharedCode, offer, rows }: Props) {
                     <span className="font-semibold text-gray-900">{t(STATUS_TEXT[row.status])}</span>
                   </div>
                   {row.status === "CANCELLED" && <p className="text-gray-600">{t("cancelledNote")}</p>}
+                  {/* Expiré : montant et échéance du crédit ; sans crédit, aucune date du proche n'est exposée. */}
+                  {row.status === "EXPIRED" && (
+                    <p className="text-gray-600">
+                      {row.credit
+                        ? t("expiredCreditNote", { montant: referralPrice(row.credit.amount, locale), expiration: formatReferralDeadline(row.credit.expiresAt, locale) })
+                        : t("expiredNoCreditNote", { montant: referralPrice(REFERRAL_AMOUNT, locale) })}
+                    </p>
+                  )}
                   {row.credit && row.status === "AVAILABLE" && (
                     <>
                       <p>{t("p4", { montant: referralPrice(row.credit.amount, locale), expiration: formatReferralDeadline(row.credit.expiresAt, locale) })}</p>
@@ -187,7 +195,7 @@ export function ReferralView({ code, sharedCode, offer, rows }: Props) {
               <button
                 type="submit"
                 disabled={pending || !input.trim()}
-                className="min-h-11 rounded-lg border border-orange-600 px-4 text-sm font-bold text-orange-700 disabled:opacity-50"
+                className="min-h-11 rounded-lg border border-orange-800 px-4 text-sm font-bold text-orange-800 disabled:opacity-50"
               >
                 {t("apply")}
               </button>

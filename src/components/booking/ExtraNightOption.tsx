@@ -110,7 +110,10 @@ export function ExtraNightOption({
           {chosen.otherDiscountBetter
             ? row(<>{t("nightLine", nights)} {t("notCombined")}</>, <s className="text-gray-500">{MINUS}{price(chosen.nightFullCents - chosen.nightCents)}</s>)
             : row(t("nightLine", nights), <>{price(chosen.nightCents)} <s className="font-medium text-gray-500">{price(chosen.nightFullCents)}</s></>)}
-          {canOffer && row(t("difference"), `${totalCents >= chosen.originalTotalCents ? "+" : MINUS}${price(Math.abs(totalCents - chosen.originalTotalCents))}`)}
+          {/* Montant toujours positif : complément à régler, ou économie si le total baisse. */}
+          {canOffer && (totalCents >= chosen.originalTotalCents
+            ? row(t("complement"), price(totalCents - chosen.originalTotalCents))
+            : row(t("savings"), price(chosen.originalTotalCents - totalCents)))}
           {row(t("newTotal"), price(totalCents), true)}
         </dl>
         {chosen.otherDiscountBetter && (
