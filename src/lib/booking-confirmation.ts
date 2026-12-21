@@ -10,6 +10,8 @@ import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
 import { getAcceptanceGate, type AcceptanceGateCode } from "@/lib/booking-acceptance-gate";
 import { consumeResidentOfferForAcceptance, RESIDENT_CONFLICT_ADMIN_MESSAGE } from "@/lib/residents-server";
+import { parseReturnCodePlan } from "@/lib/code-retour";
+import { consumeReturnCodeForAcceptance, RETURN_CODE_CONFLICT_ADMIN_MESSAGE } from "@/lib/code-retour-server";
 
 const bookingForConfirmation = Prisma.validator<Prisma.BookingDefaultArgs>()({
   include: {
@@ -127,6 +129,13 @@ export async function claimBookingForConfirmation(bookingId: string) {
     // demande qui la détient déjà bloque l'acceptation (même signalement).
     if (booking.discountSource === "RESIDENT" && await consumeResidentOfferForAcceptance(tx, booking) === "CONFLICT") {
       throw new BookingConfirmationError("FIRST_BOOKING_CONFLICT", RESIDENT_CONFLICT_ADMIN_MESSAGE);
+    }
+    // Code de retour : code et crédit consommés ici si le webhook ne l'a pas
+    // fait (même si le réglage a été coupé depuis : le prix remisé est déjà
+    // enregistré). Une autre demande qui les détient bloque l'acceptation.
+    const returnCodePlan = booking.discountSource === "RETURN_CODE" ? parseReturnCodePlan(booking.returnCodePlan) : null;
+    if (returnCodePlan && await consumeReturnCodeForAcceptance(tx, { ...booking, plan: returnCodePlan }) === "CONFLICT") {
+      throw new BookingConfirmationError("FIRST_BOOKING_CONFLICT", RETURN_CODE_CONFLICT_ADMIN_MESSAGE);
     }
 
     const claimed = await tx.booking.updateMany({

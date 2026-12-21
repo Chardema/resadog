@@ -23,6 +23,9 @@ import { getReferralText } from "@/lib/parrainage-texts";
 import { isResidentOfferEnabled, RESIDENT_LOST_CODE } from "@/lib/residents";
 import { recheckResidentOfferAtCheckout } from "@/lib/residents-server";
 import { getResidentText } from "@/lib/residents-texts";
+import { isReturnCodeEnabled, parseReturnCodePlan, RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
+import { recheckReturnCodeAtCheckout } from "@/lib/code-retour-server";
+import { getReturnCodeText } from "@/lib/code-retour-texts";
 import {
   BOOKING_INVOICE_VERSION,
   getLegalDocumentVersion,
@@ -250,6 +253,26 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json(
         { error: getResidentText("fr", "r4"), code: RESIDENT_LOST_CODE },
+        { status: 409 }
+      );
+    }
+
+    // Code de retour : code et crédit prévus revérifiés sous verrou avant toute
+    // session, y compris la réutilisation d'une session ouverte. Pris par une
+    // autre demande ou crédit plus disponible : la session ouverte est expirée,
+    // aucun paiement n'est lancé et rien n'est débité (C3).
+    for (const booking of bookings) {
+      if (booking.discountSource !== "RETURN_CODE" || !isReturnCodeEnabled()) continue;
+      const plan = parseReturnCodePlan(booking.returnCodePlan);
+      if (plan && await recheckReturnCodeAtCheckout({ id: booking.id, clientId: booking.clientId, plan })) continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte du code de retour:", expireError);
+        });
+      }
+      return NextResponse.json(
+        { error: getReturnCodeText("fr", "c3"), code: RETURN_CODE_LOST_CODE },
         { status: 409 }
       );
     }

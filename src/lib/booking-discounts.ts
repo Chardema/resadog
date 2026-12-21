@@ -18,8 +18,9 @@ type DiscountCandidate = {
 
 const toCents = (amount: number) => Math.round(Math.max(0, amount) * 100);
 
-// Égalité : nuit supplémentaire > remise de grille > offre 1re réservation >
-// offre résidents > parrainage > Premium > code.
+// Égalité : nuit supplémentaire et nuit isolée > code de retour (conservé) >
+// remise de grille > offre 1re réservation > offre résidents > parrainage >
+// Premium > code.
 const PRIORITY: Record<BookingDiscountSource, number> = {
   NONE: 0,
   COUPON: 1,
@@ -30,6 +31,7 @@ const PRIORITY: Record<BookingDiscountSource, number> = {
   LONG_STAY: 5,
   WEEKDAY: 5,
   DAY_PACK: 5,
+  RETURN_CODE: 5.5,
   EXTRA_NIGHT: 6,
   ISOLATED_NIGHT: 6,
 };
@@ -77,6 +79,10 @@ export function selectBestBookingDiscount(input: {
   // Résidents de Bussy-Saint-Georges : getResidentFinalAmount, commune et
   // usage unique déjà vérifiés par le serveur.
   residentFinalAmount?: number | null;
+  // Code de retour : getReturnCodeCandidate, code et bénéficiaire déjà
+  // vérifiés par le serveur. Comparé sans le crédit de parrainage, débité
+  // ensuite seulement si le code est retenu.
+  returnCode?: { finalAmount: number; creditUsedCents: number } | null;
 }) {
   const originalCents = toCents(input.originalAmount);
   const capped = (amount: number) => Math.min(originalCents, toCents(amount));
@@ -97,6 +103,7 @@ export function selectBestBookingDiscount(input: {
   if (typeof input.isolatedNightFinalAmount === "number") add("ISOLATED_NIGHT", capped(input.isolatedNightFinalAmount));
   if (typeof input.referralFinalAmount === "number") add("REFERRAL", capped(input.referralFinalAmount));
   if (typeof input.residentFinalAmount === "number") add("RESIDENT", capped(input.residentFinalAmount));
+  if (input.returnCode) add("RETURN_CODE", capped(input.returnCode.finalAmount));
 
   const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalCents / 100) : null;
   if (premiumDiscount && premiumDiscount.discountAmount > 0) add("PREMIUM", toCents(premiumDiscount.finalAmount));
@@ -107,17 +114,26 @@ export function selectBestBookingDiscount(input: {
     return best;
   });
 
+  // Crédit de parrainage du code de retour : en dernier, après la comparaison.
+  const returnCodeCreditUsedCents = selected.source === "RETURN_CODE" && input.returnCode
+    ? Math.min(selected.finalCents, Math.max(0, Math.round(input.returnCode.creditUsedCents)))
+    : 0;
+  const finalCents = selected.finalCents - returnCodeCreditUsedCents;
+
   return {
     source: selected.source,
     originalAmount: originalCents / 100,
-    finalAmount: selected.finalCents / 100,
-    discountAmount: (originalCents - selected.finalCents) / 100,
+    finalAmount: finalCents / 100,
+    discountAmount: (originalCents - finalCents) / 100,
     appliedCouponCode: selected.source === "COUPON" ? input.coupon?.code || null : null,
     premiumDiscount: selected.source === "PREMIUM" ? premiumDiscount : null,
     // Plusieurs avantages possibles : « Une seule remise s’applique… ».
     hasMultipleAdvantages: candidates.length > 2,
     // Code valide mais non retenu : conservé, non utilisé.
     couponNotUsed: Boolean(input.coupon) && selected.source !== "COUPON",
+    // Code de retour valide mais non retenu : conservé (C4).
+    returnCodeNotUsed: Boolean(input.returnCode) && selected.source !== "RETURN_CODE",
+    returnCodeCreditUsedCents,
   };
 }
 
@@ -144,6 +160,8 @@ export function resolveBookingTotal(input: {
   referralFinalAmount?: number | null;
   // Résidents de Bussy-Saint-Georges : getResidentFinalAmount, en euros.
   residentFinalAmount?: number | null;
+  // Code de retour : getReturnCodeCandidate.
+  returnCode?: { finalAmount: number; creditUsedCents: number } | null;
 }) {
   const selected = selectBestBookingDiscount({
     originalAmount: input.price.priceBeforeDiscounts,
@@ -160,6 +178,7 @@ export function resolveBookingTotal(input: {
       : null,
     referralFinalAmount: input.referralFinalAmount,
     residentFinalAmount: input.residentFinalAmount,
+    returnCode: input.returnCode,
   });
   return {
     selected,

@@ -41,6 +41,8 @@ import { getDepositPlanTeamRefundState, syncBalanceRefund } from "@/lib/deposit-
 import { flagFirstBookingConflicts } from "@/lib/first-booking-offer";
 import { isResidentOfferEnabled } from "@/lib/residents";
 import { consumeResidentOfferAfterAuthorization } from "@/lib/residents-server";
+import { isReturnCodeEnabled, parseReturnCodePlan } from "@/lib/code-retour";
+import { consumeReturnCodeAfterAuthorization } from "@/lib/code-retour-server";
 import { isOfferConfigured } from "@/lib/offers";
 import {
   handleHoursGapCheckoutCompleted,
@@ -852,6 +854,29 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
       } catch (error) {
         // L'acceptation admin consomme ou refuse de toute façon l'offre.
         console.error("Consommation offre résidents impossible :", error);
+      }
+    }
+  }
+
+  // Code de retour : code et crédit consommés ensemble à l'autorisation du
+  // paiement, une seule fois par client. Retour de paiement répété : rien de
+  // plus n'est débité. Autre demande déjà servie : signalée, l'acceptation
+  // admin la bloquera. Le prix n'est jamais modifié.
+  if (isReturnCodeEnabled()) {
+    const returnCodeBookings = await prisma.booking.findMany({
+      where: { id: { in: bookingIds }, discountSource: "RETURN_CODE" },
+      select: { id: true, clientId: true, returnCodePlan: true },
+    });
+    for (const booking of returnCodeBookings) {
+      const plan = parseReturnCodePlan(booking.returnCodePlan);
+      if (!plan) continue;
+      try {
+        if (await consumeReturnCodeAfterAuthorization({ id: booking.id, clientId: booking.clientId, plan }) === "CONFLICT") {
+          console.warn("[code de retour] demande signalée :", booking.id);
+        }
+      } catch (error) {
+        // L'acceptation admin consomme ou refuse de toute façon le code.
+        console.error("Consommation code de retour impossible :", error);
       }
     }
   }

@@ -5,6 +5,7 @@ import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE } from "@/lib/coup
 import { ISOLATED_NIGHT_CHANGED_CODE, ISOLATED_NIGHT_LOST_CODE } from "@/lib/nuit-isolee";
 import { REFERRAL_LOST_CODE } from "@/lib/parrainage";
 import { RESIDENT_LOST_CODE } from "@/lib/residents";
+import { RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
 import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
@@ -44,6 +45,8 @@ export function useBookingSubmit({
   onReferralLost,
   residentAddress,
   onResidentLost,
+  returnCode,
+  onReturnCodeLost,
   calculateTotalPrice,
   couponStatus,
   petConfigs,
@@ -90,6 +93,10 @@ export function useBookingSubmit({
   residentAddress: string | null;
   // Offre résidents consommée par une autre demande avant le paiement.
   onResidentLost: () => void;
+  // Code de retour validé : bénéficiaire, code et crédit revérifiés par le serveur.
+  returnCode: string | null;
+  // Code de retour refusé à la création ou perdu avant le paiement (C3).
+  onReturnCodeLost: () => void;
   calculateTotalPrice: () => number;
   couponStatus: CouponCodes["couponStatus"];
   petConfigs: Record<string, DateConfig>;
@@ -161,6 +168,8 @@ export function useBookingSubmit({
             ...(isolatedNightStartDate ? { expectIsolatedNight: true } : {}),
             // Offre résidents : commune et usage unique décidés par le serveur.
             ...(residentAddress ? { residentAddress } : {}),
+            // Code de retour : le serveur compare et retient la meilleure offre.
+            ...(returnCode ? { returnCode } : {}),
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,
@@ -240,6 +249,12 @@ export function useBookingSubmit({
                setIsLoading(false);
                return;
              }
+             if (!res.ok && data.code === RETURN_CODE_LOST_CODE) {
+               // Rien n'est créé : C3, prix sans le code, le client revalide.
+               onReturnCodeLost();
+               setIsLoading(false);
+               return;
+             }
              const refusal = !res.ok && appliedCouponCode ? getCouponRefusal(res.status, data) : null;
              if (refusal && appliedCouponCode) {
                // Coupon refusé à la création : M-B, code gardé, prix sans le code.
@@ -307,6 +322,12 @@ export function useBookingSubmit({
           // Offre résidents déjà utilisée : prix sans la remise, le client
           // revalide (une nouvelle demande est créée).
           onResidentLost();
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === RETURN_CODE_LOST_CODE) {
+          // Code ou crédit pris par une autre demande : rien n'est débité, prix
+          // sans le code, le client revalide (une nouvelle demande est créée).
+          onReturnCodeLost();
           setServerDepositPlan(null);
         }
         if (!resCheckout.ok) throw new Error(dataCheckout.error);

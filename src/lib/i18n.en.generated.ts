@@ -2896,5 +2896,11 @@ export const generatedEnCatalogue: Record<string, string> = {
   "Offre résidents (−10 %)": "Residents’ offer (−10%)",
   "Offre résidents Bussy-Saint-Georges: -": "Bussy-Saint-Georges residents' offer: -",
   "Offre résidents indisponible :": "Residents' offer unavailable:",
-  "Session Checkout non expirée après perte de l’offre résidents:": "Checkout session not expired after loss of the residents' offer:"
+  "Session Checkout non expirée après perte de l’offre résidents:": "Checkout session not expired after loss of the residents' offer:",
+  "Code de retour": "Welcome-back code",
+  "€ sur une nuit": "€ on one night",
+  "; crédit parrainage utilisé -": "; referral credit used -",
+  "Code de retour indisponible :": "Welcome-back code unavailable:",
+  "Consommation code de retour impossible :": "Welcome-back code could not be consumed:",
+  "Session Checkout non expirée après perte du code de retour:": "Checkout session not expired after loss of the welcome-back code:"
 };

@@ -667,7 +667,11 @@ export default function AdminBookingsPage() {
                         <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
                           {SERVICE_LABELS[booking.serviceType] || booking.serviceType}
                         </span>
-                        {booking.firstBookingConflictAt && booking.status === "PENDING" && (booking.discountSource === "RESIDENT" ? (
+                        {booking.firstBookingConflictAt && booking.status === "PENDING" && (booking.discountSource === "RETURN_CODE" ? (
+                          <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Le code de retour ou le crédit de parrainage prévu a déjà été utilisé par une autre réservation de ce client. Acceptation bloquée : refusez la demande.">
+                            Code de retour déjà utilisé : à refuser
+                          </span>
+                        ) : booking.discountSource === "RESIDENT" ? (
                           <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Une autre réservation de ce client (e-mail, compte ou téléphone) a déjà utilisé l’offre résidents. Acceptation bloquée : refusez la demande.">
                             Offre résidents déjà utilisée : à refuser
                           </span>
@@ -676,6 +680,11 @@ export default function AdminBookingsPage() {
                             Offre 1re réservation déjà utilisée : à refuser
                           </span>
                         ))}
+                        {booking.discountSource === "RETURN_CODE" && booking.notes?.includes("plancher à trancher") && (
+                          <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200" title={booking.notes.split("\n").find((line) => line.includes("plancher à trancher"))}>
+                            Code de retour : plancher à trancher
+                          </span>
+                        )}
                         {isPremium && (
                           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
                             Priorité Premium

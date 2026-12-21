@@ -83,6 +83,8 @@ Le parrainage est désactivé tant que `PARRAINAGE_ACTIF` n'est pas à `true` : 
 
 L'offre résidents de Bussy-Saint-Georges est désactivée tant que `RESIDENTS_BUSSY_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/RESIDENTS_BUSSY.md).
 
+Le code de retour en hébergement est désactivé tant que `CODE_RETOUR_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/CODE_RETOUR.md).
+
 ## Licence
 
 Projet propriétaire.

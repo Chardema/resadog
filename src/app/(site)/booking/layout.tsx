@@ -9,6 +9,8 @@ import { ReferralFlagProvider } from "@/components/parrainage/ReferralFlag";
 import { isReferralEnabled } from "@/lib/parrainage";
 import { ResidentFlagProvider } from "@/components/residents/ResidentFlag";
 import { isResidentOfferEnabled } from "@/lib/residents";
+import { ReturnCodeFlagProvider } from "@/components/code-retour/ReturnCodeFlag";
+import { isReturnCodeEnabled } from "@/lib/code-retour";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -25,6 +27,7 @@ export default function BookingLayout({ children }: { children: ReactNode }) {
   if (isIsolatedNightEnabled()) content = <IsolatedNightFlagProvider>{content}</IsolatedNightFlagProvider>;
   if (isReferralEnabled()) content = <ReferralFlagProvider>{content}</ReferralFlagProvider>;
   if (isResidentOfferEnabled()) content = <ResidentFlagProvider>{content}</ResidentFlagProvider>;
+  if (isReturnCodeEnabled()) content = <ReturnCodeFlagProvider>{content}</ReturnCodeFlagProvider>;
   if (!isAvailabilityAlertEnabled()) return content;
   return <AvailabilityAlertFlagProvider>{content}</AvailabilityAlertFlagProvider>;
 }

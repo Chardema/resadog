@@ -116,6 +116,9 @@ import { ISOLATED_NIGHT_CHANGED_CODE, isInIsolatedNightWindow, isSingleNightStay
 import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
 import { useExtraNightEnabled } from "@/components/extra-night/ExtraNightFlag";
 import { BookingBottomBar } from "@/components/booking/BookingBottomBar";
+import { useReturnCode } from "@/components/code-retour/useReturnCode";
+import { ReturnCodeOffer, type ReturnCodeOfferState } from "@/components/code-retour/ReturnCodeOffer";
+import { getReturnCodeCandidate, RETURN_CODE_SERVICE } from "@/lib/code-retour";
 
 const serviceDefaultTimes: Record<string, { startTime: string; endTime: string }> = {
   BOARDING: { startTime: boardingDefaultTime, endTime: boardingDefaultTime },
@@ -538,6 +541,16 @@ export default function BookingPage() {
   const [residentAddressDraft, setResidentAddressDraft] = useState<string | null>(null);
   const [residentCheckedAddress, setResidentCheckedAddress] = useState<string | null>(null);
   const [residentDeclined, setResidentDeclined] = useState(false);
+  // Code de retour : champ dédié, validé par le serveur sans rien consommer.
+  const {
+    returnCodeEnabled,
+    returnCodeDraft,
+    setReturnCodeDraft,
+    returnCodeState,
+    applyReturnCode,
+    clearReturnCode,
+    markReturnCodeLost,
+  } = useReturnCode(status);
 
   const isPremium = usePremiumStatus(session);
 
@@ -1390,6 +1403,26 @@ export default function BookingPage() {
   });
   const showResidentOffer = residentState !== null && !residentDeclined
     && (isResidentOfferService(formData.serviceType) || residentCheckedAddress !== null);
+  // Code de retour : hébergement, un seul animal. Même candidat que
+  // resolveBookingTotal côté serveur ; le crédit n'est déduit que si le code
+  // est retenu.
+  const returnCodeValidation = returnCodeState.kind === "VALID" ? returnCodeState.validation : null;
+  const returnCodePet = returnCodeValidation && !isSimulationMode
+    && formData.serviceType === RETURN_CODE_SERVICE && formData.petIds.length === 1
+    ? activePets.find((pet) => pet.id === formData.petIds[0]) ?? null
+    : null;
+  const returnCodeCandidate = returnCodePet && returnCodeValidation
+    ? getReturnCodeCandidate({
+        price: {
+          priceBeforeDiscounts: originalDisplayedTotal,
+          total: automaticDisplayedTotal,
+          lastMinuteFee: 0,
+          gridDiscount: { source: automaticSource },
+        },
+        species: returnCodePet.species,
+        creditCents: returnCodeValidation.credit?.cents ?? 0,
+      })
+    : null;
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
@@ -1401,6 +1434,7 @@ export default function BookingPage() {
     isolatedNightFinalAmount,
     referralFinalAmount,
     residentFinalAmount,
+    returnCode: returnCodeCandidate,
   });
   const premiumPreviewPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
@@ -1413,6 +1447,7 @@ export default function BookingPage() {
     isolatedNightFinalAmount,
     referralFinalAmount,
     residentFinalAmount,
+    returnCode: returnCodeCandidate,
   });
   const selectedPricing = isPremium ? premiumPreviewPricing : standardPricing;
   // Crédit du parrain saisi comme code : non retenu, il reste intact.
@@ -1427,6 +1462,22 @@ export default function BookingPage() {
           ? { kind: "applied", discountAmount: selectedPricing.discountAmount, expiresAt: referralOffer.expiresAt }
           : { kind: "other" }
       : referralCreditKept ? { kind: "creditKept" } : null;
+  // Code de retour : refusé (ou non applicable à cette demande), retenu, ou
+  // gardé quand une autre offre est plus avantageuse (non-cumul).
+  const returnCodeOfferState: ReturnCodeOfferState | null = !returnCodeEnabled || formData.serviceType !== RETURN_CODE_SERVICE
+    ? null
+    : returnCodeState.kind === "REFUSED" || (returnCodeValidation && !returnCodeCandidate)
+      ? { kind: "refused" }
+      : returnCodeValidation && returnCodeCandidate
+        ? selectedPricing.source === "RETURN_CODE"
+          ? {
+              kind: "applied",
+              night: returnCodeCandidate.night,
+              creditExpiresAt: returnCodeValidation.credit?.expiresAt ?? null,
+              totalAmount: selectedPricing.finalAmount + calculateLastMinuteTotal(),
+            }
+          : { kind: "kept", codeExpiresAt: returnCodeValidation.codeExpiresAt }
+        : { kind: "form", loading: returnCodeState.kind === "LOADING" };
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
   const couponIsSelected = selectedPricing.source === "COUPON";
   const customTotalKeptWithPremium = hasCustomTotalCoupon && premiumPreviewPricing.source === "COUPON";
@@ -1463,6 +1514,7 @@ export default function BookingPage() {
         isolatedNightFinalAmount,
         referralFinalAmount,
         residentFinalAmount,
+        returnCode: returnCodeCandidate,
       }).finalAmount + lastMinuteTotal
     : null;
 
@@ -1517,6 +1569,8 @@ export default function BookingPage() {
     },
     residentAddress: residentFinalAmount !== null ? residentCheckedAddress : null,
     onResidentLost: () => setResidentUsage("USED"),
+    returnCode: returnCodeCandidate && returnCodeValidation ? returnCodeValidation.code : null,
+    onReturnCodeLost: markReturnCodeLost,
     calculateTotalPrice,
     couponStatus,
     petConfigs,
@@ -2097,6 +2151,16 @@ export default function BookingPage() {
                   </>
                 ) : null}
                 {referralSummaryState ? <ReferralSummary locale={locale} state={referralSummaryState} /> : null}
+                {returnCodeOfferState ? (
+                  <ReturnCodeOffer
+                    locale={locale}
+                    state={returnCodeOfferState}
+                    draft={returnCodeDraft}
+                    onDraftChange={setReturnCodeDraft}
+                    onApply={() => void applyReturnCode()}
+                    onContinueWithout={clearReturnCode}
+                  />
+                ) : null}
                 {showResidentOffer && residentState ? (
                   <ResidentOffer
                     locale={locale}

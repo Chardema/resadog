@@ -280,6 +280,10 @@ model Booking {
   extraNight          BookingExtraNight?
   referral            Referral?
   residentOfferUse    ResidentOfferUse?
+  // Code de retour : calcul retenu à la demande (code, nuit, crédit prévu).
+  // Rien n'est consommé avant l'autorisation du paiement.
+  returnCodePlan      Json?
+  returnCodeUse       ReturnCodeUse?
 
   @@index([clientId])
   @@index([petId])
@@ -460,6 +464,7 @@ enum BookingDiscountSource {
   ISOLATED_NIGHT // Nuit isolée : -15 % sur une nuit libre entre deux nuits occupées
   REFERRAL // Parrainage : -10 € sur la première garde du filleul
   RESIDENT // Résidents de Bussy-Saint-Georges : -10 % une seule fois (visite à domicile ou garderie)
+  RETURN_CODE // Code de retour : -10 % sur une nuit d'hébergement, une fois par client
 }
 
 enum CancellationOrigin {
@@ -1019,6 +1024,46 @@ model ResidentOfferUse {
   booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// Code de retour en hébergement : codes émis hors du site (aucun envoi ni
+// création par l'application). Valable 30 jours à compter de l'envoi
+// (expiresAt), pour le seul client désigné (userId ou e-mail normalisé).
+model ReturnCode {
+  id        String         @id @default(cuid())
+  code      String         @unique
+  userId    String
+  emailKey  String
+  sentAt    DateTime
+  expiresAt DateTime
+  createdAt DateTime       @default(now())
+  use       ReturnCodeUse?
+
+  @@index([userId])
+  @@index([emailKey])
+}
+
+// Utilisation du code de retour : une seule par client (emailKey unique), par
+// code et par réservation. Écrite avec le débit du crédit de parrainage, dans
+// la même transaction, à l'autorisation du paiement ou à l'acceptation ;
+// jamais à la simulation. Une ligne dont la réservation ne consomme plus
+// (refus, expiration, annulation avant acceptation) est libérée et son crédit
+// rendu avant toute nouvelle utilisation.
+model ReturnCodeUse {
+  id                String     @id @default(cuid())
+  emailKey          String     @unique
+  userId            String
+  returnCodeId      String     @unique
+  returnCode        ReturnCode @relation(fields: [returnCodeId], references: [id], onDelete: Cascade)
+  bookingId         String     @unique
+  booking           Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  codeDiscountCents Int
+  creditCouponId    String?
+  creditUsedCents   Int        @default(0)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   @@index([userId])
 }
