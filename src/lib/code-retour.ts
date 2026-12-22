@@ -255,5 +255,5 @@ const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
  */
 export function getReturnCodeFloorNote(plan: Pick<ReturnCodePlan, "codeDiscountLostCents">) {
   if (!(plan.codeDiscountLostCents > 0)) return null;
-  return `Code de retour, plancher de 30 € la nuit : remise du code limitée, ${euros(plan.codeDiscountLostCents)} € non accordés et non reportés.`;
+  return `Code Bon retour, plancher de 30 € la nuit : remise du code limitée, ${euros(plan.codeDiscountLostCents)} € non accordés et non reportés.`;
 }

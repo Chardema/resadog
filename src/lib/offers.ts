@@ -87,7 +87,7 @@ export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, str
   REFERRAL: "Remise de parrainage",
   // Résidents de Bussy-Saint-Georges : libellé de la planche.
   RESIDENT: "Offre résidents (−10 %)",
-  // Code de retour : nom à confirmer, écrit une seule fois.
+  // Code Bon retour : nom écrit une seule fois.
   RETURN_CODE: RETURN_CODE_NAME,
 };
 

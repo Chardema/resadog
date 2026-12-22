@@ -2907,7 +2907,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Offre résidents Bussy-Saint-Georges: -": "Angebot für Einwohner von Bussy-Saint-Georges: -",
   "Offre résidents indisponible :": "Angebot für Einwohner nicht verfügbar:",
   "Session Checkout non expirée après perte de l’offre résidents:": "Checkout-Sitzung nach Verlust des Angebots für Einwohner nicht abgelaufen:",
-  "Code de retour": "Wiederkehr-Code",
+  "Code Bon retour": "Wiederkehr-Code",
   "€ sur une nuit": "€ auf eine Nacht",
   "; crédit parrainage utilisé -": "; verwendetes Empfehlungsguthaben -",
   "Code de retour indisponible :": "Wiederkehr-Code nicht verfügbar:",

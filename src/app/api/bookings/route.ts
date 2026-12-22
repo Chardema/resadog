@@ -558,7 +558,7 @@ export async function POST(request: NextRequest) {
       selectedDiscount.source === "REFERRAL" ? `Parrainage: -${selectedDiscount.discountAmount}€` : null,
       selectedDiscount.source === "RESIDENT" ? `Offre résidents Bussy-Saint-Georges: -${selectedDiscount.discountAmount}€ (commune déclarée par le client, essai, sans justificatif) ; adresse: ${validatedData.residentAddress}` : null,
       selectedDiscount.source === "RETURN_CODE" && returnCodePlan
-        ? `Code de retour ${returnCodePlan.code}: -${(returnCodePlan.codeDiscountCents / 100).toFixed(2)}€ sur une nuit${selectedDiscount.returnCodeCreditUsedCents > 0 ? ` ; crédit parrainage utilisé -${(selectedDiscount.returnCodeCreditUsedCents / 100).toFixed(2)}€, reste ${(returnCodePlan.creditRemainingCents / 100).toFixed(2)}€` : ""}`
+        ? `Code Bon retour ${returnCodePlan.code}: -${(returnCodePlan.codeDiscountCents / 100).toFixed(2)}€ sur une nuit${selectedDiscount.returnCodeCreditUsedCents > 0 ? ` ; crédit parrainage utilisé -${(selectedDiscount.returnCodeCreditUsedCents / 100).toFixed(2)}€, reste ${(returnCodePlan.creditRemainingCents / 100).toFixed(2)}€` : ""}`
         : null,
       selectedDiscount.source === "RETURN_CODE" && returnCodePlan ? getReturnCodeFloorNote(returnCodePlan) : null,
       invoicePricingNote + (priceResult.lastMinuteFee > 0 ? " ; supplément réservation de dernière minute 10.00 EUR inclus, après remises" : ""),

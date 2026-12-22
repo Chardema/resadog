@@ -668,8 +668,8 @@ export default function AdminBookingsPage() {
                           {SERVICE_LABELS[booking.serviceType] || booking.serviceType}
                         </span>
                         {booking.firstBookingConflictAt && booking.status === "PENDING" && (booking.discountSource === "RETURN_CODE" ? (
-                          <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Le code de retour ou le crédit de parrainage prévu a déjà été utilisé par une autre réservation de ce client. Acceptation bloquée : refusez la demande.">
-                            Code de retour déjà utilisé : à refuser
+                          <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Le code Bon retour ou le crédit de parrainage prévu a déjà été utilisé par une autre réservation de ce client. Acceptation bloquée : refusez la demande.">
+                            Code Bon retour déjà utilisé : à refuser
                           </span>
                         ) : booking.discountSource === "RESIDENT" ? (
                           <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Une autre réservation de ce client (e-mail, compte ou téléphone) a déjà utilisé l’offre résidents. Acceptation bloquée : refusez la demande.">
@@ -682,7 +682,7 @@ export default function AdminBookingsPage() {
                         ))}
                         {booking.discountSource === "RETURN_CODE" && booking.notes?.includes("plancher de 30 €") && (
                           <span className="rounded-full bg-gray-50 px-3 py-1 text-xs font-bold text-gray-700 ring-1 ring-gray-200" title={booking.notes.split("\n").find((line) => line.includes("plancher de 30 €"))}>
-                            Code de retour : plancher de 30 € atteint
+                            Code Bon retour : plancher de 30 € atteint
                           </span>
                         )}
                         {isPremium && (

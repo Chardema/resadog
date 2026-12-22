@@ -8,15 +8,15 @@ import { extraNightText } from "@/lib/extra-night-texts";
 // longue durée, total à régler). Seule phrase nouvelle, provisoire et à
 // relire : nightPrice.
 
-// Nom du code, à confirmer : les e-mails disent « avec le code [CODE] », sans
+// Nom du code (choisi le 22/12) : les e-mails disent « avec le code [CODE] », sans
 // nom concurrent. Seul endroit où ce nom est écrit (libellé admin et notes) ;
 // C1 le reprend tel que traduit en v2/26.
-export const RETURN_CODE_NAME = "Code de retour";
+export const RETURN_CODE_NAME = "Code Bon retour";
 
 export const RETURN_CODE_TEXTS = {
   fr: {
-    c1: "Code de retour appliqué",
-    codeLine: "Code de retour (−10 %)",
+    c1: "Code Bon retour appliqué",
+    codeLine: "Code Bon retour (−10 %)",
     c2: "Crédit utilisé : {utilise}. Il vous reste {reste} jusqu’au {expiration}.",
     c3: "Ce code ne s’applique pas à cette réservation.",
     c4: "L’offre retenue est plus avantageuse. Votre code reste disponible jusqu’au {expiration}.",

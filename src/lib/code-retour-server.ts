@@ -429,4 +429,4 @@ export async function consumeReturnCodeForAcceptance(
 }
 
 export const RETURN_CODE_CONFLICT_ADMIN_MESSAGE =
-  "Code de retour déjà utilisé par une autre réservation de ce client (même e-mail, compte ou téléphone), ou crédit de parrainage prévu plus disponible. Cette demande ne peut pas être acceptée à son prix remisé : refusez-la, le client pourra refaire une demande.";
+  "Code Bon retour déjà utilisé par une autre réservation de ce client (même e-mail, compte ou téléphone), ou crédit de parrainage prévu plus disponible. Cette demande ne peut pas être acceptée à son prix remisé : refusez-la, le client pourra refaire une demande.";

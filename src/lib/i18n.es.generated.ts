@@ -2897,7 +2897,7 @@ export const generatedEsCatalogue: Record<string, string> = {
   "Offre résidents Bussy-Saint-Georges: -": "Oferta para residentes de Bussy-Saint-Georges: -",
   "Offre résidents indisponible :": "Oferta para residentes no disponible:",
   "Session Checkout non expirée après perte de l’offre résidents:": "Sesión de Checkout no expirada tras la pérdida de la oferta para residentes:",
-  "Code de retour": "Código de regreso",
+  "Code Bon retour": "Código de regreso",
   "€ sur une nuit": "€ en una noche",
   "; crédit parrainage utilisé -": "; crédito por recomendación utilizado -",
   "Code de retour indisponible :": "Código de regreso no disponible:",
