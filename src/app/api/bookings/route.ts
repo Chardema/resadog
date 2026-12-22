@@ -547,6 +547,9 @@ export async function POST(request: NextRequest) {
       : `Détail facturation: prix net ${finalTotal.toFixed(2)} EUR`;
 
     const bookingSpecialRequests = buildSpecialRequests(notes, serviceDetails);
+    // Texte du client recopié dans la note : sur une seule ligne, les mentions
+    // relues ensuite sont toujours en début de ligne.
+    const residentAddressNote = validatedData.residentAddress?.replace(/\s+/g, " ");
     const bookingNotes = [
       paymentMethod ? `Mode de paiement: ${paymentMethod}` : null,
       selectedDiscount.appliedCouponCode ? `Code promo: ${selectedDiscount.appliedCouponCode}` : null,
@@ -556,7 +559,7 @@ export async function POST(request: NextRequest) {
       validatedData.extraNight === "AFTER" ? "Nuit supplémentaire : après la garde" : null,
       selectedDiscount.source === "ISOLATED_NIGHT" ? "Nuit isolée: -15 % sur cette nuit" : null,
       selectedDiscount.source === "REFERRAL" ? `Parrainage: -${selectedDiscount.discountAmount}€` : null,
-      selectedDiscount.source === "RESIDENT" ? `Offre résidents Bussy-Saint-Georges: -${selectedDiscount.discountAmount}€ (commune déclarée par le client, essai, sans justificatif) ; adresse: ${validatedData.residentAddress}` : null,
+      selectedDiscount.source === "RESIDENT" ? `Offre résidents Bussy-Saint-Georges: -${selectedDiscount.discountAmount}€ (commune déclarée par le client, essai, sans justificatif) ; adresse: ${residentAddressNote}` : null,
       selectedDiscount.source === "RETURN_CODE" && returnCodePlan
         ? `Code Bon retour ${returnCodePlan.code}: -${(returnCodePlan.codeDiscountCents / 100).toFixed(2)}€ sur une nuit${selectedDiscount.returnCodeCreditUsedCents > 0 ? ` ; crédit parrainage utilisé -${(selectedDiscount.returnCodeCreditUsedCents / 100).toFixed(2)}€, reste ${(returnCodePlan.creditRemainingCents / 100).toFixed(2)}€` : ""}`
         : null,

@@ -675,6 +675,10 @@ export default function AdminBookingsPage() {
                           <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Une autre réservation de ce client (e-mail, compte ou téléphone) a déjà utilisé l’offre résidents. Acceptation bloquée : refusez la demande.">
                             Offre résidents déjà utilisée : à refuser
                           </span>
+                        ) : booking.discountSource === "REFERRAL" ? (
+                          <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Ce client (compte, e-mail ou téléphone) a déjà une autre réservation : le parrainage est réservé à la première garde. Acceptation bloquée : refusez la demande.">
+                            Parrainage, première garde déjà utilisée : à refuser
+                          </span>
                         ) : (
                           <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Une autre réservation de ce client (compte, e-mail ou téléphone) a déjà utilisé l’offre 1re réservation. Acceptation bloquée : refusez la demande.">
                             Offre 1re réservation déjà utilisée : à refuser

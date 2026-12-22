@@ -143,6 +143,9 @@ export async function recheckReferralAtCheckout(
   return "OK";
 }
 
+export const REFERRAL_CONFLICT_ADMIN_MESSAGE =
+  "Parrainage réservé à la première garde : ce client a déjà une autre réservation (même compte, e-mail ou téléphone). Cette demande ne peut pas être acceptée à son prix remisé : refusez-la, le client pourra refaire une demande au prix normal.";
+
 // --- Crédit du parrain -----------------------------------------------------------
 
 export type ReferralCreditCandidate = {

@@ -10,6 +10,7 @@ import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
 import { getAcceptanceGate, type AcceptanceGateCode } from "@/lib/booking-acceptance-gate";
 import { consumeResidentOfferForAcceptance, RESIDENT_CONFLICT_ADMIN_MESSAGE } from "@/lib/residents-server";
+import { REFERRAL_CONFLICT_ADMIN_MESSAGE } from "@/lib/parrainage-server";
 import { parseReturnCodePlan } from "@/lib/code-retour";
 import { consumeReturnCodeForAcceptance, RETURN_CODE_CONFLICT_ADMIN_MESSAGE } from "@/lib/code-retour-server";
 
@@ -124,6 +125,12 @@ export async function claimBookingForConfirmation(bookingId: string) {
     // même si deux paiements ont été autorisés en parallèle.
     if (booking.discountSource === "FIRST_BOOKING" && await findFirstBookingConflictForAcceptance(tx, booking)) {
       throw new BookingConfirmationError("FIRST_BOOKING_CONFLICT", FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE);
+    }
+    // Parrainage : avantage réservé à la première garde, même contrôle sous le
+    // même verrou (même si le réglage a été coupé depuis : le prix remisé est
+    // déjà enregistré).
+    if (booking.discountSource === "REFERRAL" && await findFirstBookingConflictForAcceptance(tx, booking)) {
+      throw new BookingConfirmationError("FIRST_BOOKING_CONFLICT", REFERRAL_CONFLICT_ADMIN_MESSAGE);
     }
     // Offre résidents : consommée ici si le webhook ne l'a pas fait ; une autre
     // demande qui la détient déjà bloque l'acceptation (même signalement).
