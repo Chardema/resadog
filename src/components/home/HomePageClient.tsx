@@ -25,7 +25,8 @@ import {
   Star,
   Sun,
 } from "lucide-react";
-import { getServiceDisplayPrice, PUPPY_SURCHARGE_NOTICE } from "@/lib/pricing";
+import { DOG_CARE_PERIOD_MINUTES, DOG_DAY_CARE_MAX_MINUTES, getServiceDisplayPrice, PUPPY_SURCHARGE_NOTICE } from "@/lib/pricing";
+import { NextFreeDates } from "@/components/booking/NextFreeDates";
 import type { PublicGooglePlaceSummary, SerializedReview } from "@/lib/public-reviews";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatRatingOutOfFive } from "@/lib/rating-format";
@@ -60,29 +61,78 @@ export function HomePageClient({
   const { t, locale } = useLanguage();
   const boardingPrice = getServiceDisplayPrice("BOARDING");
   const dayCarePrice = getServiceDisplayPrice("DAY_CARE");
+  const visitPrice = getServiceDisplayPrice("DROP_IN");
+  // Trois prix du haut de la grille (chien), lus dans lib/pricing.ts.
+  const heroPrices = [
+    { label: "Nuit", amount: boardingPrice.dogPrice, duration: `${DOG_CARE_PERIOD_MINUTES / 60} h` },
+    { label: "Journée", amount: dayCarePrice.dogPrice, duration: `${DOG_DAY_CARE_MAX_MINUTES / 60} h` },
+    { label: "Visite", amount: visitPrice.dogPrice, duration: `${visitPrice.durationMinutes ?? 30} min` },
+  ];
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] selection:bg-orange-200 overflow-x-hidden font-sans">
       {/* Hero Section */}
       <main>
-        <section className="relative z-10 pt-28 md:pt-32 pb-12 md:pb-16 container mx-auto px-6">
-          <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
+        <section className="relative z-10 pt-24 md:pt-32 pb-12 md:pb-16 container mx-auto px-6">
+          {/* Téléphone : photo, titre, prix, bouton, puis dates libres (premier écran : titre, 3 prix, bouton).
+              Ordinateur : texte à gauche, photo et dates libres à droite. Le bloc de droite se « dissout »
+              (contents) sous 1024 px pour que la photo passe devant le texte. */}
+          <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-10">
             {/* Colonne gauche. min-w-0 : un mot plus large que l'écran (mot long d'une traduction)
                 ne doit pas élargir la colonne de la grille, ni le texte et les boutons avec elle. */}
-            <div className="min-w-0">
-              {/* Sous 480 px, les badges passent à la ligne dans l'écran : coins de 16 px au lieu
-                  de la pilule (difforme sur 2 lignes), point et icônes alignés sur la 1re ligne. */}
-              <div className="flex flex-wrap items-center gap-3 mb-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-orange-800 shadow-sm max-[479px]:max-w-full max-[479px]:items-start max-[479px]:rounded-2xl">
-                  <span className="relative flex h-2 w-2 shrink-0 max-[479px]:mt-1">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
-                  </span>
-                  <MapPin className="h-4 w-4 shrink-0 text-orange-700" aria-hidden="true" />
-                  {/* Espace insécable dans « Disneyland Paris » : la ligne se coupe après un « · ». */}
-                  <span className="min-w-0 text-balance">Bussy-Saint-Georges · Val d’Europe · Disneyland Paris</span>
-                </div>
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+              {/* Sous 480 px, le badge passe à la ligne dans l'écran : coins de 16 px au lieu
+                  de la pilule (difforme sur 2 lignes), point et icône alignés sur la 1re ligne. */}
+              <div className="mb-4 max-[359px]:mb-3 inline-flex items-center gap-2 max-[359px]:gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 max-[359px]:px-3 max-[359px]:py-1 text-xs max-[359px]:text-[11px] max-[359px]:leading-4 sm:text-sm font-semibold text-orange-800 shadow-sm max-[479px]:max-w-full max-[479px]:items-start max-[479px]:rounded-2xl">
+                <span className="relative flex h-2 w-2 shrink-0 max-[479px]:mt-1">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
+                </span>
+                <MapPin className="h-4 w-4 max-[359px]:h-3.5 max-[359px]:w-3.5 shrink-0 text-orange-700" aria-hidden="true" />
+                {/* Espace insécable dans « Disneyland Paris » : la ligne se coupe après un « · ». */}
+                <span className="min-w-0 text-balance">Bussy-Saint-Georges · Val d’Europe · Disneyland Paris</span>
+              </div>
 
+              <h1 className="text-3xl max-[359px]:text-[1.65rem] sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-5 max-[359px]:mb-4 tracking-tight hyphens-manual [overflow-wrap:anywhere]">
+                <span data-no-translate>{withWordBreaks(t(HERO_TITLE))}</span>{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-700 to-amber-700 relative inline-block">
+                  comme chez vous.
+                  <svg className="absolute w-full h-3 -bottom-1 left-0 text-orange-200 -z-10" viewBox="0 0 100 10" preserveAspectRatio="none">
+                    <path d="M0 5 Q 50 10 100 5" stroke="currentColor" strokeWidth="8" fill="none" />
+                  </svg>
+                </span>
+              </h1>
+
+              {/* Les trois prix du haut de la grille, lus dans lib/pricing.ts. */}
+              <ul className="mb-5 grid max-w-xl grid-cols-3 gap-2.5 sm:gap-3">
+                {heroPrices.map((price) => (
+                  <li key={price.label} className="min-w-0 rounded-2xl border border-orange-100 bg-white px-2 py-2.5 text-center shadow-sm">
+                    <p className="text-xs font-medium text-gray-600">{t(price.label)}</p>
+                    <p className="text-xl sm:text-2xl font-extrabold text-gray-900" data-no-translate>{price.amount} €</p>
+                    <p className="text-xs text-gray-600">
+                      {t("chien")} · <span data-no-translate>{price.duration}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto">
+                <Link
+                  href="/booking"
+                  className="px-7 py-4 bg-orange-700 text-white rounded-2xl font-bold text-base sm:text-lg shadow-xl shadow-orange-600/25 hover:bg-orange-800 transition-all inline-flex items-center justify-center gap-2"
+                >
+                  <CalendarCheck className="h-5 w-5" aria-hidden="true" />
+                  {t("Voir les dates libres")}
+                </Link>
+                <Link
+                  href={session?.user ? "/dashboard" : "#services"}
+                  className="px-7 py-4 bg-white text-gray-800 border-2 border-gray-200 rounded-2xl font-bold text-base sm:text-lg hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 transition-all inline-flex items-center justify-center"
+                >
+                  {session?.user ? "Accéder à mon espace" : "Découvrir les services & tarifs"}
+                </Link>
+              </div>
+
+              <div className="mt-5">
                 <Link
                   href="#avis"
                   className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-bold text-gray-800 shadow-sm transition-colors hover:border-amber-300 hover:bg-amber-50/60 max-[479px]:max-w-full max-[479px]:items-start max-[479px]:rounded-2xl"
@@ -98,35 +148,9 @@ export function HomePageClient({
                 </Link>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-6 tracking-tight hyphens-manual [overflow-wrap:anywhere]">
-                <span data-no-translate>{withWordBreaks(t(HERO_TITLE))}</span>{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-700 to-amber-700 relative inline-block">
-                  comme chez vous.
-                  <svg className="absolute w-full h-3 -bottom-1 left-0 text-orange-200 -z-10" viewBox="0 0 100 10" preserveAspectRatio="none">
-                    <path d="M0 5 Q 50 10 100 5" stroke="currentColor" strokeWidth="8" fill="none" />
-                  </svg>
-                </span>
-              </h1>
-
-              <p className="text-lg sm:text-xl text-gray-600 mb-8 max-w-2xl leading-relaxed">
+              <p className="mt-5 text-lg sm:text-xl text-gray-600 max-w-2xl leading-relaxed">
                 Hébergement familial <strong className="font-semibold text-gray-800">100 % sans box ni cage</strong>, garderie de jour, visites à domicile et promenades en Seine-et-Marne (77). Partez l’esprit tranquille avec des photos et nouvelles chaque jour.
               </p>
-
-              <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto">
-                <Link
-                  href="/booking"
-                  className="px-7 py-4 bg-orange-700 text-white rounded-2xl font-bold text-base sm:text-lg shadow-xl shadow-orange-600/25 hover:bg-orange-800 transition-all inline-flex items-center justify-center gap-2"
-                >
-                  <CalendarCheck className="h-5 w-5" aria-hidden="true" />
-                  Vérifier mes dates &amp; simuler mon tarif
-                </Link>
-                <Link
-                  href={session?.user ? "/dashboard" : "#services"}
-                  className="px-7 py-4 bg-white text-gray-800 border-2 border-gray-200 rounded-2xl font-bold text-base sm:text-lg hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 transition-all inline-flex items-center justify-center"
-                >
-                  {session?.user ? "Accéder à mon espace" : "Découvrir les services & tarifs"}
-                </Link>
-              </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-gray-600">
                 <span className="inline-flex items-center gap-1.5">
@@ -147,8 +171,8 @@ export function HomePageClient({
               </div>
             </div>
 
-            {/* Colonne droite */}
-            <div className="min-w-0 rounded-[2rem] border border-orange-200/80 bg-gradient-to-br from-orange-50 via-[#FDFBF7] to-amber-50/70 p-6 sm:p-8 shadow-2xl shadow-orange-950/10">
+            {/* Colonne droite : photo, puis dates libres */}
+            <div className="min-w-0 max-lg:contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-5">
               {HERO_PHOTO_SRC && (
                 <Image
                   src={HERO_PHOTO_SRC}
@@ -157,31 +181,36 @@ export function HomePageClient({
                   height={900}
                   priority
                   sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="h-64 sm:h-80 w-full object-cover rounded-2xl mb-5 shadow-md"
+                  className="h-40 max-[359px]:h-28 sm:h-72 lg:h-80 w-full object-cover rounded-2xl shadow-md max-lg:order-first"
                 />
               )}
+              <NextFreeDates />
+            </div>
+          </div>
 
-              <div className="flex items-center justify-between gap-3 mb-5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-700 text-white shadow-md shadow-orange-700/20">
-                    <Award className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  {/* Coupes des mots longs : withWordBreaks (« Familien- / atmo- / sphäre »), sans césure automatique. */}
-                  <div className="min-w-0 hyphens-manual [overflow-wrap:anywhere]">
-                    <p className="text-sm font-extrabold text-gray-900">
-                      <span data-no-translate>{withWordBreaks(t("Cadre 100 % familial"))}</span>
-                    </p>
-                    <p className="text-xs font-medium text-gray-600">
-                      <span data-no-translate>{withWordBreaks(t("Chez nous & suivi personnalisé"))}</span>
-                    </p>
-                  </div>
+          {/* Réassurance : les trois cartes de l'ancienne colonne de droite, sous les dates libres. */}
+          <div className="mt-8 rounded-[2rem] border border-orange-200/80 bg-gradient-to-br from-orange-50 via-[#FDFBF7] to-amber-50/70 p-5 sm:p-8 shadow-xl shadow-orange-950/5">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-700 text-white shadow-md shadow-orange-700/20">
+                  <Award className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <span className="shrink-0 rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-orange-800 shadow-sm">
-                  Dès <span data-no-translate>{dayCarePrice.dogPrice} €</span>
-                </span>
+                {/* Coupes des mots longs : withWordBreaks (« Familien- / atmo- / sphäre »), sans césure automatique. */}
+                <div className="min-w-0 hyphens-manual [overflow-wrap:anywhere]">
+                  <p className="text-sm font-extrabold text-gray-900">
+                    <span data-no-translate>{withWordBreaks(t("Cadre 100 % familial"))}</span>
+                  </p>
+                  <p className="text-xs font-medium text-gray-600">
+                    <span data-no-translate>{withWordBreaks(t("Chez nous & suivi personnalisé"))}</span>
+                  </p>
+                </div>
               </div>
+              <span className="shrink-0 rounded-full border border-orange-200 bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-orange-800 shadow-sm">
+                Dès <span data-no-translate>{dayCarePrice.dogPrice} €</span>
+              </span>
+            </div>
 
-              <div className="space-y-3">
+            <div className="grid gap-3 md:grid-cols-3">
                 <div className="bg-white/90 p-4 rounded-2xl border border-orange-100 flex items-start gap-3.5">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
                     <HomeIcon className="h-5 w-5" aria-hidden="true" />
@@ -217,7 +246,7 @@ export function HomePageClient({
                     </p>
                   </div>
                 </div>
-              </div>
+            </div>
 
               <div className="mt-4 bg-emerald-950 px-4 py-3 rounded-2xl text-white flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
                 <span className="inline-flex items-center gap-2 font-semibold text-emerald-100">
@@ -228,7 +257,6 @@ export function HomePageClient({
                   Lire les avis →
                 </Link>
               </div>
-            </div>
           </div>
 
           {/* Barre des 4 piliers de réassurance. Sous 480 px, une carte par ligne : en 2 colonnes,

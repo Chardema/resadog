@@ -65,23 +65,25 @@ export function CookieConsent({ promptOnFirstVisit }: CookieConsentProps) {
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-0 left-0 right-0 z-[60] md:bottom-4 md:left-auto md:right-4 md:max-w-md"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          // Sur mobile, en haut et compact : il couvre l'en-tête et la photo, pas
+          // les prix ni le bouton des dates du premier écran.
+          className="fixed left-0 right-0 top-0 z-[60] md:bottom-4 md:left-auto md:right-4 md:top-auto md:max-w-md"
         >
-          <div className="flex flex-col gap-3 border border-gray-200 bg-white p-4 shadow-2xl md:rounded-lg md:p-5">
+          <div className="flex flex-col gap-2 border border-gray-200 bg-white p-3 pt-[max(0.75rem,env(safe-area-inset-top))] shadow-2xl md:gap-3 md:rounded-lg md:p-5">
             <div className="flex items-start gap-3">
               <Cookie className="mt-0.5 h-5 w-5 shrink-0 text-orange-700" aria-hidden="true" />
               <div>
-                <h3 className="font-bold text-gray-900">Vos préférences de cookies</h3>
-                <p className="mt-1 text-sm leading-5 text-gray-600">
+                <h3 className="text-sm font-bold text-gray-900 md:text-base">Vos préférences de cookies</h3>
+                <p className="mt-1 text-xs leading-4 text-gray-600 md:text-sm md:leading-5">
                   Les cookies essentiels assurent la connexion et les paiements. Avec votre accord,
                   Google Analytics nous aide à mesurer les visites et l’efficacité de nos annonces.
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:gap-y-3">
               <Button onClick={() => saveChoice("accepted")} className="h-11 bg-gray-950 text-white hover:bg-gray-800">
                 Tout accepter
               </Button>

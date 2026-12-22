@@ -3,7 +3,6 @@ import Script from "next/script";
 import "@/app/globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { LanguageProvider } from "@/components/providers/LanguageProvider";
-import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { BetaBanner } from "@/components/layout/BetaBanner";
 import { CookieConsent } from "@/components/layout/CookieConsent";
 import { AppNav } from "@/components/layout/AppNav";
@@ -60,7 +59,6 @@ export function SiteShell({
             {/* Bandeau proposé à tout nouveau visiteur (consentement requis par défaut). */}
             {googleTag && <CookieConsent promptOnFirstVisit />}
             <Footer />
-            <LanguageSwitcher />
           </SessionProvider>
         </LanguageProvider>
         {googleTag && (
