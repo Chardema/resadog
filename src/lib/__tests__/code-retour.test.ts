@@ -341,6 +341,10 @@ function memoryRepository(users: ReturnCodeIdentity[], bookings: MemoryBooking[]
       const owner = users.find((candidate) => candidate.id === entry.clientId);
       return owner ? linked(owner, user) : false;
     }),
+    findUseByBooking: async (bookingId) => {
+      const use = [...uses.values()].find((entry) => entry.bookingId === bookingId);
+      return use ? { ...use, booking: bookings.find((entry) => entry.id === bookingId) ?? null } : null;
+    },
     findUse: async (emailKey) => {
       const use = uses.get(emailKey);
       if (!use) return null;
@@ -357,12 +361,15 @@ function memoryRepository(users: ReturnCodeIdentity[], bookings: MemoryBooking[]
       return "CREATED";
     },
     deleteUse: async (bookingId) => {
+      let deleted = false;
       for (const [key, use] of uses) {
         if (use.bookingId === bookingId) {
           uses.delete(key);
           writes += 1;
+          deleted = true;
         }
       }
+      return deleted;
     },
     debitCredit: async ({ couponId, usedCents, now }) => {
       const coupon = coupons.get(couponId);
@@ -527,6 +534,19 @@ describe("consommation unique du code et du crédit", () => {
     await expect(release()).resolves.toBe(false);
     bookings[1].status = "PENDING";
     await expect(release()).resolves.toBe(true);
+    expect(memory.coupons.get("parrain1")?.remainingCents).toBe(1000);
+  });
+
+  it("e-mail changé depuis : le crédit est tout de même rendu", async () => {
+    const bookings = [pastStay("u1"), booking("demande", "u1")];
+    const users = [{ ...CLIENT }];
+    const memory = memoryRepository(users, bookings);
+    const plan = await planFor(memory.repository);
+    await consumeReturnCode({ id: "demande", clientId: "u1", plan }, NOW, memory.repository);
+    users[0].email = "nouvelle-adresse@example.test";
+    await expect(consumeReturnCode({ id: "demande", clientId: "u1", plan }, NOW, memory.repository)).resolves.toBe("CONSUMED");
+    await expect(releaseReturnCodeUse({ id: "demande", clientId: "u1" }, memory.repository, { deleting: true })).resolves.toBe(true);
+    expect(memory.uses.size).toBe(0);
     expect(memory.coupons.get("parrain1")?.remainingCents).toBe(1000);
   });
 
