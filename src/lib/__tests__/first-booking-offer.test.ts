@@ -58,6 +58,7 @@ import {
   type FirstBookingHistoryEntry,
 } from "@/lib/first-booking-offer";
 import { FIRST_BOOKING_OFFER_SERVICES, NO_OFFERS, OFFERS, type OffersConfig } from "@/lib/offers";
+import { REFERRAL_CONFLICT_ADMIN_MESSAGE } from "@/lib/parrainage-server";
 import { calculateBookingPrice } from "@/lib/pricing";
 import { getLocalSeoPage, getPageFaqs, FIRST_BOOKING_OFFER_FAQ } from "@/lib/seo";
 
@@ -395,6 +396,28 @@ describe("Offre 2 : concurrence (verrou, autorisation, acceptation)", () => {
     ];
     const claim = await claimBookingForConfirmation("B");
     expect(claim.booking.status).toBe("ACCEPTING");
+  });
+
+  it("parrainage : deux demandes autorisées en parallèle, une seule acceptée", async () => {
+    db.state.bookings = [
+      discounted("A", "2026-12-10T10:00:00Z", { discountSource: "REFERRAL", payment: { ...authorized, stripePaymentId: "pi_A" } }),
+      discounted("B", "2026-12-10T10:00:30Z", { discountSource: "REFERRAL", payment: { ...authorized, stripePaymentId: "pi_B" } }),
+    ];
+    await expect(claimBookingForConfirmation("B")).rejects.toMatchObject({ code: "FIRST_BOOKING_CONFLICT", message: REFERRAL_CONFLICT_ADMIN_MESSAGE });
+    expect(db.state.bookings[1].status).toBe("PENDING");
+    expect(db.state.locks).toContain("first-booking:email:client@example.com");
+    await expect(claimBookingForConfirmation("A")).resolves.toMatchObject({ unchanged: false });
+    await expect(claimBookingForConfirmation("B")).rejects.toMatchObject({ code: "FIRST_BOOKING_CONFLICT" });
+  });
+
+  it("parrainage : acceptation bloquée si une autre garde est déjà acceptée, possible si elle a été refusée", async () => {
+    db.state.bookings = [
+      discounted("A", "2026-12-10T10:00:00Z", { discountSource: "REFERRAL", payment: authorized }),
+      booking("G", "u1", { status: "CONFIRMED", depositPaid: true, createdAt: new Date("2026-12-11T00:00:00Z") }),
+    ];
+    await expect(claimBookingForConfirmation("A")).rejects.toMatchObject({ code: "FIRST_BOOKING_CONFLICT" });
+    Object.assign(db.state.bookings[1], { status: "CANCELLED", cancellationOrigin: "TEAM" });
+    await expect(claimBookingForConfirmation("A")).resolves.toMatchObject({ unchanged: false });
   });
 
   it("une demande sans offre 2 n'est jamais contrôlée à l'acceptation", async () => {
