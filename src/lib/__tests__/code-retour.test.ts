@@ -18,6 +18,7 @@ import {
   consumeReturnCode,
   isReturnCodePlanAvailable,
   quoteReturnCode,
+  releaseReturnCodeUse,
   type ReturnCodeIdentity,
   type ReturnCodeRepository,
 } from "@/lib/code-retour-server";
@@ -497,6 +498,38 @@ describe("consommation unique du code et du crédit", () => {
     expect(memory.coupons.get("parrain1")?.remainingCents).toBe(0);
   });
 
+  it.each([
+    ["CANCELLED", "TEAM"],
+    ["EXPIRED", null],
+  ] as const)("demande terminée (%s) : crédit rendu une seule fois, même code expiré", async (status, origin) => {
+    const bookings = [pastStay("u1"), booking("demande", "u1")];
+    const memory = memoryRepository([CLIENT], bookings);
+    const plan = await planFor(memory.repository);
+    await consumeReturnCode({ id: "demande", clientId: "u1", plan }, NOW, memory.repository);
+    const release = () => releaseReturnCodeUse({ id: "demande", clientId: "u1" }, memory.repository);
+    // En attente ou acceptée : rien n'est rendu.
+    await expect(release()).resolves.toBe(false);
+    bookings[1].status = status;
+    bookings[1].cancellationOrigin = origin;
+    await expect(release()).resolves.toBe(true);
+    await expect(release()).resolves.toBe(false);
+    expect(memory.uses.size).toBe(0);
+    expect(memory.coupons.get("parrain1")?.remainingCents).toBe(1000);
+  });
+
+  it("suppression par l'équipe : une demande en attente rend son crédit, une garde terminée non", async () => {
+    const bookings = [pastStay("u1"), booking("demande", "u1")];
+    const memory = memoryRepository([CLIENT], bookings);
+    const plan = await planFor(memory.repository);
+    await consumeReturnCode({ id: "demande", clientId: "u1", plan }, NOW, memory.repository);
+    const release = () => releaseReturnCodeUse({ id: "demande", clientId: "u1" }, memory.repository, { deleting: true });
+    bookings[1].status = "COMPLETED";
+    await expect(release()).resolves.toBe(false);
+    bookings[1].status = "PENDING";
+    await expect(release()).resolves.toBe(true);
+    expect(memory.coupons.get("parrain1")?.remainingCents).toBe(1000);
+  });
+
   it("reliquat gardé avec son échéance initiale", async () => {
     const bookings = [pastStay("u1"), booking("demande", "u1")];
     const memory = memoryRepository([CLIENT], bookings);
@@ -578,7 +611,8 @@ describe("réglage CODE_RETOUR_ACTIF", () => {
     expect(read("src/app/(site)/booking/layout.tsx")).toMatch(/isReturnCodeEnabled\(\)/);
     expect(read("src/app/api/code-retour/route.ts")).toMatch(/isReturnCodeEnabled\(\)[\s\S]*404/);
     expect(read("src/app/api/bookings/route.ts")).toMatch(/isReturnCodeEnabled\(\)/);
-    expect(read("src/app/api/stripe/checkout/route.ts")).toMatch(/isReturnCodeEnabled\(\)/);
+    // Paiement : une demande déjà remisée reste contrôlée, réglage coupé ou non.
+    expect(read("src/app/api/stripe/checkout/route.ts")).not.toMatch(/isReturnCodeEnabled\(\)/);
     expect(read("src/app/api/stripe/webhook/route.ts")).toMatch(/isReturnCodeEnabled\(\)/);
   });
 

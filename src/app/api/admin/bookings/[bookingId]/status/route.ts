@@ -23,6 +23,7 @@ import {
 } from "@/lib/photo-pack-server";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { completeBookings } from "@/lib/complete-bookings";
+import { releaseReturnCodeForBooking } from "@/lib/code-retour-server";
 import type { BookingStatus } from "@prisma/client";
 import {
   processTeamCancellationPayment,
@@ -347,6 +348,9 @@ export async function PATCH(
       });
       cancellationClaim = null;
       balanceClaim = null;
+      // Un échec est repris par le passage quotidien.
+      await releaseReturnCodeForBooking(bookingId)
+        .catch((releaseError) => console.error("[code de retour] crédit non rendu :", releaseError));
     } else if (!updatedBooking) {
       updatedBooking = await prisma.booking.update({
         where: { id: bookingId },
@@ -511,6 +515,8 @@ export async function DELETE(
     }
 
     await reverseBookingLoyalty(bookingId, "Réservation supprimée par l'équipe");
+    // Avant la suppression : la trace du crédit débité disparaît avec la demande.
+    await releaseReturnCodeForBooking(bookingId, { deleting: true });
     
     // Supprimer d'abord les paiements liés et charges additionnelles
     await prisma.payment.deleteMany({ where: { bookingId } });

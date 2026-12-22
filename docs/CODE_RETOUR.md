@@ -34,7 +34,7 @@ En cas de refus (code inconnu, compte tiers, code expiré ou déjà utilisé, pr
 - Rien n'est consommé à la simulation ni à la création de la demande.
 - Le code et le crédit sont consommés ensemble, une seule fois par client, à l'autorisation du paiement (webhook) ou, à défaut, à l'acceptation. Le verrou est la table `ReturnCodeUse`, avec des clés uniques sur `emailKey`, `returnCodeId` et `bookingId`.
 - Deux onglets, ou un compte et un invité identifié avec le même e-mail : la première autorisation reçue obtient le code. Au paiement (`/api/stripe/checkout`), l'autre demande reçoit 409 `RETURN_CODE_LOST` et le texte C3. Si les deux paiements ont déjà été autorisés, l'administration voit « Code de retour déjà utilisé : à refuser » et l'acceptation est bloquée.
-- Un retour de paiement répété ne débite rien de plus. Une demande refusée par l'équipe, expirée, ou dont le paiement n'a jamais été autorisé ne garde pas le code : à la tentative suivante du même client, le code est libéré et le crédit débité lui est rendu.
+- Un retour de paiement répété ne débite rien de plus. Une demande refusée par l'équipe, annulée avant acceptation, expirée ou supprimée ne garde pas le code : le code est libéré et le crédit débité est rendu (échéance inchangée), au refus ou à l'annulation, et au plus tard par le passage quotidien `cleanup-bookings`.
 
 ## Réglage
 
@@ -44,9 +44,9 @@ Réglage désactivé :
 
 - l'API `/api/code-retour` répond 404 ;
 - le tunnel est strictement celui d'avant (aucun champ, aucun fournisseur ajouté, aucune requête de plus) ;
-- le serveur ignore le code saisi et ne recontrôle rien au paiement. Les tables `ReturnCode` et `ReturnCodeUse` ne sont pas lues.
+- le serveur ignore le code saisi.
 
-Une demande déjà remisée reste contrôlée à l'acceptation, même si le réglage a été coupé depuis.
+Une demande déjà remisée reste contrôlée au paiement et à l'acceptation, même si le réglage a été coupé depuis.
 
 Le réglage est lu au rendu de la mise en page `src/app/(site)/booking/layout.tsx`. Un changement de valeur demande un nouveau déploiement.
 

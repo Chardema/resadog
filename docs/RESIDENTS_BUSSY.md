@@ -29,9 +29,9 @@ Réglage désactivé :
 
 - l'API `/api/residents` répond 404 ;
 - le tunnel est strictement celui d'avant (aucune carte, aucun fournisseur ajouté, aucune requête de plus) ;
-- le serveur ignore l'adresse de résidence, n'accorde jamais la remise et ne recontrôle rien au paiement. La table `ResidentOfferUse` n'est pas lue.
+- le serveur ignore l'adresse de résidence, n'accorde jamais la remise.
 
-Une demande déjà remisée reste contrôlée à l'acceptation, même si le réglage a été coupé depuis.
+Une demande déjà remisée reste contrôlée au paiement et à l'acceptation, même si le réglage a été coupé depuis.
 
 Le réglage est lu au rendu de la mise en page `src/app/(site)/booking/layout.tsx`. Un changement de valeur demande un nouveau déploiement.
 

@@ -15,6 +15,7 @@ import {
   type BalanceCancellationClaim,
 } from "@/lib/deposit-cancellation";
 import { DEPOSIT_FREE_CANCELLATION_HOURS } from "@/lib/payment-plan";
+import { releaseReturnCodeForBooking } from "@/lib/code-retour-server";
 import { z } from "zod";
 import type { RefundStatus } from "@prisma/client";
 
@@ -164,6 +165,8 @@ export async function POST(
       balanceClaim = null;
       // Pack photos : libéré ou remboursé en totalité, hors barème de la garde.
       await settlePhotoPackForBooking(booking.id);
+      await releaseReturnCodeForBooking(booking.id)
+        .catch((releaseError) => console.error("[code de retour] crédit non rendu :", releaseError));
       return NextResponse.json({
         success: true,
         policy: result.tier === "FREE" ? "FREE" : "LATE",
@@ -277,6 +280,8 @@ export async function POST(
     cancellationClaim = null;
     // Pack photos : libéré ou remboursé en totalité, hors barème de la garde.
     await settlePhotoPackForBooking(booking.id);
+    await releaseReturnCodeForBooking(booking.id)
+      .catch((releaseError) => console.error("[code de retour] crédit non rendu :", releaseError));
 
     return NextResponse.json({
       success: true,

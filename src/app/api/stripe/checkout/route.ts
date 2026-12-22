@@ -17,13 +17,13 @@ import { recheckFirstBookingAtCheckout } from "@/lib/first-booking-offer";
 import { ISOLATED_NIGHT_LOST_CODE, ISOLATED_NIGHT_TAKEN_CODE } from "@/lib/nuit-isolee";
 import { recheckIsolatedNightInDb } from "@/lib/nuit-isolee-server";
 import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
-import { isReferralEnabled, REFERRAL_LOST_CODE } from "@/lib/parrainage";
+import { REFERRAL_LOST_CODE } from "@/lib/parrainage";
 import { recheckReferralAtCheckout } from "@/lib/parrainage-server";
 import { getReferralText } from "@/lib/parrainage-texts";
-import { isResidentOfferEnabled, RESIDENT_LOST_CODE } from "@/lib/residents";
+import { RESIDENT_LOST_CODE } from "@/lib/residents";
 import { recheckResidentOfferAtCheckout } from "@/lib/residents-server";
 import { getResidentText } from "@/lib/residents-texts";
-import { isReturnCodeEnabled, parseReturnCodePlan, RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
+import { parseReturnCodePlan, RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
 import { recheckReturnCodeAtCheckout } from "@/lib/code-retour-server";
 import { getReturnCodeText } from "@/lib/code-retour-texts";
 import {
@@ -215,11 +215,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Demandes déjà remisées : recontrôlées même si leur réglage a été coupé
+    // depuis, comme à l'acceptation.
     // Parrainage : avantage du filleul revérifié avant toute session (échéance,
     // première garde sous verrou). Perdu : la session ouverte est expirée et le
     // client revalide le nouveau prix (nouvelle demande).
     for (const booking of bookings) {
-      if (booking.discountSource !== "REFERRAL" || !isReferralEnabled()) continue;
+      if (booking.discountSource !== "REFERRAL") continue;
       const outcome = await recheckReferralAtCheckout(booking, new Date());
       if (outcome === "OK") continue;
       const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
@@ -243,7 +245,7 @@ export async function POST(request: NextRequest) {
     // autre demande : la session ouverte est expirée, aucun paiement n'est
     // lancé et le client revalide le prix sans la remise (R4).
     for (const booking of bookings) {
-      if (booking.discountSource !== "RESIDENT" || !isResidentOfferEnabled()) continue;
+      if (booking.discountSource !== "RESIDENT") continue;
       if (await recheckResidentOfferAtCheckout(booking)) continue;
       const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
       if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
@@ -262,7 +264,7 @@ export async function POST(request: NextRequest) {
     // autre demande ou crédit plus disponible : la session ouverte est expirée,
     // aucun paiement n'est lancé et rien n'est débité (C3).
     for (const booking of bookings) {
-      if (booking.discountSource !== "RETURN_CODE" || !isReturnCodeEnabled()) continue;
+      if (booking.discountSource !== "RETURN_CODE") continue;
       const plan = parseReturnCodePlan(booking.returnCodePlan);
       if (plan && await recheckReturnCodeAtCheckout({ id: booking.id, clientId: booking.clientId, plan })) continue;
       const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
