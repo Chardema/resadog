@@ -153,6 +153,7 @@ export function AppNav() {
           </nav>
           <div className="flex shrink-0 items-center gap-2 max-[400px]:gap-1 sm:gap-3">
             {status === "loading" ? <div className="h-11 w-24 animate-pulse rounded-full bg-gray-100" aria-hidden="true" /> : <>
+              {!authenticated && <LanguageSwitcher />}
               {!authenticated && <Link href="/auth/signin" className="hidden min-h-11 items-center text-sm font-semibold text-gray-600 hover:text-orange-700 sm:inline-flex">{ct("Connexion")}</Link>}
               <Link href={action.href} className="inline-flex min-h-11 items-center justify-center rounded-md bg-gray-900 px-3 py-2 max-[340px]:px-2 text-sm font-bold text-white shadow-lg transition-colors hover:bg-orange-800 hover:shadow-orange-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 sm:rounded-full sm:px-5">{translateHeaderButton(action.label, chromeLocale)}</Link>
             </>}
