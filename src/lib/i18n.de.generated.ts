@@ -2912,5 +2912,10 @@ export const generatedDeCatalogue: Record<string, string> = {
   "; crédit parrainage utilisé -": "; verwendetes Empfehlungsguthaben -",
   "Code de retour indisponible :": "Wiederkehr-Code nicht verfügbar:",
   "Consommation code de retour impossible :": "Wiederkehr-Code konnte nicht eingelöst werden:",
-  "Session Checkout non expirée après perte du code de retour:": "Checkout-Sitzung nach Verlust des Wiederkehr-Codes nicht abgelaufen:"
+  "Session Checkout non expirée après perte du code de retour:": "Checkout-Sitzung nach Verlust des Wiederkehr-Codes nicht abgelaufen:",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "Der Kalender ist im Moment nicht verfügbar. Ihre Termine können Sie im nächsten Schritt wählen.",
+  "Voir les dates libres": "Freie Termine ansehen",
+  "Prochaines dates libres": "Nächste freie Termine",
+  "Faire une demande": "Anfrage stellen",
+  "Nuit": "Nacht"
 };

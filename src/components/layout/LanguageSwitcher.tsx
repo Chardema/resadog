@@ -5,7 +5,6 @@ import { Languages } from "lucide-react";
 import { localeNames, supportedLocales, type Locale } from "@/lib/i18n-core";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { DISNEY_PAGE_PATHS } from "@/lib/disney-paths";
-import { cn } from "@/lib/utils";
 
 const shortLabels: Record<Locale, string> = { fr: "FR", en: "EN", es: "ES", de: "DE" };
 const disneyPaths = new Set<string>(Object.values(DISNEY_PAGE_PATHS));
@@ -24,15 +23,28 @@ export function LanguageSwitcher({ inline = false }: { inline?: boolean }) {
     if (isDisneyPage && target !== pathname) router.push(target);
   };
 
+  // Version courte pour l'en-tête sur ordinateur : une seule case, rien qui
+  // flotte par-dessus le contenu de la page.
+  if (!inline) {
+    return (
+      <select
+        data-no-translate
+        aria-label="Language / Langue / Idioma"
+        value={chromeLocale}
+        onChange={(event) => handleSelectLocale(event.target.value as Locale)}
+        className="hidden min-h-11 cursor-pointer rounded-full border border-gray-200 bg-white px-2 text-xs font-extrabold text-gray-700 hover:text-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 lg:block"
+      >
+        {supportedLocales.map((item) => (
+          <option key={item} value={item}>{shortLabels[item]}</option>
+        ))}
+      </select>
+    );
+  }
+
   return (
     <div
       data-no-translate
-      className={cn(
-        "items-center gap-1 rounded-full border border-gray-200 bg-white/95 p-1.5 backdrop-blur-xl",
-        inline
-          ? "inline-flex shadow-sm"
-          : "hidden md:flex fixed bottom-6 left-6 z-[55] shadow-xl shadow-gray-900/10"
-      )}
+      className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white/95 p-1.5 shadow-sm backdrop-blur-xl"
       aria-label="Language / Langue / Idioma"
     >
       <Languages className="ml-1 mr-0.5 h-4 w-4 text-orange-600" aria-hidden="true" />

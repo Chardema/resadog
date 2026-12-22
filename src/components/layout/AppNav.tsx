@@ -137,7 +137,7 @@ export function AppNav() {
   // arrondit la chasse de chaque lettre au pixel, la marque y prend 102 px au lieu de 96.
   return (
     <>
-      <header data-app-nav="true" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4 max-[400px]:px-2 md:top-6">
+      <header data-app-nav="true" className="pointer-events-none fixed inset-x-0 top-[calc(1rem+var(--cookie-h,0px))] z-50 flex justify-center px-4 max-[400px]:px-2 md:top-[calc(1.5rem+var(--cookie-h,0px))]">
         <div className="pointer-events-auto relative flex w-full max-w-5xl items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white/95 px-3 py-2 max-[400px]:gap-1 max-[400px]:px-2 max-[340px]:gap-2 shadow-lg shadow-orange-900/5 backdrop-blur-xl sm:gap-3 sm:rounded-full sm:px-6 sm:py-3">
           <Link href="/" aria-label={ct("La Patte Dorée, accueil")} className="group flex min-w-0 items-center gap-2 max-[340px]:gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">
             <div className="h-10 w-10 max-[340px]:h-9 max-[340px]:w-9 shrink-0 overflow-hidden rounded-md border border-orange-100 bg-[#FDFBF7] shadow-md transition-transform group-hover:rotate-6 sm:rounded-full">
@@ -153,6 +153,7 @@ export function AppNav() {
           </nav>
           <div className="flex shrink-0 items-center gap-2 max-[400px]:gap-1 sm:gap-3">
             {status === "loading" ? <div className="h-11 w-24 animate-pulse rounded-full bg-gray-100" aria-hidden="true" /> : <>
+              {!authenticated && <LanguageSwitcher />}
               {!authenticated && <Link href="/auth/signin" className="hidden min-h-11 items-center text-sm font-semibold text-gray-600 hover:text-orange-700 sm:inline-flex">{ct("Connexion")}</Link>}
               <Link href={action.href} className="inline-flex min-h-11 items-center justify-center rounded-md bg-gray-900 px-3 py-2 max-[340px]:px-2 text-sm font-bold text-white shadow-lg transition-colors hover:bg-orange-800 hover:shadow-orange-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 sm:rounded-full sm:px-5">{translateHeaderButton(action.label, chromeLocale)}</Link>
             </>}

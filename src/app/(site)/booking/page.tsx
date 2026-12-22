@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { revealStepTitle } from "@/lib/booking-step-focus";
+import { resolveBookingDateParam } from "@/lib/booking-date-param";
 import { calculatePawsEarned } from "@/lib/loyalty";
 import { getFirstBookingOfferFinalAmount, selectBestBookingDiscount } from "@/lib/booking-discounts";
 import {
@@ -332,6 +333,8 @@ export default function BookingPage() {
             : "BOARDING";
           const effectiveServiceType: AppServiceType = queryServiceType ?? storedServiceType;
           const serviceChangedByQuery = Boolean(queryServiceType && queryServiceType !== storedServiceType);
+          // Date choisie dans le bloc « Prochaines dates libres » (?date=) : elle remplace celle du brouillon.
+          const dateFromQuery = resolveBookingDateParam(searchParams.get("date"), effectiveServiceType);
           const defaults = serviceDefaultTimes[effectiveServiceType] || {
             startTime: "18:00",
             endTime: "10:00",
@@ -354,12 +357,16 @@ export default function BookingPage() {
           const notesMissing = parsed.notesEntered === true && !storedNotes.trim();
           setAddressNotRestored(addressMissing);
           setNotesNotRestored(notesMissing);
-          setPastDatesNotice(firstDatePassed);
+          setPastDatesNotice(firstDatePassed && !dateFromQuery);
           setFormData((prev) => ({
             ...prev,
             serviceType: effectiveServiceType,
-            startDate: !firstDatePassed && typeof parsed.startDate === "string" ? parsed.startDate : prev.startDate,
-            endDate: !firstDatePassed && typeof parsed.endDate === "string" ? parsed.endDate : prev.endDate,
+            startDate: dateFromQuery
+              ? dateFromQuery.startDate
+              : !firstDatePassed && typeof parsed.startDate === "string" ? parsed.startDate : prev.startDate,
+            endDate: dateFromQuery
+              ? dateFromQuery.endDate
+              : !firstDatePassed && typeof parsed.endDate === "string" ? parsed.endDate : prev.endDate,
             startTime:
               !serviceChangedByQuery && typeof parsed.startTime === "string" && parsed.startTime
                 ? parsed.startTime
@@ -408,12 +415,16 @@ export default function BookingPage() {
           startTime: "18:00",
           endTime: "10:00",
         };
+        const dateFromQuery = resolveBookingDateParam(searchParams.get("date"), queryServiceType);
         setFormData((prev) => ({
           ...prev,
           serviceType: queryServiceType,
           startTime: defaults.startTime,
           endTime: defaults.endTime,
+          ...(dateFromQuery ?? {}),
         }));
+      } else if (searchParams.get("date")) {
+        setFormData((prev) => ({ ...prev, ...(resolveBookingDateParam(searchParams.get("date"), prev.serviceType) ?? {}) }));
       }
     } catch {}
     setDraftHydrated(true);

@@ -52,15 +52,15 @@ describe("Chantier 4 UI/UX: Navigation, visitor footer, mobile floating pills, N
     }
   });
 
-  it("hides floating LanguageSwitcher on mobile (< 768px) and supports inline mode", () => {
+  it("never floats the LanguageSwitcher over content: compact in the header, inline in menu and footer", () => {
     const source = readSource("src/components/layout/LanguageSwitcher.tsx");
 
     expect(source).toContain("{ inline = false }: { inline?: boolean }");
-    expect(source).toContain("inline-flex shadow-sm");
-    expect(source).toContain(
-      "hidden md:flex fixed bottom-6 left-6 z-[55] shadow-xl shadow-gray-900/10"
-    );
-    expect(source).not.toContain("bottom-20 left-4");
+    expect(source).toContain("inline-flex items-center gap-1 rounded-full");
+    expect(source).toContain("focus-visible:outline-orange-600 lg:block");
+    expect(source).not.toMatch(/\bfixed\b/);
+    expect(readSource("src/components/layout/AppNav.tsx")).toContain("{!authenticated && <LanguageSwitcher />}");
+    expect(readSource("src/app/_components/SiteShell.tsx")).not.toContain("LanguageSwitcher");
   });
 
   it("exports OPEN_BUG_REPORT_EVENT and hides BetaBanner floating button on mobile (< 768px)", () => {

@@ -2902,5 +2902,11 @@ export const generatedEnCatalogue: Record<string, string> = {
   "; crédit parrainage utilisé -": "; referral credit used -",
   "Code de retour indisponible :": "Welcome-back code unavailable:",
   "Consommation code de retour impossible :": "Welcome-back code could not be consumed:",
-  "Session Checkout non expirée après perte du code de retour:": "Checkout session not expired after loss of the welcome-back code:"
+  "Session Checkout non expirée après perte du code de retour:": "Checkout session not expired after loss of the welcome-back code:",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "The calendar is not available at the moment. You can choose your dates in the next step.",
+  "Voir les dates libres": "See available dates",
+  "Prochaines dates libres": "Next available dates",
+  "Faire une demande": "Make a request",
+  "Nuit": "Night",
+  "Journée": "Day"
 };

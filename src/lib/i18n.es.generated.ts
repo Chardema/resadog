@@ -2902,5 +2902,11 @@ export const generatedEsCatalogue: Record<string, string> = {
   "; crédit parrainage utilisé -": "; crédito por recomendación utilizado -",
   "Code de retour indisponible :": "Código de regreso no disponible:",
   "Consommation code de retour impossible :": "No se pudo consumir el código de regreso:",
-  "Session Checkout non expirée après perte du code de retour:": "Sesión de Checkout no expirada tras la pérdida del código de regreso:"
+  "Session Checkout non expirée après perte du code de retour:": "Sesión de Checkout no expirada tras la pérdida del código de regreso:",
+  "Le calendrier n’est pas disponible pour le moment. Vous pouvez choisir vos dates à l’étape suivante.": "El calendario no está disponible en este momento. Puede elegir sus fechas en el paso siguiente.",
+  "Voir les dates libres": "Ver fechas libres",
+  "Prochaines dates libres": "Próximas fechas libres",
+  "Faire une demande": "Hacer una solicitud",
+  "Nuit": "Noche",
+  "Journée": "Día"
 };
