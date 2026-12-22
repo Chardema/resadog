@@ -388,7 +388,7 @@ describe("partie 7 : messages M-B à M-F dans les quatre langues", () => {
 
 describe("partie 3 : un seul bandeau dans la barre, dans l'ordre", () => {
   it("M-C, offre 1re réservation, M-B, M-F, M-A", () => {
-    expect(BAR_BANNER_ORDER).toEqual(["PRICE_CHANGED", "FIRST_BOOKING_OFFER_CHANGED", "COUPON_REMOVED", "RECALC_FAILED", "PRICE_UPDATED"]);
+    expect(BAR_BANNER_ORDER).toEqual(["PRICE_CHANGED", "FIRST_BOOKING_OFFER_CHANGED", "ISOLATED_NIGHT_CHANGED", "COUPON_REMOVED", "RECALC_FAILED", "PRICE_UPDATED"]);
     expect(pickBarBanner({ PRICE_UPDATED: true, RECALC_FAILED: true, COUPON_REMOVED: true })).toBe("COUPON_REMOVED");
     expect(pickBarBanner({ PRICE_UPDATED: true, PRICE_CHANGED: true })).toBe("PRICE_CHANGED");
     expect(pickBarBanner({ PRICE_UPDATED: true, RECALC_FAILED: true })).toBe("RECALC_FAILED");

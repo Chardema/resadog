@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import { sendBookingBalanceAlertAdminEmail, sendBookingBalanceEmail } from "@/lib/email";
 import { BOOKING_INVOICE_VERSION } from "@/lib/legal";
 import { reverseBookingLoyalty } from "@/lib/loyalty-ledger";
+import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 import {
   BALANCE_REMINDER_DAYS_BEFORE,
   getBalanceAmountDue,
@@ -269,6 +270,7 @@ export async function settleBalanceSucceeded(
     const current = (await loadInstallment(installment.id)) ?? installment;
     if (current.status === "SUCCEEDED" && current.stripePaymentIntentId === paymentIntent.id) {
       if (invoice) await issueFinalInvoice(paymentIntent, current);
+      await creditReferralAfterEvent(current.bookingId);
       return "ALREADY_SUCCEEDED";
     }
     // Solde payé deux fois, ou payé après l'annulation : jamais de
@@ -296,6 +298,8 @@ export async function settleBalanceSucceeded(
   }
 
   if (invoice) await issueFinalInvoice(paymentIntent, installment);
+  // Parrainage : solde réglé, le parrain est crédité si la garde est réalisée.
+  await creditReferralAfterEvent(installment.bookingId);
   return "SUCCEEDED";
 }
 

@@ -52,6 +52,11 @@ model User {
   reviewRequests      ReviewRequest[]
   autoApplyCoupon     Coupon?              @relation("UserAutoApplyCoupon", fields: [autoApplyCouponId], references: [id], onDelete: SetNull)
 
+  // Parrainage (tables à part : aucune colonne ajoutée à User).
+  referralCode     ReferralCode?
+  referralsGiven   Referral[] @relation("ReferralReferrer")
+  referralReceived Referral?  @relation("ReferralReferee")
+
   @@index([email])
   @@index([autoApplyCouponId])
   @@index([stripeCustomerId])
@@ -272,6 +277,13 @@ model Booking {
   hoursChanges        BookingHoursChange[]
   hoursProposals      BookingHoursProposal[]
   trackingLink        BookingTrackingLink?
+  extraNight          BookingExtraNight?
+  referral            Referral?
+  residentOfferUse    ResidentOfferUse?
+  // Code de retour : calcul retenu à la demande (code, nuit, crédit prévu).
+  // Rien n'est consommé avant l'autorisation du paiement.
+  returnCodePlan      Json?
+  returnCodeUse       ReturnCodeUse?
 
   @@index([clientId])
   @@index([petId])
@@ -377,6 +389,49 @@ model BookingHoursProposal {
   @@index([teamAttentionAt, teamAcknowledgedAt])
 }
 
+// Nuit supplémentaire ajoutée à une pension confirmée (proposition du mail).
+// Une seule par réservation. Les dates d'origine restent celles de la
+// réservation tant que le complément n'est pas autorisé puis capturé ; seul le
+// webhook Stripe applique les nouvelles dates, après une nouvelle vérification
+// de la disponibilité. Montants en centimes.
+// Statuts : AWAITING_PAYMENT, PAID, UNAVAILABLE (place reprise, autorisation
+// annulée), FAILED (paiement échoué ou session expirée, nouvel essai possible),
+// ISOLATED (solde négatif, plan acompte ou cas à traiter par l'équipe : aucun
+// débit ni remboursement automatique).
+model BookingExtraNight {
+  id                      String                 @id @default(cuid())
+  bookingId               String                 @unique
+  booking                 Booking                @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  side                    String
+  status                  String                 @default("AWAITING_PAYMENT")
+  originalStartDate       DateTime
+  originalEndDate         DateTime
+  newStartDate            DateTime
+  newEndDate              DateTime
+  originalTotalCents      Int
+  newTotalCents           Int
+  newPriceBeforeDiscountsCents Int
+  // Écart entre nouveau et ancien total, supplément de dernière minute exclu.
+  amountDueCents          Int
+  discountSource          BookingDiscountSource
+  clientLocale            String?
+  checkoutAttempt         Int                    @default(0)
+  checkoutExpiresAt       DateTime?
+  stripeCheckoutSessionId String?                @unique
+  stripePaymentIntentId   String?                @unique
+  isolationReason         String?
+  // « À faire » de l'équipe : à voir tant que teamAcknowledgedAt est vide.
+  teamAttentionAt         DateTime?
+  teamAcknowledgedAt      DateTime?
+  paidAt                  DateTime?
+  closedAt                DateTime?
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+
+  @@index([status])
+  @@index([teamAttentionAt, teamAcknowledgedAt])
+}
+
 enum BookingHoursProposalStatus {
   AWAITING_PAYMENT
   PAID
@@ -405,6 +460,11 @@ enum BookingDiscountSource {
   DAY_PACK // Offre 3 : forfait garderie chien 5 jours
   PREMIUM
   COUPON
+  EXTRA_NIGHT // Nuit supplémentaire : -20 % sur la nuit ajoutée
+  ISOLATED_NIGHT // Nuit isolée : -15 % sur une nuit libre entre deux nuits occupées
+  REFERRAL // Parrainage : -10 € sur la première garde du filleul
+  RESIDENT // Résidents de Bussy-Saint-Georges : -10 % une seule fois (visite à domicile ou garderie)
+  RETURN_CODE // Code de retour : -10 % sur une nuit d'hébergement, une fois par client
 }
 
 enum CancellationOrigin {
@@ -762,6 +822,7 @@ enum LoyaltyTransactionType {
   REDEEM
   REVERSAL
   ADJUSTMENT
+  REFERRAL_CREDIT // Crédit du parrain, lié à la garde du filleul (une seule fois)
 }
 
 // ============================================
@@ -882,4 +943,127 @@ model BookingNotice {
   expiresAt DateTime?
   createdAt DateTime @default(now())
   @@index([state, createdAt])
+}
+
+// Alerte de disponibilité (planche 17) : une recherche complète, une adresse.
+// L'adresse est effacée à la désinscription, après l'envoi de l'alerte ou au
+// début demandé ; les jetons ne sont enregistrés que hachés (sha256). La
+// recherche (service, espèce, dates) reste pour le lien « Voir les
+// disponibilités », qui ne contient jamais l'adresse.
+model AvailabilityAlert {
+  id                   String    @id @default(cuid())
+  // PENDING (adresse à confirmer), ACTIVE, SENDING (envoi en cours),
+  // NOTIFIED (alerte envoyée). Désinscription ou début passé : ligne supprimée.
+  status               String    @default("PENDING")
+  email                String?
+  // sha256(adresse + recherche) tant que l'alerte vit : une seule alerte par
+  // adresse et recherche identiques. Vidé à l'envoi.
+  activeKey            String?   @unique
+  serviceType          ServiceType
+  species              String
+  startDate            String
+  endDate              String
+  locale               String    @default("fr")
+  confirmTokenHash     String?   @unique
+  unsubscribeTokenHash String?   @unique
+  searchTokenHash      String?   @unique
+  confirmedAt          DateTime?
+  // Envoi réservé jusqu'à cette heure (traitement concurrent ou interrompu).
+  lockedUntil          DateTime?
+  notifiedAt           DateTime?
+  linkExpiresAt        DateTime?
+  // Début demandé (minuit, heure de Paris) : rien n'est gardé au-delà.
+  purgeAt              DateTime
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([status, purgeAt])
+}
+
+// Parrainage : code à partager, créé à la première visite de la page.
+model ReferralCode {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+// Parrainage : un filleul n'est rattaché qu'à un seul parrain (refereeId
+// unique). L'avantage du filleul vaut 90 jours à partir de createdAt
+// (expiresAt). bookingId : première garde du filleul retenue pour le crédit
+// du parrain ; le crédit lui-même est une ligne REFERRAL_CREDIT du registre
+// de fidélité, unique par garde (LoyaltyTransaction @@unique([bookingId, type])).
+model Referral {
+  id         String    @id @default(cuid())
+  code       String
+  referrerId String
+  referrer   User      @relation("ReferralReferrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  refereeId  String    @unique
+  referee    User      @relation("ReferralReferee", fields: [refereeId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  bookingId  String?   @unique
+  booking    Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  creditedAt DateTime?
+
+  @@index([referrerId])
+}
+
+// Offre résidents de Bussy-Saint-Georges : une seule utilisation par e-mail
+// normalisé (emailKey unique), visite à domicile et garderie confondues. La
+// ligne est écrite à l'autorisation du paiement (ou à l'acceptation), jamais
+// à la simulation. Une ligne dont la réservation ne consomme plus l'offre
+// (refus, expiration, annulation avant acceptation) est reprise par la
+// réservation suivante.
+model ResidentOfferUse {
+  id        String   @id @default(cuid())
+  emailKey  String   @unique
+  userId    String
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// Code de retour en hébergement : codes émis hors du site (aucun envoi ni
+// création par l'application). Valable 30 jours à compter de l'envoi
+// (expiresAt), pour le seul client désigné (userId ou e-mail normalisé).
+model ReturnCode {
+  id        String         @id @default(cuid())
+  code      String         @unique
+  userId    String
+  emailKey  String
+  sentAt    DateTime
+  expiresAt DateTime
+  createdAt DateTime       @default(now())
+  use       ReturnCodeUse?
+
+  @@index([userId])
+  @@index([emailKey])
+}
+
+// Utilisation du code de retour : une seule par client (emailKey unique), par
+// code et par réservation. Écrite avec le débit du crédit de parrainage, dans
+// la même transaction, à l'autorisation du paiement ou à l'acceptation ;
+// jamais à la simulation. Une ligne dont la réservation ne consomme plus
+// (refus, expiration, annulation avant acceptation) est libérée et son crédit
+// rendu avant toute nouvelle utilisation.
+model ReturnCodeUse {
+  id                String     @id @default(cuid())
+  emailKey          String     @unique
+  userId            String
+  returnCodeId      String     @unique
+  returnCode        ReturnCode @relation(fields: [returnCodeId], references: [id], onDelete: Cascade)
+  bookingId         String     @unique
+  booking           Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  codeDiscountCents Int
+  creditCouponId    String?
+  creditUsedCents   Int        @default(0)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([userId])
 }

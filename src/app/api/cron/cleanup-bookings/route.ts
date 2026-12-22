@@ -6,6 +6,8 @@ import { scanBookingAuthorizations } from "@/lib/authorization-expiry";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { sendMorningRecap } from "@/lib/admin-morning-recap-server";
 import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
+import { creditReferralAfterEvent } from "@/lib/parrainage-server";
+import { releaseEndedReturnCodes } from "@/lib/code-retour-server";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
@@ -102,6 +104,7 @@ export async function GET(request: NextRequest) {
 
       if (updated.count === 0) continue;
       completedBookings += 1;
+      await creditReferralAfterEvent(booking.id);
 
       completed.push(booking);
     }
@@ -121,6 +124,9 @@ export async function GET(request: NextRequest) {
     // (PAYMENT_PLAN_ENABLED_IN_PRODUCTION) : le passage s'exécute, relance E6 et
     // e-mail E7 compris.
     const authorizationExpiry = await scanBookingAuthorizations({ now });
+
+    // Demandes refusées, annulées ou expirées : crédit de parrainage rendu.
+    const releasedReturnCodes = await releaseEndedReturnCodes();
 
     // Modifications d’horaires en attente : l’expiration est aussi constatée à
     // l’ouverture des pages. Ce passage quotidien garantit que l’écart non payé
@@ -148,6 +154,7 @@ export async function GET(request: NextRequest) {
       deletedPending: deletedAbandoned,
       deletedAbandoned,
       completedBookings,
+      releasedReturnCodes,
       reviewEmailErrors,
       ...(authorizationExpiry ? { authorizationExpiry } : {}),
       hoursProposals,

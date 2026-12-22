@@ -73,6 +73,18 @@ Le projet Vercel est `pattedoree`. Le flux recommandé est :
 
 Voir [la procédure de production](docs/PRODUCTION_DEPLOYMENT.md) et [le dossier de stabilisation V2](docs/PHASE_1_V2_STABILISATION.md).
 
+L'alerte de disponibilité est désactivée tant que `ALERTE_DISPONIBILITE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/ALERTE_DISPONIBILITE.md).
+
+La nuit supplémentaire est désactivée tant que `NUIT_SUPPLEMENTAIRE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/NUIT_SUPPLEMENTAIRE.md).
+
+La nuit isolée est désactivée tant que `NUIT_ISOLEE_ACTIVE` n'est pas à `true` : voir [sa mise en service](docs/NUIT_ISOLEE.md).
+
+Le parrainage est désactivé tant que `PARRAINAGE_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/PARRAINAGE.md).
+
+L'offre résidents de Bussy-Saint-Georges est désactivée tant que `RESIDENTS_BUSSY_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/RESIDENTS_BUSSY.md).
+
+Le code de retour en hébergement est désactivé tant que `CODE_RETOUR_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/CODE_RETOUR.md).
+
 ## Licence
 
 Projet propriétaire.

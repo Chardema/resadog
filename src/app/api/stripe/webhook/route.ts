@@ -17,6 +17,7 @@ import Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { awardBookingLoyalty } from "@/lib/loyalty-ledger";
+import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { readCheckoutDepositRecord } from "@/lib/checkout-payment-plan";
 import {
@@ -38,6 +39,10 @@ import {
 } from "@/lib/balance-collection";
 import { getDepositPlanTeamRefundState, syncBalanceRefund } from "@/lib/deposit-cancellation";
 import { flagFirstBookingConflicts } from "@/lib/first-booking-offer";
+import { isResidentOfferEnabled } from "@/lib/residents";
+import { consumeResidentOfferAfterAuthorization } from "@/lib/residents-server";
+import { isReturnCodeEnabled, parseReturnCodePlan } from "@/lib/code-retour";
+import { consumeReturnCodeAfterAuthorization } from "@/lib/code-retour-server";
 import { isOfferConfigured } from "@/lib/offers";
 import {
   handleHoursGapCheckoutCompleted,
@@ -45,6 +50,8 @@ import {
   handleHoursGapRefundChanged,
   isHoursGapMetadata,
 } from "@/lib/day-care-hours-gap";
+import { isExtraNightMetadata } from "@/lib/extra-night";
+import { getExtraNightEmailOffer, handleExtraNightCheckoutCompleted, handleExtraNightCheckoutExpired } from "@/lib/extra-night-server";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
@@ -90,6 +97,8 @@ export async function POST(request: NextRequest) {
       case "payment_intent.canceled":
         // Écart de garderie : capture immédiate, aucune autorisation à expirer.
         if (isHoursGapMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
+        // Nuit supplémentaire : autorisation libérée par le site, garde inchangée.
+        if (isExtraNightMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
         assertExpiryNotified(await expireBookingAuthorization(event.data.object as Stripe.PaymentIntent));
         break;
 
@@ -325,6 +334,8 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   // Écart de garderie : appliqué par checkout.session.completed seulement.
   // Jamais de confirmation, de fidélité, de facture ni de Payment ici.
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
+  // Nuit supplémentaire : traitée par checkout.session.completed seulement.
+  if (isExtraNightMetadata(paymentIntent.metadata)) return;
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -418,7 +429,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
             await sendBookingConfirmationEmail(
               booking.client.email,
               booking.client.name || "Client",
-              getBookingEmailDetails(booking),
+              { ...getBookingEmailDetails(booking), extraNight: await getExtraNightEmailOffer(booking.id, booking.clientId) },
               { idempotencyKey: `booking-confirmation-${booking.id}` }
             );
           }
@@ -428,6 +439,8 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
       }
     }
     await awardBookingLoyalty(bookingId);
+    // Parrainage : paiement reçu, le parrain est crédité si la garde est réalisée.
+    await creditReferralAfterEvent(bookingId);
   }
 
   await ensureBookingInvoice(paymentIntent);
@@ -438,6 +451,8 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
   // Écart de garderie : le client est encore sur la page Checkout et peut
   // réessayer ; la réservation et son paiement ne bougent pas.
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
+  // Nuit supplémentaire : traitée par checkout.session.completed seulement.
+  if (isExtraNightMetadata(paymentIntent.metadata)) return;
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -765,6 +780,12 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     return;
   }
 
+  // Nuit supplémentaire : place revérifiée sous verrou, puis capture.
+  if (isExtraNightMetadata(session.metadata)) {
+    await handleExtraNightCheckoutCompleted(session);
+    return;
+  }
+
   // Gestion RÉSERVATION (existant)
   const bookingIds = getBookingIds(session.metadata);
 
@@ -814,6 +835,49 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     } catch (error) {
       // L'acceptation admin revérifie de toute façon le droit.
       console.error("Signalement offre 1re réservation impossible :", error);
+    }
+  }
+
+  // Offre résidents : consommée à l'autorisation du paiement, une seule fois par
+  // e-mail normalisé. Deuxième demande remisée autorisée en parallèle :
+  // signalée, l'acceptation admin la bloquera. Le prix n'est jamais modifié.
+  if (isResidentOfferEnabled()) {
+    const residentBookings = await prisma.booking.findMany({
+      where: { id: { in: bookingIds }, discountSource: "RESIDENT" },
+      select: { id: true, clientId: true },
+    });
+    for (const booking of residentBookings) {
+      try {
+        if (await consumeResidentOfferAfterAuthorization(booking) === "CONFLICT") {
+          console.warn("[offre résidents] demande signalée :", booking.id);
+        }
+      } catch (error) {
+        // L'acceptation admin consomme ou refuse de toute façon l'offre.
+        console.error("Consommation offre résidents impossible :", error);
+      }
+    }
+  }
+
+  // Code de retour : code et crédit consommés ensemble à l'autorisation du
+  // paiement, une seule fois par client. Retour de paiement répété : rien de
+  // plus n'est débité. Autre demande déjà servie : signalée, l'acceptation
+  // admin la bloquera. Le prix n'est jamais modifié.
+  if (isReturnCodeEnabled()) {
+    const returnCodeBookings = await prisma.booking.findMany({
+      where: { id: { in: bookingIds }, discountSource: "RETURN_CODE" },
+      select: { id: true, clientId: true, returnCodePlan: true },
+    });
+    for (const booking of returnCodeBookings) {
+      const plan = parseReturnCodePlan(booking.returnCodePlan);
+      if (!plan) continue;
+      try {
+        if (await consumeReturnCodeAfterAuthorization({ id: booking.id, clientId: booking.clientId, plan }) === "CONFLICT") {
+          console.warn("[code de retour] demande signalée :", booking.id);
+        }
+      } catch (error) {
+        // L'acceptation admin consomme ou refuse de toute façon le code.
+        console.error("Consommation code de retour impossible :", error);
+      }
     }
   }
 
@@ -928,6 +992,11 @@ async function storeCheckoutDepositPlan(
 async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
   if (isHoursGapMetadata(session.metadata)) {
     await handleHoursGapCheckoutExpired(session);
+    return;
+  }
+
+  if (isExtraNightMetadata(session.metadata)) {
+    await handleExtraNightCheckoutExpired(session);
     return;
   }
 

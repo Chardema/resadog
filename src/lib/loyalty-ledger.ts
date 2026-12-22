@@ -48,8 +48,9 @@ async function awardBookingRecord(db: LoyaltyDb, booking: LoyaltyBooking) {
   if (existing) return null;
 
   const amount = loyaltyAmountForBooking(booking);
-  const isPremium = booking.notes?.includes("Premium actif") ||
-    booking.notes?.includes("Avantage Premium") ||
+  // Mentions écrites par le serveur, toujours en début de ligne : le même texte
+  // ailleurs dans la note (adresse saisie par le client) ne compte pas.
+  const isPremium = /(?:^|\n)(?:Premium actif|Avantage Premium):/.test(booking.notes ?? "") ||
     booking.client?.subscription?.status === "ACTIVE";
   const multiplier = isPremium ? 2 : 1;
   const paws = calculatePawsEarned(amount, isPremium);

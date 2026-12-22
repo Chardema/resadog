@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
@@ -7,9 +8,22 @@ import { distributedRateLimit } from "@/lib/rate-limit";
 import { buildSpecialRequests, extractServiceDetails, stripServiceDetails } from "@/lib/booking-details";
 import { getFirstBookingOfferFinalAmount, resolveBookingTotal } from "@/lib/booking-discounts";
 import { getFirstBookingEligibility } from "@/lib/first-booking-offer";
+import { getBookingExtraNightDiscount, isExtraNightEnabled } from "@/lib/extra-night";
+import {
+  assessIsolatedNightInDb,
+} from "@/lib/nuit-isolee-server";
+import { hasIsolatedNightChanged, isIsolatedNightEnabled, ISOLATED_NIGHT_CHANGED_CODE } from "@/lib/nuit-isolee";
+import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
+import { getReferralFinalAmount, isReferralEnabled } from "@/lib/parrainage";
+import { getRefereeOffer, linkReferralBooking } from "@/lib/parrainage-server";
+import { checkResidentCommune, getResidentFinalAmount, isResidentOfferEnabled, isResidentOfferService } from "@/lib/residents";
+import { getResidentOfferUsageForUser } from "@/lib/residents-server";
+import { getReturnCodeFloorNote, isReturnCodeEnabled, RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
+import { quoteReturnCodeForUser } from "@/lib/code-retour-server";
+import { getReturnCodeText } from "@/lib/code-retour-texts";
 import { getStoredPricingSummary } from "@/lib/booking-pricing-summary";
 import { parisAppointment } from "@/lib/booking-dates";
-import { calculateBookingPrice, calculateSameDayDurationMinutes, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
+import { calculateBookingPrice, calculateSameDayDurationMinutes, getIsolatedNightDiscount, isValidDayCareSchedule, MAX_VISIT_DURATION_MINUTES } from "@/lib/pricing";
 import { calculateCouponDiscount, getCouponRefusal } from "@/lib/coupon-pricing";
 import { hasExpectedTotalChanged, PRICE_CHANGED_CODE, type CouponReasonCode, type CouponRefusal } from "@/lib/coupon-codes";
 import { getServicePetLimitError, isHourlyServiceType, isOvernightServiceType, SERVICE_TYPES } from "@/lib/services";
@@ -83,6 +97,16 @@ const createBookingSchema = z.object({
   expectFirstBookingOffer: z.boolean().optional(),
   // Total affiché par la page : seulement comparé au total calculé ici.
   expectedTotal: z.number().nonnegative().optional(),
+  // Nuit supplémentaire cochée dans le tunnel : dates déjà prolongées.
+  extraNight: z.enum(["BEFORE", "AFTER"]).optional(),
+  // Nuit isolée : le navigateur affichait la remise. Le serveur décide seul.
+  expectIsolatedNight: z.boolean().optional(),
+  // Offre résidents : adresse de résidence déclarée. Commune et usage unique
+  // sont vérifiés ici ; rien n'est consommé avant l'autorisation du paiement.
+  residentAddress: z.string().trim().min(1).max(300).optional(),
+  // Code de retour saisi : bénéficiaire, code et crédit vérifiés ici ; rien
+  // n'est consommé avant l'autorisation du paiement ou l'acceptation.
+  returnCode: z.string().trim().min(1).max(40).optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -311,6 +335,46 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Le tarif de cette réservation est invalide" }, { status: 400 });
     }
 
+    // Nuit supplémentaire : remise de la nuit en candidat du non-cumul,
+    // recalculée ici. Réglage coupé ou choix non recevable : refus, rien n'est créé.
+    const extraNightDiscount = validatedData.extraNight
+      ? getBookingExtraNightDiscount({
+          enabled: isExtraNightEnabled(),
+          side: validatedData.extraNight,
+          serviceType,
+          pets: pricingContextPets,
+          startDate,
+          endDate,
+          startTime,
+          endTime,
+          extendedQuantity: priceResult.quantity,
+          requestedAt,
+        })
+      : null;
+    if (validatedData.extraNight && extraNightDiscount === null) {
+      return NextResponse.json(
+        {
+          error: "La nuit supplémentaire n’est pas disponible pour cette demande. Retirez-la, puis validez de nouveau.",
+          code: "EXTRA_NIGHT_UNAVAILABLE",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Nuit isolée : éligibilité lue dans le calendrier réel (nuits voisines),
+    // jamais fournie par le navigateur.
+    const isolatedNight = await assessIsolatedNightInDb(prisma, {
+      enabled: isIsolatedNightEnabled(),
+      serviceType,
+      pets: pets.map((pet) => ({ id: pet.id, species: pet.species })),
+      startDate,
+      endDate,
+      startTime,
+      quantity: priceResult.quantity,
+      now: requestedAt,
+    });
+    const isolatedNightDiscount = isolatedNight.eligible ? isolatedNight.discount : null;
+
     // Les remises de grille (long séjour, offres), les coupons et Premium ne se cumulent pas.
     // Toutes les options sont comparées au même prix avant remises de toute la réservation
     // et la plus avantageuse est retenue.
@@ -362,11 +426,56 @@ export async function POST(request: NextRequest) {
     // Offre 1re réservation : éligibilité décidée ici uniquement (compte, e-mail
     // vérifié, aucune réservation consommante), en concurrence avec le reste.
     const firstBooking = await getFirstBookingEligibility({ userId: session.user.id, serviceType, requestedAt });
-    const resolveWithFirstBooking = (eligible: boolean) => resolveBookingTotal({
+    // Parrainage : avantage du filleul décidé ici uniquement (code rattaché,
+    // avantage non échu, première garde, seuil hors options et suppléments).
+    // Réglage coupé : aucune requête, aucun candidat.
+    const referralOffer = isReferralEnabled() ? await getRefereeOffer(session.user.id, requestedAt) : null;
+    const referralFinalAmount = getReferralFinalAmount({ active: referralOffer?.active === true, price: priceResult });
+    // Offre résidents : commune lue dans l'adresse déclarée (sans justificatif),
+    // usage unique par e-mail normalisé. Réglage coupé ou adresse absente :
+    // aucune requête, aucun candidat.
+    const residentCommune = isResidentOfferEnabled() && validatedData.residentAddress && isResidentOfferService(serviceType)
+      ? checkResidentCommune(validatedData.residentAddress)
+      : null;
+    const residentUsage = residentCommune === "MATCH" ? await getResidentOfferUsageForUser(session.user.id) : null;
+    const residentFinalAmount = getResidentFinalAmount({
+      enabled: residentCommune !== null,
+      serviceType,
+      commune: residentCommune,
+      available: residentUsage === "AVAILABLE",
+      price: priceResult,
+    });
+    // Code de retour : bénéficiaire identifié ici (compte connecté), une nuit
+    // d'hébergement, un seul animal. Réglage coupé ou code absent : aucune
+    // requête, aucun candidat. Refus : rien n'est créé, message sans détail (C3).
+    const returnCodeQuote = isReturnCodeEnabled() && validatedData.returnCode
+      ? await quoteReturnCodeForUser({
+          userId: session.user.id,
+          code: validatedData.returnCode,
+          now: requestedAt,
+          serviceType,
+          pets,
+          price: priceResult,
+        })
+      : null;
+    if (returnCodeQuote && !returnCodeQuote.ok) {
+      console.info("[code de retour] refusé :", returnCodeQuote.reason);
+      return NextResponse.json(
+        { error: getReturnCodeText("fr", "c3"), code: RETURN_CODE_LOST_CODE },
+        { status: 409 }
+      );
+    }
+    const returnCodePlan = returnCodeQuote?.ok ? returnCodeQuote.plan : null;
+    const resolveWithFirstBooking = (eligible: boolean, isolatedDiscount: number | null = isolatedNightDiscount) => resolveBookingTotal({
       price: priceResult,
       firstBookingFinalAmount: getFirstBookingOfferFinalAmount({ serviceType, priceBeforeDiscounts, eligible }),
       coupon: couponCandidate,
       isPremium,
+      extraNightDiscount,
+      isolatedNightDiscount: isolatedDiscount,
+      referralFinalAmount,
+      residentFinalAmount,
+      returnCode: returnCodeQuote?.ok ? returnCodeQuote.candidate : null,
     });
     const { selected: selectedDiscount, finalTotal, storedDiscount } = resolveWithFirstBooking(firstBooking.eligible);
 
@@ -384,6 +493,26 @@ export async function POST(request: NextRequest) {
             : "L’offre 1re réservation ne s’applique plus à votre compte, le total a donc changé. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
           code: "FIRST_BOOKING_OFFER_CHANGED",
           firstBookingEligible: firstBooking.eligible,
+        },
+        { status: 409 }
+      );
+    }
+    // Nuit isolée : le navigateur affichait la remise, une nuit voisine s'est
+    // libérée depuis. Rien n'est créé : nouveau total, nouvel accord (I3).
+    if (
+      pets.length === 1
+      && hasIsolatedNightChanged({
+        browserExpects: validatedData.expectIsolatedNight === true,
+        eligible: isolatedNight.eligible,
+        totalWith: resolveWithFirstBooking(firstBooking.eligible, getIsolatedNightDiscount(pets[0].species)).finalTotal,
+        totalWithout: finalTotal,
+      })
+    ) {
+      return NextResponse.json(
+        {
+          error: getIsolatedNightText("fr", "i3"),
+          code: ISOLATED_NIGHT_CHANGED_CODE,
+          newTotal: finalTotal,
         },
         { status: 409 }
       );
@@ -418,13 +547,31 @@ export async function POST(request: NextRequest) {
       : `Détail facturation: prix net ${finalTotal.toFixed(2)} EUR`;
 
     const bookingSpecialRequests = buildSpecialRequests(notes, serviceDetails);
+    // Texte du client recopié dans la note : sur une seule ligne, les mentions
+    // relues ensuite sont toujours en début de ligne.
+    const residentAddressNote = validatedData.residentAddress?.replace(/\s+/g, " ");
     const bookingNotes = [
       paymentMethod ? `Mode de paiement: ${paymentMethod}` : null,
       selectedDiscount.appliedCouponCode ? `Code promo: ${selectedDiscount.appliedCouponCode}` : null,
       isPremium ? "Premium actif: Pattes doublées" : null,
       premiumDiscount ? `Avantage Premium: -${premiumDiscount.discountAmount}€` : null,
+      validatedData.extraNight === "BEFORE" ? "Nuit supplémentaire : avant la garde" : null,
+      validatedData.extraNight === "AFTER" ? "Nuit supplémentaire : après la garde" : null,
+      selectedDiscount.source === "ISOLATED_NIGHT" ? "Nuit isolée: -15 % sur cette nuit" : null,
+      selectedDiscount.source === "REFERRAL" ? `Parrainage: -${selectedDiscount.discountAmount}€` : null,
+      selectedDiscount.source === "RESIDENT" ? `Offre résidents Bussy-Saint-Georges: -${selectedDiscount.discountAmount}€ (commune déclarée par le client, essai, sans justificatif) ; adresse: ${residentAddressNote}` : null,
+      selectedDiscount.source === "RETURN_CODE" && returnCodePlan
+        ? `Code Bon retour ${returnCodePlan.code}: -${(returnCodePlan.codeDiscountCents / 100).toFixed(2)}€ sur une nuit${selectedDiscount.returnCodeCreditUsedCents > 0 ? ` ; crédit parrainage utilisé -${(selectedDiscount.returnCodeCreditUsedCents / 100).toFixed(2)}€, reste ${(returnCodePlan.creditRemainingCents / 100).toFixed(2)}€` : ""}`
+        : null,
+      selectedDiscount.source === "RETURN_CODE" && returnCodePlan ? getReturnCodeFloorNote(returnCodePlan) : null,
       invoicePricingNote + (priceResult.lastMinuteFee > 0 ? " ; supplément réservation de dernière minute 10.00 EUR inclus, après remises" : ""),
     ].filter(Boolean).join("\n") || null;
+
+    // Calcul du code de retour enregistré sur la demande, relu au paiement et
+    // à l'acceptation. Réglage coupé : colonne non touchée.
+    const returnCodeData = isReturnCodeEnabled()
+      ? { returnCodePlan: selectedDiscount.source === "RETURN_CODE" && returnCodePlan ? returnCodePlan : Prisma.DbNull }
+      : {};
 
     const pendingDuplicateCandidates = await prisma.booking.findMany({
       where: {
@@ -472,12 +619,14 @@ export async function POST(request: NextRequest) {
           totalPrice: finalTotal,
           depositAmount: finalTotal,
           ...storedDiscount,
+          ...returnCodeData,
         },
         include: {
           pets: { select: { name: true, breed: true } },
           client: { select: { name: true, email: true } },
         },
       });
+      if (referralOffer?.active && referralFinalAmount !== null) await linkReferralBooking(referralOffer.referralId, booking.id);
 
       return NextResponse.json({
         success: true,
@@ -602,6 +751,7 @@ export async function POST(request: NextRequest) {
           depositPaid: false,
           depositAmount: finalTotal,
           ...storedDiscount,
+          ...returnCodeData,
           specialRequests: bookingSpecialRequests,
           notes: bookingNotes,
           clientId: session.user.id,
@@ -615,6 +765,8 @@ export async function POST(request: NextRequest) {
           client: { select: { name: true, email: true } },
         },
     });
+    // Garde retenue pour le crédit du parrain, quel que soit l'avantage retenu.
+    if (referralOffer?.active && referralFinalAmount !== null) await linkReferralBooking(referralOffer.referralId, booking.id);
 
     return NextResponse.json({
       success: true,

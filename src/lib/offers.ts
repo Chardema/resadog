@@ -10,6 +10,7 @@
 
 import type { Locale } from "@/lib/i18n-core";
 import type { WeekdayOfferExclusion } from "@/lib/offer-calendar";
+import { RETURN_CODE_NAME } from "@/lib/code-retour-texts";
 
 export type OfferKey = "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK";
 export type OfferSwitch = { enabled: boolean; launchAt: Date | null };
@@ -68,7 +69,7 @@ export function hasLiveOffer(now = new Date(), config: OffersConfig = OFFERS) {
 
 // --- Sources et libellés de remise -----------------------------------------
 
-export type DiscountSource = "NONE" | "LONG_STAY" | "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK" | "PREMIUM" | "COUPON";
+export type DiscountSource = "NONE" | "LONG_STAY" | "WEEKDAY" | "FIRST_BOOKING" | "DAY_PACK" | "PREMIUM" | "COUPON" | "EXTRA_NIGHT" | "ISOLATED_NIGHT" | "REFERRAL" | "RESIDENT" | "RETURN_CODE";
 export type GridDiscountSource = "LONG_STAY" | "WEEKDAY" | "DAY_PACK";
 
 export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, string> = {
@@ -78,6 +79,16 @@ export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, str
   DAY_PACK: "Forfait garderie 5 jours",
   PREMIUM: "Avantage Premium -10 %",
   COUPON: "Code promo",
+  // Nuit supplémentaire : remise de la seule période ajoutée.
+  EXTRA_NIGHT: "−20 % sur cette nuit",
+  // Nuit isolée : libellé de la planche.
+  ISOLATED_NIGHT: "Nuit isolée · −15 %",
+  // Parrainage : libellé de la planche.
+  REFERRAL: "Remise de parrainage",
+  // Résidents de Bussy-Saint-Georges : libellé de la planche.
+  RESIDENT: "Offre résidents (−10 %)",
+  // Code Bon retour : nom écrit une seule fois.
+  RETURN_CODE: RETURN_CODE_NAME,
 };
 
 // Libellé de la remise d'un code promo, écrit dans chaque langue autour du

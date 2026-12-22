@@ -2,9 +2,14 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import { FIRST_BOOKING_OFFER_CHANGED_CODE, PRICE_CHANGED_CODE } from "@/lib/coupon-codes";
+import { ISOLATED_NIGHT_CHANGED_CODE, ISOLATED_NIGHT_LOST_CODE } from "@/lib/nuit-isolee";
+import { REFERRAL_LOST_CODE } from "@/lib/parrainage";
+import { RESIDENT_LOST_CODE } from "@/lib/residents";
+import { RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
 import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
+import type { ExtraNightSide } from "@/lib/pricing";
 import { getBalanceMandateRequiredError, type toPaymentPlanLocale } from "@/lib/payment-plan-text";
 import { getUniqueVisitDates, getValidVisitSlots, isHourlyService } from "./bookingShared";
 import type { useCouponCodes } from "./useCouponCodes";
@@ -34,6 +39,14 @@ export function useBookingSubmit({
   visitSlots,
   calculateLastMinuteTotal,
   firstBookingApplies,
+  extraNightSide,
+  isolatedNightStartDate,
+  setIsolatedNightDeclined,
+  onReferralLost,
+  residentAddress,
+  onResidentLost,
+  returnCode,
+  onReturnCodeLost,
   calculateTotalPrice,
   couponStatus,
   petConfigs,
@@ -70,6 +83,20 @@ export function useBookingSubmit({
   visitSlots: VisitSlot[];
   calculateLastMinuteTotal: () => number;
   firstBookingApplies: boolean;
+  extraNightSide: ExtraNightSide | null;
+  // Date de la nuit isolée affichée avec sa remise (null sinon).
+  isolatedNightStartDate: string | null;
+  setIsolatedNightDeclined: (declined: { startDate: string; previousTotal: number }) => void;
+  // Parrainage perdu au paiement (code expiré ou première garde consommée).
+  onReferralLost: (reason: "EXPIRED" | "NOT_FIRST") => void;
+  // Offre résidents affichée : adresse déclarée, revérifiée par le serveur.
+  residentAddress: string | null;
+  // Offre résidents consommée par une autre demande avant le paiement.
+  onResidentLost: () => void;
+  // Code de retour validé : bénéficiaire, code et crédit revérifiés par le serveur.
+  returnCode: string | null;
+  // Code de retour refusé à la création ou perdu avant le paiement (C3).
+  onReturnCodeLost: () => void;
   calculateTotalPrice: () => number;
   couponStatus: CouponCodes["couponStatus"];
   petConfigs: Record<string, DateConfig>;
@@ -135,6 +162,14 @@ export function useBookingSubmit({
             serviceType: formData.serviceType,
             expectedLastMinuteFee: calculateLastMinuteTotal(),
             expectFirstBookingOffer: firstBookingApplies,
+            // Dates déjà prolongées : le serveur recalcule la remise de la nuit.
+            ...(extraNightSide ? { extraNight: extraNightSide } : {}),
+            // Remise affichée : le serveur reste seul juge de la nuit isolée.
+            ...(isolatedNightStartDate ? { expectIsolatedNight: true } : {}),
+            // Offre résidents : commune et usage unique décidés par le serveur.
+            ...(residentAddress ? { residentAddress } : {}),
+            // Code de retour : le serveur compare et retient la meilleure offre.
+            ...(returnCode ? { returnCode } : {}),
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,
@@ -193,19 +228,30 @@ export function useBookingSubmit({
                 body: JSON.stringify(bookingData),
              });
              const data = await res.json();
-             if (!res.ok && (data.code === PRICE_CHANGED_CODE || data.code === FIRST_BOOKING_OFFER_CHANGED_CODE)) {
+             if (!res.ok && (data.code === PRICE_CHANGED_CODE || data.code === FIRST_BOOKING_OFFER_CHANGED_CODE || data.code === ISOLATED_NIGHT_CHANGED_CODE)) {
                // Rien n'est créé. Le serveur fait foi : le récapitulatif est
                // recalculé, un seul message (collé à la barre) et le bouton
                // devient « Voir le nouveau total ».
                if (data.code === PRICE_CHANGED_CODE) {
                  setBookingConflict({ code: PRICE_CHANGED_CODE, newTotal: Number(data.newTotal) || 0 });
                  retryCouponRevalidation();
+               } else if (data.code === ISOLATED_NIGHT_CHANGED_CODE) {
+                 // Voisine libérée : la remise ne s'applique plus, nouveau total
+                 // affiché et accord redemandé.
+                 if (isolatedNightStartDate) setIsolatedNightDeclined({ startDate: isolatedNightStartDate, previousTotal: finalDisplayedTotal });
+                 setBookingConflict({ code: ISOLATED_NIGHT_CHANGED_CODE, message: "", newTotal: Number(data.newTotal) || 0 });
                } else {
                  setFirstBookingEligible(data.firstBookingEligible === true);
                  setBookingConflict({ code: FIRST_BOOKING_OFFER_CHANGED_CODE, message: typeof data.error === "string" ? data.error : "" });
                }
                setReviewTotalPending(true);
                setPricingNow(new Date());
+               setIsLoading(false);
+               return;
+             }
+             if (!res.ok && data.code === RETURN_CODE_LOST_CODE) {
+               // Rien n'est créé : C3, prix sans le code, le client revalide.
+               onReturnCodeLost();
                setIsLoading(false);
                return;
              }
@@ -259,6 +305,29 @@ export function useBookingSubmit({
           // Droit perdu avant paiement : nouveau prix affiché, le client revalide
           // (une nouvelle demande est créée au prix sans l'offre).
           setFirstBookingEligible(false);
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === ISOLATED_NIGHT_LOST_CODE) {
+          // Voisine libérée avant paiement : prix sans la remise, le client revalide.
+          if (isolatedNightStartDate) setIsolatedNightDeclined({ startDate: isolatedNightStartDate, previousTotal: finalDisplayedTotal });
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === REFERRAL_LOST_CODE) {
+          // Avantage du filleul perdu avant paiement : prix sans la remise, le
+          // client revalide (une nouvelle demande est créée).
+          onReferralLost(dataCheckout.reason === "EXPIRED" ? "EXPIRED" : "NOT_FIRST");
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === RESIDENT_LOST_CODE) {
+          // Offre résidents déjà utilisée : prix sans la remise, le client
+          // revalide (une nouvelle demande est créée).
+          onResidentLost();
+          setServerDepositPlan(null);
+        }
+        if (!resCheckout.ok && dataCheckout.code === RETURN_CODE_LOST_CODE) {
+          // Code ou crédit pris par une autre demande : rien n'est débité, prix
+          // sans le code, le client revalide (une nouvelle demande est créée).
+          onReturnCodeLost();
           setServerDepositPlan(null);
         }
         if (!resCheckout.ok) throw new Error(dataCheckout.error);

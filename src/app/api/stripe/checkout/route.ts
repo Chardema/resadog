@@ -14,6 +14,18 @@ import {
 } from "@/lib/checkout-attempts";
 import { getPetProfileCompletion, isPetBirthDateVerified } from "@/lib/pets";
 import { recheckFirstBookingAtCheckout } from "@/lib/first-booking-offer";
+import { ISOLATED_NIGHT_LOST_CODE, ISOLATED_NIGHT_TAKEN_CODE } from "@/lib/nuit-isolee";
+import { recheckIsolatedNightInDb } from "@/lib/nuit-isolee-server";
+import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
+import { REFERRAL_LOST_CODE } from "@/lib/parrainage";
+import { recheckReferralAtCheckout } from "@/lib/parrainage-server";
+import { getReferralText } from "@/lib/parrainage-texts";
+import { RESIDENT_LOST_CODE } from "@/lib/residents";
+import { recheckResidentOfferAtCheckout } from "@/lib/residents-server";
+import { getResidentText } from "@/lib/residents-texts";
+import { RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
+import { readReturnCodePlan, recheckReturnCodeAtCheckout } from "@/lib/code-retour-server";
+import { getReturnCodeText } from "@/lib/code-retour-texts";
 import {
   BOOKING_INVOICE_VERSION,
   getLegalDocumentVersion,
@@ -199,6 +211,92 @@ export async function POST(request: NextRequest) {
           error: "L’offre 1re réservation ne s’applique plus : une autre de vos réservations a déjà été payée ou acceptée. Vérifiez le nouveau prix dans le récapitulatif, puis validez de nouveau.",
           code: "FIRST_BOOKING_OFFER_LOST",
         },
+        { status: 409 }
+      );
+    }
+
+    // Demandes déjà remisées : recontrôlées même si leur réglage a été coupé
+    // depuis, comme à l'acceptation.
+    // Parrainage : avantage du filleul revérifié avant toute session (échéance,
+    // première garde sous verrou). Perdu : la session ouverte est expirée et le
+    // client revalide le nouveau prix (nouvelle demande).
+    for (const booking of bookings) {
+      if (booking.discountSource !== "REFERRAL") continue;
+      const outcome = await recheckReferralAtCheckout(booking, new Date());
+      if (outcome === "OK") continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte du parrainage:", expireError);
+        });
+      }
+      return NextResponse.json(
+        {
+          error: getReferralText("fr", outcome === "EXPIRED" ? "p3a" : "p3c"),
+          code: REFERRAL_LOST_CODE,
+          reason: outcome,
+        },
+        { status: 409 }
+      );
+    }
+
+    // Offre résidents : usage unique revérifié sous verrou avant toute session,
+    // y compris la réutilisation d'une session ouverte. Déjà consommée par une
+    // autre demande : la session ouverte est expirée, aucun paiement n'est
+    // lancé et le client revalide le prix sans la remise (R4).
+    for (const booking of bookings) {
+      if (booking.discountSource !== "RESIDENT") continue;
+      if (await recheckResidentOfferAtCheckout(booking)) continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte de l’offre résidents:", expireError);
+        });
+      }
+      return NextResponse.json(
+        { error: getResidentText("fr", "r4"), code: RESIDENT_LOST_CODE },
+        { status: 409 }
+      );
+    }
+
+    // Code de retour : code et crédit prévus revérifiés sous verrou avant toute
+    // session, y compris la réutilisation d'une session ouverte. Pris par une
+    // autre demande ou crédit plus disponible : la session ouverte est expirée,
+    // aucun paiement n'est lancé et rien n'est débité (C3).
+    for (const booking of bookings) {
+      if (booking.discountSource !== "RETURN_CODE") continue;
+      const plan = await readReturnCodePlan(booking.id);
+      if (plan && await recheckReturnCodeAtCheckout({ id: booking.id, clientId: booking.clientId, plan })) continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte du code de retour:", expireError);
+        });
+      }
+      return NextResponse.json(
+        { error: getReturnCodeText("fr", "c3"), code: RETURN_CODE_LOST_CODE },
+        { status: 409 }
+      );
+    }
+
+    // Nuit isolée : la nuit choisie et ses deux voisines sont relues avant toute
+    // session, y compris la réutilisation d'une session ouverte. Nuit prise ou
+    // voisine libérée : la session ouverte est expirée, aucun paiement n'est
+    // lancé et le client revalide le prix affiché.
+    for (const booking of bookings) {
+      if (booking.discountSource !== "ISOLATED_NIGHT") continue;
+      const outcome = await recheckIsolatedNightInDb(prisma, booking);
+      if (outcome === "OK") continue;
+      const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
+      if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {
+        await stripe.checkout.sessions.expire(openAttempt.stripeSessionId).catch((expireError) => {
+          console.error("Session Checkout non expirée après perte de la nuit isolée:", expireError);
+        });
+      }
+      return NextResponse.json(
+        outcome === "TAKEN"
+          ? { error: getIsolatedNightText("fr", "n3"), code: ISOLATED_NIGHT_TAKEN_CODE }
+          : { error: getIsolatedNightText("fr", "i3"), code: ISOLATED_NIGHT_LOST_CODE },
         { status: 409 }
       );
     }

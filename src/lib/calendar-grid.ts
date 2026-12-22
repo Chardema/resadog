@@ -112,6 +112,21 @@ export function selectDate(rules: CalendarRules, selection: CalendarSelection, d
   };
 }
 
+/**
+ * Clic refusé sur une période dont au moins une date est prise : la période
+ * demandée (arrivée et départ, ou le seul jour), pour proposer une alerte de
+ * disponibilité. `null` hors du calendrier ou si rien n'est pris.
+ */
+export function refusedRange(rules: CalendarRules, selection: CalendarSelection, date: string) {
+  if (!isInWindow(date, rules)) return null;
+  const candidate = selection.awaitingEnd && date > selection.start
+    ? { start: selection.start, end: date }
+    : { start: date, end: rules.mode === "nights" ? addCalendarDays(date, 1) : date };
+  if (candidate.end > rules.max) return null;
+  const taken = requiredFreeDates(rules.mode, candidate.start, candidate.end).some((day) => rules.unavailable.has(day));
+  return taken ? candidate : null;
+}
+
 /** Départ d'une sélection de `duration` nuits (hébergement) ou jours (garderie, garde à domicile). */
 export function endForDuration(mode: CalendarSelectionMode, start: string, duration: number) {
   return addCalendarDays(start, mode === "nights" ? duration : duration - 1);

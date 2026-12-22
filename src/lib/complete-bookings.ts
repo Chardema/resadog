@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { validateCompletionSelection } from "@/lib/booking-completion";
 import { sendGoogleReviewForBookings } from "@/lib/google-review-requests";
+import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 
 export async function completeBookings(anchorId: string, selectedIds: string[]) {
   const ids = [...new Set(selectedIds)];
@@ -12,6 +13,8 @@ export async function completeBookings(anchorId: string, selectedIds: string[]) 
     if (updated.count !== active.length) throw new Error("Une réservation vient d’être modifiée. Rechargez la page.");
     return { bookings, completedCount: updated.count };
   });
+  // Parrainage : garde réalisée, le parrain est crédité si elle est aussi payée.
+  for (const id of ids) await creditReferralAfterEvent(id);
   try {
     const delivery = await sendGoogleReviewForBookings(result.bookings);
     return { success: true, completedCount: result.completedCount, bookingIds: ids, googleReviewEmailSent: true, googleReviewAlreadySent: delivery.alreadySent };

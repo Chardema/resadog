@@ -6,8 +6,19 @@ import { getServiceDisplayPrice } from "@/lib/pricing";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import type { BookingPricingSummary } from "@/lib/booking-pricing-summary";
+import type { ExtraNightEmailBlock } from "@/lib/extra-night-texts";
 import { getCouponDiscountLabel } from "@/lib/offers";
 import { translateFrenchText } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n-core";
+import {
+  alertServiceName,
+  alertSpeciesName,
+  alertText,
+  formatAlertDateSpan,
+  formatAlertDates,
+  formatAlertExpiration,
+} from "@/lib/availability-alert-texts";
+import type { AlertSearch } from "@/lib/availability-alert";
 import {
   AUTHORIZATION_EXPIRED_SUBJECT,
   AUTHORIZATION_REMINDER_SUBJECT,
@@ -149,7 +160,13 @@ async function writeLocalOutbox(payload: EmailPayload) {
   }
 }
 
-async function sendTransactionalEmail(payload: EmailPayload, idempotencyKey?: string) {
+// maskRecipientInLog : le journal ne garde que l'adresse masquée (alerte de
+// disponibilité, dont les coordonnées sont supprimées après l'envoi).
+async function sendTransactionalEmail(
+  payload: EmailPayload,
+  idempotencyKey?: string,
+  { maskRecipientInLog = false }: { maskRecipientInLog?: boolean } = {}
+) {
   const basePayload = {
     from: payload.from,
     to: payload.to,
@@ -173,6 +190,7 @@ async function sendTransactionalEmail(payload: EmailPayload, idempotencyKey?: st
     await recordEmailLog({
       payload,
       idempotencyKey,
+      maskRecipient: maskRecipientInLog,
       status: "FAILED",
       error: NON_PRODUCTION_EMAIL_ERROR,
     });
@@ -210,6 +228,7 @@ async function sendTransactionalEmail(payload: EmailPayload, idempotencyKey?: st
     await recordEmailLog({
       payload,
       idempotencyKey,
+      maskRecipient: maskRecipientInLog,
       resendId: result.data?.id,
       status: "SENT",
     });
@@ -219,6 +238,7 @@ async function sendTransactionalEmail(payload: EmailPayload, idempotencyKey?: st
     await recordEmailLog({
       payload,
       idempotencyKey,
+      maskRecipient: maskRecipientInLog,
       status: "FAILED",
       error: getErrorMessage(error),
     });
@@ -251,20 +271,23 @@ async function recordEmailLog({
   resendId,
   status,
   error,
+  maskRecipient = false,
 }: {
   payload: EmailPayload;
   idempotencyKey?: string;
   resendId?: string;
   status: "SENT" | "FAILED";
   error?: string;
+  maskRecipient?: boolean;
 }) {
+  const to = Array.isArray(payload.to) ? payload.to : [payload.to];
   try {
     await prisma.emailLog.create({
       data: {
         resendId,
         status,
         from: payload.from,
-        to: Array.isArray(payload.to) ? payload.to : [payload.to],
+        to: maskRecipient ? to.map(maskEmailAddress) : to,
         subject: payload.subject,
         idempotencyKey,
         error,
@@ -283,6 +306,7 @@ function emailLayout({
   accent = "#c66a2d",
   bilingualFooter = false,
   footerContact = true,
+  lang = "fr",
 }: {
   preview: string;
   title: string;
@@ -292,10 +316,12 @@ function emailLayout({
   bilingualFooter?: boolean;
   // Faux quand le corps dit déjà « Une question ? » : une seule fois par e-mail.
   footerContact?: boolean;
+  // Langue du corps, pour un e-mail écrit dans une seule langue.
+  lang?: Locale;
 }) {
   return `
     <!doctype html>
-    <html lang="fr">
+    <html lang="${lang}">
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -521,6 +547,21 @@ function getWelcomeRates() {
   };
 }
 
+// Nuit supplémentaire : proposition sans paiement, le bouton ouvre la page.
+function extraNightEmailHtml(block: ExtraNightEmailBlock, url: string) {
+  return `
+    <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; background:#fff7ed;">
+      <p style="margin:0; color:#9a3412; font-size:15px; font-weight:700; line-height:1.5;">${escapeHtml(block.heading)}</p>
+      <p style="margin:8px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(block.offer)}</p>
+      ${block.times ? `<p style="margin:4px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(block.times)}</p>` : ""}
+      ${actionButton(block.button, url, "#9a3412")}
+    </div>
+  `;
+}
+
+const extraNightEmailText = (block: ExtraNightEmailBlock, url: string) =>
+  ["", block.heading, block.offer, ...(block.times ? [block.times] : []), `${block.button} : ${url}`];
+
 export const sendBookingConfirmationEmail = async (
   email: string,
   userName: string,
@@ -533,10 +574,14 @@ export const sendBookingConfirmationEmail = async (
     bookingId?: string;
     serviceAddress?: string;
     pricingSummary?: BookingPricingSummary | null;
+    // Réglage NUIT_SUPPLEMENTAIRE_ACTIVE seulement (getExtraNightEmailOffer).
+    extraNight?: { path: string; fr: ExtraNightEmailBlock; en: ExtraNightEmailBlock } | null;
   },
   options?: { idempotencyKey?: string }
 ) => {
   try {
+    const extraNight = bookingDetails.extraNight ?? null;
+    const extraNightUrl = extraNight ? `${APP_URL}${extraNight.path}` : "";
     const rows = [
       ...(bookingDetails.bookingId ? [{ label: "Réservation", value: `#${bookingDetails.bookingId.slice(-8).toUpperCase()}` }] : []),
       { label: "Animal", value: bookingDetails.petName },
@@ -578,6 +623,7 @@ export const sendBookingConfirmationEmail = async (
             ...BOOKING_ITEMS_FR.map((item) => `- ${item}`),
             "",
             `Nous vous recontactons si nécessaire avant l'arrivée de ${bookingDetails.petName}.`,
+            ...(extraNight ? extraNightEmailText(extraNight.fr, extraNightUrl) : []),
           ],
           rows,
           url: `${APP_URL}/dashboard`,
@@ -593,6 +639,7 @@ export const sendBookingConfirmationEmail = async (
             ...BOOKING_ITEMS_EN.map((item) => `- ${item}`),
             "",
             `We will contact you if needed before ${bookingDetails.petName} arrives.`,
+            ...(extraNight ? extraNightEmailText(extraNight.en, extraNightUrl) : []),
           ],
           rows: rowsEn,
           url: `${APP_URL}/dashboard`,
@@ -623,6 +670,7 @@ export const sendBookingConfirmationEmail = async (
             Nous vous recontactons si nécessaire pour caler les derniers détails pratiques avant l'arrivée de ${escapeHtml(bookingDetails.petName)}.
           </p>
           ${actionButton("Voir ma réservation", `${APP_URL}/dashboard`, "#15803d")}
+          ${extraNight ? extraNightEmailHtml(extraNight.fr, extraNightUrl) : ""}
         `,
         childrenEn: `
           <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
@@ -641,6 +689,7 @@ export const sendBookingConfirmationEmail = async (
             We will contact you if needed to confirm the final practical details before ${escapeHtml(bookingDetails.petName)} arrives.
           </p>
           ${actionButton("View my booking", `${APP_URL}/dashboard`, "#15803d")}
+          ${extraNight ? extraNightEmailHtml(extraNight.en, extraNightUrl) : ""}
         `,
       }),
       replyTo: SUPPORT_EMAIL,
@@ -3383,3 +3432,122 @@ export const sendMorningRecapEmail = async (content: MorningRecapContent, idempo
     text: email.text,
   }, idempotencyKey);
 };
+
+// --- Alerte de disponibilité (planche 17, A3 à A7) ---
+// Un seul e-mail, dans la langue choisie à l'inscription. Le lien de recherche
+// ne contient qu'un jeton, jamais l'adresse.
+
+type AvailabilityAlertEmailInput = { locale: Locale; search: AlertSearch; unsubscribeUrl: string };
+
+const alertParagraph = (text: string) =>
+  `<p style="margin:0 0 14px; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(text)}</p>`;
+const alertNote = (text: string) =>
+  `<p style="margin:18px 0 0; color:#5f6b76; font-size:13px; line-height:1.6;">${escapeHtml(text)}</p>`;
+const alertUnsubscribe = (label: string, href: string) =>
+  `<p style="margin:18px 0 0; font-size:14px; line-height:1.6;"><a href="${escapeHtml(href)}" style="color:#5f6b76; text-decoration:underline;">${escapeHtml(label)}</a></p>`;
+const alertRowsLocale = (locale: Locale): PlanEmailLocale => (locale === "fr" ? "fr" : "en");
+
+function alertSubjectDates({ search, locale }: AvailabilityAlertEmailInput) {
+  const { debut, fin } = formatAlertDates(search.startDate, search.endDate, locale);
+  return { debut, fin };
+}
+
+export function buildAvailabilityAlertConfirmationEmail(input: AvailabilityAlertEmailInput & { confirmUrl: string }) {
+  const { locale, search } = input;
+  const text = (key: Parameters<typeof alertText>[1], values?: Record<string, string>) => alertText(locale, key, values);
+  const subject = text("confirmSubject", alertSubjectDates(input));
+  const rows = [
+    { label: text("search"), value: `${alertServiceName(search.serviceType, locale)} · ${alertSpeciesName(search.species, locale)}` },
+    { label: text("dates"), value: formatAlertDateSpan(search.startDate, search.endDate, locale, "long") },
+  ];
+  const html = emailLayout({
+    preview: subject,
+    title: subject,
+    subtitle: "",
+    footerContact: false,
+    lang: locale,
+    children: [
+      alertParagraph(text("confirmBody")),
+      detailRows(rows, alertRowsLocale(locale)),
+      actionButton(text("confirmButton"), input.confirmUrl),
+      alertUnsubscribe(text("unsubscribeLink"), input.unsubscribeUrl),
+      alertNote(text("confirmNote")),
+    ].join(""),
+  });
+  const colon = rowColon(alertRowsLocale(locale));
+  const plain = [
+    "La Patte Dorée",
+    subject,
+    "",
+    text("confirmBody"),
+    "",
+    ...rows.map((row) => `${row.label}${colon} ${row.value}`),
+    "",
+    `${text("confirmButton")}${colon} ${input.confirmUrl}`,
+    `${text("unsubscribeLink")}${colon} ${input.unsubscribeUrl}`,
+    "",
+    text("confirmNote"),
+  ].join("\n");
+  return { subject, html, text: plain };
+}
+
+export function buildAvailabilityAlertEmail(input: AvailabilityAlertEmailInput & { searchUrl: string; linkExpiresAt: Date }) {
+  const { locale, search } = input;
+  const text = (key: Parameters<typeof alertText>[1], values?: Record<string, string>) => alertText(locale, key, values);
+  const subject = text("alertSubject", alertSubjectDates(input));
+  const body = text("alertBody", { expiration: formatAlertExpiration(input.linkExpiresAt, locale) });
+  const rows = [
+    { label: text("service"), value: alertServiceName(search.serviceType, locale) },
+    { label: text("petLabel"), value: alertSpeciesName(search.species, locale) },
+    { label: text("dates"), value: formatAlertDateSpan(search.startDate, search.endDate, locale, "long") },
+  ];
+  const html = emailLayout({
+    preview: subject,
+    title: subject,
+    subtitle: "",
+    footerContact: false,
+    lang: locale,
+    children: [
+      alertParagraph(body),
+      detailRows(rows, alertRowsLocale(locale)),
+      actionButton(text("alertButton"), input.searchUrl, "#9a3412"),
+      alertUnsubscribe(text("unsubscribeLink"), input.unsubscribeUrl),
+      alertNote(text("alertNote")),
+    ].join(""),
+  });
+  const colon = rowColon(alertRowsLocale(locale));
+  const plain = [
+    "La Patte Dorée",
+    subject,
+    "",
+    body,
+    "",
+    ...rows.map((row) => `${row.label}${colon} ${row.value}`),
+    "",
+    `${text("alertButton")}${colon} ${input.searchUrl}`,
+    `${text("unsubscribeLink")}${colon} ${input.unsubscribeUrl}`,
+    "",
+    text("alertNote"),
+  ].join("\n");
+  return { subject, html, text: plain };
+}
+
+export async function sendAvailabilityAlertConfirmationEmail(
+  input: AvailabilityAlertEmailInput & { to: string; confirmUrl: string }
+) {
+  await sendTransactionalEmail(
+    { from: EMAIL_FROM, to: input.to, replyTo: SUPPORT_EMAIL, ...buildAvailabilityAlertConfirmationEmail(input) },
+    undefined,
+    { maskRecipientInLog: true }
+  );
+}
+
+export async function sendAvailabilityAlertEmail(
+  input: AvailabilityAlertEmailInput & { to: string; searchUrl: string; linkExpiresAt: Date; idempotencyKey: string }
+) {
+  await sendTransactionalEmail(
+    { from: EMAIL_FROM, to: input.to, replyTo: SUPPORT_EMAIL, ...buildAvailabilityAlertEmail(input) },
+    input.idempotencyKey,
+    { maskRecipientInLog: true }
+  );
+}

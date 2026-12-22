@@ -35,7 +35,10 @@ import {
   DOG_CARE_PERIOD_MINUTES,
   isValidDayCareSchedule,
   EXTRA_DURATION,
+  getExtraNightDiscount,
+  getIsolatedNightDiscount,
   type DayPackStatus,
+  type ExtraNightSide,
   type OfferPeriod,
 } from "@/lib/pricing";
 import {
@@ -99,7 +102,24 @@ import { useBookingSubmit } from "@/components/booking/useBookingSubmit";
 import { BookingStep1 } from "@/components/booking/BookingStep1";
 import { BookingStep2 } from "@/components/booking/BookingStep2";
 import { BookingStep3 } from "@/components/booking/BookingStep3";
+import { ExtraNightOption } from "@/components/booking/ExtraNightOption";
+import { useIsolatedNightEnabled } from "@/components/nuit-isolee/IsolatedNightFlag";
+import { IsolatedNightProbe } from "@/components/nuit-isolee/IsolatedNightProbe";
+import { IsolatedNightSummary } from "@/components/nuit-isolee/IsolatedNightSummary";
+import { useReferralOffer } from "@/components/parrainage/useReferralOffer";
+import { useReferralEnabled } from "@/components/parrainage/ReferralFlag";
+import { ReferralSummary, type ReferralSummaryState } from "@/components/parrainage/ReferralSummary";
+import { getReferralFinalAmount, meetsReferralThreshold, REFERRAL_CREDIT_CODE_PREFIX } from "@/lib/parrainage";
+import { useResidentOffer } from "@/components/residents/useResidentOffer";
+import { ResidentOffer } from "@/components/residents/ResidentOffer";
+import { checkResidentCommune, getResidentFinalAmount, getResidentOfferState, isResidentOfferService } from "@/lib/residents";
+import { ISOLATED_NIGHT_CHANGED_CODE, isInIsolatedNightWindow, isSingleNightStay } from "@/lib/nuit-isolee";
+import { getIsolatedNightText } from "@/lib/nuit-isolee-texts";
+import { useExtraNightEnabled } from "@/components/extra-night/ExtraNightFlag";
 import { BookingBottomBar } from "@/components/booking/BookingBottomBar";
+import { useReturnCode } from "@/components/code-retour/useReturnCode";
+import { ReturnCodeOffer, type ReturnCodeOfferState } from "@/components/code-retour/ReturnCodeOffer";
+import { getReturnCodeCandidate, RETURN_CODE_SERVICE } from "@/lib/code-retour";
 
 const serviceDefaultTimes: Record<string, { startTime: string; endTime: string }> = {
   BOARDING: { startTime: boardingDefaultTime, endTime: boardingDefaultTime },
@@ -180,6 +200,20 @@ export default function BookingPage() {
     startTime: "18:00",
     endTime: "10:00",
   });
+
+  // Nuit supplémentaire ajoutée : dates d'origine gardées pour le retrait.
+  const extraNightEnabled = useExtraNightEnabled();
+  const [extraNight, setExtraNight] = useState<{
+    side: ExtraNightSide;
+    base: { startDate: string; endDate: string };
+    extended: { startDate: string; endDate: string };
+  } | null>(null);
+
+  // Nuit isolée : date jugée isolée par le calendrier public, et date pour
+  // laquelle le serveur a retiré la remise (voisine libérée).
+  const isolatedNightEnabled = useIsolatedNightEnabled();
+  const [isolatedNightEligibleFor, setIsolatedNightEligibleFor] = useState<string | null>(null);
+  const [isolatedNightDeclined, setIsolatedNightDeclined] = useState<{ startDate: string; previousTotal: number } | null>(null);
 
   // Passages individuels pour visites/promenades (Global)
   const [visitSlots, setVisitSlots] = useState<VisitSlot[]>([
@@ -508,6 +542,26 @@ export default function BookingPage() {
   ]); // Re-sync when switching mode
 
   const { firstBookingEligible, setFirstBookingEligible } = useFirstBookingOffer(status);
+  const referralEnabled = useReferralEnabled();
+  const { referralOffer, setReferralOffer } = useReferralOffer(status);
+  // Parrainage perdu au paiement : message et « Continuer sans code ».
+  const [referralLost, setReferralLost] = useState<"EXPIRED" | "NOT_FIRST" | null>(null);
+  // Offre résidents : adresse saisie (null : reprise de l'adresse de la
+  // visite), adresse vérifiée, et offre écartée volontairement par le client.
+  const { residentEnabled, residentUsage, setResidentUsage } = useResidentOffer(status);
+  const [residentAddressDraft, setResidentAddressDraft] = useState<string | null>(null);
+  const [residentCheckedAddress, setResidentCheckedAddress] = useState<string | null>(null);
+  const [residentDeclined, setResidentDeclined] = useState(false);
+  // Code de retour : champ dédié, validé par le serveur sans rien consommer.
+  const {
+    returnCodeEnabled,
+    returnCodeDraft,
+    setReturnCodeDraft,
+    returnCodeState,
+    applyReturnCode,
+    clearReturnCode,
+    markReturnCodeLost,
+  } = useReturnCode(status);
 
   const isPremium = usePremiumStatus(session);
 
@@ -709,6 +763,7 @@ export default function BookingPage() {
         breakdown: service?.unit || "unité",
         isPuppy: false,
         surchargeTotal: 0,
+        supplementTotal: 0,
         quantity: 0,
         unitPrice: 0,
         priceLines: [] as DisplayPriceLine[],
@@ -826,6 +881,8 @@ export default function BookingPage() {
         breakdown,
         isPuppy: isYoung,
         surchargeTotal: lastMinuteFee,
+        // Parrainage : suppléments (chiot, durée prolongée) exclus du seuil.
+        supplementTotal: petPrice.supplements + durationExtraTotal,
         quantity: petPrice.quantity,
         unitPrice: petPrice.unitPrice,
         priceLines,
@@ -860,6 +917,14 @@ export default function BookingPage() {
       ? { startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }
       : petConfigs[id];
     return sum + (pet && config ? calculatePriceDetailForPet(config, pet).surchargeTotal : 0);
+  }, 0);
+
+  const calculateSupplementsTotal = () => activePetIds.reduce((sum, id) => {
+    const pet = activePets.find(p => p.id === id);
+    const config = useSameDates
+      ? { startDate: formData.startDate, endDate: formData.endDate, startTime: formData.startTime, endTime: formData.endTime, visitSlots }
+      : petConfigs[id];
+    return sum + (pet && config ? calculatePriceDetailForPet(config, pet).supplementTotal : 0);
   }, 0);
 
   // Remise de grille retenue par le calcul serveur (long séjour, offre semaine…).
@@ -1296,6 +1361,79 @@ export default function BookingPage() {
     priceBeforeDiscounts: originalDisplayedTotal,
     eligible: firstBookingApplies,
   });
+  // Nuit supplémentaire : hébergement, un seul animal, mêmes dates. Active
+  // tant que les dates du formulaire sont celles de la garde prolongée ; une
+  // autre date choisie l'annule d'elle-même.
+  const extraNightPet = extraNightEnabled && !isSimulationMode && useSameDates
+    && formData.serviceType === "BOARDING" && formData.petIds.length === 1
+    ? activePets.find((pet) => pet.id === formData.petIds[0]) ?? null
+    : null;
+  const extraNightSide = extraNightPet && extraNight
+    && formData.startDate === extraNight.extended.startDate
+    && formData.endDate === extraNight.extended.endDate
+    ? extraNight.side
+    : null;
+  // Même candidat que resolveBookingTotal côté serveur.
+  const extraNightFinalAmount = extraNightSide && extraNightPet
+    ? (Math.round(originalDisplayedTotal * 100) - Math.round(getExtraNightDiscount(extraNightPet.species) * 100)) / 100
+    : null;
+  // Nuit isolée : même candidat que resolveBookingTotal côté serveur. Écartée
+  // dès que les dates ne sont plus une seule nuit, ou après un refus serveur.
+  const isolatedNightPet = isolatedNightEnabled && !isSimulationMode && useSameDates
+    && formData.serviceType === "BOARDING" && formData.petIds.length === 1
+    ? activePets.find((pet) => pet.id === formData.petIds[0]) ?? null
+    : null;
+  const isolatedNightActive = Boolean(
+    isolatedNightPet
+    && isolatedNightEligibleFor === formData.startDate
+    && isolatedNightDeclined?.startDate !== formData.startDate
+    && !extraNightSide
+    && isSingleNightStay({ serviceType: formData.serviceType, petCount: 1, startDate: formData.startDate, endDate: formData.endDate, quantity: 1 })
+    && isInIsolatedNightWindow({ startDate: formData.startDate, startTime: formData.startTime, now: pricingNow })
+  );
+  const isolatedNightDiscount = isolatedNightActive && isolatedNightPet ? getIsolatedNightDiscount(isolatedNightPet.species) : null;
+  const isolatedNightFinalAmount = isolatedNightDiscount !== null
+    ? (Math.round(originalDisplayedTotal * 100) - Math.round(isolatedNightDiscount * 100)) / 100
+    : null;
+  // Parrainage : même candidat que resolveBookingTotal côté serveur.
+  const referralPrice = { priceBeforeDiscounts: originalDisplayedTotal, supplements: calculateSupplementsTotal(), durationExtra: 0 };
+  const referralActive = !isSimulationMode && referralOffer?.active === true;
+  const referralFinalAmount = getReferralFinalAmount({ active: referralActive, price: referralPrice });
+  // Offre résidents : même candidat que resolveBookingTotal côté serveur (même
+  // prix hors options et suppléments). Une seule demande à la fois.
+  const residentCommune = residentCheckedAddress !== null ? checkResidentCommune(residentCheckedAddress) : null;
+  const residentState = residentEnabled && useSameDates
+    ? getResidentOfferState({ serviceType: formData.serviceType, used: residentUsage === "USED", commune: residentCommune })
+    : null;
+  const residentFinalAmount = residentDeclined ? null : getResidentFinalAmount({
+    enabled: residentState === "APPLIED",
+    serviceType: formData.serviceType,
+    commune: residentCommune,
+    available: residentUsage !== "USED",
+    price: referralPrice,
+  });
+  const showResidentOffer = residentState !== null && !residentDeclined
+    && (isResidentOfferService(formData.serviceType) || residentCheckedAddress !== null);
+  // Code de retour : hébergement, un seul animal. Même candidat que
+  // resolveBookingTotal côté serveur ; le crédit n'est déduit que si le code
+  // est retenu.
+  const returnCodeValidation = returnCodeState.kind === "VALID" ? returnCodeState.validation : null;
+  const returnCodePet = returnCodeValidation && !isSimulationMode
+    && formData.serviceType === RETURN_CODE_SERVICE && formData.petIds.length === 1
+    ? activePets.find((pet) => pet.id === formData.petIds[0]) ?? null
+    : null;
+  const returnCodeCandidate = returnCodePet && returnCodeValidation
+    ? getReturnCodeCandidate({
+        price: {
+          priceBeforeDiscounts: originalDisplayedTotal,
+          total: automaticDisplayedTotal,
+          lastMinuteFee: 0,
+          gridDiscount: { source: automaticSource },
+        },
+        species: returnCodePet.species,
+        creditCents: returnCodeValidation.credit?.cents ?? 0,
+      })
+    : null;
   const standardPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
     automaticFinalAmount: automaticDisplayedTotal,
@@ -1303,6 +1441,11 @@ export default function BookingPage() {
     firstBookingFinalAmount,
     coupon: couponCandidate,
     isPremium: false,
+    extraNightFinalAmount,
+    isolatedNightFinalAmount,
+    referralFinalAmount,
+    residentFinalAmount,
+    returnCode: returnCodeCandidate,
   });
   const premiumPreviewPricing = selectBestBookingDiscount({
     originalAmount: originalDisplayedTotal,
@@ -1311,8 +1454,41 @@ export default function BookingPage() {
     firstBookingFinalAmount,
     coupon: couponCandidate,
     isPremium: true,
+    extraNightFinalAmount,
+    isolatedNightFinalAmount,
+    referralFinalAmount,
+    residentFinalAmount,
+    returnCode: returnCodeCandidate,
   });
   const selectedPricing = isPremium ? premiumPreviewPricing : standardPricing;
+  // Crédit du parrain saisi comme code : non retenu, il reste intact.
+  const referralCreditKept = referralEnabled && Boolean(couponCandidate?.code.startsWith(REFERRAL_CREDIT_CODE_PREFIX))
+    && selectedPricing.source !== "COUPON";
+  const referralSummaryState: ReferralSummaryState | null = referralLost
+    ? { kind: "lost", reason: referralLost === "EXPIRED" ? "p3a" : "p3c", onContinue: () => { setReferralLost(null); setError(""); } }
+    : referralActive && referralOffer
+      ? !meetsReferralThreshold(referralPrice)
+        ? { kind: "threshold" }
+        : selectedPricing.source === "REFERRAL"
+          ? { kind: "applied", discountAmount: selectedPricing.discountAmount, expiresAt: referralOffer.expiresAt }
+          : { kind: "other" }
+      : referralCreditKept ? { kind: "creditKept" } : null;
+  // Code de retour : refusé (ou non applicable à cette demande), retenu, ou
+  // gardé quand une autre offre est plus avantageuse (non-cumul).
+  const returnCodeOfferState: ReturnCodeOfferState | null = !returnCodeEnabled || formData.serviceType !== RETURN_CODE_SERVICE
+    ? null
+    : returnCodeState.kind === "REFUSED" || (returnCodeValidation && !returnCodeCandidate)
+      ? { kind: "refused" }
+      : returnCodeValidation && returnCodeCandidate
+        ? selectedPricing.source === "RETURN_CODE"
+          ? {
+              kind: "applied",
+              night: returnCodeCandidate.night,
+              creditExpiresAt: returnCodeValidation.credit?.expiresAt ?? null,
+              totalAmount: selectedPricing.finalAmount + calculateLastMinuteTotal(),
+            }
+          : { kind: "kept", codeExpiresAt: returnCodeValidation.codeExpiresAt }
+        : { kind: "form", loading: returnCodeState.kind === "LOADING" };
   const premiumPricing = selectedPricing.source === "PREMIUM" ? selectedPricing.premiumDiscount : null;
   const couponIsSelected = selectedPricing.source === "COUPON";
   const customTotalKeptWithPremium = hasCustomTotalCoupon && premiumPreviewPricing.source === "COUPON";
@@ -1345,6 +1521,11 @@ export default function BookingPage() {
         }),
         coupon: couponCandidate,
         isPremium,
+        extraNightFinalAmount,
+        isolatedNightFinalAmount,
+        referralFinalAmount,
+        residentFinalAmount,
+        returnCode: returnCodeCandidate,
       }).finalAmount + lastMinuteTotal
     : null;
 
@@ -1390,6 +1571,17 @@ export default function BookingPage() {
     visitSlots,
     calculateLastMinuteTotal,
     firstBookingApplies,
+    extraNightSide,
+    isolatedNightStartDate: selectedPricing.source === "ISOLATED_NIGHT" ? formData.startDate : null,
+    setIsolatedNightDeclined,
+    onReferralLost: (reason) => {
+      setReferralLost(reason);
+      setReferralOffer((offer) => (offer ? { ...offer, active: false, reason } : offer));
+    },
+    residentAddress: residentFinalAmount !== null ? residentCheckedAddress : null,
+    onResidentLost: () => setResidentUsage("USED"),
+    returnCode: returnCodeCandidate && returnCodeValidation ? returnCodeValidation.code : null,
+    onReturnCodeLost: markReturnCodeLost,
     calculateTotalPrice,
     couponStatus,
     petConfigs,
@@ -1462,9 +1654,13 @@ export default function BookingPage() {
   // Un seul bandeau collé à la barre, dans l'ordre M-C, offre 1re
   // réservation, M-B, M-F, M-A ; jamais à l'étape 1 (ni champ ni total).
   const couponRemoved = couponRefusal?.wasApplied ? couponRefusal : null;
+  // I3 puis le nouveau total (texte déjà écrit dans la langue).
+  const isolatedNightChangedText = (newTotal: number) =>
+    `${getIsolatedNightText(locale, "i3")} ${getIsolatedNightText(locale, "newTotal")} : ${formatEuroAmount(newTotal, locale)}`;
   const barBanner = step === 1 ? null : pickBarBanner({
     PRICE_CHANGED: bookingConflict?.code === PRICE_CHANGED_CODE,
     FIRST_BOOKING_OFFER_CHANGED: bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE,
+    ISOLATED_NIGHT_CHANGED: bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE,
     COUPON_REMOVED: Boolean(couponRemoved),
     RECALC_FAILED: couponRecalc.kind === "failed",
     PRICE_UPDATED: Boolean(couponPriceUpdate?.bannerOpen),
@@ -1480,6 +1676,8 @@ export default function BookingPage() {
       ? getPriceChangedText(locale, bookingConflict.newTotal)
       : barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE
         ? t(bookingConflict.message)
+        : barBanner === "ISOLATED_NIGHT_CHANGED" && bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE
+          ? isolatedNightChangedText(bookingConflict.newTotal)
         : barBanner === "RECALC_FAILED"
           ? couponTexts.recalcFailed
           : barBanner === "PRICE_UPDATED" && couponPriceUpdate
@@ -1636,6 +1834,9 @@ export default function BookingPage() {
     }
     if (barBanner === "FIRST_BOOKING_OFFER_CHANGED" && bookingConflict?.code === FIRST_BOOKING_OFFER_CHANGED_CODE) {
       return frame("red", warning, <div>{bookingConflict.message}</div>);
+    }
+    if (barBanner === "ISOLATED_NIGHT_CHANGED" && bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE) {
+      return frame("red", warning, <div data-no-translate>{isolatedNightChangedText(bookingConflict.newTotal)}</div>);
     }
     if (barBanner === "COUPON_REMOVED" && couponRemoved) {
       // Version courte de M-B : non annoncée (le message complet l'est déjà).
@@ -1928,6 +2129,88 @@ export default function BookingPage() {
                 selectedDiscountLabel={selectedDiscountLabel}
                 lastMinuteTotal={lastMinuteTotal}
                 finalDisplayedTotal={finalDisplayedTotal}
+                extraNightSlot={<>
+                {isolatedNightPet ? (
+                  <>
+                    <IsolatedNightProbe
+                      serviceType={formData.serviceType}
+                      petCount={formData.petIds.length}
+                      startDate={formData.startDate}
+                      endDate={formData.endDate}
+                      startTime={formData.startTime}
+                      now={pricingNow}
+                      onChange={(eligible) => setIsolatedNightEligibleFor(eligible ? formData.startDate : null)}
+                    />
+                    {isolatedNightDiscount !== null ? (
+                      <IsolatedNightSummary
+                        locale={locale}
+                        species={isolatedNightPet.species}
+                        baseAmount={originalDisplayedTotal}
+                        discountAmount={isolatedNightDiscount}
+                        lastMinuteFee={lastMinuteTotal}
+                      />
+                    ) : isolatedNightDeclined?.startDate === formData.startDate && bookingConflict?.code === ISOLATED_NIGHT_CHANGED_CODE ? (
+                      <IsolatedNightSummary
+                        locale={locale}
+                        species={isolatedNightPet.species}
+                        baseAmount={originalDisplayedTotal}
+                        discountAmount={0}
+                        lastMinuteFee={lastMinuteTotal}
+                        changed={{ previousTotal: isolatedNightDeclined.previousTotal, newTotal: finalDisplayedTotal }}
+                        onConfirm={() => setReviewTotalPending(false)}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+                {referralSummaryState ? <ReferralSummary locale={locale} state={referralSummaryState} /> : null}
+                {returnCodeOfferState ? (
+                  <ReturnCodeOffer
+                    locale={locale}
+                    state={returnCodeOfferState}
+                    draft={returnCodeDraft}
+                    onDraftChange={setReturnCodeDraft}
+                    onApply={() => void applyReturnCode()}
+                    onContinueWithout={clearReturnCode}
+                  />
+                ) : null}
+                {showResidentOffer && residentState ? (
+                  <ResidentOffer
+                    locale={locale}
+                    state={residentState}
+                    selected={selectedPricing.source === "RESIDENT"}
+                    address={residentAddressDraft ?? (formData.serviceType === "DROP_IN" ? formData.serviceAddress : "")}
+                    onAddressChange={setResidentAddressDraft}
+                    onCheck={() => setResidentCheckedAddress((residentAddressDraft ?? (formData.serviceType === "DROP_IN" ? formData.serviceAddress : "")).trim())}
+                    onEdit={() => setResidentCheckedAddress(null)}
+                    onDecline={() => setResidentDeclined(true)}
+                    baseAmount={originalDisplayedTotal}
+                    discountAmount={selectedPricing.discountAmount}
+                    usualTotal={finalDisplayedTotal}
+                  />
+                ) : null}
+                {extraNightPet && formData.startDate && formData.endDate ? (
+                  <ExtraNightOption
+                    pet={extraNightPet}
+                    base={extraNightSide && extraNight ? extraNight.base : { startDate: formData.startDate, endDate: formData.endDate }}
+                    startTime={formData.startTime}
+                    endTime={formData.endTime}
+                    isPremium={isPremium}
+                    requestedAt={pricingNow}
+                    selectedSide={extraNightSide}
+                    canOffer={!couponCandidate && firstBookingFinalAmount === null}
+                    pageTotal={finalDisplayedTotal}
+                    onAdd={(preview) => {
+                      const base = { startDate: formData.startDate, endDate: formData.endDate };
+                      setExtraNight({ side: preview.side, base, extended: { startDate: preview.startDate, endDate: preview.endDate } });
+                      setFormData((prev) => ({ ...prev, startDate: preview.startDate, endDate: preview.endDate }));
+                    }}
+                    onRemove={() => {
+                      if (extraNight) setFormData((prev) => ({ ...prev, ...extraNight.base }));
+                      setExtraNight(null);
+                    }}
+                  />
+                ) : null}
+                </>}
                 estimatedPaws={estimatedPaws}
                 standardPaws={standardPaws}
                 premiumPreviewTotal={premiumPreviewTotal}

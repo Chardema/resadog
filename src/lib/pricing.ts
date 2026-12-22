@@ -82,6 +82,46 @@ export function isExtendedDayCareDuration(dailyDurationMinutes: number) {
 }
 export const LONG_BOARDING_MIN_PERIODS = 14;
 export const LONG_BOARDING_DISCOUNT_RATE = 0.1;
+// Nuit supplémentaire (hébergement) : une seule période de 24 h ajoutée juste
+// avant ou juste après la garde, remisée de 20 % sur son tarif de base seul
+// (suppléments exclus). Elle entre dans le non-cumul comme les autres remises.
+export const EXTRA_NIGHT_DISCOUNT_RATE = 0.2;
+export type ExtraNightSide = "BEFORE" | "AFTER";
+
+// Nuit isolée (hébergement) : une nuit libre entre deux nuits occupées,
+// réservée seule, remisée de 15 % sur son tarif de base (suppléments exclus).
+// Elle entre dans le non-cumul comme les autres remises.
+export const ISOLATED_NIGHT_DISCOUNT_RATE = 0.15;
+
+/** Remise de la nuit isolée : 15 % du tarif de base d'une période (chien 6,75 €, chat 5,25 €). */
+export function getIsolatedNightDiscount(species: Species) {
+  const base = species === "CAT" ? CAT_24_HOUR_RATE : DOG_24_HOUR_RATE;
+  return Math.round(base * ISOLATED_NIGHT_DISCOUNT_RATE * 100) / 100;
+}
+
+/** Remise de la nuit ajoutée : 20 % du tarif de base d'une période (chien 9 €, chat 7 €). */
+export function getExtraNightDiscount(species: Species) {
+  const base = species === "CAT" ? CAT_24_HOUR_RATE : DOG_24_HOUR_RATE;
+  return Math.round(base * EXTRA_NIGHT_DISCOUNT_RATE * 100) / 100;
+}
+
+/**
+ * Dates de la garde prolongée : même heure, un jour plus tôt (avant) ou plus
+ * tard (après). La durée gagne exactement 24 h, donc une seule période.
+ */
+export function extendBookingDates(input: { startDate: string; endDate: string }, side: ExtraNightSide) {
+  return side === "BEFORE"
+    ? { startDate: toDateKey(addDays(parseDateKey(input.startDate), -1)), endDate: input.endDate }
+    : { startDate: input.startDate, endDate: toDateKey(addDays(parseDateKey(input.endDate), 1)) };
+}
+
+/** Nuit ajoutée, du {debut} au {fin}. */
+export function getExtraNightDates(input: { startDate: string; endDate: string }, side: ExtraNightSide) {
+  const extended = extendBookingDates(input, side);
+  return side === "BEFORE"
+    ? { nightStart: extended.startDate, nightEnd: input.startDate }
+    : { nightStart: input.endDate, nightEnd: extended.endDate };
+}
 export const CAT_VISIT_INCLUDED_CATS = 2;
 export const CAT_VISIT_ADDITIONAL_RATE = 3;
 export const CAT_VISIT_PRICING_DESCRIPTION = `Visites de chats au même domicile : ${CAT_VISIT_INCLUDED_CATS} chats inclus, puis +${CAT_VISIT_ADDITIONAL_RATE} € par chat supplémentaire et par visite. La durée est commune à tous les chats.`;
@@ -538,7 +578,7 @@ export function calculateBookingPrice(input: {
     : null;
   const emptyResult = {
     total: 0, quantity: 0, durationExtra: 0, lastMinuteFee: 0, serviceDurationMinutes, durationTier: null, pets: [],
-    priceBeforeDiscounts: 0, gridDiscount: NO_GRID_DISCOUNT, offerPeriods: [] as OfferPeriod[],
+    priceBeforeDiscounts: 0, supplements: 0, gridDiscount: NO_GRID_DISCOUNT, offerPeriods: [] as OfferPeriod[],
     dayPack: NO_DAY_PACK,
   };
 
@@ -571,12 +611,19 @@ export function calculateBookingPrice(input: {
     };
 
     const rateGroups: PriceRateGroup[] = [];
+    let supplements = 0;
+    const addSupplements = (lines: PriceLine[]) => {
+      supplements += lines
+        .filter((line) => line.type === "surcharge")
+        .reduce((sum, line) => sum + line.amount, 0);
+    };
 
     if (hourly) {
       slots.forEach((slot) => {
         const unit = getUnitPrice(input.serviceType, {
           ...petInput,
         }, serviceDurationMinutes, sameVisitCats.findIndex((candidate) => candidate.id === pet.id));
+        addSupplements(unit.lines);
         addRateGroup(rateGroups, getRateLabel(unit.lines), unit.price, "base", slot.date);
       });
     } else {
@@ -588,6 +635,7 @@ export function calculateBookingPrice(input: {
         const unit = getUnitPrice(input.serviceType, {
           ...petInput,
         }, serviceDurationMinutes);
+        addSupplements(unit.lines);
         addRateGroup(rateGroups, getRateLabel(unit.lines), unit.price, "base", dateKey);
       });
     }
@@ -596,6 +644,7 @@ export function calculateBookingPrice(input: {
       pet,
       isYoung: petInput.isYoung,
       rateGroups,
+      supplements,
       grossTotal: rateGroups.reduce((sum, group) => sum + group.total, 0),
     };
   });
@@ -665,7 +714,7 @@ export function calculateBookingPrice(input: {
 
   let total = 0;
   let priceBeforeDiscounts = 0;
-  const pets = grossPets.map(({ pet, rateGroups, grossTotal }, index) => {
+  const pets = grossPets.map(({ pet, rateGroups, grossTotal, supplements }, index) => {
     let petTotal = grossTotal;
     priceBeforeDiscounts += grossTotal;
 
@@ -692,6 +741,8 @@ export function calculateBookingPrice(input: {
         type: group.type,
       })),
       rateGroups,
+      // Supplément chiot compris dans le prix avant remise de cet animal.
+      supplements: Math.round(supplements * 100) / 100,
     };
   });
 
@@ -729,6 +780,8 @@ export function calculateBookingPrice(input: {
     pets,
     // Prix avant toute remise, hors dernière minute.
     priceBeforeDiscounts: Math.round(priceBeforeDiscounts * 100) / 100,
+    // Suppléments par animal (chiot) inclus dans priceBeforeDiscounts.
+    supplements: Math.round(pets.reduce((sum, { supplements }) => sum + supplements, 0) * 100) / 100,
     gridDiscount: {
       source: gridSource,
       amount: gridSource === "NONE" ? 0 : candidates[gridSource],

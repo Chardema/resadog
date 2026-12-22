@@ -18,15 +18,22 @@ type DiscountCandidate = {
 
 const toCents = (amount: number) => Math.round(Math.max(0, amount) * 100);
 
-// Égalité : remise de grille > offre 1re réservation > Premium > code.
+// Égalité : nuit supplémentaire et nuit isolée > code de retour (conservé) >
+// remise de grille > offre 1re réservation > offre résidents > parrainage >
+// Premium > code.
 const PRIORITY: Record<BookingDiscountSource, number> = {
   NONE: 0,
   COUPON: 1,
   PREMIUM: 2,
-  FIRST_BOOKING: 3,
-  LONG_STAY: 4,
-  WEEKDAY: 4,
-  DAY_PACK: 4,
+  REFERRAL: 3,
+  RESIDENT: 3.5,
+  FIRST_BOOKING: 4,
+  LONG_STAY: 5,
+  WEEKDAY: 5,
+  DAY_PACK: 5,
+  RETURN_CODE: 5.5,
+  EXTRA_NIGHT: 6,
+  ISOLATED_NIGHT: 6,
 };
 
 /**
@@ -60,6 +67,22 @@ export function selectBestBookingDiscount(input: {
   firstBookingFinalAmount?: number | null;
   coupon?: CouponCandidate | null;
   isPremium: boolean;
+  // Nuit supplémentaire : prix avant remises moins la remise de la nuit
+  // ajoutée (getExtraNightDiscount), déjà vérifiée par le serveur.
+  extraNightFinalAmount?: number | null;
+  // Nuit isolée : prix avant remises moins la remise de la nuit
+  // (getIsolatedNightDiscount), déjà vérifiée par le serveur.
+  isolatedNightFinalAmount?: number | null;
+  // Parrainage : getReferralFinalAmount, avantage du filleul déjà vérifié par
+  // le serveur.
+  referralFinalAmount?: number | null;
+  // Résidents de Bussy-Saint-Georges : getResidentFinalAmount, commune et
+  // usage unique déjà vérifiés par le serveur.
+  residentFinalAmount?: number | null;
+  // Code de retour : getReturnCodeCandidate, code et bénéficiaire déjà
+  // vérifiés par le serveur. Comparé sans le crédit de parrainage, débité
+  // ensuite seulement si le code est retenu.
+  returnCode?: { finalAmount: number; creditUsedCents: number } | null;
 }) {
   const originalCents = toCents(input.originalAmount);
   const capped = (amount: number) => Math.min(originalCents, toCents(amount));
@@ -76,6 +99,11 @@ export function selectBestBookingDiscount(input: {
   if (typeof input.firstBookingFinalAmount === "number") add("FIRST_BOOKING", capped(input.firstBookingFinalAmount));
   // Tous les codes, y compris CUSTOM_TOTAL, passent par la même comparaison.
   if (input.coupon) add("COUPON", capped(input.coupon.finalAmount));
+  if (typeof input.extraNightFinalAmount === "number") add("EXTRA_NIGHT", capped(input.extraNightFinalAmount));
+  if (typeof input.isolatedNightFinalAmount === "number") add("ISOLATED_NIGHT", capped(input.isolatedNightFinalAmount));
+  if (typeof input.referralFinalAmount === "number") add("REFERRAL", capped(input.referralFinalAmount));
+  if (typeof input.residentFinalAmount === "number") add("RESIDENT", capped(input.residentFinalAmount));
+  if (input.returnCode) add("RETURN_CODE", capped(input.returnCode.finalAmount));
 
   const premiumDiscount = input.isPremium ? calculatePremiumDiscount(originalCents / 100) : null;
   if (premiumDiscount && premiumDiscount.discountAmount > 0) add("PREMIUM", toCents(premiumDiscount.finalAmount));
@@ -86,17 +114,26 @@ export function selectBestBookingDiscount(input: {
     return best;
   });
 
+  // Crédit de parrainage du code de retour : en dernier, après la comparaison.
+  const returnCodeCreditUsedCents = selected.source === "RETURN_CODE" && input.returnCode
+    ? Math.min(selected.finalCents, Math.max(0, Math.round(input.returnCode.creditUsedCents)))
+    : 0;
+  const finalCents = selected.finalCents - returnCodeCreditUsedCents;
+
   return {
     source: selected.source,
     originalAmount: originalCents / 100,
-    finalAmount: selected.finalCents / 100,
-    discountAmount: (originalCents - selected.finalCents) / 100,
+    finalAmount: finalCents / 100,
+    discountAmount: (originalCents - finalCents) / 100,
     appliedCouponCode: selected.source === "COUPON" ? input.coupon?.code || null : null,
     premiumDiscount: selected.source === "PREMIUM" ? premiumDiscount : null,
     // Plusieurs avantages possibles : « Une seule remise s’applique… ».
     hasMultipleAdvantages: candidates.length > 2,
     // Code valide mais non retenu : conservé, non utilisé.
     couponNotUsed: Boolean(input.coupon) && selected.source !== "COUPON",
+    // Code de retour valide mais non retenu : conservé (C4).
+    returnCodeNotUsed: Boolean(input.returnCode) && selected.source !== "RETURN_CODE",
+    returnCodeCreditUsedCents,
   };
 }
 
@@ -115,6 +152,16 @@ export function resolveBookingTotal(input: {
   firstBookingFinalAmount?: number | null;
   coupon?: CouponCandidate | null;
   isPremium: boolean;
+  // Remise de la nuit ajoutée (getExtraNightDiscount), en euros.
+  extraNightDiscount?: number | null;
+  // Remise de la nuit isolée (getIsolatedNightDiscount), en euros.
+  isolatedNightDiscount?: number | null;
+  // Parrainage : getReferralFinalAmount, en euros.
+  referralFinalAmount?: number | null;
+  // Résidents de Bussy-Saint-Georges : getResidentFinalAmount, en euros.
+  residentFinalAmount?: number | null;
+  // Code de retour : getReturnCodeCandidate.
+  returnCode?: { finalAmount: number; creditUsedCents: number } | null;
 }) {
   const selected = selectBestBookingDiscount({
     originalAmount: input.price.priceBeforeDiscounts,
@@ -123,6 +170,15 @@ export function resolveBookingTotal(input: {
     firstBookingFinalAmount: input.firstBookingFinalAmount,
     coupon: input.coupon,
     isPremium: input.isPremium,
+    extraNightFinalAmount: typeof input.extraNightDiscount === "number"
+      ? (toCents(input.price.priceBeforeDiscounts) - toCents(input.extraNightDiscount)) / 100
+      : null,
+    isolatedNightFinalAmount: typeof input.isolatedNightDiscount === "number"
+      ? (toCents(input.price.priceBeforeDiscounts) - toCents(input.isolatedNightDiscount)) / 100
+      : null,
+    referralFinalAmount: input.referralFinalAmount,
+    residentFinalAmount: input.residentFinalAmount,
+    returnCode: input.returnCode,
   });
   return {
     selected,
