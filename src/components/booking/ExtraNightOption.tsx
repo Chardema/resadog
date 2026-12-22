@@ -19,7 +19,6 @@ import {
 // le retrait les rend ; le serveur recalcule tout à la validation.
 
 const SIDES: ExtraNightSide[] = ["BEFORE", "AFTER"];
-const MINUS = "−";
 
 export function ExtraNightOption({
   pet,
@@ -108,7 +107,7 @@ export function ExtraNightOption({
             price(chosen.originalTotalCents)
           )}
           {chosen.otherDiscountBetter
-            ? row(<>{t("nightLine", nights)} {t("notCombined")}</>, <s className="text-gray-500">{MINUS}{price(chosen.nightFullCents - chosen.nightCents)}</s>)
+            ? row(t("nightLineFull", nights), price(chosen.nightFullCents))
             : row(t("nightLine", nights), <>{price(chosen.nightCents)} <s className="font-medium text-gray-500">{price(chosen.nightFullCents)}</s></>)}
           {/* Montant toujours positif : complément à régler, ou économie si le total baisse. */}
           {canOffer && (totalCents >= chosen.originalTotalCents
@@ -174,7 +173,7 @@ export function ExtraNightOption({
       )}
       <dl className="mt-3 space-y-1.5">
         {current.otherDiscountBetter
-          ? row(<>{t("nightLine", nights)} {t("notCombined")}</>, <s className="text-gray-500">{MINUS}{price(current.nightFullCents - current.nightCents)}</s>)
+          ? row(t("nightLineFull", nights), price(current.nightFullCents))
           : row(t("nightLine", nights), <>{price(current.nightCents)} <s className="font-medium text-gray-500">{price(current.nightFullCents)}</s></>)}
         {row(t("newTotal"), price(current.newTotalCents), true)}
       </dl>

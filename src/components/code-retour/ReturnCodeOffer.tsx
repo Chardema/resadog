@@ -61,7 +61,7 @@ export function ReturnCodeOffer({ locale, state, draft, onDraftChange, onApply, 
           {night.initialDiscountCents > 0 && (
             <Row label={t("longStay")} value={`${MINUS_SIGN}${price(night.initialDiscountCents)}`} />
           )}
-          <Row label={t("c1")} value={`${MINUS_SIGN}${price(night.codeDiscountCents)}`} />
+          <Row label={t("codeLine")} value={`${MINUS_SIGN}${price(night.codeDiscountCents)}`} />
           {night.creditUsedCents > 0 && (
             <Row
               label={t("creditLine", { montant: price(night.creditUsedCents + night.creditRemainingCents) })}

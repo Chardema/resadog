@@ -16,6 +16,7 @@ export const RETURN_CODE_NAME = "Code de retour";
 export const RETURN_CODE_TEXTS = {
   fr: {
     c1: "Code de retour appliqué",
+    codeLine: "Code de retour (−10 %)",
     c2: "Crédit utilisé : {utilise}. Il vous reste {reste} jusqu’au {expiration}.",
     c3: "Ce code ne s’applique pas à cette réservation.",
     c4: "L’offre retenue est plus avantageuse. Votre code reste disponible jusqu’au {expiration}.",
@@ -23,13 +24,14 @@ export const RETURN_CODE_TEXTS = {
     apply: "Appliquer",
     continueWithout: "Continuer sans code",
     nightPrice: "Prix de la nuit",
-    longStay: "Remise longue durée (−10 %)",
-    creditLine: "Crédit parrainage ({montant})",
+    longStay: "Remise long hébergement (−10 %)",
+    creditLine: "Crédit de parrainage ({montant})",
     p4: "Votre crédit de {montant} reste disponible jusqu’au {expiration}.",
     total: "Total à régler",
   },
   en: {
     c1: "Welcome-back code applied",
+    codeLine: "Welcome-back code (−10%)",
     c2: "Credit used: {utilise}. You have {reste} left until {expiration}.",
     c3: "This code does not apply to this booking.",
     c4: "The offer applied is better value. Your code stays available until {expiration}.",
@@ -44,6 +46,7 @@ export const RETURN_CODE_TEXTS = {
   },
   es: {
     c1: "Código de regreso aplicado",
+    codeLine: "Código de regreso (−10 %)",
     c2: "Crédito utilizado: {utilise}. Le quedan {reste} hasta el {expiration}.",
     c3: "Este código no se aplica a esta reserva.",
     c4: "La oferta aplicada es más ventajosa. Su código sigue disponible hasta el {expiration}.",
@@ -58,6 +61,7 @@ export const RETURN_CODE_TEXTS = {
   },
   de: {
     c1: "Wiederkehr-Code angewendet",
+    codeLine: "Wiederkehr-Code (−10 %)",
     c2: "Verwendetes Guthaben: {utilise}. Es verbleiben {reste} bis {expiration}.",
     c3: "Dieser Code gilt nicht für diese Buchung.",
     c4: "Das angewendete Angebot ist günstiger. Ihr Code bleibt bis {expiration} verfügbar.",

@@ -84,7 +84,7 @@ export const DISCOUNT_SOURCE_LABELS: Record<Exclude<DiscountSource, "NONE">, str
   // Nuit isolée : libellé de la planche.
   ISOLATED_NIGHT: "Nuit isolée · −15 %",
   // Parrainage : libellé de la planche.
-  REFERRAL: "Remise parrainage",
+  REFERRAL: "Remise de parrainage",
   // Résidents de Bussy-Saint-Georges : libellé de la planche.
   RESIDENT: "Offre résidents (−10 %)",
   // Code de retour : nom à confirmer, écrit une seule fois.

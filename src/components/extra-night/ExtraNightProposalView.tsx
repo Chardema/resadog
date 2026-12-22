@@ -127,7 +127,7 @@ export function ExtraNightProposalView({
               : <>{t("departure")} {at(option.endDate, endTime)}</>
           )}
           {option.otherDiscountBetter
-            ? row(<>{t("addedNight")} {t("notCombined")}</>, <s className="text-gray-500">{MINUS}{price(option.nightDiscountCents)}</s>)
+            ? row(t("nightLineFull", formatNightDates(option.nightStart, option.nightEnd, locale)), price(option.nightFullCents))
             : row(t("addedNight"), <>{price(option.nightCents)}{struck(option.nightFullCents)}</>)}
           {payable && row(t("complement"), price(option.amountDueCents), true)}
           {row(t("newTotal"), price(newTotalCents), true)}
