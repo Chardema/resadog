@@ -209,6 +209,32 @@ export async function isReturnCodePlanAvailable(
   return Boolean(credit && credit.remainingCents >= booking.plan.creditUsedCents);
 }
 
+/**
+ * Demande définitivement terminée sans consommer le code (refus, expiration,
+ * annulation avant acceptation) : la ligne est libérée et le crédit débité est
+ * rendu tout de suite, sans attendre une nouvelle demande avec un code (le code
+ * peut avoir expiré d'ici là). deleting : l'équipe supprime une demande en
+ * attente, dont la ligne disparaîtrait avec elle.
+ */
+export async function releaseReturnCodeUse(
+  booking: { id: string; clientId: string },
+  repository: ReturnCodeRepository,
+  { deleting = false }: { deleting?: boolean } = {}
+) {
+  const user = await repository.findUser(booking.clientId);
+  if (!user) return false;
+  const use = await repository.findUse(normalizeEmail(user.email));
+  if (use?.bookingId !== booking.id || !use.booking) return false;
+  const { status } = use.booking;
+  const ended = (status === "CANCELLED" || status === "EXPIRED") && !isConsumingBooking(use.booking);
+  if (!ended && !(deleting && status === "PENDING")) return false;
+  if (use.creditCouponId && use.creditUsedCents > 0) {
+    await repository.restoreCredit({ couponId: use.creditCouponId, cents: use.creditUsedCents });
+  }
+  await repository.deleteUse(booking.id);
+  return true;
+}
+
 export type ReturnCodeConsumption = "CONSUMED" | "CONFLICT";
 
 /**
@@ -417,6 +443,44 @@ export async function consumeReturnCodeAfterAuthorization(
     }
     return result;
   }, LOCK_OPTIONS);
+}
+
+/** Libération d'une demande sous verrou (voir releaseReturnCodeUse). */
+export async function releaseReturnCodeForBooking(
+  bookingId: string,
+  options: { deleting?: boolean } = {},
+  db: PrismaClient = prisma
+) {
+  const use = await db.returnCodeUse.findUnique({
+    where: { bookingId },
+    select: { booking: { select: { clientId: true } } },
+  });
+  if (!use) return false;
+  const { clientId } = use.booking;
+  return db.$transaction(async (tx) => {
+    const repository = createPrismaReturnCodeRepository(tx);
+    const user = await repository.findUser(clientId);
+    if (!user) return false;
+    await lockFirstBookingIdentity(tx, user);
+    return releaseReturnCodeUse({ id: bookingId, clientId }, repository, options);
+  }, LOCK_OPTIONS);
+}
+
+/** Passage quotidien : filet pour toutes les fins de demande. N'échoue jamais. */
+export async function releaseEndedReturnCodes(db: PrismaClient = prisma) {
+  let released = 0;
+  try {
+    const uses = await db.returnCodeUse.findMany({
+      where: { booking: { status: { in: ["CANCELLED", "EXPIRED"] } } },
+      select: { bookingId: true },
+    });
+    for (const { bookingId } of uses) {
+      if (await releaseReturnCodeForBooking(bookingId, {}, db)) released += 1;
+    }
+  } catch (error) {
+    console.error("[code de retour] passage quotidien en échec :", error);
+  }
+  return released;
 }
 
 /** Acceptation admin : à appeler dans la transaction d'acceptation. */

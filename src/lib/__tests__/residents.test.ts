@@ -198,7 +198,8 @@ describe("réglage RESIDENTS_BUSSY_ACTIF", () => {
     expect(read("src/app/(site)/booking/layout.tsx")).toMatch(/isResidentOfferEnabled\(\)/);
     expect(read("src/app/api/residents/route.ts")).toMatch(/isResidentOfferEnabled\(\)[\s\S]*404/);
     expect(read("src/app/api/bookings/route.ts")).toMatch(/isResidentOfferEnabled\(\)/);
-    expect(read("src/app/api/stripe/checkout/route.ts")).toMatch(/isResidentOfferEnabled\(\)/);
+    // Paiement : une demande déjà remisée reste contrôlée, réglage coupé ou non.
+    expect(read("src/app/api/stripe/checkout/route.ts")).not.toMatch(/isResidentOfferEnabled\(\)/);
     expect(read("src/app/api/stripe/webhook/route.ts")).toMatch(/isResidentOfferEnabled\(\)/);
   });
 });

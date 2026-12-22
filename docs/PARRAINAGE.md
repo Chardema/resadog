@@ -20,7 +20,7 @@ Réglage désactivé :
 
 - la page `/dashboard/parrainage` et l'API `/api/parrainage` répondent 404 ;
 - le tableau de bord et le tunnel sont strictement ceux d'avant (aucune carte, aucun récapitulatif, aucun fournisseur ajouté, aucune requête de plus) ;
-- le serveur n'accorde jamais la remise, ne recontrôle rien au paiement et ne crée aucun crédit. Les tables du parrainage ne sont pas lues.
+- le serveur n'accorde jamais la remise et ne crée aucun crédit. Une demande déjà remisée reste contrôlée au paiement.
 
 Le réglage est lu au rendu des mises en page `src/app/(site)/booking/layout.tsx` et `src/app/(site)/dashboard/layout.tsx`. Un changement de valeur demande un nouveau déploiement.
 
@@ -33,7 +33,7 @@ Le réglage est lu au rendu des mises en page `src/app/(site)/booking/layout.tsx
 
 - L'avantage du filleul est décidé par le serveur seul (`src/lib/parrainage-server.ts`). Le prix est recalculé à la création de la demande (`/api/bookings`), qui rattache la garde au parrainage.
 - Au paiement (`/api/stripe/checkout`), la demande remisée par le parrainage est recontrôlée : avantage encore valable et première garde toujours libre. Sinon, la réponse est 409 `REFERRAL_LOST`, aucune session n'est ouverte, et le tunnel affiche le texte P3a ou P3c avec « Continuer sans code ».
-- À l'acceptation, la première garde est recontrôlée sous verrou, même si le réglage a été coupé depuis. Si une autre réservation du client l'a déjà consommée, l'acceptation est bloquée et la demande est signalée dans l'administration.
+- Au paiement et à l'acceptation, la première garde est recontrôlée sous verrou, même si le réglage a été coupé depuis. Si une autre réservation du client l'a déjà consommée, l'acceptation est bloquée et la demande est signalée dans l'administration.
 - La saisie d'un code est limitée à 20 essais par heure et par compte.
 
 ## Textes

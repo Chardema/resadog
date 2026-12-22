@@ -7,6 +7,7 @@ import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { sendMorningRecap } from "@/lib/admin-morning-recap-server";
 import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
 import { creditReferralAfterEvent } from "@/lib/parrainage-server";
+import { releaseEndedReturnCodes } from "@/lib/code-retour-server";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
@@ -124,6 +125,9 @@ export async function GET(request: NextRequest) {
     // e-mail E7 compris.
     const authorizationExpiry = await scanBookingAuthorizations({ now });
 
+    // Demandes refusées, annulées ou expirées : crédit de parrainage rendu.
+    const releasedReturnCodes = await releaseEndedReturnCodes();
+
     // Modifications d’horaires en attente : l’expiration est aussi constatée à
     // l’ouverture des pages. Ce passage quotidien garantit que l’écart non payé
     // expire et que l’e-mail « délai passé » part au plus tard le lendemain à
@@ -150,6 +154,7 @@ export async function GET(request: NextRequest) {
       deletedPending: deletedAbandoned,
       deletedAbandoned,
       completedBookings,
+      releasedReturnCodes,
       reviewEmailErrors,
       ...(authorizationExpiry ? { authorizationExpiry } : {}),
       hoursProposals,
