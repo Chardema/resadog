@@ -31,7 +31,8 @@ function BookingSuccessContent() {
     if (!bookingId) return;
     let cancelled = false;
     fetch(`/api/bookings/${encodeURIComponent(bookingId)}/photo-pack`, { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
+      // Corps toujours lu, même en erreur : sinon la requête reste ouverte.
+      .then((response) => response.json())
       .catch(() => null)
       .then((data: { photoPack?: PhotoPackView } | null) => {
         if (cancelled) return;

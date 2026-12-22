@@ -31,6 +31,8 @@ const LINK_ERROR = "Seuls les liens en https://swisstransfer.com ou https://www.
 
 const day = (value: string | Date) => formatLetterDate(new Date(value), "fr-FR", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "short" });
 const time = (value: string) => new Date(value).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+// « 21 déc. » finit déjà par un point.
+const sentence = (text: string) => text.endsWith(".") ? text : `${text}.`;
 const shortDay = (key: string) => key.split("-").reverse().slice(0, 2).join("/");
 const price = (cents: number) => photoPackPrice(cents, "fr");
 
@@ -45,11 +47,11 @@ export function getPackGroup(pack: PhotoPackTeamView, now: Date): PackGroup | nu
 export function getPackLine(pack: PhotoPackTeamView, group: PackGroup) {
   if (group === "DELIVERED") {
     const until = pack.linkExpiresOn ? formatPackDate(pack.linkExpiresOn, "fr") : "";
-    return `Livré le ${pack.deliveredAt ? day(pack.deliveredAt) : ""}. ${pack.linkExpired ? `Lien expiré depuis le ${until}.` : `Lien valable jusqu'au ${until}.`}`;
+    return `${sentence(`Livré le ${pack.deliveredAt ? day(pack.deliveredAt) : ""}`)} ${pack.linkExpired ? `Lien expiré depuis le ${until}.` : `Lien valable jusqu'au ${until}.`}`;
   }
   if (group === "RUNNING") return `Garde en cours ou à venir, jusqu'au ${day(pack.stayEndsAt)}`;
   if (group === "LATE") return `Livraison due le ${day(pack.deliverBefore)}, ${time(pack.deliverBefore)}. Lien à coller.`;
-  return `Fin de garde ${day(pack.stayEndsAt)}. À livrer avant ${day(pack.deliverBefore)}, ${time(pack.deliverBefore)}. Lien à coller.`;
+  return `${sentence(`Fin de garde ${day(pack.stayEndsAt)}`)} À livrer avant ${day(pack.deliverBefore)}, ${time(pack.deliverBefore)}. Lien à coller.`;
 }
 
 export function PhotoPackTeamPanel({ items, onUpdated }: { items: PhotoPackTeamItem[]; onUpdated: (message: string) => void | Promise<void> }) {

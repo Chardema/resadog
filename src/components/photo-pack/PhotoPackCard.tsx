@@ -92,7 +92,7 @@ export function PhotoPackCard({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "shown", placement }),
-    }).catch(() => undefined);
+    }).then((response) => response.text()).catch(() => undefined);
   }, [api, offering, placement]);
 
   // Demande ou paiement pas encore enregistré : relecture, sans rechargement.
@@ -103,7 +103,7 @@ export function PhotoPackCard({
       tries += 1;
       if (tries >= POLL_MAX) clearInterval(timer);
       const response = await fetch(`${api}?sync=1`, { cache: "no-store" }).catch(() => null);
-      const data = response?.ok ? await response.json().catch(() => null) : null;
+      const data = await response?.json().catch(() => null);
       if (data?.photoPack) setView(data.photoPack);
     }, POLL_MS);
     return () => clearInterval(timer);
