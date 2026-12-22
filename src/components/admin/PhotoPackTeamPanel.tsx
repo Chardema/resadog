@@ -70,7 +70,7 @@ export function PhotoPackTeamPanel({ items, onUpdated }: { items: PhotoPackTeamI
   ];
 
   return (
-    <section aria-labelledby="packs-photos" className="mb-5 rounded-lg border border-gray-200 bg-white p-5">
+    <section aria-labelledby="packs-photos" className="mb-5 rounded-lg border border-gray-200 bg-white p-5 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal">
       <h3 id="packs-photos" className="flex items-center gap-2 text-lg font-bold text-gray-950">
         <Camera aria-hidden="true" className="h-5 w-5 text-orange-700" />Packs photos
       </h3>
@@ -79,7 +79,7 @@ export function PhotoPackTeamPanel({ items, onUpdated }: { items: PhotoPackTeamI
       {sections.map(({ title, items: list }) => list.length > 0 && (
         <details key={title} open={title !== "Livrés"} className="mt-4">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-gray-950">{title} ({list.length})</summary>
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {list.map((item) => <PackRow key={item.bookingId} item={item} group={item.group} onUpdated={onUpdated} />)}
           </ul>
         </details>
