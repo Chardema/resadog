@@ -23,8 +23,8 @@ import { getReferralText } from "@/lib/parrainage-texts";
 import { RESIDENT_LOST_CODE } from "@/lib/residents";
 import { recheckResidentOfferAtCheckout } from "@/lib/residents-server";
 import { getResidentText } from "@/lib/residents-texts";
-import { parseReturnCodePlan, RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
-import { recheckReturnCodeAtCheckout } from "@/lib/code-retour-server";
+import { RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
+import { readReturnCodePlan, recheckReturnCodeAtCheckout } from "@/lib/code-retour-server";
 import { getReturnCodeText } from "@/lib/code-retour-texts";
 import {
   BOOKING_INVOICE_VERSION,
@@ -265,7 +265,7 @@ export async function POST(request: NextRequest) {
     // aucun paiement n'est lancé et rien n'est débité (C3).
     for (const booking of bookings) {
       if (booking.discountSource !== "RETURN_CODE") continue;
-      const plan = parseReturnCodePlan(booking.returnCodePlan);
+      const plan = await readReturnCodePlan(booking.id);
       if (plan && await recheckReturnCodeAtCheckout({ id: booking.id, clientId: booking.clientId, plan })) continue;
       const openAttempt = await prisma.checkoutAttempt.findUnique({ where: { bookingId: booking.id } });
       if (openAttempt?.status === "OPEN" && openAttempt.stripeSessionId) {

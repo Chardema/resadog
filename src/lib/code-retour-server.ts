@@ -23,6 +23,7 @@ import {
   type ReturnCodePrice,
   type ReturnCodeRecord,
   type ReturnCodeRefusal,
+  parseReturnCodePlan,
 } from "@/lib/code-retour";
 import {
   isConsumingBooking,
@@ -55,6 +56,8 @@ export type ReturnCodeRepository = {
   // Réservations du compte et des comptes liés (e-mail ou téléphone).
   loadHistory(user: ReturnCodeIdentity): Promise<FirstBookingHistoryEntry[]>;
   findUse(emailKey: string): Promise<ReturnCodeUseRecord | null>;
+  // Par réservation : l'e-mail du client a pu changer depuis l'utilisation.
+  findUseByBooking(bookingId: string): Promise<ReturnCodeUseRecord | null>;
   // Crédits de parrainage du client, avec le montant restant.
   listCredits(userId: string): Promise<ReturnCodeCredit[]>;
   // Respecte les clés uniques (emailKey, returnCodeId, bookingId) sans lever d'erreur.
@@ -67,7 +70,8 @@ export type ReturnCodeRepository = {
     creditCouponId: string | null;
     creditUsedCents: number;
   }): Promise<CreateReturnCodeUseResult>;
-  deleteUse(bookingId: string): Promise<void>;
+  // Faux si la ligne n'existait plus : son crédit a déjà été rendu.
+  deleteUse(bookingId: string): Promise<boolean>;
   // Débit conditionnel : faux si le restant n'est plus au moins usedCents.
   debitCredit(input: { couponId: string; usedCents: number; now: Date }): Promise<boolean>;
   restoreCredit(input: { couponId: string; cents: number }): Promise<void>;
@@ -197,8 +201,8 @@ export async function isReturnCodePlanAvailable(
 ) {
   const user = await repository.findUser(booking.clientId);
   if (!user) return false;
+  if (await repository.findUseByBooking(booking.id)) return true;
   const use = await repository.findUse(normalizeEmail(user.email));
-  if (use?.bookingId === booking.id) return true;
   if (isHeldElsewhere(use, booking.id)) return false;
   if (booking.plan.creditUsedCents === 0 || !booking.plan.creditCouponId) return true;
   const credit = pickReturnCodeCredit(
@@ -221,17 +225,16 @@ export async function releaseReturnCodeUse(
   repository: ReturnCodeRepository,
   { deleting = false }: { deleting?: boolean } = {}
 ) {
-  const user = await repository.findUser(booking.clientId);
-  if (!user) return false;
-  const use = await repository.findUse(normalizeEmail(user.email));
-  if (use?.bookingId !== booking.id || !use.booking) return false;
+  const use = await repository.findUseByBooking(booking.id);
+  if (!use?.booking) return false;
   const { status } = use.booking;
   const ended = (status === "CANCELLED" || status === "EXPIRED") && !isConsumingBooking(use.booking);
   if (!ended && !(deleting && status === "PENDING")) return false;
+  // Ligne retirée d'abord : deux libérations simultanées ne rendent qu'une fois.
+  if (!(await repository.deleteUse(booking.id))) return false;
   if (use.creditCouponId && use.creditUsedCents > 0) {
     await repository.restoreCredit({ couponId: use.creditCouponId, cents: use.creditUsedCents });
   }
-  await repository.deleteUse(booking.id);
   return true;
 }
 
@@ -253,16 +256,13 @@ export async function consumeReturnCode(
   const emailKey = normalizeEmail(user.email);
   const { plan } = booking;
 
+  if (await repository.findUseByBooking(booking.id)) return "CONSUMED";
   const existing = await repository.findUse(emailKey);
-  if (existing?.bookingId === booking.id) return "CONSUMED";
   if (isHeldElsewhere(existing, booking.id)) return "CONFLICT";
   // Demande précédente refusée, expirée ou annulée avant acceptation : la
   // ligne est libérée et son crédit rendu (même échéance).
-  if (existing) {
-    if (existing.creditCouponId && existing.creditUsedCents > 0) {
-      await repository.restoreCredit({ couponId: existing.creditCouponId, cents: existing.creditUsedCents });
-    }
-    await repository.deleteUse(existing.bookingId);
+  if (existing && await repository.deleteUse(existing.bookingId) && existing.creditCouponId && existing.creditUsedCents > 0) {
+    await repository.restoreCredit({ couponId: existing.creditCouponId, cents: existing.creditUsedCents });
   }
 
   const created = await repository.createUse({
@@ -312,6 +312,14 @@ const remainingOf = (coupon: CouponState) => (
   coupon.isActive && coupon.currentUses < (coupon.maxUses ?? 1) ? Math.max(0, toCents(coupon.discountValue)) : 0
 );
 
+const USE_SELECT = {
+  bookingId: true,
+  returnCodeId: true,
+  creditCouponId: true,
+  creditUsedCents: true,
+  booking: { select: HISTORY_SELECT },
+} satisfies Prisma.ReturnCodeUseSelect;
+
 export function createPrismaReturnCodeRepository(db: Db = prisma): ReturnCodeRepository {
   return {
     findUser: (userId) => db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, phone: true } }),
@@ -320,19 +328,8 @@ export function createPrismaReturnCodeRepository(db: Db = prisma): ReturnCodeRep
       select: { id: true, code: true, userId: true, emailKey: true, sentAt: true, expiresAt: true },
     }),
     loadHistory: (user) => loadFirstBookingHistory(db, user),
-    async findUse(emailKey) {
-      const use = await db.returnCodeUse.findUnique({
-        where: { emailKey },
-        select: {
-          bookingId: true,
-          returnCodeId: true,
-          creditCouponId: true,
-          creditUsedCents: true,
-          booking: { select: HISTORY_SELECT },
-        },
-      });
-      return use;
-    },
+    findUse: (emailKey) => db.returnCodeUse.findUnique({ where: { emailKey }, select: USE_SELECT }),
+    findUseByBooking: (bookingId) => db.returnCodeUse.findUnique({ where: { bookingId }, select: USE_SELECT }),
     async listCredits(userId) {
       const transactions = await db.loyaltyTransaction.findMany({
         where: { userId, type: "REFERRAL_CREDIT", couponId: { not: null } },
@@ -360,7 +357,8 @@ export function createPrismaReturnCodeRepository(db: Db = prisma): ReturnCodeRep
       return count === 1 ? "CREATED" : "TAKEN";
     },
     async deleteUse(bookingId) {
-      await db.returnCodeUse.deleteMany({ where: { bookingId } });
+      const { count } = await db.returnCodeUse.deleteMany({ where: { bookingId } });
+      return count > 0;
     },
     async debitCredit({ couponId, usedCents, now }) {
       const coupon = await db.coupon.findUnique({
@@ -445,6 +443,12 @@ export async function consumeReturnCodeAfterAuthorization(
   }, LOCK_OPTIONS);
 }
 
+/** Calcul retenu à la demande : colonne écartée des lectures par défaut. */
+export async function readReturnCodePlan(bookingId: string, db: Db = prisma) {
+  const row = await db.booking.findUnique({ where: { id: bookingId }, select: { returnCodePlan: true } });
+  return parseReturnCodePlan(row?.returnCodePlan);
+}
+
 /** Libération d'une demande sous verrou (voir releaseReturnCodeUse). */
 export async function releaseReturnCodeForBooking(
   bookingId: string,
@@ -454,6 +458,11 @@ export async function releaseReturnCodeForBooking(
   const use = await db.returnCodeUse.findUnique({
     where: { bookingId },
     select: { booking: { select: { clientId: true } } },
+  }).catch((error) => {
+    // Table pas encore créée (migration non appliquée) : rien à rendre. Toute
+    // autre erreur remonte, pour ne pas supprimer une demande sans rendre son crédit.
+    if ((error as { code?: string }).code === "P2021") return null;
+    throw error;
   });
   if (!use) return false;
   const { clientId } = use.booking;
@@ -478,7 +487,8 @@ export async function releaseEndedReturnCodes(db: PrismaClient = prisma) {
       if (await releaseReturnCodeForBooking(bookingId, {}, db)) released += 1;
     }
   } catch (error) {
-    console.error("[code de retour] passage quotidien en échec :", error);
+    // Avant la migration, la table n'existe pas : rien à rendre, rien à signaler.
+    if ((error as { code?: string }).code !== "P2021") console.error("[code de retour] passage quotidien en échec :", error);
   }
   return released;
 }
