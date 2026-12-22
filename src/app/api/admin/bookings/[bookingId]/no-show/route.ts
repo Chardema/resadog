@@ -6,6 +6,7 @@ import { stripe } from "@/lib/stripe/config";
 import { ATTENDANCE_POLICY_VERSION, noShowMessage, noShowTimingError, parisAppointment } from "@/lib/booking-attendance";
 import { deliverBookingNotice } from "@/lib/booking-notices";
 import { reverseBookingLoyalty } from "@/lib/loyalty-ledger";
+import { settlePhotoPackForBooking } from "@/lib/photo-pack-server";
 import { isDepositBalanceBooking } from "@/lib/booking-balance";
 import {
   DepositCancellationError,
@@ -32,7 +33,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { client: true, pets: true, pet: true, payment: true, noShow: true } });
     if (!booking) return NextResponse.json({ error: "Réservation introuvable" }, { status: 404 });
     const noticeId = `booking-${bookingId}-no-show`;
-    if (booking.noShow && booking.status === "CANCELLED") return NextResponse.json({ cancelled: true, ...await deliverBookingNotice(noticeId) });
+    if (booking.noShow && booking.status === "CANCELLED") {
+      await settlePhotoPackForBooking(bookingId);
+      return NextResponse.json({ cancelled: true, ...await deliverBookingNotice(noticeId) });
+    }
     const now = new Date();
     const timingError = noShowTimingError(booking, input, now);
     if (timingError) return NextResponse.json({ error: timingError }, { status: 409 });
@@ -72,6 +76,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await tx.bookingNotice.create({ data: { id: noticeId, bookingId, kind: "NO_SHOW", to: booking.client.email, ...message } });
     });
     balance = null;
+    // Pack photos : aucune photo à livrer, il est remboursé en totalité.
+    await settlePhotoPackForBooking(bookingId);
     return NextResponse.json({ cancelled: true, ...await deliverBookingNotice(noticeId) });
   } catch (error) {
     await restoreNoShowBalance(balance);

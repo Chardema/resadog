@@ -278,6 +278,8 @@ model Booking {
   hoursProposals      BookingHoursProposal[]
   trackingLink        BookingTrackingLink?
   extraNight          BookingExtraNight?
+  photoPack           PhotoPack?
+  photoPackEvents     PhotoPackEvent[]
   referral            Referral?
   residentOfferUse    ResidentOfferUse?
   // Code de retour : calcul retenu à la demande (code, nuit, crédit prévu).
@@ -430,6 +432,96 @@ model BookingExtraNight {
 
   @@index([status])
   @@index([teamAttentionAt, teamAcknowledgedAt])
+}
+
+// Pack photos : option à prix fixe, un seul par réservation. Son paiement est
+// séparé de celui de la garde et ne modifie jamais la réservation. Montants en
+// centimes, prix copié à la création.
+// Statuts : CHECKOUT_OPEN (page de paiement ouverte), AUTHORIZED (carte
+// autorisée, garde en attente), PAID, DELIVERED (lien enregistré), RELEASED
+// (autorisation libérée), REFUNDED, REMOVED (paiement non abouti ou autorisation
+// expirée, nouvel ajout possible).
+model PhotoPack {
+  id                      String                     @id @default(cuid())
+  bookingId               String                     @unique
+  booking                 Booking                    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  status                  String                     @default("CHECKOUT_OPEN")
+  amountCents             Int
+  // CONFIRMATION, HISTORY ou EMAIL.
+  source                  String
+  checkoutAttempt         Int                        @default(0)
+  checkoutExpiresAt       DateTime?
+  stripeCheckoutSessionId String?                    @unique
+  stripePaymentIntentId   String?                    @unique
+  // Accord donné par la case unique : date et version du texte affiché.
+  consentAt               DateTime
+  consentVersion          String
+  authorizedAt            DateTime?
+  authorizationExpiresAt  DateTime?
+  capturedAt              DateTime?
+  deliveredAt             DateTime?
+  releasedAt              DateTime?
+  removedAt               DateTime?
+  removalReason           String?
+  refundedAt              DateTime?
+  refundId                String?
+  refundStatus            String?
+  refundReason            String?
+  // Lien de téléchargement collé par l'équipe : servi au seul client
+  // propriétaire connecté, jamais dans un e-mail ni un journal.
+  linkUrl                 String?
+  linkExpiresAt           DateTime?
+  linkHasPassword         Boolean                    @default(false)
+  linkSavedAt             DateTime?
+  linkSavedBy             String?
+  sharpPhotosConfirmedAt  DateTime?
+  sharpPhotosConfirmedBy  String?
+  noGpsConfirmedAt        DateTime?
+  noGpsConfirmedBy        String?
+  // E-mails : un marqueur par envoi, vide tant qu'il reste à faire.
+  paidNotifiedAt          DateTime?
+  deliveryNotifiedAt      DateTime?
+  reminderSentAt          DateTime?
+  removalNotifiedAt       DateTime?
+  refundNotifiedAt        DateTime?
+  stripeInvoiceId         String?
+  invoiceUrl              String?
+  // À voir par l'équipe tant que teamAcknowledgedAt est vide.
+  teamAttentionAt         DateTime?
+  teamAcknowledgedAt      DateTime?
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+  linkReplacements        PhotoPackLinkReplacement[]
+
+  @@index([status])
+  @@index([linkExpiresAt])
+}
+
+// Historique des remplacements du lien : jamais l'adresse elle-même.
+model PhotoPackLinkReplacement {
+  id                String    @id @default(cuid())
+  packId            String
+  pack              PhotoPack @relation(fields: [packId], references: [id], onDelete: Cascade)
+  afterExpiry       Boolean
+  previousExpiresAt DateTime?
+  author            String
+  createdAt         DateTime  @default(now())
+
+  @@index([packId])
+}
+
+// Mesure : proposition affichée, ajoutée, refusée, téléchargement ouvert.
+// Ni adresse du lien, ni donnée personnelle.
+model PhotoPackEvent {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  placement String
+  type      String
+  createdAt DateTime @default(now())
+
+  @@index([bookingId, type])
+  @@index([placement, type])
 }
 
 enum BookingHoursProposalStatus {

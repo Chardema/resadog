@@ -3,6 +3,7 @@ import { getTodayDateKey } from "@/lib/booking-dates";
 import type { prisma } from "@/lib/db/prisma";
 import { sendBookingDepositConfirmationEmail } from "@/lib/email";
 import { getBalanceSchedule } from "@/lib/payment-plan";
+import { getPhotoPackEmailOffer } from "@/lib/photo-pack-server";
 import { stripe } from "@/lib/stripe/config";
 
 // Lot 3 de la spec 07 : à l'acceptation d'une réservation DEPOSIT_BALANCE,
@@ -72,6 +73,7 @@ export async function sendDepositConfirmationEmail(booking: DepositConfirmationB
     throw new Error(`Montants du plan acompte absents pour la réservation ${booking.id}`);
   }
   const balanceDueAt = booking.balanceDueAt ?? getBalanceSchedule(booking.startDate).dueAt;
+  const photoPack = await getPhotoPackEmailOffer(booking.id, now);
   return sendBookingDepositConfirmationEmail(
     booking.client.email,
     booking.client.name || "Client",
@@ -82,6 +84,6 @@ export async function sendDepositConfirmationEmail(booking: DepositConfirmationB
       depositCapturedDate: getTodayDateKey(now),
       cardLast4: await getSavedCardLast4(booking.payment?.stripePaymentMethodId),
     },
-    { idempotencyKey: `booking-deposit-confirmation-${booking.id}` }
+    { idempotencyKey: `booking-deposit-confirmation-${booking.id}`, ...(photoPack ? { photoPack } : {}) }
   );
 }

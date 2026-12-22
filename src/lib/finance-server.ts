@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
   buildFinanceReport, cents, DEFAULT_FINANCE_SETTINGS, financeSettingsSchema,
-  toBalanceFinanceSource, toHoursGapFinanceSources, type FinanceSource, type StripeFinanceSnapshot,
+  toBalanceFinanceSource, toHoursGapFinanceSources, toPhotoPackFinanceSource, type FinanceSource, type StripeFinanceSnapshot,
 } from "@/lib/finance";
 
 export async function getFinanceSettings() {
@@ -39,7 +39,7 @@ export async function loadFinanceReport(force = false) {
     pets: { select: { name: true } }, pet: { select: { name: true } },
   } as const;
   // Tout l'historique alimente les totaux ; le filtrage mensuel se fait ensuite.
-  const [payments, charges, installments, hoursGaps, settings] = await Promise.all([
+  const [payments, charges, installments, hoursGaps, photoPacks, settings] = await Promise.all([
     prisma.payment.findMany({ include: { booking: { select: bookingSelect } } }),
     prisma.additionalCharge.findMany({ include: { booking: { select: bookingSelect } } }),
     // Plan acompte : le solde a son propre PaymentIntent (aucune ligne en plan FULL).
@@ -47,6 +47,10 @@ export async function loadFinanceReport(force = false) {
     // Garderie : écarts d'horaires payés (ou payés hors délai puis remboursés).
     prisma.bookingHoursProposal.findMany({
       where: { OR: [{ stripePaymentIntentId: { not: null } }, { latePaymentIntentId: { not: null } }] },
+      include: { booking: { select: bookingSelect } },
+    }),
+    prisma.photoPack.findMany({
+      where: { stripePaymentIntentId: { not: null }, status: { in: ["AUTHORIZED", "PAID", "DELIVERED", "REFUNDED"] } },
       include: { booking: { select: bookingSelect } },
     }),
     getFinanceSettings(),
@@ -85,6 +89,12 @@ export async function loadFinanceReport(force = false) {
       pets: proposal.booking.pets.length ? proposal.booking.pets.map((pet) => pet.name) : proposal.booking.pet ? [proposal.booking.pet.name] : [],
       serviceType: proposal.booking.serviceType, bookingStatus: proposal.booking.status,
       startsAt: proposal.booking.startDate.toISOString(), endsAt: proposal.booking.endDate.toISOString(),
+    })),
+    ...photoPacks.map((pack) => toPhotoPackFinanceSource(pack, {
+      clientName: pack.booking.client.name || pack.booking.client.email,
+      pets: pack.booking.pets.length ? pack.booking.pets.map((pet) => pet.name) : pack.booking.pet ? [pack.booking.pet.name] : [],
+      bookingStatus: pack.booking.status,
+      startsAt: pack.booking.startDate.toISOString(), endsAt: pack.booking.endDate.toISOString(),
     })),
   ];
   const groups = new Map<string, FinanceSource[]>();

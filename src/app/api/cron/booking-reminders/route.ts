@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { addCalendarDays, getTodayDateKey } from "@/lib/booking-dates";
 import { parisAppointment, reminderEvents, reminderMessage } from "@/lib/booking-attendance";
+import { getPhotoPackReminderOffer } from "@/lib/photo-pack-server";
 import { deliverBookingNotice } from "@/lib/booking-notices";
 
 export const maxDuration = 60;
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   }
   for (const booking of bookings) {
     for (const event of reminderEvents(booking, now)) {
-      const message = reminderMessage(booking, event);
+      const message = reminderMessage(booking, event, event.kind === "REMINDER" ? await getPhotoPackReminderOffer(booking.id, now) : null);
       await prisma.bookingNotice.upsert({ where: { id: event.key }, update: {}, create: {
         id: event.key, bookingId: booking.id, kind: event.kind, to: booking.client.email, ...message,
         expiresAt: parisAppointment(event.date, /^([01]\d|2[0-3]):[0-5]\d/.test(event.schedule) ? event.schedule.slice(0, 5) : event.kind === "PICKUP" ? booking.endTime : booking.startTime) || parisAppointment(event.date, "00:00"),

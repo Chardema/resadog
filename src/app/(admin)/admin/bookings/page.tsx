@@ -33,7 +33,9 @@ import { bookingDateGap, REVIEW_NEARBY_MS } from "@/lib/booking-completion";
 import { Button } from "@/components/ui/button";
 import { BookingAttendanceActions } from "@/components/admin/BookingAttendanceActions";
 import { FinanceBreakdown } from "@/components/admin/FinanceBreakdown";
+import { PhotoPackTeamPanel } from "@/components/admin/PhotoPackTeamPanel";
 import type { BookingFinance } from "@/lib/finance";
+import type { PhotoPackTeamView } from "@/lib/photo-pack";
 import { countUnit } from "@/lib/count-units";
 import { formatLetterDate } from "@/lib/booking-locale-format";
 import { isActionableBooking } from "@/lib/admin-actionable-bookings";
@@ -137,6 +139,8 @@ interface Booking {
   mandateAcceptedAt?: string | null;
   mandateLegalVersion?: string | null;
   installments?: AdminBalanceInstallment[];
+  // Pack photos, sans l'adresse du transfert.
+  photoPack?: PhotoPackTeamView | null;
 }
 
 const FILTERS: { id: BookingFilter; label: string }[] = [
@@ -266,6 +270,34 @@ const getDepositTeamCancellationNotice = (booking: Booking) => {
 
 const getPaymentLabel = (booking: Booking) => {
   return `${formatMoney(booking.totalPrice)} €`;
+};
+
+// Pack photos : autorisation séparée, à côté de celle de la garde (acompte
+// seul pour un paiement en deux fois). null : rien à accepter avec la garde.
+const getPhotoPackRequest = (booking: Booking) => {
+  if (booking.photoPack?.status !== "AUTHORIZED") return null;
+  const care = isDepositPlan(booking) ? booking.payment?.amount || booking.depositAmount || 0 : booking.payment?.amount ?? booking.totalPrice;
+  const pack = booking.photoPack.amountCents / 100;
+  return { care: formatMoney(care), pack: formatMoney(pack), total: formatMoney(care + pack) };
+};
+
+const PHOTO_PACK_LABELS: Partial<Record<PhotoPackTeamView["status"], string>> = {
+  AUTHORIZED: "Pack photos demandé",
+  PAID: "Pack photos payé",
+  DELIVERED: "Pack photos livré",
+  RELEASED: "Pack photos libéré",
+  REFUNDED: "Pack photos remboursé",
+  REMOVED: "Pack photos retiré",
+};
+
+// Refus ou annulation par l'équipe : le pack suit la garde.
+const getPhotoPackCancellationNotice = (booking: Booking) => {
+  const pack = booking.photoPack;
+  if (!pack) return "";
+  const amount = formatMoney(pack.amountCents / 100);
+  if (pack.status === "AUTHORIZED") return ` L'autorisation du pack photos de ${amount} € sera libérée aussi.`;
+  if (pack.status === "PAID" || pack.status === "DELIVERED") return ` Le pack photos de ${amount} € sera remboursé en totalité aussi.`;
+  return "";
 };
 
 const getGoogleReviewMeta = (booking: Booking) => booking.googleReviewSentAt ? {
@@ -426,6 +458,10 @@ export default function AdminBookingsPage() {
     });
   };
 
+  const photoPackItems = bookings.flatMap((booking) => booking.photoPack
+    ? [{ bookingId: booking.id, clientName: booking.client.name || "Client sans nom", petNames: getPetNames(booking), pack: booking.photoPack }]
+    : []);
+
   const submitStatusChange = async () => {
     if (!actionDialog) return;
 
@@ -457,6 +493,10 @@ export default function AdminBookingsPage() {
             ? `Réservation acceptée, mais l'email n'a pas pu partir : ${data?.confirmationEmailError || "erreur Resend"}`
             : "Réservation acceptée. Le paiement a été capturé si nécessaire et l'email de confirmation a été envoyé."
         );
+        if (booking.photoPack?.status === "AUTHORIZED" && data?.photoPack?.status === "REMOVED") {
+          const name = booking.client.name || "Le client";
+          setNotice((current) => `${current} Le pack photos n'a pas pu être débité. Il est retiré de cette réservation. ${name} reçoit un e-mail et peut le rajouter depuis son historique. La garde reste confirmée. Rien à faire de votre côté.`);
+        }
       } else if (action === "COMPLETED") {
         setNotice(
           data?.googleReviewEmailSent === false
@@ -616,6 +656,8 @@ export default function AdminBookingsPage() {
           </div>
         )}
 
+        <PhotoPackTeamPanel items={photoPackItems} onUpdated={async (message) => { setNotice(message); await fetchBookings(); }} />
+
         {isLoading ? (
           <div className="rounded-lg border border-gray-200 bg-white p-12 text-center">
             <LoaderCircle className="mx-auto h-8 w-8 animate-spin text-gray-500" />
@@ -650,6 +692,7 @@ export default function AdminBookingsPage() {
               const canResendConfirmation = !direct && ["CONFIRMED", "IN_PROGRESS", "COMPLETED"].includes(booking.status);
               const canSendGoogleReview = booking.status === "COMPLETED" && !booking.googleReviewSentAt;
               const reviewMeta = getGoogleReviewMeta(booking);
+              const packRequest = getPhotoPackRequest(booking);
 
               return (
                 <article key={booking.id} className="rounded-lg border border-gray-200 bg-white shadow-sm">
@@ -667,6 +710,11 @@ export default function AdminBookingsPage() {
                         <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
                           {SERVICE_LABELS[booking.serviceType] || booking.serviceType}
                         </span>
+                        {booking.photoPack && PHOTO_PACK_LABELS[booking.photoPack.status] && (
+                          <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-800 ring-1 ring-orange-200">
+                            {PHOTO_PACK_LABELS[booking.photoPack.status]}{packRequest && ` · ${packRequest.care} € + ${packRequest.pack} €`}
+                          </span>
+                        )}
                         {booking.firstBookingConflictAt && booking.status === "PENDING" && (booking.discountSource === "RETURN_CODE" ? (
                           <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800 ring-1 ring-red-200" title="Le code Bon retour ou le crédit de parrainage prévu a déjà été utilisé par une autre réservation de ce client. Acceptation bloquée : refusez la demande.">
                             Code Bon retour déjà utilisé : à refuser
@@ -817,6 +865,13 @@ export default function AdminBookingsPage() {
                           </span>
                         )}
                         {isDepositPlan(booking) && <DepositPlanDetails booking={booking} />}
+                        {packRequest && (
+                          <dl className="mt-3 space-y-1 border-t border-gray-200 pt-3 text-sm text-gray-700">
+                            <div className="flex justify-between gap-3"><dt>{isDepositPlan(booking) ? "Acompte de la garde" : "Garde"}</dt><dd className="font-semibold">{packRequest.care} €</dd></div>
+                            <div className="flex justify-between gap-3"><dt>Pack photos</dt><dd className="font-semibold">{packRequest.pack} €</dd></div>
+                            <div className="flex justify-between gap-3 font-bold text-gray-950"><dt>Total autorisé</dt><dd>{packRequest.total} €</dd></div>
+                          </dl>
+                        )}
                         {refundMeta && (
                           <div className="mt-2">
                             <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${refundMeta.className}`}>
@@ -935,7 +990,7 @@ export default function AdminBookingsPage() {
                               className="h-11 bg-emerald-600 text-white hover:bg-emerald-700"
                             >
                               <CheckCircle2 className="h-4 w-4" />
-                              Accepter
+                              {packRequest ? `Accepter · ${packRequest.total} €` : "Accepter"}
                             </Button>
                           </div>
                         )}
@@ -1075,7 +1130,7 @@ export default function AdminBookingsPage() {
                       ? `Un remboursement intégral de ${formatMoney(actionDialog.booking.payment?.capturedAmount || actionDialog.booking.totalPrice)} € sera demandé sur la carte d'origine.`
                       : actionDialog.booking.payment?.stripePaymentId
                         ? `L'autorisation bancaire de ${formatMoney(actionDialog.booking.totalPrice)} € sera libérée, sans débit pour le client.`
-                        : "Aucun paiement n'est rattaché à cette réservation."} Le client recevra ensuite un email avec le motif ci-dessous.
+                        : "Aucun paiement n'est rattaché à cette réservation."}{getPhotoPackCancellationNotice(actionDialog.booking)} Le client recevra ensuite un email avec le motif ci-dessous.
                   </p>
                 </div>
                 <div>
@@ -1128,6 +1183,9 @@ export default function AdminBookingsPage() {
                     ? `Paiement en deux fois : seul l'acompte de ${formatMoney(actionDialog.booking.payment?.amount || actionDialog.booking.depositAmount || 0)} € sera capturé. Le solde de ${formatMoney(actionDialog.booking.balanceAmount ?? Math.max(0, actionDialog.booking.totalPrice - (actionDialog.booking.payment?.amount || actionDialog.booking.depositAmount || 0)))} € sera prélevé automatiquement 7 jours avant le début, sur la carte enregistrée par le client. Un email de confirmation avec ce calendrier sera envoyé au client.`
                     : "Si une empreinte Stripe est présente, elle sera capturée. Un email de confirmation sera envoyé au client."}
                 </p>
+                {getPhotoPackRequest(actionDialog.booking) && (
+                  <p className="mt-2 font-semibold leading-6">En acceptant, vous prenez aussi le pack photos ({getPhotoPackRequest(actionDialog.booking)?.pack} €) : au moins 8 photos nettes, livrées sous 72 h après la garde. Les photos de nouvelles restent comprises.</p>
+                )}
               </div>
             )}
 

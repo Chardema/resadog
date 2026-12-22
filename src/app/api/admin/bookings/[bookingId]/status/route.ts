@@ -16,6 +16,11 @@ import {
 } from "@/lib/booking-confirmation";
 import { awardBookingLoyalty, reverseBookingLoyalty } from "@/lib/loyalty-ledger";
 import { getExtraNightEmailOffer } from "@/lib/extra-night-server";
+import {
+  getPhotoPackEmailOffer,
+  preparePhotoPackForBookingDeletion,
+  settlePhotoPackForBooking,
+} from "@/lib/photo-pack-server";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { completeBookings } from "@/lib/complete-bookings";
 import type { BookingStatus } from "@prisma/client";
@@ -109,7 +114,9 @@ export async function PATCH(
     }
 
     if (booking.status === status) {
-      return NextResponse.json({ success: true, booking, unchanged: true });
+      // Reprise d'une acceptation ou d'une annulation interrompue avant le pack.
+      const photoPack = await settlePhotoPackForBooking(booking.id);
+      return NextResponse.json({ success: true, booking, unchanged: true, ...(photoPack ? { photoPack } : {}) });
     }
 
     if (booking.status === "CANCELLED") {
@@ -176,7 +183,8 @@ export async function PATCH(
         const claim = await claimBookingForConfirmation(bookingId);
         booking = claim.booking;
         if (claim.unchanged) {
-          return NextResponse.json({ success: true, booking, unchanged: true });
+          const photoPack = await settlePhotoPackForBooking(booking.id);
+          return NextResponse.json({ success: true, booking, unchanged: true, ...(photoPack ? { photoPack } : {}) });
         }
       } catch (error) {
         if (error instanceof BookingConfirmationError) {
@@ -351,6 +359,10 @@ export async function PATCH(
       });
     }
 
+    // Garde enregistrée : le pack est débité, libéré ou remboursé dans la même
+    // requête. Un échec du pack ne change jamais la réservation.
+    const photoPack = await settlePhotoPackForBooking(bookingId);
+
     if (status === "CONFIRMED") {
       await awardBookingLoyalty(bookingId);
       try {
@@ -360,6 +372,7 @@ export async function PATCH(
           const bookingDetails = {
             ...getBookingEmailDetails(booking),
             extraNight: await getExtraNightEmailOffer(booking.id, booking.clientId),
+            photoPack: await getPhotoPackEmailOffer(booking.id),
           };
           await sendBookingConfirmationEmail(
             booking.client.email,
@@ -450,6 +463,7 @@ export async function PATCH(
         amountRefunded: cancellationPayment.amountRefunded,
         refundStatus: cancellationPayment.refundStatus,
       },
+      ...(photoPack ? { photoPack } : {}),
     });
   } catch (error) {
     if (cancellationClaim) {
@@ -488,6 +502,13 @@ export async function DELETE(
       return NextResponse.json({ error: "Interdit" }, { status: 403 });
     }
     const { bookingId } = await params;
+
+    if (await preparePhotoPackForBookingDeletion(bookingId) === "BLOCKED") {
+      return NextResponse.json(
+        { error: "Le pack photos de cette réservation est payé : remboursez-le avant de supprimer la réservation." },
+        { status: 409 }
+      );
+    }
 
     await reverseBookingLoyalty(bookingId, "Réservation supprimée par l'équipe");
     

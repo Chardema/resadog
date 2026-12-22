@@ -9,6 +9,7 @@ import { NO_OFFERS, type DiscountSource } from "@/lib/offers";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { ACTIONABLE_BOOKING_WHERE, ADMIN_VISIBLE_BOOKING_WHERE } from "@/lib/admin-actionable-bookings";
 import { ACCEPTANCE_PET_SELECT, getAcceptanceGate, getBookingPets, getPuppySurchargeMismatches } from "@/lib/booking-acceptance-gate";
+import { listPhotoPackTeamViews } from "@/lib/photo-pack-server";
 import { isDirectPayment } from "@/lib/direct-booking";
 import type { Prisma } from "@prisma/client";
 
@@ -289,6 +290,9 @@ export async function GET(request: NextRequest) {
     });
     const googleSentAt = new Map(googleEmails.map(email => [email.idempotencyKey, email.createdAt]));
 
+    // Sans l'adresse du transfert : ne pas ajouter photoPack à l'include.
+    const photoPacks = await listPhotoPackTeamViews(bookings.map((booking) => booking.id));
+
     const financeReport = await loadFinanceReport().catch(() => null);
 
     return NextResponse.json({
@@ -328,6 +332,7 @@ export async function GET(request: NextRequest) {
               pets: getBookingPets(booking),
             }),
           },
+          photoPack: photoPacks.get(booking.id) ?? null,
           googleReviewSentAt: googleSentAt.get(`admin-google-review-${booking.id}`) || null,
           finance: financeReport?.bookings[booking.id] || null,
           pet: booking.pet ? {
