@@ -12,7 +12,7 @@ Option à prix fixe pour les hébergements et les garderies : 8 à 10 photos liv
 
 ## Mise en service
 
-1. Faire relire la case d'accord et les textes (`src/lib/photo-pack-texts.ts`), publier les conditions de vente et la confidentialité correspondantes.
+1. Faire relire la case d'accord et les textes (`src/lib/photo-pack-texts.ts`) ainsi que les conditions de vente et la confidentialité (`src/lib/photo-pack-legal.ts`). Ces dernières s'affichent d'elles-mêmes avec la variable ; la date de version des pages légales ne change pas toute seule.
 2. Appliquer la migration `prisma/migrations/20261222100000_add_photo_pack` (trois tables, ajout seul) avant de déployer le code. Retour arrière : `down.sql` du même dossier, qui supprime aussi l'historique des packs.
 3. Définir `PACK_PHOTOS_ACTIVE=true`, puis redéployer.
 
