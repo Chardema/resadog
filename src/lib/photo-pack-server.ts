@@ -5,24 +5,31 @@ import { addCalendarDays, getTodayDateKey } from "@/lib/booking-dates";
 import { prisma } from "@/lib/db/prisma";
 import { sendPhotoPackEmail, sendPhotoPackTeamAlertEmail } from "@/lib/email";
 import type { Locale } from "@/lib/i18n-core";
+import { getLegalDocumentVersion } from "@/lib/legal";
 import {
   ACCEPTED_BOOKING_STATUSES,
   CLOSED_BOOKING_STATUSES,
   getDeliveryDeadline,
+  getLinkExpiry,
   getPhotoPackDisplay,
   getPhotoPackIneligibility,
   getReminderDaysLeft,
+  getResendDeadlineKey,
   getStayEnd,
   isPhotoPackCharged,
+  isPhotoPackDownloadable,
   isPhotoPackEnabled,
   isPhotoPackMetadata,
+  isPhotoPackRefundDue,
   isPhotoPackTaken,
   linkExpiryKey,
   parseDelivery,
+  parseResendRequest,
   PHOTO_PACK_CHECKOUT_MINUTES,
   PHOTO_PACK_CONSENT_VERSION,
   PHOTO_PACK_NAMES,
   PHOTO_PACK_PRICE_CENTS,
+  PHOTO_PACK_TERMS_VERSION,
   PHOTO_PACK_TYPE,
   photoPackPath,
   type PhotoPackDeliveryError,
@@ -37,7 +44,7 @@ import {
 } from "@/lib/photo-pack";
 import { buildPhotoPackEmailBlock, buildPhotoPackEmailContent, type PhotoPackEmailKind, type PhotoPackEmailOffer } from "@/lib/photo-pack-emails";
 import { ensurePhotoPackInvoice } from "@/lib/photo-pack-invoice";
-import { photoPackPrice, photoPackStayLabel, photoPackText } from "@/lib/photo-pack-texts";
+import { formatPackWeekday, photoPackPrice, photoPackStayLabel, photoPackText } from "@/lib/photo-pack-texts";
 import { stripe } from "@/lib/stripe/config";
 
 // Pack photos : base (Prisma), Stripe et e-mails sur les règles de
@@ -73,6 +80,13 @@ const bookingSelect = {
 
 type BookingRow = Prisma.BookingGetPayload<{ select: typeof bookingSelect }>;
 type PackRow = NonNullable<BookingRow["photoPack"]>;
+
+/** Lecture par le client : dit en plus si le nouveau lien a déjà été donné. */
+const viewSelect = {
+  ...bookingSelect,
+  photoPack: { include: { linkReplacements: { where: { afterExpiry: true }, select: { id: true }, take: 1 } } },
+} satisfies Prisma.BookingSelect;
+type ViewRow = Prisma.BookingGetPayload<{ select: typeof viewSelect }>;
 
 const loadBooking = (db: Db, id: string) => db.booking.findUnique({ where: { id }, select: bookingSelect });
 
@@ -326,7 +340,7 @@ const loadPack = (packId: string) => prisma.photoPack.findUnique({
 });
 type LoadedPack = NonNullable<Awaited<ReturnType<typeof loadPack>>>;
 
-async function sendEmail(pack: LoadedPack, kind: PhotoPackEmailKind, keySuffix: string, daysLeft?: number) {
+async function sendEmail(pack: LoadedPack, kind: PhotoPackEmailKind, keySuffix: string, now: Date, daysLeft?: number) {
   const { booking } = pack;
   const content = buildPhotoPackEmailContent(kind, {
     petName: photoPackPetName(booking),
@@ -335,6 +349,7 @@ async function sendEmail(pack: LoadedPack, kind: PhotoPackEmailKind, keySuffix: 
     startDate: dateKey(booking.startDate),
     endDate: dateKey(booking.endDate),
     linkExpiresOn: pack.linkExpiresAt ? linkExpiryKey(pack.linkExpiresAt) : null,
+    downloadable: isPhotoPackDownloadable(pack, now),
     daysLeft,
   });
   return sendPhotoPackEmail(booking.client.email, booking.client.name || "Client", content, photoPackPath(booking.id), {
@@ -353,18 +368,45 @@ async function ensureInvoice(pack: LoadedPack) {
   }
 }
 
-const ALERTS: Record<Alert | "EXPIRING", { title: string; line: string }> = {
-  CAPTURE_PENDING: { title: "Pack photos pas encore débité", line: "La garde est acceptée, mais Stripe n'a pas répondu pour le pack photos. Le site réessaie chaque jour." },
-  REFUND_FAILED: { title: "Remboursement du pack photos échoué", line: "Le remboursement du pack photos n'est pas passé. Vérifiez le paiement dans Stripe." },
-  EXPIRING: { title: "Pack photos : autorisation bientôt expirée", line: "L'autorisation du pack photos expire dans moins de 48 h. Acceptez ou refusez la demande de garde avant." },
+type TeamAlert = Alert | "EXPIRING" | "DELIVERY_DUE" | "REFUND_DUE";
+
+const ALERTS: Record<TeamAlert, { title: string; lines: string[] }> = {
+  CAPTURE_PENDING: { title: "Pack photos pas encore débité", lines: ["La garde est acceptée, mais Stripe n'a pas répondu pour le pack photos. Le site réessaie chaque jour."] },
+  REFUND_FAILED: { title: "Remboursement du pack photos échoué", lines: ["Le remboursement du pack photos n'est pas passé. Vérifiez le paiement dans Stripe."] },
+  EXPIRING: { title: "Pack photos : autorisation bientôt expirée", lines: ["L'autorisation du pack photos expire dans moins de 48 h. Acceptez ou refusez la demande de garde avant."] },
+  DELIVERY_DUE: {
+    title: "Pack photos à livrer",
+    lines: ["Au moins 8 photos nettes sont à livrer avant le {limite}.", "Si vous n'avez pas 8 photos nettes, remboursez le pack sans attendre la demande du client : réservations, « Packs photos »."],
+  },
+  REFUND_DUE: {
+    title: "Pack photos à rembourser",
+    lines: [
+      "Le délai de 72 h était le {limite} : 8 photos nettes n'ont pas été livrées à temps. Les conditions prévoient un remboursement total, sans que le client ait à le demander.",
+      "Remboursez {prix} depuis les réservations, « Packs photos ». Le site ne rembourse pas tout seul. Ce message revient chaque jour jusqu'au remboursement.",
+    ],
+  },
 };
 
-async function alertTeam(pack: LoadedPack, alert: keyof typeof ALERTS, now: Date) {
-  const { title, line } = ALERTS[alert];
-  await sendPhotoPackTeamAlertEmail(
-    { bookingId: pack.bookingId, petName: photoPackPetName(pack.booking), title, lines: [line] },
-    { idempotencyKey: `pack:${pack.id}:${pack.checkoutAttempt}:team:${alert}:${getTodayDateKey(now)}` }
-  ).catch((error) => console.error("[pack-photos] alerte équipe non envoyée", { packId: pack.id, alert, error: errorMessage(error) }));
+/** « jeudi 24 décembre à 17 h 00 ». */
+const deadlineText = (deadline: Date) =>
+  `${formatPackWeekday(getTodayDateKey(deadline), "fr")} à ${deadline.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).replace(":", " h ")}`;
+
+/** Au plus un e-mail par jour et par sujet. false : non parti, à compter comme erreur. */
+async function alertTeam(pack: LoadedPack, alert: TeamAlert, now: Date) {
+  const { title, lines } = ALERTS[alert];
+  const fill = (line: string) => line
+    .replace("{limite}", () => deadlineText(getDeliveryDeadline(pack.booking)))
+    .replace("{prix}", () => photoPackPrice(pack.amountCents, "fr"));
+  try {
+    await sendPhotoPackTeamAlertEmail(
+      { bookingId: pack.bookingId, petName: photoPackPetName(pack.booking), title, lines: lines.map(fill) },
+      { idempotencyKey: `pack:${pack.id}:${pack.checkoutAttempt}:team:${alert}:${getTodayDateKey(now)}` }
+    );
+    return true;
+  } catch (error) {
+    console.error("[pack-photos] alerte équipe non envoyée", { packId: pack.id, alert, error: errorMessage(error) });
+    return false;
+  }
 }
 
 /** Envoie ce qui reste dû. Ne lève jamais : le règlement est déjà enregistré. */
@@ -376,23 +418,23 @@ async function notifyPhotoPack(packId: string, now: Date, alert?: Alert) {
     if (isPhotoPackCharged(pack.status) && !pack.paidNotifiedAt) {
       await sendOnce(pack.id, "paidNotifiedAt", now, async () => {
         await ensureInvoice(pack);
-        await sendEmail(pack, "PAID", "paid");
+        await sendEmail(pack, "PAID", "paid", now);
       });
     }
     if (pack.status === "DELIVERED" && !pack.deliveryNotifiedAt) {
-      await sendOnce(pack.id, "deliveryNotifiedAt", now, () => sendEmail(pack, "DELIVERED", "delivered"));
+      await sendOnce(pack.id, "deliveryNotifiedAt", now, () => sendEmail(pack, "DELIVERED", "delivered", now));
     }
     if (
       pack.status === "REMOVED" && pack.removalReason !== "ABANDONED" && !pack.removalNotifiedAt
       && ACCEPTED_BOOKING_STATUSES.includes(pack.booking.status)
     ) {
-      await sendOnce(pack.id, "removalNotifiedAt", now, () => sendEmail(pack, "REMOVED", "removed"));
+      await sendOnce(pack.id, "removalNotifiedAt", now, () => sendEmail(pack, "REMOVED", "removed", now));
     }
     if (pack.status === "REFUNDED" && !pack.refundNotifiedAt) {
       const kind = pack.refundReason === "BOOKING_CANCELLED"
         ? "REFUNDED_CANCELLED"
         : pack.refundReason === "MINIMUM_NOT_MET" ? "REFUNDED_MINIMUM" : "REFUNDED_OTHER";
-      await sendOnce(pack.id, "refundNotifiedAt", now, () => sendEmail(pack, kind, "refunded"));
+      await sendOnce(pack.id, "refundNotifiedAt", now, () => sendEmail(pack, kind, "refunded", now));
     }
   } catch (error) {
     console.error("[pack-photos] suivi e-mail à reprendre", { packId, error: errorMessage(error) });
@@ -450,6 +492,9 @@ export async function startPhotoPackCheckout(input: {
     checkoutExpiresAt: expiresAt,
     consentAt: now,
     consentVersion: PHOTO_PACK_CONSENT_VERSION,
+    // Conditions publiées au moment de l'achat, à un lien de la case.
+    cgvVersion: getLegalDocumentVersion(),
+    termsVersion: PHOTO_PACK_TERMS_VERSION,
     stripeCheckoutSessionId: null,
     stripePaymentIntentId: null,
     authorizedAt: null,
@@ -550,8 +595,9 @@ export async function recordPhotoPackShown(bookingId: string, userId: string, pl
 // Lecture par le client
 // ---------------------------------------------------------------------------
 
-function toView(booking: BookingRow, declined: boolean, now: Date): PhotoPackView {
+function toView(booking: ViewRow, declined: boolean, now: Date): PhotoPackView {
   const pack = booking.photoPack;
+  const linkExpiresOn = pack?.linkExpiresAt ? linkExpiryKey(pack.linkExpiresAt) : null;
   const refusal = isPhotoPackEnabled() ? getPhotoPackIneligibility(booking, booking.clientId, now) : "SERVICE";
   return {
     bookingId: booking.id,
@@ -568,7 +614,11 @@ function toView(booking: BookingRow, declined: boolean, now: Date): PhotoPackVie
     endDate: dateKey(booking.endDate),
     careCents: Math.round((booking.paymentPlan === "DEPOSIT_BALANCE" ? booking.depositAmount ?? booking.totalPrice : booking.totalPrice) * 100),
     deliveryBefore: getDeliveryDeadline(booking).toISOString(),
-    linkExpiresOn: pack?.linkExpiresAt ? linkExpiryKey(pack.linkExpiresAt) : null,
+    linkExpiresOn,
+    canDownload: isPhotoPackDownloadable(pack, now),
+    resend: pack?.linkReplacements.length
+      ? "USED"
+      : linkExpiresOn && getTodayDateKey(now) > getResendDeadlineKey(linkExpiresOn) ? "TOO_LATE" : "POSSIBLE",
     hasPassword: pack?.linkHasPassword ?? false,
     refundReason: pack?.refundReason ?? null,
     invoiceUrl: pack && (isPhotoPackCharged(pack.status) || pack.status === "REFUNDED") ? pack.invoiceUrl : null,
@@ -590,7 +640,7 @@ export async function getPhotoPackView(
   try {
     const load = () => prisma.booking.findFirst({
       where: { id: bookingId, clientId: userId },
-      select: { ...bookingSelect, photoPackEvents: { where: { type: "DECLINED" }, select: { id: true }, take: 1 } },
+      select: { ...viewSelect, photoPackEvents: { where: { type: "DECLINED" }, select: { id: true }, take: 1 } },
     });
     let booking = await load();
     let checking = false;
@@ -613,7 +663,7 @@ export async function listPhotoPackViews(userId: string, now = new Date()): Prom
       where: isPhotoPackEnabled()
         ? { clientId: userId, OR: [{ photoPack: { isNot: null } }, { status: { in: ["PENDING", "ACCEPTING", "CONFIRMED", "IN_PROGRESS"] } }] }
         : { clientId: userId, photoPack: { isNot: null } },
-      select: bookingSelect,
+      select: viewSelect,
     });
     return new Map(bookings.map((booking) => [booking.id, toView(booking, false, now)] as const).filter(([, view]) => isRelevant(view)));
   } catch (error) {
@@ -628,10 +678,11 @@ export type PhotoPackDownload = { ok: true; url: string } | { ok: false; reason:
 export async function openPhotoPackDownload(bookingId: string, userId: string, now = new Date()): Promise<PhotoPackDownload> {
   const pack = await prisma.photoPack.findFirst({
     where: { bookingId, booking: { clientId: userId } },
-    select: { status: true, linkUrl: true, linkExpiresAt: true },
+    select: { status: true, deliveredAt: true, linkUrl: true, linkExpiresAt: true },
   });
-  if (pack?.status !== "DELIVERED" || !pack.linkUrl) return { ok: false, reason: "NOT_FOUND" };
-  if (!pack.linkExpiresAt || pack.linkExpiresAt <= now) return { ok: false, reason: "EXPIRED" };
+  // Remboursé après la livraison : le lien reste ouvert jusqu'à sa date.
+  if (!pack?.linkUrl || !["DELIVERED", "REFUNDED"].includes(pack.status)) return { ok: false, reason: "NOT_FOUND" };
+  if (!isPhotoPackDownloadable(pack, now)) return { ok: false, reason: "EXPIRED" };
   await recordEvent(bookingId, "HISTORY", "DOWNLOAD");
   return { ok: true, url: pack.linkUrl };
 }
@@ -824,39 +875,52 @@ export async function handlePhotoPackRefundChanged(refund: Stripe.Refund, now = 
 // Équipe
 // ---------------------------------------------------------------------------
 
-export type PhotoPackTeamError = PhotoPackDeliveryError | "NOT_FOUND" | "NOT_PAID" | "NOT_DELIVERED" | "BOOKING_CLOSED" | "REFUND_FAILED" | "EMAIL_FAILED";
+export type PhotoPackTeamError = PhotoPackDeliveryError | "NOT_FOUND" | "NOT_PAID" | "NOT_DELIVERED" | "RESEND_USED" | "RESEND_REQUEST" | "BOOKING_CLOSED" | "REFUND_FAILED" | "EMAIL_FAILED";
 type TeamResult = { ok: true } | { ok: false; error: PhotoPackTeamError };
 
-/** Première livraison (deux vérifications obligatoires) ou remplacement du lien. */
+/**
+ * Première livraison (deux vérifications obligatoires) ou remplacement du lien.
+ * Avant l'expiration, un remplacement corrige le lien sans changer la date.
+ * Après, c'est le nouveau lien prévu par les conditions : une seule fois, sur
+ * demande faite dans le mois suivant l'expiration, pour 15 jours.
+ */
 export async function savePhotoPackLink(
   bookingId: string,
-  input: PhotoPackDeliveryInput & { replace: boolean },
+  input: PhotoPackDeliveryInput & { replace: boolean; requestedOn?: unknown },
   author: string,
   now = new Date()
 ): Promise<TeamResult> {
-  const parsed = parseDelivery(input, now, !input.replace);
+  const parsed = parseDelivery(input, !input.replace);
   if (!parsed.ok) return parsed;
   const link = {
     linkUrl: parsed.link,
-    linkExpiresAt: parsed.expiresAt,
     linkHasPassword: parsed.hasPassword,
     linkSavedAt: now,
     linkSavedBy: author,
-    reminderSentAt: null,
   };
+  const validity = { linkExpiresAt: getLinkExpiry(now), reminderSentAt: null };
   const result = await withLock(bookingId, async (tx): Promise<TeamResult & { packId?: string }> => {
     const booking = await loadBooking(tx, bookingId);
     const pack = booking?.photoPack;
     if (!booking || !pack) return { ok: false, error: "NOT_FOUND" };
     if (CLOSED_BOOKING_STATUSES.includes(booking.status)) return { ok: false, error: "BOOKING_CLOSED" };
     if (input.replace) {
-      if (pack.status !== "DELIVERED") return { ok: false, error: "NOT_DELIVERED" };
-      await tx.photoPack.update({ where: { id: pack.id }, data: link });
+      if (pack.status !== "DELIVERED" || !pack.linkExpiresAt) return { ok: false, error: "NOT_DELIVERED" };
+      const afterExpiry = pack.linkExpiresAt <= now;
+      let requestedOn: string | null = null;
+      if (afterExpiry) {
+        const used = await tx.photoPackLinkReplacement.count({ where: { packId: pack.id, afterExpiry: true } });
+        if (used > 0) return { ok: false, error: "RESEND_USED" };
+        requestedOn = parseResendRequest(input.requestedOn, pack.linkExpiresAt, now);
+        if (!requestedOn) return { ok: false, error: "RESEND_REQUEST" };
+      }
+      await tx.photoPack.update({ where: { id: pack.id }, data: { ...link, ...(afterExpiry ? validity : {}) } });
       await tx.photoPackLinkReplacement.create({
         data: {
           packId: pack.id,
-          afterExpiry: Boolean(pack.linkExpiresAt && pack.linkExpiresAt <= now),
+          afterExpiry,
           previousExpiresAt: pack.linkExpiresAt,
+          requestedOn: requestedOn ? new Date(`${requestedOn}T00:00:00.000Z`) : null,
           author,
         },
       });
@@ -867,6 +931,7 @@ export async function savePhotoPackLink(
       where: { id: pack.id },
       data: {
         ...link,
+        ...validity,
         status: "DELIVERED",
         deliveredAt: now,
         sharpPhotosConfirmedAt: now,
@@ -890,7 +955,7 @@ export async function resendPhotoPackDelivery(bookingId: string, now = new Date(
   if (pack.status !== "DELIVERED" || !pack.linkExpiresAt || pack.linkExpiresAt <= now) return { ok: false, error: "NOT_DELIVERED" };
   try {
     // À la minute près : un double clic n'envoie qu'un e-mail.
-    await sendEmail(pack, "DELIVERED", `delivered:${now.toISOString().slice(0, 16)}`);
+    await sendEmail(pack, "DELIVERED", `delivered:${now.toISOString().slice(0, 16)}`, now);
   } catch (error) {
     console.error("[pack-photos] renvoi non fait", { packId: pack.id, error: errorMessage(error) });
     return { ok: false, error: "EMAIL_FAILED" };
@@ -941,6 +1006,7 @@ export async function listPhotoPackTeamViews(bookingIds: string[], now = new Dat
       removalReason: pack.removalReason,
       refundReason: pack.refundReason,
       refundFailed: pack.refundStatus === "FAILED",
+      refundDue: isPhotoPackRefundDue(pack, pack.booking, now),
       stayEndsAt: getStayEnd(pack.booking).toISOString(),
       deliverBefore: getDeliveryDeadline(pack.booking).toISOString(),
       deliveredAt: pack.deliveredAt?.toISOString() ?? null,
@@ -996,7 +1062,7 @@ const SCAN_LIMIT = 100;
 
 /** Reprend tout ce qu'un appel interrompu a pu laisser. Chaque pack est isolé. */
 export async function runPhotoPackMaintenance(now = new Date()) {
-  const report = { settled: 0, expiring: 0, notified: 0, reminders: 0, errors: 0 };
+  const report = { settled: 0, expiring: 0, notified: 0, deliveryDue: 0, refundDue: 0, reminders: 0, errors: 0 };
   const each = async <T extends { id: string }>(items: T[], run: (item: T) => Promise<void>) => {
     for (const item of items) {
       try {
@@ -1030,8 +1096,8 @@ export async function runPhotoPackMaintenance(now = new Date()) {
       const pack = await loadPack(id);
       const limit = now.getTime() + AUTHORIZATION_EXPIRING_ALERT_HOURS * HOUR_MS;
       if (pack?.authorizationExpiresAt && pack.authorizationExpiresAt.getTime() < limit) {
-        await alertTeam(pack, "EXPIRING", now);
-        report.expiring += 1;
+        if (await alertTeam(pack, "EXPIRING", now)) report.expiring += 1;
+        else report.errors += 1;
       }
     });
 
@@ -1062,10 +1128,30 @@ export async function runPhotoPackMaintenance(now = new Date()) {
       if (pack) await ensureInvoice(pack);
     });
 
-    // Rappel : liens qui expirent dans 3 jours au plus.
+    // Délai de 72 h : prévenir la veille, puis chaque jour tant que le
+    // remboursement dû n'est pas fait. Aucun remboursement automatique.
+    const undelivered = await prisma.photoPack.findMany({
+      where: { status: { in: ["PAID", "DELIVERED"] }, booking: { endDate: { lte: now }, status: { notIn: ["CANCELLED", "EXPIRED"] } } },
+      select: { id: true, status: true, deliveredAt: true, booking: { select: { endDate: true, endTime: true } } },
+      orderBy: { booking: { endDate: "asc" } },
+    });
+    const tomorrow = new Date(now.getTime() + 24 * HOUR_MS);
+    const toAlert = undelivered.flatMap<{ id: string; alert: "REFUND_DUE" | "DELIVERY_DUE" }>(({ id, booking, ...pack }) => {
+      if (isPhotoPackRefundDue(pack, booking, now)) return [{ id, alert: "REFUND_DUE" }];
+      return pack.status === "PAID" && getDeliveryDeadline(booking) <= tomorrow ? [{ id, alert: "DELIVERY_DUE" }] : [];
+    });
+    await each(toAlert, async ({ id, alert }) => {
+      const pack = await loadPack(id);
+      if (!pack) return;
+      if (!(await alertTeam(pack, alert, now))) report.errors += 1;
+      else if (alert === "REFUND_DUE") report.refundDue += 1;
+      else report.deliveryDue += 1;
+    });
+
+    // Rappel : liens encore ouverts qui expirent dans 3 jours au plus.
     const expiring = await prisma.photoPack.findMany({
       where: {
-        status: "DELIVERED",
+        status: { in: ["DELIVERED", "REFUNDED"] },
         reminderSentAt: null,
         linkExpiresAt: { gt: now, lte: new Date(`${addCalendarDays(getTodayDateKey(now), 4)}T00:00:00.000Z`) },
       },
@@ -1075,9 +1161,9 @@ export async function runPhotoPackMaintenance(now = new Date()) {
     await each(expiring, async ({ id }) => {
       const pack = await loadPack(id);
       const daysLeft = pack ? getReminderDaysLeft(pack, now) : null;
-      if (!pack || daysLeft === null || CLOSED_BOOKING_STATUSES.includes(pack.booking.status)) return;
+      if (!pack || daysLeft === null) return;
       const expiry = linkExpiryKey(pack.linkExpiresAt!);
-      if (await sendOnce(id, "reminderSentAt", now, () => sendEmail(pack, "REMINDER", `reminder:${expiry}`, daysLeft))) report.reminders += 1;
+      if (await sendOnce(id, "reminderSentAt", now, () => sendEmail(pack, "REMINDER", `reminder:${expiry}`, now, daysLeft))) report.reminders += 1;
     });
   } catch (error) {
     if (!isMissingTable(error)) {

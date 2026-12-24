@@ -6,7 +6,7 @@ import { Camera, Check, Download, FileText, LoaderCircle } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { getTodayDateKey } from "@/lib/booking-dates";
 import { LEGAL_INFORMATION } from "@/lib/legal";
-import { type PhotoPackDisplay, type PhotoPackPlacement, type PhotoPackView } from "@/lib/photo-pack";
+import { PHOTO_PACK_TERMS_PATH, type PhotoPackDisplay, type PhotoPackPlacement, type PhotoPackView } from "@/lib/photo-pack";
 import {
   formatPackDate,
   formatPackWeekday,
@@ -271,6 +271,9 @@ export function PhotoPackCard({
         />
         <span>{t("consent", { prix })}</span>
       </label>
+      <a href={PHOTO_PACK_TERMS_PATH} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>
+        <span>{t("readTerms")} {t("newTab")}</span>
+      </a>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 font-semibold text-red-800">{t(error)}</p>}
       <button type="button" onClick={pay} disabled={!accepted || busy} className={PRIMARY}>
         {busy ? t("opening") : t(view.accepted ? "payButton" : "authorizeButton", { prix })}
@@ -287,6 +290,12 @@ export function PhotoPackCard({
     </a>
   );
   const date = view.linkExpiresOn ? formatPackDate(view.linkExpiresOn, locale) : "";
+  const downloadButton = (
+    <a href={`${api}/telecharger`} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
+      <Download aria-hidden="true" className="h-5 w-5 shrink-0" />
+      <span>{t("download")} <span className="text-base font-semibold">{t("newTab")}</span></span>
+    </a>
+  );
   const status = (title: string, children: React.ReactNode) => shell(<>
     <div role={returned ? "status" : undefined} className="space-y-3">
       {pill}
@@ -309,18 +318,15 @@ export function PhotoPackCard({
     case "DELIVERED":
       return status(t("deliveredTitle", { animal }), <>
         <p>{t("deliveredNews")}</p>
-        <a href={`${api}/telecharger`} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-          <Download aria-hidden="true" className="h-5 w-5 shrink-0" />
-          <span>{t("download")} <span className="text-base font-semibold">{t("newTab")}</span></span>
-        </a>
+        {downloadButton}
         <p className="font-bold text-gray-950">{t("validUntil", { date })}</p>
         <p>{t("downloadHelp")}</p>
         {view.hasPassword && <p>{t("password")}</p>}
       </>);
     case "LINK_EXPIRED":
       return status(t("deliveredTitle", { animal }), <>
-        <p>{t("expiredText", { date })}</p>
-        <p>{t("expiredDetail")}</p>
+        <p>{t(view.resend === "POSSIBLE" ? "expiredText" : "expiredOn", { date })}</p>
+        <p>{t(view.resend === "POSSIBLE" ? "expiredDetail" : view.resend === "USED" ? "resendUsed" : "resendTooLate")}</p>
         <a href={`mailto:${LEGAL_INFORMATION.contactEmail}`} className={TEXT_LINK}>{LEGAL_INFORMATION.contactEmail}</a>
       </>);
     case "RELEASED":
@@ -329,6 +335,12 @@ export function PhotoPackCard({
       return status(t("refundedTitle", { prix }), <>
         <p>{t(REFUND_REASONS[view.refundReason ?? ""] ?? "reasonOTHER")}</p>
         <p>{t("refundedDelay")}</p>
+        {view.canDownload && <>
+          <p className="font-bold text-gray-950">{t("refundedDownload", { date })}</p>
+          {downloadButton}
+          <p>{t("downloadHelp")}</p>
+          {view.hasPassword && <p>{t("password")}</p>}
+        </>}
       </>);
     case "REMOVED":
       return status(t("removedTitle"), <p>{t(view.accepted ? "removedAccepted" : "removedPending")}</p>);

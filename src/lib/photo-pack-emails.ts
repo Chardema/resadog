@@ -30,6 +30,8 @@ export type PhotoPackEmailInput = {
   /** Dernier jour du lien (AAAA-MM-JJ) : livraison et rappel. */
   linkExpiresOn?: string | null;
   daysLeft?: number | null;
+  /** Lien encore ouvert : dit aussi dans les e-mails de remboursement. */
+  downloadable?: boolean;
 };
 
 export type PhotoPackEmailSection = {
@@ -47,10 +49,11 @@ type Layout = {
   button: "openBooking" | "seeBooking";
 };
 
-const LAYOUTS: Record<PhotoPackEmailKind, Layout> = {
+const LAYOUTS: Record<PhotoPackEmailKind | "REMINDER_TOMORROW", Layout> = {
   PAID: { subject: "m2Subject", title: "m2Title", paragraphs: ["m2Body", "m2Next", "m2News", "m2Refund", "m2Invoice"], button: "openBooking" },
   DELIVERED: { subject: "deliveredTitle", title: "deliveredTitle", paragraphs: ["m3Body", "m3Next", "m3Link", "m3Use"], button: "openBooking" },
   REMINDER: { subject: "m4Title", title: "m4Title", paragraphs: ["m4Body", "m4Next"], button: "openBooking" },
+  REMINDER_TOMORROW: { subject: "m4TitleTomorrow", title: "m4TitleTomorrow", paragraphs: ["m4BodyTomorrow", "m4Next"], button: "openBooking" },
   REFUNDED_MINIMUM: { subject: "m5Subject", title: "m5Title", paragraphs: ["m5Body", "m5Next"], button: "seeBooking" },
   REFUNDED_OTHER: { subject: "m5Subject", title: "m5Title", paragraphs: ["m5Next"], button: "seeBooking" },
   REFUNDED_CANCELLED: { subject: "m6Subject", title: "m5Title", paragraphs: ["m6Body", "m6Next"], button: "seeBooking" },
@@ -58,7 +61,10 @@ const LAYOUTS: Record<PhotoPackEmailKind, Layout> = {
 };
 
 export function buildPhotoPackEmailContent(kind: PhotoPackEmailKind, input: PhotoPackEmailInput) {
-  const layout = LAYOUTS[kind];
+  const layout = LAYOUTS[kind === "REMINDER" && input.daysLeft === 1 ? "REMINDER_TOMORROW" : kind];
+  const paragraphs = kind.startsWith("REFUNDED_") && input.downloadable && input.linkExpiresOn
+    ? [...layout.paragraphs, "refundedDownload" as const]
+    : layout.paragraphs;
   const text = (locale: Locale, key: PhotoPackTextKey) => photoPackText(locale, key, {
     animal: input.petName,
     prix: photoPackPrice(input.amountCents, locale),
@@ -69,7 +75,7 @@ export function buildPhotoPackEmailContent(kind: PhotoPackEmailKind, input: Phot
   const section = (locale: Locale): PhotoPackEmailSection => ({
     title: text(locale, layout.title),
     subtitle: "",
-    paragraphs: layout.paragraphs.map((key) => text(locale, key)),
+    paragraphs: paragraphs.map((key) => text(locale, key)),
     rows: [],
     buttonLabel: text(locale, layout.button),
   });

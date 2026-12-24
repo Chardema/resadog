@@ -16,11 +16,12 @@ export const maxDuration = 60;
 
 const MESSAGES: Record<PhotoPackTeamError, string> = {
   LINK: "Seuls les liens en https://swisstransfer.com ou https://www.swisstransfer.com sont acceptés. Vérifiez qu'il a bien été copié en entier.",
-  EXPIRY: "Choisissez une date entre demain et dans 15 jours au plus.",
   CHECKS: "Cochez les deux vérifications avant de livrer.",
   NOT_FOUND: "Pack photos introuvable.",
   NOT_PAID: "Ce pack n'est pas payé, ou il a déjà été livré ou remboursé.",
   NOT_DELIVERED: "Ce pack n'est pas livré, ou son lien a expiré.",
+  RESEND_USED: "Un nouveau lien a déjà été donné après l'expiration : les conditions n'en prévoient qu'un seul.",
+  RESEND_REQUEST: "Indiquez la date de la demande du client : elle doit être dans le mois suivant l'expiration, et pas dans le futur.",
   BOOKING_CLOSED: "Cette garde est annulée : le pack ne peut plus être livré.",
   REFUND_FAILED: "Le remboursement n'a pas abouti. Il est à reprendre dans Stripe.",
   EMAIL_FAILED: "L'e-mail n'a pas pu partir. Réessayez dans un instant.",
@@ -43,11 +44,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       case "replace":
         result = await savePhotoPackLink(bookingId, {
           link: body.link,
-          expiresOn: body.expiresOn,
           hasPassword: body.hasPassword,
           sharpPhotosConfirmed: body.sharpPhotosConfirmed,
           noGpsConfirmed: body.noGpsConfirmed,
           replace: body.action === "replace",
+          requestedOn: body.requestedOn,
         }, session.user.id);
         break;
       case "resend":
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         return NextResponse.json({ error: "Action inconnue" }, { status: 400, headers: NO_STORE });
     }
     if (result.ok) return NextResponse.json({ success: true }, { headers: NO_STORE });
-    const status = { LINK: 400, EXPIRY: 400, CHECKS: 400, NOT_FOUND: 404, REFUND_FAILED: 502, EMAIL_FAILED: 502 }[result.error as string] ?? 409;
+    const status = { LINK: 400, RESEND_REQUEST: 400, CHECKS: 400, NOT_FOUND: 404, REFUND_FAILED: 502, EMAIL_FAILED: 502 }[result.error as string] ?? 409;
     return NextResponse.json({ error: MESSAGES[result.error], code: result.error }, { status, headers: NO_STORE });
   } catch (error) {
     // Le message seulement : le corps de la demande contient l'adresse du transfert.

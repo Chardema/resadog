@@ -456,6 +456,9 @@ model PhotoPack {
   // Accord donné par la case unique : date et version du texte affiché.
   consentAt               DateTime
   consentVersion          String
+  // Conditions publiées à l'achat : version des CGV et de l'article 5 bis.
+  cgvVersion              String?
+  termsVersion            String?
   authorizedAt            DateTime?
   authorizationExpiresAt  DateTime?
   capturedAt              DateTime?
@@ -504,6 +507,8 @@ model PhotoPackLinkReplacement {
   pack              PhotoPack @relation(fields: [packId], references: [id], onDelete: Cascade)
   afterExpiry       Boolean
   previousExpiresAt DateTime?
+  // Date de la demande du client, notée par l'équipe après l'expiration.
+  requestedOn       DateTime? @db.Date
   author            String
   createdAt         DateTime  @default(now())
 

@@ -50,6 +50,8 @@ vi.mock("resend", () => ({
 
 import { prisma } from "@/lib/db/prisma";
 import { addCalendarDays, getTodayDateKey } from "@/lib/booking-dates";
+import { getLegalDocumentVersion } from "@/lib/legal";
+import { getDeliveryDeadline, PHOTO_PACK_TERMS_VERSION } from "@/lib/photo-pack";
 import {
   getPhotoPackEmailOffer, getPhotoPackReminderOffer, getPhotoPackView, handlePhotoPackCheckoutCompleted, listPhotoPackTeamViews,
   listPhotoPackViews, runPhotoPackMaintenance, savePhotoPackLink, settlePhotoPackForBooking, startPhotoPackCheckout,
@@ -141,7 +143,7 @@ const accept = (booking: Booking) => { as("equipe", "ADMIN"); return patchStatus
 const teamCancel = (booking: Booking) => { as("equipe", "ADMIN"); return patchStatus(post({ status: "CANCELLED", confirmed: true, reason: "Motif factice" }, "PATCH"), ctx(booking)); };
 const cancelByClient = (booking: Booking) => { as(booking.userId); return clientCancel(post({ confirmed: true }), ctx(booking)); };
 const team = (booking: Booking, body: Record<string, unknown>, role = "ADMIN") => { as("equipe", role); return teamPost(post(body), ctx(booking)); };
-const delivery = (extra = {}) => ({ action: "deliver", link: LINK, expiresOn: addCalendarDays(getTodayDateKey(), 15), hasPassword: false, sharpPhotosConfirmed: true, noGpsConfirmed: true, ...extra });
+const delivery = (extra = {}) => ({ action: "deliver", link: LINK, hasPassword: false, sharpPhotosConfirmed: true, noGpsConfirmed: true, ...extra });
 const refundsOf = (intent: string) => fake.current.refunds.filter((refund) => refund.payment_intent === intent);
 
 async function cleanup() {
@@ -225,7 +227,7 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("pack photos sur base réelle
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       const params = fake.current.calls.find((call) => call.method === "checkout.sessions.create")!.params as { line_items: { price_data: { unit_amount: number } }[] };
       expect(params.line_items[0].price_data.unit_amount).toBe(2500);
-      expect(await packOf(booking)).toMatchObject({ amountCents: 2500, consentVersion: "2026-12-22", source: "HISTORY" });
+      expect(await packOf(booking)).toMatchObject({ amountCents: 2500, consentVersion: "2026-12-22", cgvVersion: getLegalDocumentVersion(), termsVersion: PHOTO_PACK_TERMS_VERSION, source: "HISTORY" });
       expect((await packOf(booking))?.consentAt).toBeInstanceOf(Date);
     });
 
@@ -584,22 +586,23 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("pack photos sur base réelle
       expect((await packOf(booking))?.status).toBe("PAID");
     });
 
-    it("refuse un pack non payé, des cases non cochées, une date ou un lien invalides", async () => {
+    it("refuse un pack non payé, des cases non cochées ou un lien invalide", async () => {
       const pending = await createBooking();
       await buy(pending);
       expect((await team(pending, delivery())).status).toBe(409);
       const booking = await createBooking({ status: "CONFIRMED" });
       await buy(booking);
-      const today = getTodayDateKey();
       for (const bad of [
-        { sharpPhotosConfirmed: false }, { noGpsConfirmed: undefined }, { expiresOn: addCalendarDays(today, -1) }, { expiresOn: today },
-        { expiresOn: addCalendarDays(today, 16) }, { link: "https://swisstransfer.com.exemple.test/d/x" },
+        { sharpPhotosConfirmed: false }, { noGpsConfirmed: undefined }, { link: "https://swisstransfer.com.exemple.test/d/x" },
       ]) expect((await team(booking, delivery(bad))).status, JSON.stringify(bad)).toBe(400);
       expect((await packOf(booking))?.linkUrl).toBeNull();
     });
 
-    it("livré : auteur, date, un seul e-mail, sans le lien", async () => {
-      const booking = await delivered();
+    it("livré : auteur, 15 jours quoi que dise l'écran, un seul e-mail, sans le lien", async () => {
+      const booking = await createBooking({ status: "CONFIRMED" });
+      await buy(booking);
+      expect((await team(booking, delivery({ expiresOn: addCalendarDays(getTodayDateKey(), 2) }))).status).toBe(200);
+      expect(getTodayDateKey((await packOf(booking))!.linkExpiresAt!)).toBe(addCalendarDays(getTodayDateKey(), 15));
       expect(await packOf(booking)).toMatchObject({ status: "DELIVERED", linkSavedBy: "equipe", sharpPhotosConfirmedBy: "equipe", noGpsConfirmedBy: "equipe" });
       expect((await team(booking, delivery())).status).toBe(409);
       await runPhotoPackMaintenance();
@@ -629,46 +632,118 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("pack photos sur base réelle
       expect(JSON.stringify(await prisma.photoPackEvent.findMany({ where: { bookingId: booking.id } }))).not.toContain("swisstransfer");
     });
 
-    it("expiré ou remboursé : plus de téléchargement", async () => {
+    it("remboursé après la livraison : téléchargement et rappel jusqu'à la date, plus de nouveau lien", async () => {
+      const booking = await delivered();
+      await team(booking, { action: "refund", reason: "WITHDRAWAL" });
+      expect(await packOf(booking)).toMatchObject({ status: "REFUNDED", refundReason: "WITHDRAWAL" });
+      expect(mails.sent.find((mail) => mail.key?.endsWith(":refunded"))?.body).toContain("restent téléchargeables");
+      as(booking.userId);
+      expect(await getPhotoPackView(booking.id, booking.userId)).toMatchObject({ display: "REFUNDED", canDownload: true });
+      expect((await download(get(), ctx(booking))).headers.get("location")).toBe(LINK);
+      expect((await team(booking, delivery({ action: "replace" }))).status).toBe(409);
+      await runPhotoPackMaintenance(new Date(Date.now() + 12 * DAY_MS));
+      expect(mails.sent.filter((mail) => mail.key?.includes(":reminder:"))).toHaveLength(1);
+      await prisma.photoPack.update({ where: { bookingId: booking.id }, data: { linkExpiresAt: new Date(Date.now() - 1000) } });
+      as(booking.userId);
+      expect((await download(get(), ctx(booking))).headers.get("location")).toContain("/pack-photos");
+      expect(await getPhotoPackView(booking.id, booking.userId)).toMatchObject({ canDownload: false });
+    });
+
+    it("garde annulée après la livraison : remboursé, téléchargement gardé", async () => {
+      const booking = await delivered();
+      await teamCancel(booking);
+      expect((await packOf(booking))?.status).toBe("REFUNDED");
+      as(booking.userId);
+      expect((await download(get(), ctx(booking))).headers.get("location")).toBe(LINK);
+    });
+
+    it("remboursé sans livraison ou lien expiré : aucun téléchargement", async () => {
+      const refunded = await createBooking({ status: "CONFIRMED" });
+      await buy(refunded);
+      await team(refunded, { action: "refund", reason: "MINIMUM_NOT_MET" });
+      as(refunded.userId);
+      expect((await download(get(), ctx(refunded))).status).toBe(404);
       const booking = await delivered();
       await prisma.photoPack.update({ where: { bookingId: booking.id }, data: { linkExpiresAt: new Date(Date.now() - 1000) } });
       as(booking.userId);
       expect((await download(get(), ctx(booking))).headers.get("location")).toContain("/pack-photos");
-      expect(await getPhotoPackView(booking.id, booking.userId)).toMatchObject({ display: "LINK_EXPIRED" });
-      await team(booking, { action: "refund", reason: "WITHDRAWAL" });
-      as(booking.userId);
-      expect((await download(get(), ctx(booking))).status).toBe(404);
-      expect(await packOf(booking)).toMatchObject({ status: "REFUNDED", refundReason: "WITHDRAWAL" });
+      expect(await getPhotoPackView(booking.id, booking.userId)).toMatchObject({ display: "LINK_EXPIRED", resend: "POSSIBLE" });
     });
 
-    it("remplacement après expiration : sans paiement, journalisé, signalé, rappel réarmé, jamais bloqué", async () => {
+    it("nouveau lien après expiration : une seule fois, même en double clic, demandé dans le mois", async () => {
       const booking = await delivered();
-      for (let index = 1; index <= 3; index += 1) {
-        await prisma.photoPack.update({ where: { bookingId: booking.id }, data: { linkExpiresAt: new Date(Date.now() - 1000), reminderSentAt: new Date() } });
-        expect((await team(booking, delivery({ action: "replace", sharpPhotosConfirmed: undefined }))).status).toBe(200);
-        expect((await packOf(booking))?.reminderSentAt).toBeNull();
-        expect((await listPhotoPackTeamViews([booking.id])).get(booking.id)).toMatchObject({ lastResentOn: getTodayDateKey(), resentAfterExpiry: index });
-      }
-      expect(await prisma.photoPackLinkReplacement.count({ where: { author: "equipe", afterExpiry: true, pack: { bookingId: booking.id } } })).toBe(3);
+      const today = getTodayDateKey();
+      const expire = (daysAgo: number) => prisma.photoPack.update({ where: { bookingId: booking.id }, data: { linkExpiresAt: new Date(Date.now() - daysAgo * DAY_MS - 1000), reminderSentAt: new Date() } });
+      const replace = (requestedOn?: string) => team(booking, delivery({ action: "replace", sharpPhotosConfirmed: undefined, requestedOn }));
+      await expire(40);
+      for (const bad of [undefined, addCalendarDays(today, -41), today, addCalendarDays(today, 1)]) expect((await replace(bad)).status, String(bad)).toBe(400);
+      expect((await getPhotoPackView(booking.id, booking.userId))?.resend).toBe("TOO_LATE");
+      // Demandé à temps, traité plus tard : accepté. Le second clic vaut correction : un seul renvoi compté, date inchangée.
+      const asked = addCalendarDays(today, -20);
+      expect((await Promise.all([replace(asked), replace(asked)])).map((response) => response.status).sort()).toEqual([200, 200]);
+      const pack = await packOf(booking);
+      expect(pack?.reminderSentAt).toBeNull();
+      expect(getTodayDateKey(pack!.linkExpiresAt!)).toBe(addCalendarDays(today, 15));
+      expect((await listPhotoPackTeamViews([booking.id])).get(booking.id)).toMatchObject({ lastResentOn: today, resentAfterExpiry: 1 });
+      const [saved] = await prisma.photoPackLinkReplacement.findMany({ where: { author: "equipe", afterExpiry: true, pack: { bookingId: booking.id } } });
+      expect(saved.requestedOn?.toISOString().slice(0, 10)).toBe(asked);
+      await expire(1);
+      const refused = await replace(today);
+      expect(refused.status).toBe(409);
+      expect((await refused.json()).code).toBe("RESEND_USED");
+      expect((await getPhotoPackView(booking.id, booking.userId))?.resend).toBe("USED");
       expect(fake.current.count("checkout.sessions.create")).toBe(1);
     });
 
-    it("rappel : une seule fois à trois jours, jamais si validité courte ou pack remboursé", async () => {
+    it("correction avant expiration : date et rappel inchangés, nouveau lien toujours possible", async () => {
       const booking = await delivered();
+      const reminderSentAt = new Date();
+      const linkExpiresAt = new Date(Date.now() + 2 * DAY_MS);
+      await prisma.photoPack.update({ where: { bookingId: booking.id }, data: { linkExpiresAt, reminderSentAt } });
+      for (let index = 0; index < 2; index += 1) expect((await team(booking, delivery({ action: "replace", link: `${LINK}-bis` }))).status).toBe(200);
+      expect(await packOf(booking)).toMatchObject({ linkUrl: `${LINK}-bis`, linkExpiresAt, reminderSentAt });
+      expect((await getPhotoPackView(booking.id, booking.userId))?.resend).toBe("POSSIBLE");
+    });
+
+    it("rappel : une seule fois à trois jours, rattrapé la veille", async () => {
+      const reminders = () => mails.sent.filter((mail) => mail.key?.includes(":reminder:"));
+      await delivered();
       const now = Date.now();
-      const plain = { sharpPhotosConfirmed: true, noGpsConfirmed: true, hasPassword: false, link: LINK, replace: true };
       await runPhotoPackMaintenance(new Date(now + 11 * DAY_MS));
-      expect(mails.sent.filter((mail) => mail.key?.includes(":reminder:"))).toHaveLength(0);
+      expect(reminders()).toHaveLength(0);
       await runPhotoPackMaintenance(new Date(now + 12 * DAY_MS));
       await runPhotoPackMaintenance(new Date(now + 13 * DAY_MS));
-      expect(mails.sent.filter((mail) => mail.key?.includes(":reminder:"))).toHaveLength(1);
+      expect(reminders()).toHaveLength(1);
       mails.sent.length = 0;
-      await savePhotoPackLink(booking.id, { ...plain, expiresOn: addCalendarDays(getTodayDateKey(), 3) }, "equipe");
-      await runPhotoPackMaintenance();
-      await savePhotoPackLink(booking.id, { ...plain, expiresOn: addCalendarDays(getTodayDateKey(), 15) }, "equipe");
-      await team(booking, { action: "refund", reason: "OTHER" });
-      await runPhotoPackMaintenance(new Date(now + 12 * DAY_MS));
-      expect(mails.sent.filter((mail) => mail.key?.includes(":reminder:"))).toHaveLength(0);
+      await delivered();
+      await runPhotoPackMaintenance(new Date(now + 14 * DAY_MS));
+      expect(reminders().map((mail) => mail.subject)).toEqual([expect.stringContaining("expire demain")]);
+    });
+
+    it("délai de 72 h : équipe prévenue avant, puis chaque jour jusqu'au remboursement, jamais automatique", async () => {
+      const today = getTodayDateKey();
+      const booking = await createBooking({ status: "CONFIRMED", start: today, end: addCalendarDays(today, 1) });
+      const { intent } = await buy(booking);
+      const deadline = getDeliveryDeadline((await careOf(booking))).getTime();
+      const run = (offsetMs: number) => runPhotoPackMaintenance(new Date(deadline + offsetMs));
+      const alerts = (kind: string) => mails.sent.filter((mail) => mail.key?.includes(`:team:${kind}:`));
+      expect(await run(-25 * 3600_000)).toMatchObject({ deliveryDue: 0, refundDue: 0 });
+      expect(await run(-12 * 3600_000)).toMatchObject({ deliveryDue: 1, refundDue: 0 });
+      expect(alerts("DELIVERY_DUE")).toHaveLength(1);
+      expect(await run(3600_000)).toMatchObject({ deliveryDue: 0, refundDue: 1, errors: 0 });
+      // Livraison en retard : le remboursement reste dû.
+      expect(await savePhotoPackLink(booking.id, { ...delivery(), replace: false }, "equipe", new Date(deadline + 2 * 3600_000))).toEqual({ ok: true });
+      // E-mail en panne : compté, repris le lendemain.
+      mails.failing = true;
+      expect(await run(DAY_MS)).toMatchObject({ refundDue: 0, errors: 1 });
+      mails.failing = false;
+      expect(await run(2 * DAY_MS)).toMatchObject({ refundDue: 1 });
+      expect(new Set(alerts("REFUND_DUE").map((mail) => mail.key)).size).toBe(2);
+      expect((await listPhotoPackTeamViews([booking.id], new Date(deadline + 2 * DAY_MS))).get(booking.id)).toMatchObject({ refundDue: true });
+      expect(refundsOf(intent.id)).toHaveLength(0);
+      expect((await team(booking, { action: "refund", reason: "MINIMUM_NOT_MET" })).status).toBe(200);
+      expect(refundsOf(intent.id).map((refund) => refund.amount)).toEqual([2500]);
+      expect(await run(3 * DAY_MS)).toMatchObject({ refundDue: 0 });
     });
 
     it("e-mail en panne : la livraison reste enregistrée et l'e-mail part le lendemain", async () => {

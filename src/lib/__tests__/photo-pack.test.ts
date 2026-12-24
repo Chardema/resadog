@@ -3,11 +3,10 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { addCalendarDays, getTodayDateKey } from "@/lib/booking-dates";
 import { buildFinanceReport, DEFAULT_FINANCE_SETTINGS, toPhotoPackFinanceSource, type FinanceSource } from "@/lib/finance";
 import {
-  getDeliveryDeadline, getPhotoPackDisplay, getPhotoPackIneligibility, getReminderDaysLeft, isPhotoPackEnabled, isPhotoPackMetadata,
-  parseDelivery, parseLinkExpiry, parseTransferLink, PHOTO_PACK_NAMES, PHOTO_PACK_PRICE_CENTS, photoPackPath, type PhotoPackDisplay, type PhotoPackView,
+  getDeliveryDeadline, getLinkExpiry, getPhotoPackDisplay, getPhotoPackIneligibility, getReminderDaysLeft, getResendDeadlineKey,
+  isPhotoPackDownloadable, isPhotoPackEnabled, isPhotoPackMetadata, isPhotoPackRefundDue, parseDelivery, parseResendRequest, parseTransferLink, PHOTO_PACK_NAMES, PHOTO_PACK_PRICE_CENTS, photoPackPath, type PhotoPackDisplay, type PhotoPackView,
 } from "@/lib/photo-pack";
 import { buildPhotoPackEmailBlock, buildPhotoPackEmailContent, type PhotoPackEmailKind } from "@/lib/photo-pack-emails";
 import { PHOTO_PACK_TEXTS, photoPackPrice, photoPackText } from "@/lib/photo-pack-texts";
@@ -72,29 +71,57 @@ describe("lien de transfert", () => {
     "https://www.swisstransfer.com/d/a b", "https://www.swisstransfer.com/d/a\nb", `https://www.swisstransfer.com/d/${"a".repeat(300)}`, "", null, 12, {},
   ])("refuse %s", (link) => expect(parseTransferLink(link)).toBeNull());
 
-  it("date du lendemain à quinze jours, jusqu'à la fin du jour à Paris", () => {
-    const today = getTodayDateKey(NOW);
-    for (const days of [1, 15]) expect(parseLinkExpiry(addCalendarDays(today, days), NOW)).toBeInstanceOf(Date);
-    for (const days of [-1, 0, 16]) expect(parseLinkExpiry(addCalendarDays(today, days), NOW)).toBeNull();
-    for (const bad of ["2027-02-30", "12/03/2027", "", null]) expect(parseLinkExpiry(bad, NOW)).toBeNull();
-    expect(parseLinkExpiry("2027-03-12", NOW)?.toISOString()).toBe("2027-03-12T22:59:00.000Z");
+  it("lien toujours valable quinze jours, jusqu'à la fin du jour à Paris, changement d'heure compris", () => {
+    expect(getLinkExpiry(NOW).toISOString()).toBe("2027-03-25T22:59:00.000Z");
+    expect(getLinkExpiry(new Date("2027-03-20T10:00:00Z")).toISOString()).toBe("2027-04-04T21:59:00.000Z");
   });
 
   it("deux contrôles exigés à la livraison, pas au remplacement", () => {
-    const input = { link: "https://swisstransfer.com/d/abc", expiresOn: "2027-03-20", hasPassword: "oui" };
-    expect(parseDelivery(input, NOW, true)).toEqual({ ok: false, error: "CHECKS" });
-    expect(parseDelivery({ ...input, sharpPhotosConfirmed: true, noGpsConfirmed: "true" }, NOW, true)).toEqual({ ok: false, error: "CHECKS" });
-    expect(parseDelivery({ ...input, sharpPhotosConfirmed: true, noGpsConfirmed: true }, NOW, true)).toMatchObject({ ok: true, hasPassword: false });
-    expect(parseDelivery(input, NOW, false)).toMatchObject({ ok: true });
+    const input = { link: "https://swisstransfer.com/d/abc", hasPassword: "oui" };
+    expect(parseDelivery(input, true)).toEqual({ ok: false, error: "CHECKS" });
+    expect(parseDelivery({ ...input, sharpPhotosConfirmed: true, noGpsConfirmed: "true" }, true)).toEqual({ ok: false, error: "CHECKS" });
+    expect(parseDelivery({ ...input, sharpPhotosConfirmed: true, noGpsConfirmed: true }, true)).toMatchObject({ ok: true, hasPassword: false });
+    expect(parseDelivery(input, false)).toMatchObject({ ok: true });
   });
 
-  it("rappel à trois jours, rattrapé à deux, jamais pour une validité courte", () => {
-    const pack = { status: "DELIVERED", linkSavedAt: NOW, linkExpiresAt: parseLinkExpiry("2027-03-20", NOW), reminderSentAt: null };
+  it("nouveau lien : demande faite dans le mois suivant l'expiration", () => {
+    expect(["2027-03-25", "2027-01-31", "2028-01-31", "2026-12-15"].map(getResendDeadlineKey)).toEqual(["2027-04-25", "2027-02-28", "2028-02-29", "2027-01-15"]);
+    const expiresAt = getLinkExpiry(NOW);
+    const ask = (day: unknown, now = "2027-06-01T10:00:00Z") => parseResendRequest(day, expiresAt, new Date(now));
+    expect(["2027-03-24", "2027-03-25", "2027-04-25", "2027-04-26", "2027-02-30", "", undefined].map((day) => ask(day)))
+      .toEqual([null, "2027-03-25", "2027-04-25", null, null, null, null]);
+    // Jamais dans le futur.
+    expect(ask("2027-04-10", "2027-04-09T10:00:00Z")).toBeNull();
+  });
+
+  it("rappel à trois jours, rattrapé jusqu'à la veille, même après un remboursement", () => {
+    const pack = { status: "DELIVERED", deliveredAt: NOW, linkExpiresAt: getLinkExpiry(NOW), reminderSentAt: null };
     const on = (day: string, change = {}) => getReminderDaysLeft({ ...pack, ...change }, new Date(`${day}T08:00:00Z`));
-    expect([on("2027-03-16"), on("2027-03-17"), on("2027-03-18"), on("2027-03-19"), on("2027-03-21")]).toEqual([null, 3, 2, null, null]);
-    expect(on("2027-03-17", { reminderSentAt: NOW })).toBeNull();
-    expect(on("2027-03-17", { status: "REFUNDED" })).toBeNull();
-    expect(on("2027-03-10", { linkExpiresAt: parseLinkExpiry("2027-03-13", NOW) })).toBeNull();
+    expect(["21", "22", "23", "24", "25", "26"].map((day) => on(`2027-03-${day}`))).toEqual([null, 3, 2, 1, null, null]);
+    expect(on("2027-03-22", { reminderSentAt: NOW })).toBeNull();
+    expect(on("2027-03-22", { status: "REFUNDED" })).toBe(3);
+    expect(on("2027-03-22", { status: "REFUNDED", deliveredAt: null })).toBeNull();
+  });
+
+  it("téléchargeable jusqu'à la date, remboursé après la livraison compris", () => {
+    const pack = { deliveredAt: NOW, linkExpiresAt: getLinkExpiry(NOW) };
+    for (const status of ["DELIVERED", "REFUNDED"]) {
+      expect(isPhotoPackDownloadable({ ...pack, status }, NOW)).toBe(true);
+      expect(isPhotoPackDownloadable({ ...pack, status }, pack.linkExpiresAt)).toBe(false);
+    }
+    expect(isPhotoPackDownloadable({ status: "REFUNDED", deliveredAt: null, linkExpiresAt: null }, NOW)).toBe(false);
+    expect(isPhotoPackDownloadable({ ...pack, status: "PAID" }, NOW)).toBe(false);
+  });
+
+  it("remboursement dû après 72 h, même si la livraison a lieu en retard", () => {
+    const deadline = getDeliveryDeadline(STAY);
+    const before = new Date(deadline.getTime() - 1);
+    const later = new Date(deadline.getTime() + 1);
+    expect(isPhotoPackRefundDue({ status: "PAID" }, STAY, before)).toBe(false);
+    expect(isPhotoPackRefundDue({ status: "PAID" }, STAY, deadline)).toBe(true);
+    expect(isPhotoPackRefundDue({ status: "DELIVERED", deliveredAt: before }, STAY, later)).toBe(false);
+    expect(isPhotoPackRefundDue({ status: "DELIVERED", deliveredAt: later }, STAY, later)).toBe(true);
+    for (const status of ["REFUNDED", "AUTHORIZED", "RELEASED", "REMOVED"]) expect(isPhotoPackRefundDue({ status, deliveredAt: later }, STAY, later)).toBe(false);
   });
 });
 
@@ -133,6 +160,11 @@ describe("textes et e-mails", () => {
         expect(section.paragraphs.every(Boolean)).toBe(true);
       }
     }
+    expect(buildPhotoPackEmailContent("REMINDER", { ...input, daysLeft: 1 }).subject).toBe("Votre lien pour les photos de Biscuit expire demain / Your link to Biscuit’s photos expires tomorrow");
+    for (const kind of ["REFUNDED_MINIMUM", "REFUNDED_OTHER", "REFUNDED_CANCELLED"] satisfies PhotoPackEmailKind[]) {
+      expect(JSON.stringify(buildPhotoPackEmailContent(kind, input).sections.fr)).not.toContain("téléchargeables");
+      expect(JSON.stringify(buildPhotoPackEmailContent(kind, { ...input, downloadable: true }).sections.fr)).toMatch(/restent téléchargeables jusqu’au 20\smars\s2027/);
+    }
     for (const locale of LOCALES) expect(JSON.stringify(buildPhotoPackEmailBlock(locale, "Biscuit", 2500))).not.toMatch(/\{\w+\}/);
     expect(photoPackPath("abc", true)).toBe("/dashboard/bookings/abc/pack-photos?depuis=email");
   });
@@ -143,7 +175,7 @@ describe("écran client", async () => {
   const base: PhotoPackView = {
     bookingId: "resa-test", display: "NONE", canAdd: true, notReady: false, checking: false, declined: false, accepted: false, priceCents: 2500,
     petName: "Biscuit", serviceType: "BOARDING", startDate: "2027-03-10", endDate: "2027-03-12", careCents: 9000, deliveryBefore: "2027-03-15T16:00:00Z",
-    linkExpiresOn: null, hasPassword: false, refundReason: null, invoiceUrl: null,
+    linkExpiresOn: null, canDownload: false, resend: "POSSIBLE", hasPassword: false, refundReason: null, invoiceUrl: null,
   };
   const render = (change: Partial<PhotoPackView>, variant: "CONFIRMATION" | "HISTORY" | "PAGE" = "PAGE", locale: Locale = "fr") => {
     language.locale = locale;
@@ -177,7 +209,33 @@ describe("écran client", async () => {
     expect(html).not.toContain("swisstransfer.com");
   });
 
-  it("expiré, remboursé, libéré ou en préparation : aucun bouton de téléchargement", () => {
+  it("lien vers l'article 5 bis près de la case, sans changer son texte", () => {
+    for (const locale of LOCALES) {
+      const html = render({}, "PAGE", locale);
+      expect(html).toMatch(/<\/label><a href="\/legal\/cgv#pack-photos" target="_blank" rel="noopener noreferrer"/);
+      expect(html).toContain(photoPackText(locale, "readTerms"));
+    }
+    expect(read("src/app/(site)/legal/cgv/page.tsx")).toContain('id="pack-photos"');
+  });
+
+  it("remboursé après la livraison : bouton et date limite", () => {
+    for (const locale of LOCALES) {
+      const html = render({ display: "REFUNDED", canAdd: false, canDownload: true, linkExpiresOn: "2027-03-20" }, "PAGE", locale);
+      expect(html).toContain("/photo-pack/telecharger");
+      expect(html).not.toMatch(/\{\w+\}/);
+    }
+    expect(render({ display: "REFUNDED", canAdd: false, canDownload: true, linkExpiresOn: "2027-03-20" })).toMatch(/restent téléchargeables jusqu’au 20\smars\s2027/);
+  });
+
+  it("lien expiré : nouveau lien proposé seulement s'il est encore prévu", () => {
+    const expired = (resend: PhotoPackView["resend"]) => render({ display: "LINK_EXPIRED", canAdd: false, linkExpiresOn: "2027-03-20", resend });
+    expect(expired("POSSIBLE")).toContain("Mégane vous en renvoie un");
+    expect(expired("USED")).toContain("déjà été donné");
+    expect(expired("TOO_LATE")).toContain("Ce délai est passé");
+    for (const resend of ["USED", "TOO_LATE"] as const) expect(expired(resend)).not.toContain("Mégane vous en renvoie un");
+  });
+
+  it("expiré, remboursé avant livraison, libéré ou en préparation : aucun bouton de téléchargement", () => {
     for (const display of ["LINK_EXPIRED", "REFUNDED", "RELEASED", "PREPARING", "PAID", "REQUESTED"] satisfies PhotoPackDisplay[]) {
       for (const locale of LOCALES) {
         const html = render({ display, canAdd: false, linkExpiresOn: "2027-03-20" }, "PAGE", locale);
@@ -242,5 +300,9 @@ describe("page de confirmation et intégrité", () => {
       expect(sql).toContain(`ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`);
       expect(down).toContain(`DROP TABLE IF EXISTS "${table}"`);
     }
+    const terms = join(root, readdirSync(root).find((entry) => entry.endsWith("_add_photo_pack_terms"))!);
+    const added = readFileSync(join(terms, "migration.sql"), "utf8").split("\n").filter((line) => line && !line.startsWith("--"));
+    expect(added).toHaveLength(3);
+    for (const line of added) expect(line).toMatch(/^ALTER TABLE "PhotoPack\w*" ADD COLUMN IF NOT EXISTS "\w+" (TEXT|DATE);$/);
   });
 });

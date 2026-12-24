@@ -5,7 +5,7 @@ import { Camera, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTodayDateKey } from "@/lib/booking-dates";
 import { formatLetterDate } from "@/lib/booking-locale-format";
-import { getMaxLinkExpiryKey, parseLinkExpiry, parseTransferLink, type PhotoPackTeamView } from "@/lib/photo-pack";
+import { getLinkExpiryKey, getResendDeadlineKey, parseTransferLink, type PhotoPackTeamView } from "@/lib/photo-pack";
 import { formatPackDate, photoPackPrice } from "@/lib/photo-pack-texts";
 
 // Packs photos à préparer et à livrer. Le lien du transfert n'est jamais
@@ -50,13 +50,13 @@ export function getPackLine(pack: PhotoPackTeamView, group: PackGroup) {
     return `${sentence(`Livré le ${pack.deliveredAt ? day(pack.deliveredAt) : ""}`)} ${pack.linkExpired ? `Lien expiré depuis le ${until}.` : `Lien valable jusqu'au ${until}.`}`;
   }
   if (group === "RUNNING") return `Garde en cours ou à venir, jusqu'au ${day(pack.stayEndsAt)}`;
-  if (group === "LATE") return `Livraison due le ${day(pack.deliverBefore)}, ${time(pack.deliverBefore)}. Lien à coller.`;
+  if (group === "LATE") return `Livraison due le ${day(pack.deliverBefore)}, ${time(pack.deliverBefore)}. Pack à rembourser.`;
   return `${sentence(`Fin de garde ${day(pack.stayEndsAt)}`)} À livrer avant ${day(pack.deliverBefore)}, ${time(pack.deliverBefore)}. Lien à coller.`;
 }
 
 export function PhotoPackTeamPanel({ items, onUpdated }: { items: PhotoPackTeamItem[]; onUpdated: (message: string) => void | Promise<void> }) {
   const now = new Date();
-  const alerts = items.filter(({ pack }) => pack.attention || pack.refundFailed);
+  const alerts = items.filter(({ pack }) => pack.attention || pack.refundFailed || pack.refundDue);
   const grouped = items.flatMap((item) => {
     const group = getPackGroup(item.pack, now);
     return group ? [{ ...item, group }] : [];
@@ -77,7 +77,7 @@ export function PhotoPackTeamPanel({ items, onUpdated }: { items: PhotoPackTeamI
       <p className="text-sm text-gray-600">à préparer et à livrer</p>
       {alerts.map((item) => <PackAlert key={item.bookingId} item={item} onUpdated={onUpdated} />)}
       {sections.map(({ title, items: list }) => list.length > 0 && (
-        <details key={title} open={title !== "Livrés"} className="mt-4">
+        <details key={title} open={title !== "Livrés" || list.some(({ pack }) => pack.refundDue)} className="mt-4">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-gray-950">{title} ({list.length})</summary>
           <ul className="grid grid-cols-1 gap-3">
             {list.map((item) => <PackRow key={item.bookingId} item={item} group={item.group} onUpdated={onUpdated} />)}
@@ -119,11 +119,18 @@ function PackAlert({ item, onUpdated }: { item: PhotoPackTeamItem; onUpdated: (m
   return (
     <div role="note" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-950">
       <p className="font-bold">{item.clientName} · {item.petNames}</p>
-      <p className="mt-1">
-        {item.pack.refundFailed
-          ? `Le remboursement du pack (${price(item.pack.amountCents)}) n'a pas abouti. Il est à reprendre dans Stripe.`
-          : `Un point est à vérifier sur ce pack (${price(item.pack.amountCents)}) dans Stripe.`}
-      </p>
+      {item.pack.refundDue && (
+        <p className="mt-1">
+          {`Remboursement dû : ${price(item.pack.amountCents)}. Le délai de 72 h est passé sans 8 photos nettes livrées. Remboursez ce pack ci-dessous, sans attendre la demande du client.`}
+        </p>
+      )}
+      {(item.pack.refundFailed || item.pack.attention) && (
+        <p className="mt-1">
+          {item.pack.refundFailed
+            ? `Le remboursement du pack (${price(item.pack.amountCents)}) n'a pas abouti. Il est à reprendre dans Stripe.`
+            : `Un point est à vérifier sur ce pack (${price(item.pack.amountCents)}) dans Stripe.`}
+        </p>
+      )}
       {item.pack.attention && (
         <Button type="button" variant="outline" disabled={busy} onClick={() => send({ action: "acknowledge" }, "Signalement classé.")} className="mt-2 h-11">J&apos;ai vérifié</Button>
       )}
@@ -140,7 +147,7 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
   const { busy, error, send } = usePackAction(bookingId, onUpdated);
   const [step, setStep] = useState<Step>(null);
   const [link, setLink] = useState("");
-  const [expiresOn, setExpiresOn] = useState(() => getMaxLinkExpiryKey(new Date()));
+  const [requestedOn, setRequestedOn] = useState(() => getTodayDateKey());
   const [hasPassword, setHasPassword] = useState(false);
   const [sharp, setSharp] = useState(false);
   const [noGps, setNoGps] = useState(false);
@@ -150,10 +157,16 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
   const amount = price(pack.amountCents);
   const replacing = step === "REPLACE_FORM";
   const linkValid = parseTransferLink(link) !== null;
-  const dateValid = parseLinkExpiry(expiresOn, now) !== null;
-  const maxKey = getMaxLinkExpiryKey(now);
-  const dateText = dateValid ? formatPackDate(expiresOn, "fr") : "";
-  const ready = linkValid && dateValid && (replacing || (sharp && noGps));
+  // Nouveau lien prévu par les conditions : une seule fois, demandé dans le mois.
+  const resending = pack.linkExpired && pack.linkExpiresOn !== null;
+  const resendUsed = resending && pack.resentAfterExpiry > 0;
+  const todayKey = getTodayDateKey(now);
+  const resendDeadline = resending ? getResendDeadlineKey(pack.linkExpiresOn!) : todayKey;
+  const lastRequestDay = resendDeadline < todayKey ? resendDeadline : todayKey;
+  const requestValid = !resending || (requestedOn >= pack.linkExpiresOn! && requestedOn <= lastRequestDay);
+  const dateText = formatPackDate(group === "DELIVERED" && !resending && pack.linkExpiresOn ? pack.linkExpiresOn : getLinkExpiryKey(now), "fr");
+  const refundReason = pack.refundDue || group !== "DELIVERED" ? "MINIMUM_NOT_MET" : "OTHER";
+  const ready = linkValid && (replacing ? requestValid : sharp && noGps);
 
   const finish = async (body: Record<string, unknown>, message: string) => {
     if (await send(body, message)) {
@@ -162,7 +175,7 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
     }
   };
   const save = (action: "deliver" | "replace", message: string) =>
-    finish({ action, link: link.trim(), expiresOn, hasPassword, sharpPhotosConfirmed: sharp, noGpsConfirmed: noGps }, message);
+    finish({ action, link: link.trim(), requestedOn, hasPassword, sharpPhotosConfirmed: sharp, noGpsConfirmed: noGps }, message);
 
   const checkbox = (name: string, checked: boolean, onChange: (value: boolean) => void, label: string) => (
     <label htmlFor={`${id}-${name}`} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm text-gray-900">
@@ -195,7 +208,9 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
         <div className="mt-2 text-sm text-gray-700">
           <p>{pack.deliveryNotifiedAt ? `E-mail « photos prêtes » : envoyé le ${day(pack.deliveryNotifiedAt)}` : "E-mail « photos prêtes » : pas encore envoyé"}</p>
           {pack.linkHasPassword && <p>Transfert protégé par un mot de passe.</p>}
-          {pack.lastResentOn && <p className="font-semibold">Déjà renvoyé le {shortDay(pack.lastResentOn)}</p>}
+          {pack.lastResentOn && <p className="font-semibold">Nouveau lien déjà donné le {shortDay(pack.lastResentOn)}</p>}
+          {resendUsed && <p>Les conditions ne prévoient qu&apos;un seul nouveau lien après expiration.</p>}
+          {resending && !resendUsed && <p>Nouveau lien possible une seule fois, si le client l&apos;a demandé au plus tard le {formatPackDate(resendDeadline, "fr")}.</p>}
         </div>
       )}
 
@@ -203,7 +218,7 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {group === "DELIVERED" ? (
             <>
-              <Button type="button" variant="outline" onClick={() => { setLink(""); setHasPassword(pack.linkHasPassword); setStep("REPLACE_FORM"); }} className="h-11">Remplacer le lien et la date</Button>
+              {!resendUsed && <Button type="button" variant="outline" onClick={() => { setLink(""); setHasPassword(pack.linkHasPassword); setStep("REPLACE_FORM"); }} className="h-11">{resending ? "Donner un nouveau lien" : "Corriger le lien"}</Button>}
               {!pack.linkExpired && <Button type="button" variant="outline" onClick={() => setStep("RESEND")} className="h-11">Renvoyer l&apos;e-mail</Button>}
               <Button type="button" variant="outline" onClick={() => setStep("REFUND")} className="h-11">Rembourser le pack</Button>
             </>
@@ -218,7 +233,7 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
 
       {(step === "FORM" || replacing) && (
         <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); if (ready) setStep(replacing ? "REPLACE" : "DELIVER"); }}>
-          {!replacing && <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">Créez le transfert sur swisstransfer.com. Durée : 15 jours. Laissez le nombre de téléchargements par défaut, jamais 1. Collez ici le lien et la date de fin.</p>}
+          <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">Créez le transfert aujourd&apos;hui sur swisstransfer.com. Durée : 15 jours, pas moins. Laissez le nombre de téléchargements par défaut, jamais 1. {replacing && !resending ? "La date affichée au client ne change pas" : "Le client verra cette date de fin"} : {dateText}.</p>
           <div>
             <label htmlFor={`${id}-lien`} className="text-sm font-bold text-gray-900">{replacing ? "Nouveau lien SwissTransfer" : "Lien SwissTransfer"}</label>
             <input
@@ -236,33 +251,29 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
               {link ? (linkValid ? "Lien reconnu." : LINK_ERROR) : ""}
             </p>
           </div>
-          <div>
-            <label htmlFor={`${id}-date`} className="text-sm font-bold text-gray-900">Valable jusqu&apos;au</label>
+          {resending && <div>
+            <label htmlFor={`${id}-date`} className="block text-sm font-bold text-gray-900">Date de la demande du client</label>
             <input
               id={`${id}-date`}
               type="date"
-              value={expiresOn}
-              min={getTodayDateKey(now)}
-              max={maxKey}
-              onChange={(event) => setExpiresOn(event.target.value)}
-              aria-invalid={!dateValid}
+              value={requestedOn}
+              min={pack.linkExpiresOn!}
+              max={lastRequestDay}
+              onChange={(event) => setRequestedOn(event.target.value)}
+              aria-invalid={!requestValid}
               aria-describedby={`${id}-date-aide`}
               className="mt-1 h-11 w-full rounded-lg border border-gray-300 px-3 text-base text-gray-950 sm:w-60"
             />
-            <p id={`${id}-date-aide`} className={`mt-1 text-sm ${dateValid ? "text-gray-600" : "font-semibold text-red-800"}`}>
-              {!dateValid
-                ? expiresOn > maxKey
-                  ? `15 jours au plus : choisissez le ${formatPackDate(maxKey, "fr")} ou une date avant.`
-                  : "Choisissez une date à partir de demain."
-                : replacing ? "15 jours au plus après aujourd'hui." : "Préréglée à 15 jours, 15 jours au plus. Le client la voit."}
+            <p id={`${id}-date-aide`} className={`mt-1 text-sm ${requestValid ? "text-gray-600" : "font-semibold text-red-800"}`}>
+              Entre le {formatPackDate(pack.linkExpiresOn!, "fr")} et le {formatPackDate(lastRequestDay, "fr")}. Gardez son message.
             </p>
-          </div>
+          </div>}
           {checkbox("mot-de-passe", hasPassword, setHasPassword, "Le transfert est protégé par un mot de passe (facultatif).")}
           <p className="text-sm text-gray-600">Pas de mot de passe par défaut. Le site ne l&apos;enregistre pas : donnez-le au client vous-même.</p>
           {!replacing && checkbox("nettes", sharp, setSharp, "J'ai vérifié : 8 photos nettes au minimum.")}
           {!replacing && checkbox("gps", noGps, setNoGps, "J'ai vérifié qu'aucune photo n'a de position GPS.")}
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="submit" disabled={!ready} className="h-11 bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-gray-300 disabled:text-gray-700">{replacing ? "Remplacer le lien et la date" : "Livrer au client"}</Button>
+            <Button type="submit" disabled={!ready} className="h-11 bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-gray-300 disabled:text-gray-700">{replacing ? (resending ? "Donner ce nouveau lien" : "Corriger le lien") : "Livrer au client"}</Button>
             <Button type="button" variant="outline" onClick={() => setStep(null)} className="h-11">Fermer</Button>
           </div>
         </form>
@@ -270,25 +281,29 @@ function PackRow({ item, group, onUpdated }: { item: PhotoPackTeamItem; group: P
 
       {step === "DELIVER" && confirm(`Livrer les photos à ${clientName} ?`, [
         `${clientName} reçoit un e-mail avec le bouton « Ouvrir ma réservation ». Le lien n'est visible que dans son espace client, après connexion.`,
-        `Le lien expire le ${dateText}, date que vous avez saisie. Il ne peut pas être réactivé.`,
+        `Le lien expire le ${dateText}, dans 15 jours. Il ne peut pas être réactivé.`,
+        ...(pack.refundDue ? ["Le délai de 72 h est passé : le pack reste à rembourser, même livré maintenant."] : []),
         "Après la livraison, un remboursement reste possible, mais le site ne peut pas retirer le lien.",
       ], "Oui, livrer", "Pas maintenant", "FORM", () => save("deliver", `Photos livrées à ${clientName}.`))}
 
-      {step === "REPLACE" && confirm("Remplacer le lien et la date ?", [
-        `${clientName} verra le nouveau lien et la nouvelle date dès maintenant. L'ancien lien ne sera plus affiché.`,
+      {step === "REPLACE" && confirm(resending ? "Donner un nouveau lien ?" : "Corriger le lien ?", [
+        resending
+          ? `${clientName} verra le nouveau lien dès maintenant, jusqu'au ${dateText}. C'est le seul nouveau lien prévu par les conditions.`
+          : `${clientName} verra le nouveau lien dès maintenant, toujours jusqu'au ${dateText}. L'ancien lien ne sera plus affiché.`,
         "Le site n'envoie pas d'e-mail seul : utilisez « Renvoyer l'e-mail » si vous voulez prévenir le client.",
-      ], "Oui, remplacer", "Annuler", "REPLACE_FORM", () => save("replace", "Lien et date remplacés."))}
+      ], resending ? "Oui, donner le lien" : "Oui, corriger", "Annuler", "REPLACE_FORM", () => save("replace", resending ? "Nouveau lien enregistré." : "Lien corrigé."))}
 
       {step === "RESEND" && confirm(`Renvoyer l'e-mail à ${clientName} ?`, [
         `${clientName} reçoit de nouveau « Les photos de ${petNames} sont prêtes », avec le bouton « Ouvrir ma réservation ». Il n'y a pas de lien dedans.`,
       ], "Oui, renvoyer", "Pas maintenant", null, () => finish({ action: "resend" }, `E-mail renvoyé à ${clientName}.`))}
 
       {step === "REFUND" && confirm(`Rembourser ${amount} à ${clientName} ?`, [
+        ...(pack.refundDue ? ["8 photos nettes n'ont pas été livrées dans les 72 h : le pack est remboursé en totalité."] : []),
         ...(group === "DELIVERED"
           ? ["Les photos sont déjà livrées : le site ne retire pas le lien, il reste valable jusqu'à sa date."]
-          : ["Moins de 8 photos nettes : le pack est remboursé en totalité."]),
+          : pack.refundDue ? [] : ["Moins de 8 photos nettes : le pack est remboursé en totalité."]),
         `${amount} sont remboursés sur la carte utilisée. ${clientName} reçoit un e-mail. Cette action ne peut pas être annulée.`,
-      ], `Oui, rembourser ${amount}`, "Pas maintenant", null, () => finish({ action: "refund", reason: group === "DELIVERED" ? "OTHER" : "MINIMUM_NOT_MET" }, `Pack remboursé : ${amount}.`), true)}
+      ], `Oui, rembourser ${amount}`, "Pas maintenant", null, () => finish({ action: "refund", reason: refundReason }, `Pack remboursé : ${amount}.`), true)}
 
       {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</p>}
     </li>

@@ -19,6 +19,10 @@ export const PHOTO_PACK_NAMES = {
 /** À changer dès que le texte de la case d'accord change. */
 export const PHOTO_PACK_CONSENT_VERSION = "2026-12-22";
 
+/** Article 5 bis des CGV, enregistré à l'achat : à changer dès que son texte français change. */
+export const PHOTO_PACK_TERMS_VERSION = "2026-12-24";
+export const PHOTO_PACK_TERMS_PATH = "/legal/cgv#pack-photos";
+
 export const PHOTO_PACK_TYPE = "photo_pack";
 export const PHOTO_PACK_CHECKOUT_MINUTES = 31;
 export const PHOTO_PACK_DELIVERY_HOURS = 72;
@@ -87,6 +91,30 @@ export function getStayEnd(booking: { endDate: Date | string; endTime?: string |
 
 export const getDeliveryDeadline = (booking: { endDate: Date | string; endTime?: string | null }) =>
   new Date(getStayEnd(booking).getTime() + PHOTO_PACK_DELIVERY_HOURS * 3600_000);
+
+/**
+ * Moins de 8 photos dans le délai : remboursement dû, sans demande du client.
+ * Une livraison faite après le délai ne l'efface pas. Jamais automatique :
+ * l'équipe est prévenue chaque jour jusqu'au remboursement.
+ */
+export function isPhotoPackRefundDue(
+  pack: { status: string; deliveredAt?: Date | null },
+  booking: { endDate: Date | string; endTime?: string | null },
+  now: Date
+) {
+  const deadline = getDeliveryDeadline(booking);
+  if (pack.status === "PAID") return deadline <= now;
+  return pack.status === "DELIVERED" && Boolean(pack.deliveredAt && pack.deliveredAt > deadline);
+}
+
+/** Lien encore ouvert au client. Un remboursement après la livraison ne le retire pas. */
+export const isPhotoPackDownloadable = (
+  pack: { status: string; deliveredAt?: Date | null; linkExpiresAt?: Date | null } | null | undefined,
+  now: Date
+) => Boolean(
+  pack && (pack.status === "DELIVERED" || (pack.status === "REFUNDED" && pack.deliveredAt))
+  && pack.linkExpiresAt && pack.linkExpiresAt > now
+);
 
 export type PhotoPackIneligibility =
   | "NOT_FOUND"
@@ -171,53 +199,61 @@ export function parseTransferLink(value: unknown): string | null {
   return url.href.length <= PHOTO_PACK_LINK_MAX_LENGTH ? url.href : null;
 }
 
-export const getMaxLinkExpiryKey = (now: Date) => addCalendarDays(getTodayDateKey(now), PHOTO_PACK_LINK_DAYS);
+export const getLinkExpiryKey = (now: Date) => addCalendarDays(getTodayDateKey(now), PHOTO_PACK_LINK_DAYS);
 
-/** Date saisie, du lendemain à 15 jours : valable jusqu'à la fin du jour (Paris). */
-export function parseLinkExpiry(value: unknown, now: Date): Date | null {
-  if (typeof value !== "string" || !isCompleteDateKey(value)) return null;
-  const days = getCalendarDayDifference(getTodayDateKey(now), value);
-  if (!(days >= 1 && days <= PHOTO_PACK_LINK_DAYS)) return null;
-  return parisAppointment(value, "23:59");
+/** Toujours 15 jours, jusqu'à la fin du jour (Paris) : jamais une date saisie. */
+export function getLinkExpiry(now: Date): Date {
+  const expiry = parisAppointment(getLinkExpiryKey(now), "23:59");
+  if (!expiry) throw new Error("Date d'expiration invalide");
+  return expiry;
 }
 
 export const linkExpiryKey = (expiresAt: Date) => getTodayDateKey(expiresAt);
 
+/** Dernier jour pour demander un nouveau lien : même jour du mois suivant, ou sa fin. */
+export function getResendDeadlineKey(expiryKey: string) {
+  const [year, month, day] = expiryKey.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/** Date de la demande du client, notée par l'équipe : dans le mois suivant l'expiration. */
+export function parseResendRequest(value: unknown, expiresAt: Date, now: Date): string | null {
+  if (typeof value !== "string" || !isCompleteDateKey(value)) return null;
+  const expiryKey = linkExpiryKey(expiresAt);
+  return value >= expiryKey && value <= getResendDeadlineKey(expiryKey) && value <= getTodayDateKey(now) ? value : null;
+}
+
 /**
  * Jours restants si le rappel d'expiration est à envoyer aujourd'hui, sinon
- * null. Une tâche manquée est rattrapée le lendemain, avec le bon nombre de
- * jours. Validité de 3 jours ou moins : aucun rappel.
+ * null. Une tâche manquée est rattrapée jusqu'à la veille, avec le bon nombre
+ * de jours.
  */
 export function getReminderDaysLeft(
-  pack: { status: string; linkSavedAt: Date | null; linkExpiresAt: Date | null; reminderSentAt: Date | null },
+  pack: { status: string; deliveredAt: Date | null; linkExpiresAt: Date | null; reminderSentAt: Date | null },
   now: Date
 ): number | null {
-  if (pack.status !== "DELIVERED" || pack.reminderSentAt || !pack.linkSavedAt || !pack.linkExpiresAt) return null;
-  const expiry = linkExpiryKey(pack.linkExpiresAt);
-  if (getCalendarDayDifference(getTodayDateKey(pack.linkSavedAt), expiry) <= PHOTO_PACK_REMINDER_DAYS) return null;
-  const left = getCalendarDayDifference(getTodayDateKey(now), expiry);
-  return left >= 2 && left <= PHOTO_PACK_REMINDER_DAYS ? left : null;
+  if (pack.reminderSentAt || !isPhotoPackDownloadable(pack, now)) return null;
+  const left = getCalendarDayDifference(getTodayDateKey(now), linkExpiryKey(pack.linkExpiresAt!));
+  return left >= 1 && left <= PHOTO_PACK_REMINDER_DAYS ? left : null;
 }
 
 export type PhotoPackDeliveryInput = {
   link: unknown;
-  expiresOn: unknown;
   hasPassword: unknown;
   sharpPhotosConfirmed?: unknown;
   noGpsConfirmed?: unknown;
 };
 
-export type PhotoPackDeliveryError = "LINK" | "EXPIRY" | "CHECKS";
+export type PhotoPackDeliveryError = "LINK" | "CHECKS";
 
-export function parseDelivery(input: PhotoPackDeliveryInput, now: Date, requireChecks: boolean) {
+export function parseDelivery(input: PhotoPackDeliveryInput, requireChecks: boolean) {
   const link = parseTransferLink(input.link);
   if (!link) return { ok: false as const, error: "LINK" as PhotoPackDeliveryError };
-  const expiresAt = parseLinkExpiry(input.expiresOn, now);
-  if (!expiresAt) return { ok: false as const, error: "EXPIRY" as PhotoPackDeliveryError };
   if (requireChecks && (input.sharpPhotosConfirmed !== true || input.noGpsConfirmed !== true)) {
     return { ok: false as const, error: "CHECKS" as PhotoPackDeliveryError };
   }
-  return { ok: true as const, link, expiresAt, hasPassword: input.hasPassword === true };
+  return { ok: true as const, link, hasPassword: input.hasPassword === true };
 }
 
 /** État affiché au client. Ne contient jamais l'adresse du transfert. */
@@ -241,6 +277,10 @@ export type PhotoPackView = {
   careCents: number;
   deliveryBefore: string;
   linkExpiresOn: string | null;
+  /** Lien encore ouvert, même après un remboursement. */
+  canDownload: boolean;
+  /** Lien expiré : nouveau lien encore possible, déjà donné, ou demandé trop tard. */
+  resend: "POSSIBLE" | "USED" | "TOO_LATE";
   hasPassword: boolean;
   refundReason: string | null;
   invoiceUrl: string | null;
@@ -253,6 +293,8 @@ export type PhotoPackTeamView = {
   removalReason: string | null;
   refundReason: string | null;
   refundFailed: boolean;
+  /** Délai de 72 h dépassé sans 8 photos livrées : à rembourser. */
+  refundDue: boolean;
   stayEndsAt: string;
   deliverBefore: string;
   deliveredAt: string | null;

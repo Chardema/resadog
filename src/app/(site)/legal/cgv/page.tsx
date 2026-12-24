@@ -202,7 +202,7 @@ export default function CGVPage() {
           </section>
 
           {photoPack && (
-            <section id="pack-photos">
+            <section id="pack-photos" className="scroll-mt-28">
               <h2 className="mb-4 text-2xl font-bold text-gray-900">{packLegal.title}</h2>
               <div className="space-y-3">
                 {packLegal.conditions.map(({ label, text }) => (
