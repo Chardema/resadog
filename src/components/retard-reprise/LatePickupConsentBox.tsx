@@ -27,11 +27,11 @@ export function LatePickupConsentBox({ cap, locale, accepted, onChange, missing 
           className="mt-1 h-5 w-5 shrink-0 cursor-pointer rounded accent-orange-600"
         />
         <div className="min-w-0 text-sm text-gray-700">
-          <label htmlFor={LATE_PICKUP_CHECKBOX_ID} className="cursor-pointer hyphens-auto break-words">
+          <label htmlFor={LATE_PICKUP_CHECKBOX_ID} className="block cursor-pointer text-pretty break-words">
             <span className="mb-1 block font-bold text-gray-900">{getLatePickupText(locale, "title")}</span>
             {getLatePickupConsentText(cap, locale)}
           </label>
-          <Link href={`/legal/cgv#${LATE_PICKUP_CLAUSE_ANCHOR}`} target="_blank" className="mt-2 inline-block text-orange-700 underline hover:text-orange-800">
+          <Link href={`/legal/cgv#${LATE_PICKUP_CLAUSE_ANCHOR}`} target="_blank" className="mt-2 block w-fit text-orange-700 underline hover:text-orange-800">
             {getLatePickupText(locale, "consentLink")}
           </Link>
         </div>

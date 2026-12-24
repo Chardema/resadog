@@ -20,7 +20,8 @@ const parisNow = () =>
     timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
   }).format(new Date()).split(" ");
 
-const FIELD = "mt-1 block w-full rounded border p-2";
+const FIELD = "mt-1 block w-full rounded border border-gray-300 p-2";
+const PRIMARY = "bg-orange-800 hover:bg-orange-900";
 
 function Row({ label, value, strong = false }: { label: string; value: ReactNode; strong?: boolean }) {
   return (
@@ -188,7 +189,7 @@ export function LatePickupActions({ bookingId }: { bookingId: string }) {
             </div>
             <label className="flex gap-2 text-sm"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />Un autre horaire a été convenu, ou une période est déjà réglée</label>
             {agreed && (
-              <div className="space-y-4 rounded-lg border p-3">
+              <div className="space-y-4 rounded-lg border border-gray-200 p-3">
                 <p className="text-xs text-gray-600">Un simple avertissement de retard ne change pas l’horaire prévu.</p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-sm font-medium">Date convenue<input type="date" value={agreedDate || pickupDate} min={pickupDate} onChange={(event) => setAgreedDate(event.target.value)} className={FIELD} /></label>
@@ -198,13 +199,13 @@ export function LatePickupActions({ bookingId }: { bookingId: string }) {
               </div>
             )}
             <p className="text-sm text-gray-600">La saisie ne débite rien.</p>
-            <Button type="submit" disabled={working} className="w-full">{working ? "Calcul…" : "Voir le calcul"}</Button>
+            <Button type="submit" disabled={working} className={`w-full ${PRIMARY}`}>{working ? "Calcul…" : "Voir le calcul"}</Button>
           </form>
         )}
 
         {!fee && preview && step === "review" && (
           <>
-            <dl className="mt-4 divide-y text-sm">
+            <dl className="mt-4 divide-y divide-gray-200 text-sm">
               <Row label={together ? "Reprise commune prévue" : "Reprise prévue"} value={`${preview.expectedDate === actualDate ? "" : `${frenchDate(preview.expectedDate)} `}${preview.expectedTime}`} />
               <Row label="Reprise réelle" value={`${preview.expectedDate === actualDate ? "" : `${frenchDate(actualDate)} `}${actualTime}`} />
               <Row label="Au-delà des 15 min" value={formatLatePickupDuration(preview.billableMinutes, "fr")} />
@@ -217,7 +218,7 @@ export function LatePickupActions({ bookingId }: { bookingId: string }) {
               <div className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-950"><p className="font-bold">Débit non effectué</p><p>Carte absente. Aucun débit possible.</p></div>
             )}
             <div className="mt-4 grid gap-2">
-              {preview.amountCents > 0 && preview.hasCard && <Button type="button" disabled={working} onClick={() => setStep("confirm")}>Valider et débiter {euros(preview.amountCents)}</Button>}
+              {preview.amountCents > 0 && preview.hasCard && <Button type="button" disabled={working} className={PRIMARY} onClick={() => setStep("confirm")}>Valider et débiter {euros(preview.amountCents)}</Button>}
               {preview.amountCents > 0 && !preview.hasCard && callClient}
               {preview.amountCents > 0 && <Button type="button" variant="outline" disabled={working} onClick={() => decide("waive")}>Offrir le supplément</Button>}
               <Button type="button" variant="ghost" disabled={working} onClick={() => setStep("input")}>Corriger l’heure</Button>
@@ -229,7 +230,7 @@ export function LatePickupActions({ bookingId }: { bookingId: string }) {
           <>
             <p className="mt-4 text-sm">Carte {preview.cardLast4 ? `•••• ${preview.cardLast4} ` : ""}autorisée à la réservation. Le détail sera envoyé par e-mail.</p>
             <div className="mt-4 grid gap-2">
-              <Button type="button" disabled={working} onClick={() => decide("charge")}>{working ? "Débit en cours…" : `Oui, débiter ${euros(preview.amountCents)}`}</Button>
+              <Button type="button" disabled={working} className={PRIMARY} onClick={() => decide("charge")}>{working ? "Débit en cours…" : `Oui, débiter ${euros(preview.amountCents)}`}</Button>
               <Button type="button" variant="outline" disabled={working} onClick={() => setStep("review")}>Retour</Button>
             </div>
           </>
@@ -238,7 +239,7 @@ export function LatePickupActions({ bookingId }: { bookingId: string }) {
         {error && <p role="alert" className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-950">{error}</p>}
 
         <div className="mt-4 grid gap-2">
-          {fee?.status === "PROCESSING" && <Button type="button" disabled={working} onClick={() => decide("verify")}>{working ? "Vérification…" : "Vérifier le paiement"}</Button>}
+          {fee?.status === "PROCESSING" && <Button type="button" disabled={working} className={PRIMARY} onClick={() => decide("verify")}>{working ? "Vérification…" : "Vérifier le paiement"}</Button>}
           {fee?.status === "REFUSED" && callClient}
           {fee?.status === "REFUSED" && <Button type="button" variant="outline" disabled={working} onClick={() => decide("waive_refused")}>Offrir le supplément</Button>}
           {(fee?.status === "CHARGED" || fee?.status === "WAIVED") && !fee.emailSent && <Button type="button" variant="outline" disabled={working} onClick={() => decide("email")}>Renvoyer l’e-mail</Button>}

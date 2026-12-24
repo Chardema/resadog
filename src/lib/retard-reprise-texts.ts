@@ -237,6 +237,6 @@ export function getLatePickupEmailContent(input: LatePickupEmailInput) {
       text(capKey),
     ].join(" "),
     outcome: charged ? text("charged", { montant: amount }) : text("waived"),
-    question: text("question", { telephone: latePickupPhone(locale) }),
+    question: text("question", { telephone: latePickupPhone(locale).replace(/ /g, "\u00a0") }),
   };
 }

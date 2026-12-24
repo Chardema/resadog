@@ -26,7 +26,7 @@ export function LatePickupPricing() {
   return (
     <div data-no-translate lang={locale} className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
       <p className="font-bold">{getLatePickupText(locale, "title")}</p>
-      <p className="mt-1">{getLatePickupText(locale, "pricing")}</p>
+      <p className="mt-1 text-pretty">{getLatePickupText(locale, "pricing")}</p>
     </div>
   );
 }
