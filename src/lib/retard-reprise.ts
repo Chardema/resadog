@@ -7,6 +7,9 @@
 // chat repris ensemble : 45 € au total. Le temps compté est le temps
 // réellement écoulé, y compris à minuit et au changement d'heure.
 //
+// En garderie, les réservations d'un même client pour un même jour de reprise
+// forment une reprise commune : elles partagent ce supplément et ce plafond.
+//
 // Aucun débit à la saisie : l'équipe voit le calcul, puis offre ou valide.
 
 import { buildDateRange, isCompleteDateKey, parisAppointment } from "@/lib/booking-dates";
@@ -73,6 +76,28 @@ export function calculateLatePickup(expectedAt: Date, actualAt: Date, cap: LateP
     amountCents: Math.min(grossCents, capCents),
     capped: grossCents > capCents,
   };
+}
+
+export type SharedLatePickupFee = { cap: LatePickupCap; status: string; amountCents: number };
+
+/**
+ * Part restant due quand la même reprise a déjà une décision sur une autre
+ * réservation : le supplément commun, plafonné, moins ce qui est débité ou en
+ * cours. Un supplément offert vaut pour toute la reprise. Le montant ne dépasse
+ * jamais le plafond accepté pour cette réservation.
+ */
+export function shareLatePickup(calculation: LatePickupCalculation, cap: LatePickupCap, others: readonly SharedLatePickupFee[]) {
+  const alone = { ...calculation, cap, alreadyCents: 0, alreadyWaived: false };
+  if (!calculation.amountCents) return alone;
+  if (others.some(({ status }) => status === "WAIVED")) return { ...alone, amountCents: 0, alreadyWaived: true };
+  const active = others.filter(({ status }) => status === "PROCESSING" || status === "CHARGED");
+  const alreadyCents = active.reduce((total, { amountCents }) => total + amountCents, 0);
+  const sharedCap = active.every((fee) => fee.cap === cap) ? cap : "MIXED";
+  const capCents = LATE_PICKUP_CAP_CENTS[sharedCap];
+  const remainingCents = Math.max(0, Math.min(calculation.grossCents, capCents) - alreadyCents);
+  // Le plafond de cette réservation suffit à expliquer le montant.
+  if (remainingCents >= calculation.amountCents) return alone;
+  return { ...calculation, cap: sharedCap, capCents, capped: calculation.grossCents > capCents, amountCents: remainingCents, alreadyCents, alreadyWaived: false };
 }
 
 type PickupBooking = { serviceType: string; startDate: Date; endDate: Date; endTime?: string | null };

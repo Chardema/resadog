@@ -101,8 +101,11 @@ export async function POST(request: NextRequest) {
         if (isHoursGapMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
         // Nuit supplémentaire : autorisation libérée par le site, garde inchangée.
         if (isExtraNightMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
-        // Retard à la reprise : paiement refusé puis fermé, réservation inchangée.
-        if (isLatePickupMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
+        // Retard à la reprise : issue du supplément (réglage éteint compris), réservation inchangée.
+        if (isLatePickupMetadata((event.data.object as Stripe.PaymentIntent).metadata)) {
+          await settleLatePickupIntent(event.data.object as Stripe.PaymentIntent);
+          break;
+        }
         assertExpiryNotified(await expireBookingAuthorization(event.data.object as Stripe.PaymentIntent));
         break;
 

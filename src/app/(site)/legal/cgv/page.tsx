@@ -18,7 +18,7 @@ import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { isOfferLive } from "@/lib/offers";
 import { CGV_HOURS_GAP_CLAUSE } from "@/lib/legal-hours-gap";
 import { LatePickupClauseTranslation } from "@/components/retard-reprise/LatePickupClause";
-import { LATE_PICKUP_CLAUSE, LATE_PICKUP_PAYMENT_LINK_SENTENCE } from "@/lib/legal-late-pickup";
+import { LATE_PICKUP_CLAUSE } from "@/lib/legal-late-pickup";
 import { isLatePickupEnabled, LATE_PICKUP_CLAUSE_ANCHOR } from "@/lib/retard-reprise";
 import { HoursGapClauseTranslation } from "@/components/legal/HoursGapClauseTranslation";
 
@@ -154,7 +154,7 @@ export default function CGVPage() {
               <p className="mt-3"><strong>À la récupération :</strong> une tolérance de 15 minutes est accordée sans supplément. Au-delà, le propriétaire contacte l’équipe pour convenir d’une heure de récupération. Toute prolongation payante fait l’objet d’un montant détaillé, proportionné à la garde supplémentaire, communiqué puis accepté expressément avant facturation. Aucun forfait punitif, nouvelle journée entière ou débit de carte ne s’applique automatiquement. L’équipe continue à assurer la sécurité et le bien-être de l’animal et contacte, si nécessaire, la personne de confiance désignée par le propriétaire.</p>
             )}
             {depositPlan && !latePickup && <p className="mt-3">Un supplément accepté est réglé au moyen d’un lien de paiement sécurisé envoyé au client. La carte enregistrée pour le solde d’une réservation payée en deux fois n’est jamais débitée d’un supplément.</p>}
-            {depositPlan && latePickup && <p className="mt-3">{LATE_PICKUP_PAYMENT_LINK_SENTENCE} {LATE_PICKUP_CLAUSE.fr.balance}</p>}
+            {depositPlan && latePickup && <p className="mt-3">{LATE_PICKUP_CLAUSE.fr.otherFees} {LATE_PICKUP_CLAUSE.fr.balance}</p>}
             {depositPlan && latePickup && <LatePickupClauseTranslation balance />}
             <p className="mt-3"><strong>Visites et prestations chez le client :</strong> les modalités d’accès et les horaires sont convenus à l’avance. Un problème d’accès donne lieu à une tentative de contact et à un examen de la situation ; il n’est pas assimilé automatiquement à une absence au dépôt.</p>
             <p className="mt-3"><strong>Droits et réciprocité :</strong> ces règles ne limitent ni le droit de rétractation lorsqu’il s’applique, ni les conséquences d’un cas de force majeure, ni le droit de contester une retenue. Si MM Services annule de son fait une prestation non exécutée, les sommes correspondantes sont remboursées intégralement, sans préjudice du droit du client de demander réparation d’un préjudice justifié. Les retards imputables à MM Services ne sont pas facturés au client.</p>

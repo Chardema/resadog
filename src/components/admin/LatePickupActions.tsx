@@ -211,9 +211,18 @@ export function LatePickupActions({ bookingId }: { bookingId: string }) {
               <Row label="Au-delà des 15 min" value={formatLatePickupDuration(preview.billableMinutes, "fr")} />
               <Row label="Heures commencées" value={`${preview.startedHours} × 5 €`} />
               <Row label={CAP_LABELS[preview.cap]} value={euros(preview.capCents)} />
-              <Row strong label={together ? "Un seul supplément" : "Supplément"} value={euros(preview.amountCents)} />
+              {preview.alreadyCents > 0 && <Row label="Déjà compté, autre réservation" value={`− ${euros(preview.alreadyCents)}`} />}
+              <Row strong label={preview.alreadyCents > 0 ? "Reste du supplément" : together ? "Un seul supplément" : "Supplément"} value={euros(preview.amountCents)} />
             </dl>
-            {preview.amountCents === 0 && <p className="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-950">Aucun supplément : les 15 premières minutes sont gratuites.</p>}
+            {preview.amountCents === 0 && (
+              <p className="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-950">
+                {preview.alreadyWaived
+                  ? "Supplément déjà offert pour cette reprise, sur une autre réservation du client."
+                  : preview.alreadyCents
+                    ? "Rien à ajouter : le supplément de cette reprise est déjà compté sur une autre réservation du client."
+                    : "Aucun supplément : les 15 premières minutes sont gratuites."}
+              </p>
+            )}
             {preview.amountCents > 0 && !preview.hasCard && (
               <div className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-950"><p className="font-bold">Débit non effectué</p><p>Carte absente. Aucun débit possible.</p></div>
             )}

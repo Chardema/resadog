@@ -6,6 +6,7 @@ En garderie (`DAY_CARE`) et en hébergement (`BOARDING`), un supplément est pos
 
 - 15 minutes gratuites après l'heure de reprise confirmée, puis 5 € par heure commencée.
 - Plafond par reprise : 45 € pour un chien, 35 € pour un chat, 45 € au total pour un chien et un chat repris ensemble. Un seul supplément par reprise.
+- En garderie, les réservations d'un même client pour un même jour de reprise forment une reprise commune (un seul lieu de garderie). Elles partagent le supplément et le plafond : le montant dû sur l'une est le supplément commun, plafonné, moins ce qui est débité ou en cours sur l'autre. En hébergement, chaque réservation garde son calcul.
 - Reprise prévue à 18:00 : jusqu'à 18:15 → 0 € ; de 18:16 à 19:15 → 5 € ; 19:16 → 10 €.
 - Le temps compté est le temps réellement écoulé (minuit, changement d'heure). Une heure manquante ou qui existe deux fois suspend le calcul.
 - Un report convenu, ou la fin d'une période déjà réglée, remplace l'horaire de référence, avec une trace obligatoire. Un simple avertissement ne change rien.
@@ -21,10 +22,13 @@ Le calcul est dans `src/lib/retard-reprise.ts`, les décisions dans `src/lib/ret
 ## Débit
 
 - `LatePickupFee` a une clé unique sur la réservation et le jour de reprise : une seule décision, même en double clic. Stripe reçoit aussi une clé d'idempotence.
+- Pour une reprise commune, un verrou PostgreSQL par client et par jour couvre le calcul du reste dû et l'écriture de la décision, avant l'appel à Stripe. Deux validations simultanées ne dépassent jamais le plafond.
+- Un paiement refusé sur l'autre réservation est d'abord fermé chez Stripe. S'il ne peut pas l'être, aucun nouveau débit n'est lancé.
 - États : `PROCESSING` (paiement à vérifier), `CHARGED`, `REFUSED`, `WAIVED` (offert).
 - Un refus, une authentification demandée ou une carte absente est signalé, sans nouvelle tentative. Le paiement refusé est fermé chez Stripe.
+- Un paiement annulé chez Stripe (`payment_intent.canceled`) passe la décision en `REFUSED`, même réglage désactivé.
 - Une issue inconnue reste « Paiement à vérifier ». Le bouton lit Stripe, sans jamais relancer le débit.
-- Un supplément offert bloque tout débit pour cette reprise.
+- Un supplément offert bloque tout débit pour cette reprise, y compris sur l'autre réservation d'une reprise commune.
 - L'e-mail part une seule fois, après la confirmation du débit ou l'offre. Un échec d'envoi peut être renvoyé et ne touche pas au paiement.
 
 Ce débit est séparé de l'ancien mécanisme des suppléments, qui reste coupé.

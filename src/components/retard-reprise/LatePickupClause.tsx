@@ -6,12 +6,12 @@ import { getLatePickupText } from "@/lib/retard-reprise-texts";
 
 const TRANSLATION_CLASS = "mt-2 border-l-2 border-orange-200 pl-3 text-gray-600";
 
-/** Article 3 bis ou phrase du solde dans la langue du visiteur, sous le français des CGV. */
+/** Article 3 bis ou phrases des autres suppléments et du solde dans la langue du visiteur, sous le français des CGV. */
 export function LatePickupClauseTranslation({ balance = false }: { balance?: boolean }) {
   const { locale } = useLanguage();
   if (locale === "fr") return null;
   const clause = LATE_PICKUP_CLAUSE[locale];
-  if (balance) return <p data-no-translate lang={locale} className={TRANSLATION_CLASS}>{clause.balance}</p>;
+  if (balance) return <p data-no-translate lang={locale} className={TRANSLATION_CLASS}>{clause.otherFees} {clause.balance}</p>;
   return (
     <div data-no-translate lang={locale} className={TRANSLATION_CLASS}>
       <p className="font-bold">{clause.heading}</p>

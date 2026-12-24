@@ -35,6 +35,8 @@ export const LATE_PICKUP_TEXTS = {
     capDogReached: "Le plafond pour un chien est de 45 €.",
     capCatReached: "Le plafond pour un chat est de 35 €.",
     charged: "Nous avons débité {montant} sur votre carte enregistrée.",
+    waivedRest: "Nous vous offrons le reste. Vous n’avez rien de plus à payer.",
+    alreadyCounted: "{deja} sont déjà comptés sur votre autre réservation pour cette reprise.",
     waived: "Nous vous offrons ce supplément. Vous n’avez rien à payer.",
     question: "Pour toute question, contactez-nous au {telephone}.",
   },
@@ -66,6 +68,8 @@ export const LATE_PICKUP_TEXTS = {
     capDogReached: "The cap for a dog is €45.",
     capCatReached: "The cap for a cat is €35.",
     charged: "We have charged {montant} to your saved card.",
+    waivedRest: "We are waiving the rest. You have nothing more to pay.",
+    alreadyCounted: "{deja} is already counted on your other booking for this pick-up.",
     waived: "We are waiving this fee. You have nothing to pay.",
     question: "For any question, contact us on {telephone}.",
   },
@@ -97,6 +101,8 @@ export const LATE_PICKUP_TEXTS = {
     capDogReached: "El máximo por un perro es de 45 €.",
     capCatReached: "El máximo por un gato es de 35 €.",
     charged: "Hemos cargado {montant} en su tarjeta guardada.",
+    waivedRest: "No le cobramos el resto. No tiene que pagar nada más.",
+    alreadyCounted: "Ya se han contabilizado {deja} en su otra reserva por esta recogida.",
     waived: "No le cobramos este suplemento. No tiene que pagar nada.",
     question: "Para cualquier duda, contáctenos en el {telephone}.",
   },
@@ -128,6 +134,8 @@ export const LATE_PICKUP_TEXTS = {
     capDogReached: "Der Höchstbetrag für einen Hund ist 45 €.",
     capCatReached: "Der Höchstbetrag für eine Katze ist 35 €.",
     charged: "Wir haben {montant} von Ihrer gespeicherten Karte abgebucht.",
+    waivedRest: "Wir erlassen Ihnen den Rest. Sie müssen nichts weiter bezahlen.",
+    alreadyCounted: "{deja} sind für diese Abholung bereits bei Ihrer anderen Buchung berücksichtigt.",
     waived: "Wir erlassen Ihnen diesen Zuschlag. Sie müssen nichts bezahlen.",
     question: "Bei Fragen erreichen Sie uns unter {telephone}.",
   },
@@ -188,6 +196,8 @@ export type LatePickupEmailInput = LatePickupCalculation & {
   expectedTime: string;
   actualDate: string;
   actualTime: string;
+  // Part du même supplément déjà comptée sur une autre réservation du client.
+  alreadyCents?: number;
   // Débit confirmé, ou supplément offert : jamais un débit en attente.
   outcome: "CHARGED" | "WAIVED";
   clientName?: string | null;
@@ -235,8 +245,9 @@ export function getLatePickupEmailContent(input: LatePickupEmailInput) {
         brut: formatLatePickupAmount(input.grossCents, locale),
       }),
       text(capKey),
+      ...(input.alreadyCents ? [text("alreadyCounted", { deja: formatLatePickupAmount(input.alreadyCents, locale) })] : []),
     ].join(" "),
-    outcome: charged ? text("charged", { montant: amount }) : text("waived"),
+    outcome: charged ? text("charged", { montant: amount }) : text(input.alreadyCents ? "waivedRest" : "waived"),
     question: text("question", { telephone: latePickupPhone(locale).replace(/ /g, "\u00a0") }),
   };
 }

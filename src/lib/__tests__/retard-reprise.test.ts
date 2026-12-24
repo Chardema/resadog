@@ -18,6 +18,7 @@ import {
   isLatePickupLegalVersion,
   LATE_PICKUP_LEGAL_DOCUMENT_VERSION,
   resolveLatePickupTimes,
+  shareLatePickup,
   type LatePickupCap,
 } from "@/lib/retard-reprise";
 import { getLatePickupConsentText, getLatePickupEmailContent, LATE_PICKUP_TEXTS } from "@/lib/retard-reprise-texts";
@@ -100,6 +101,20 @@ describe("calcul", () => {
     expect(getLatePickupCap([])).toBeNull();
   });
 
+  it("partage le supplément d'une reprise commune, sans dépasser l'accord de la réservation", () => {
+    const hours = (count: number, cap: LatePickupCap) => calculateLatePickup(new Date(0), new Date((count * 60 + 15) * 60_000), cap);
+    const share = (count: number, cap: LatePickupCap, ...others: [LatePickupCap, string, number][]) =>
+      shareLatePickup(hours(count, cap), cap, others.map(([otherCap, status, amountCents]) => ({ cap: otherCap, status, amountCents })));
+    expect(share(10, "DOG")).toMatchObject({ amountCents: 4500, alreadyCents: 0, cap: "DOG" });
+    expect(share(10, "DOG", ["CAT", "CHARGED", 3500])).toMatchObject({ amountCents: 1000, alreadyCents: 3500, cap: "MIXED" });
+    expect(share(10, "CAT", ["DOG", "PROCESSING", 4500])).toMatchObject({ amountCents: 0, alreadyCents: 4500 });
+    expect(share(10, "CAT", ["CAT", "CHARGED", 3500])).toMatchObject({ amountCents: 0, cap: "CAT", capCents: 3500 });
+    expect(share(10, "CAT", ["DOG", "CHARGED", 500])).toMatchObject({ amountCents: 3500, alreadyCents: 0, cap: "CAT" });
+    expect(share(10, "DOG", ["CAT", "CHARGED", 3500], ["DOG", "CHARGED", 1000])).toMatchObject({ amountCents: 0, alreadyCents: 4500 });
+    expect(share(10, "DOG", ["CAT", "REFUSED", 3500])).toMatchObject({ amountCents: 4500 });
+    expect(share(10, "DOG", ["CAT", "WAIVED", 0])).toMatchObject({ amountCents: 0, alreadyWaived: true });
+  });
+
   it("refuse une version absente, ancienne ou douteuse", () => {
     for (const version of [null, "", "2026-09-12", "3000", "9999-99-99"]) expect(isLatePickupLegalVersion(version)).toBe(false);
   });
@@ -116,7 +131,7 @@ describe("textes", () => {
     const variables = (text: string) => [...new Set(text.match(/\{\w+\}/g) || [])].sort();
     for (const locale of ["en", "es", "de"] as const) {
       expect(Object.keys(LATE_PICKUP_TEXTS[locale]).sort()).toEqual(Object.keys(LATE_PICKUP_TEXTS.fr).sort());
-      for (const key of ["consent", "reminder", "reminderDropOff", "charged", "subjectCharged"] as const) {
+      for (const key of ["consent", "reminder", "reminderDropOff", "charged", "subjectCharged", "alreadyCounted"] as const) {
         expect(variables(LATE_PICKUP_TEXTS[locale][key]), `${locale} ${key}`).toEqual(variables(LATE_PICKUP_TEXTS.fr[key]));
       }
     }
@@ -134,6 +149,13 @@ describe("textes", () => {
       expect(text).toContain("50");
       expect(text).toContain("45");
     }
+  });
+
+  it("réserve le lien de paiement aux autres suppléments, dans les quatre langues", () => {
+    expect(LATE_PICKUP_CLAUSE.fr.otherFees).toMatch(/^Les autres suppléments acceptés sont réglés au moyen d’un lien de paiement sécurisé/);
+    expect(LATE_PICKUP_CLAUSE.en.otherFees).toMatch(/^Other accepted fees/);
+    expect(LATE_PICKUP_CLAUSE.es.otherFees).toMatch(/^Los demás suplementos/);
+    expect(LATE_PICKUP_CLAUSE.de.otherFees).toMatch(/^Andere akzeptierte Zuschläge/);
   });
 
   it("archive la clause publiée et ne garde que le dépôt dans le résumé des CGV", () => {

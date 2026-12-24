@@ -50,19 +50,24 @@ async function cleanUp() {
   await prisma.user.deleteMany({ where: { email: { endsWith: `@${EMAIL_DOMAIN}` } } });
 }
 
-async function createBooking({ consent = true, card = true, legalVersion = LATE_PICKUP_LEGAL_DOCUMENT_VERSION } = {}) {
+async function createBooking({
+  consent = true, card = true, legalVersion = LATE_PICKUP_LEGAL_DOCUMENT_VERSION,
+  cap = "DOG" as "DOG" | "CAT", serviceType = "DAY_CARE" as "DAY_CARE" | "BOARDING", endDate = "2026-12-22", clientId = "",
+} = {}) {
   sequence += 1;
-  const client = await prisma.user.create({ data: { email: `client-${sequence}@${EMAIL_DOMAIN}`, name: "Camille Exemple" } });
-  const pet = await prisma.pet.create({ data: { name: "Filou", species: "DOG", ownerId: client.id } });
+  const client = clientId
+    ? { id: clientId }
+    : await prisma.user.create({ data: { email: `client-${sequence}@${EMAIL_DOMAIN}`, name: "Camille Exemple" } });
+  const pet = await prisma.pet.create({ data: { name: cap === "DOG" ? "Filou" : "Moka", species: cap, ownerId: client.id } });
   const booking = await prisma.booking.create({
     data: {
-      clientId: client.id, petId: pet.id, pets: { connect: { id: pet.id } }, serviceType: "DAY_CARE", status: "CONFIRMED",
-      startDate: new Date(DATE), endDate: new Date("2026-12-22"), startTime: "08:00", endTime: "18:00", totalPrice: 50,
+      clientId: client.id, petId: pet.id, pets: { connect: { id: pet.id } }, serviceType, status: "CONFIRMED",
+      startDate: new Date(DATE), endDate: new Date(endDate), startTime: "08:00", endTime: "18:00", totalPrice: 50,
       payment: { create: { amount: 50, stripePaymentId: `pi_reservation_${sequence}` } },
     },
   });
   if (consent) {
-    await saveLatePickupConsent(booking.id, { cap: "DOG", locale: "fr" }, { legalVersion, acceptedAt: "2026-12-20T10:00:00Z" });
+    await saveLatePickupConsent(booking.id, { cap, locale: "fr" }, { legalVersion, acceptedAt: "2026-12-20T10:00:00Z" });
     if (card) {
       await prisma.latePickupConsent.update({
         where: { bookingId: booking.id },
@@ -71,6 +76,13 @@ async function createBooking({ consent = true, card = true, legalVersion = LATE_
     }
   }
   return booking.id;
+}
+
+/** Un chien et un chat du même client, sur deux réservations. */
+async function createPair(other: Parameters<typeof createBooking>[0] = {}) {
+  const dog = await createBooking();
+  const { clientId } = await prisma.booking.findUniqueOrThrow({ where: { id: dog } });
+  return { dog, cat: await createBooking({ cap: "CAT", clientId, ...other }) };
 }
 
 const intentOf = (params: Stripe.PaymentIntentCreateParams, status = "succeeded") => ({
@@ -248,5 +260,123 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("retard à la reprise, décis
     await prisma.latePickupFee.updateMany({ where: { bookingId }, data: { status: "WAIVED", stripePaymentIntentId: null } });
     await settleLatePickupIntent(intent);
     expect(await feeOf(bookingId)).toMatchObject({ status: "WAIVED" });
+  });
+
+  describe("reprise commune sur deux réservations", () => {
+    // 18:00 → 04:15 le lendemain : 10 heures commencées, 50 € avant plafond.
+    const night = { ...input, actualDate: "2026-12-22", actualTime: "04:15" };
+    const pay = (bookingId: string, expectedAmountCents: number, late: typeof input = night) =>
+      chargeLatePickup(bookingId, { ...late, expectedAmountCents }, actor, now);
+    const committed = async (bookingIds: string[]) => {
+      const fees = await prisma.latePickupFee.findMany({ where: { bookingId: { in: bookingIds }, status: { in: ["PROCESSING", "CHARGED"] } } });
+      return fees.reduce((total, { amountCents }) => total + amountCents, 0);
+    };
+    const emailText = (call: number) => {
+      const { detail, outcome } = sendLatePickupEmail.mock.calls[call][0].content;
+      return `${detail} ${outcome}`.replace(/[\u00a0\u202f]/g, " ");
+    };
+    const debited = () => stripeMock.paymentIntents.create.mock.calls.reduce((total, [{ amount }]) => total + amount, 0);
+
+    it("chien puis chat : 45 € débités, plus rien ensuite", async () => {
+      const { dog, cat } = await createPair();
+      expect(await pay(dog, 4500)).toMatchObject({ status: "CHARGED", amountCents: 4500 });
+      await expect(pay(cat, 3500)).rejects.toThrow("déjà compté");
+      expect(await previewLatePickup(cat, night, now)).toMatchObject({ amountCents: 0, alreadyCents: 4500 });
+      expect(debited()).toBe(4500);
+    });
+
+    it("chat puis chien : seul le reste est débité, avec un e-mail exact", async () => {
+      const { dog, cat } = await createPair();
+      await pay(cat, 3500);
+      expect(await previewLatePickup(dog, night, now)).toMatchObject({ amountCents: 1000, alreadyCents: 3500, cap: "MIXED", capCents: 4500 });
+      await expect(pay(dog, 4500)).rejects.toMatchObject({ code: "AMOUNT_CHANGED" });
+      expect(await pay(dog, 1000)).toMatchObject({ status: "CHARGED", amountCents: 1000 });
+      expect(debited()).toBe(4500);
+      expect(emailText(1)).toContain("45 € au total");
+      expect(emailText(1)).toContain("35 € sont déjà comptés");
+      expect(emailText(1)).toContain("Nous avons débité 10 €");
+    });
+
+    it("validations simultanées : jamais plus de 45 €", async () => {
+      for (let round = 0; round < 5; round += 1) {
+        stripeMock.paymentIntents.create.mockClear();
+        const { dog, cat } = await createPair();
+        await Promise.allSettled([pay(dog, 4500), pay(cat, 3500), pay(dog, 4500), pay(cat, 3500)]);
+        expect(await committed([dog, cat])).toBeGreaterThan(0);
+        expect(await committed([dog, cat])).toBeLessThanOrEqual(4500);
+        expect(debited()).toBeLessThanOrEqual(4500);
+      }
+    });
+
+    it("sous le plafond : un seul supplément, pas un par animal", async () => {
+      const { dog, cat } = await createPair();
+      await pay(dog, 1000, input);
+      await expect(pay(cat, 1000, input)).rejects.toThrow("déjà compté");
+      expect(debited()).toBe(1000);
+    });
+
+    it("débit en cours : compté comme débité", async () => {
+      const { dog, cat } = await createPair();
+      stripeMock.paymentIntents.create.mockRejectedValueOnce({ type: "StripeConnectionError" });
+      expect(await pay(dog, 4500)).toMatchObject({ status: "PROCESSING" });
+      await expect(pay(cat, 3500)).rejects.toThrow("déjà compté");
+    });
+
+    it("débit refusé : l'autre réservation n'est débitée qu'une fois ce paiement fermé", async () => {
+      const { dog, cat } = await createPair();
+      stripeMock.paymentIntents.create.mockRejectedValueOnce({ type: "StripeCardError", code: "card_declined", payment_intent: { id: `pi_refus_${dog}` } });
+      stripeMock.paymentIntents.cancel.mockRejectedValueOnce(new Error("réseau"));
+      expect(await pay(dog, 4500)).toMatchObject({ status: "REFUSED" });
+      stripeMock.paymentIntents.retrieve.mockResolvedValueOnce({ id: `pi_refus_${dog}`, status: "processing", metadata: {} });
+      await expect(pay(cat, 3500)).rejects.toMatchObject({ code: "TO_VERIFY" });
+      expect(stripeMock.paymentIntents.create).toHaveBeenCalledTimes(1);
+      expect(await pay(cat, 3500)).toMatchObject({ status: "CHARGED", amountCents: 3500 });
+      expect(await committed([dog, cat])).toBe(3500);
+    });
+
+    it("débit refusé puis abouti : compté avant l'autre réservation", async () => {
+      const { dog, cat } = await createPair();
+      stripeMock.paymentIntents.create.mockRejectedValueOnce({ type: "StripeCardError", code: "card_declined", payment_intent: { id: `pi_refus_${dog}` } });
+      await pay(dog, 4500);
+      stripeMock.paymentIntents.retrieve.mockResolvedValueOnce(intentOf(stripeMock.paymentIntents.create.mock.calls[0][0]));
+      await expect(pay(cat, 3500)).rejects.toThrow("déjà compté");
+      expect(await feeOf(dog)).toMatchObject({ status: "CHARGED" });
+    });
+
+    it("supplément offert : aucun débit ultérieur pour cette reprise", async () => {
+      const { dog, cat } = await createPair();
+      await waiveLatePickup(dog, night, actor, now);
+      await expect(pay(cat, 3500)).rejects.toThrow("déjà offert");
+      expect(stripeMock.paymentIntents.create).not.toHaveBeenCalled();
+    });
+
+    it("reste offert : l'e-mail n'annonce pas que tout est offert", async () => {
+      const { dog, cat } = await createPair();
+      await pay(cat, 3500);
+      expect(await waiveLatePickup(dog, night, actor, now)).toMatchObject({ status: "WAIVED", amountCents: 0 });
+      expect(emailText(1)).toContain("35 € sont déjà comptés");
+      expect(emailText(1)).toMatch(/Nous vous offrons le reste\. Vous n’avez rien de plus à payer\.$/);
+    });
+
+    it("refus d'un côté, tout débité de l'autre : plus rien à offrir", async () => {
+      const { dog, cat } = await createPair();
+      stripeMock.paymentIntents.create.mockRejectedValueOnce({ type: "StripeCardError", code: "card_declined" });
+      await pay(cat, 3500);
+      await pay(dog, 4500);
+      await expect(waiveLatePickup(cat, { pickupDate: DATE }, actor, now)).rejects.toThrow("déjà compté");
+      expect(sendLatePickupEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it("autre client, autre jour ou hébergement : calculs séparés", async () => {
+      await pay(await createBooking(), 4500);
+      await pay(await createBooking({ cap: "CAT" }), 3500);
+      const stay = await createPair({ serviceType: "BOARDING", endDate: DATE });
+      await pay(stay.dog, 4500);
+      expect(await pay(stay.cat, 3500)).toMatchObject({ status: "CHARGED", amountCents: 3500 });
+      const days = await createPair();
+      await pay(days.dog, 4500);
+      const nextDay = { pickupDate: "2026-12-22", actualDate: "2026-12-22", actualTime: "19:16", expectedAmountCents: 1000 };
+      expect(await chargeLatePickup(days.cat, nextDay, actor, new Date("2026-12-23T12:00:00Z"))).toMatchObject({ status: "CHARGED" });
+    });
   });
 });
