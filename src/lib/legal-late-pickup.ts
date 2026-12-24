@@ -27,7 +27,7 @@ export const LATE_PICKUP_CLAUSE = {
   es: {
     heading: "Artículo 3 bis. Retraso en la recogida",
     paragraphs: [
-      "Avísenos en cuanto crea que va a retrasarse. En guardería o alojamiento, los primeros 15 minutos después de la hora de recogida confirmada son gratuitos. Después, cada hora iniciada cuesta 5 €, con un máximo de 45 € por un perro o 35 € por un gato por recogida. Si recoge a un perro y un gato juntos en la guardería, el máximo es de 45 € en total. Los horarios son los de París.",
+      "Avísenos en cuanto crea que va a retrasarse. En guardería o alojamiento, los primeros 15 minutos después de la hora de recogida confirmada son gratuitos. Después, cada hora iniciada cuesta 5 €, con un máximo de 45 € para un perro o 35 € para un gato por recogida. Si recoge a un perro y un gato juntos en la guardería, el máximo es de 45 € en total. Los horarios son los de París.",
       "Al reservar, usted autoriza por separado el cargo de este suplemento en la tarjeta guardada para esa reserva. El equipo anota la hora real de recogida y verifica el importe. Puede no cobrarle el suplemento. Si lo valida, el importe se carga sin volver a pedir su acuerdo. Recibirá el detalle por correo electrónico. Seguimos cuidando de su animal y, si es necesario, contactamos con la persona de confianza que usted haya designado. En caso de discrepancia, prevalece la versión francesa.",
     ],
     otherFees: "Los demás suplementos aceptados se pagan mediante un enlace de pago seguro enviado al cliente.",
@@ -36,7 +36,7 @@ export const LATE_PICKUP_CLAUSE = {
   de: {
     heading: "Artikel 3 bis. Verspätete Abholung",
     paragraphs: [
-      "Sagen Sie uns Bescheid, sobald Sie eine Verspätung absehen. Bei Tagesbetreuung oder Unterbringung sind die ersten 15 Minuten nach der bestätigten Abholzeit kostenlos. Danach kostet jede angefangene Stunde 5 €, höchstens 45 € für einen Hund oder 35 € für eine Katze je Abholung. Wenn Sie einen Hund und eine Katze zusammen aus der Tagesbetreuung abholen, gilt ein Höchstbetrag von insgesamt 45 €. Es gilt die Pariser Zeit.",
+      "Sagen Sie uns Bescheid, sobald Sie eine Verspätung absehen. Bei Tagesbetreuung oder Übernachtung sind die ersten 15 Minuten nach der bestätigten Abholzeit kostenlos. Danach kostet jede angefangene Stunde 5 €, höchstens 45 € für einen Hund oder 35 € für eine Katze je Abholung. Wenn Sie einen Hund und eine Katze zusammen aus der Tagesbetreuung abholen, gilt ein Höchstbetrag von insgesamt 45 €. Es gilt die Pariser Zeit.",
       "Bei der Buchung erlauben Sie gesondert, diesen Zuschlag von der für diese Buchung gespeicherten Karte abzubuchen. Das Team notiert die tatsächliche Abholzeit und prüft den Betrag. Es kann Ihnen den Zuschlag erlassen. Gibt es ihn frei, wird der Betrag ohne erneute Zustimmung abgebucht. Sie erhalten die Berechnung per E-Mail. Wir kümmern uns weiter um Ihr Tier und kontaktieren bei Bedarf die von Ihnen benannte Vertrauensperson. Bei Abweichungen ist die französische Fassung maßgeblich.",
     ],
     otherFees: "Andere akzeptierte Zuschläge werden über einen sicheren Zahlungslink bezahlt, der dem Kunden zugesandt wird.",
