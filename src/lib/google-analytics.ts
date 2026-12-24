@@ -28,6 +28,27 @@ export function getGoogleAdsConversionSendTo() {
   return process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_SEND_TO?.trim() || "";
 }
 
+// Clics tel: et mailto: publics. Libellés non secrets, repris par défaut en
+// production seulement.
+const DEFAULT_PHONE_CONVERSION_SEND_TO = "AW-18330125361/wuO4CMT5w9IdELGIvqRE";
+const DEFAULT_CONTACT_CONVERSION_SEND_TO = "AW-18330125361/iis5CMf5w9IdELGIvqRE";
+
+export function getGoogleAdsPhoneConversionSendTo() {
+  if (!isProductionDeployment()) return "";
+  return (
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_PHONE_CONVERSION_SEND_TO?.trim() ||
+    DEFAULT_PHONE_CONVERSION_SEND_TO
+  );
+}
+
+export function getGoogleAdsContactConversionSendTo() {
+  if (!isProductionDeployment()) return "";
+  return (
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_CONTACT_CONVERSION_SEND_TO?.trim() ||
+    DEFAULT_CONTACT_CONVERSION_SEND_TO
+  );
+}
+
 export function getGoogleAdsIdFromSendTo(sendTo: string) {
   const prefix = sendTo.split("/")[0]?.trim() ?? "";
   return prefix.startsWith("AW-") ? prefix : "";
@@ -38,7 +59,7 @@ export function getGoogleAdsId() {
   if (!isProductionDeployment()) return "";
   return (
     process.env.NEXT_PUBLIC_GOOGLE_ADS_ID?.trim() ||
-    getGoogleAdsIdFromSendTo(getGoogleAdsConversionSendTo())
+    getGoogleAdsIdFromSendTo(getGoogleAdsConversionSendTo() || getGoogleAdsPhoneConversionSendTo())
   );
 }
 
@@ -556,4 +577,29 @@ export async function flushPendingBookingConversions() {
 
 export function discardPendingBookingConversions() {
   forgetPendingBookingConversions(getBrowserStorage());
+}
+
+// ── Clics téléphone et e-mail ───────────────────────────────────────────
+
+// Un seul écouteur pour tous les liens. L'événement ne porte que send_to (ni
+// numéro, ni adresse, ni objet du message) et la navigation n'est pas touchée.
+export function trackContactClick(event: Pick<Event, "target">) {
+  if (!isProductionDeployment() || !hasGoogleConsent()) return false;
+  if (isGoogleAnalyticsExcludedPath(window.location?.pathname)) return false;
+  const link = (event.target as Partial<Element> | null)?.closest?.("a[href]");
+  const href = link?.getAttribute("href")?.trim().toLowerCase() ?? "";
+  const sendTo = href.startsWith("tel:")
+    ? getGoogleAdsPhoneConversionSendTo()
+    : href.startsWith("mailto:")
+      ? getGoogleAdsContactConversionSendTo()
+      : "";
+  if (!sendTo || typeof window.gtag !== "function") return false;
+  window.gtag("event", "conversion", { send_to: sendTo });
+  return true;
+}
+
+// Phase de capture : un stopPropagation d'un composant ne masque pas le clic.
+export function watchContactClicks() {
+  document.addEventListener("click", trackContactClick, true);
+  return () => document.removeEventListener("click", trackContactClick, true);
 }

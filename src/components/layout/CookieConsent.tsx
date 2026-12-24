@@ -16,6 +16,7 @@ import {
   flushPendingBookingConversions,
   loadGoogleTag,
   revokeGoogleTag,
+  watchContactClicks,
 } from "@/lib/google-analytics";
 
 type CookieConsentProps = {
@@ -64,6 +65,8 @@ export function CookieConsent({ promptOnFirstVisit }: CookieConsentProps) {
     // une autre page ou lors d'une visite précédente) : envoi après vérif serveur.
     void flushPendingBookingConversions();
   }, []);
+
+  useEffect(() => watchContactClicks(), []);
 
   const saveChoice = (choice: GoogleConsentChoice) => {
     localStorage.setItem(GOOGLE_CONSENT_STORAGE_KEY, choice);

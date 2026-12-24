@@ -12,6 +12,7 @@ import {
   resetBookingConversionInFlight,
   resetBookingConversionMemory,
   trackBookingConversion,
+  trackContactClick,
 } from "@/lib/google-analytics";
 
 const SEND_TO = "AW-18330125361/npEsCPa2zLAdELGIvqRE";
@@ -213,5 +214,102 @@ describe("Google Analytics / Ads en production (inchangé)", () => {
 
     await expect(trackBookingConversion("b3")).resolves.toBe("pending");
     expect(storage.get(PENDING_BOOKING_CONVERSIONS_KEY)).toContain("b3");
+  });
+});
+
+describe("Conversions au clic tel: / mailto:", () => {
+  const PHONE = "AW-18330125361/wuO4CMT5w9IdELGIvqRE";
+  const CONTACT = "AW-18330125361/iis5CMf5w9IdELGIvqRE";
+
+  function browser({ consent = "accepted" as string | null, pathname = "/", env = "production" } = {}) {
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", env);
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_PHONE_CONVERSION_SEND_TO", undefined);
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_CONTACT_CONVERSION_SEND_TO", undefined);
+    const gtag = vi.fn();
+    vi.stubGlobal("window", { gtag, location: { pathname }, localStorage: { getItem: () => consent } });
+    return gtag;
+  }
+
+  function click(href: string) {
+    const preventDefault = vi.fn();
+    const link = { getAttribute: () => href };
+    const sent = trackContactClick({ target: { closest: () => link }, preventDefault } as unknown as Event);
+    expect(preventDefault).not.toHaveBeenCalled();
+    return sent;
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["tel:+33100000000", PHONE],
+    ["mailto:contact@example.com?subject=Objet", CONTACT],
+  ])("production et consentement : %s envoie une fois, send_to seul", (href, sendTo) => {
+    const gtag = browser();
+    expect(click(href)).toBe(true);
+    expect(gtag.mock.calls).toEqual([["event", "conversion", { send_to: sendTo }]]);
+  });
+
+  it.each([
+    ["consentement refusé", { consent: "rejected" }],
+    ["sans choix", { consent: null }],
+    ["aperçu", { env: "preview" }],
+    ["administration", { pathname: "/admin/bookings" }],
+    ["suivi", { pathname: "/suivi" }],
+    ["alerte", { pathname: "/alerte/retrait" }],
+  ])("%s : aucun envoi", (_label, options) => {
+    const gtag = browser(options);
+    expect(click("tel:+33100000000")).toBe(false);
+    expect(click("mailto:contact@example.com")).toBe(false);
+    expect(gtag).not.toHaveBeenCalled();
+  });
+
+  it("ignore les autres liens et les clics hors lien", () => {
+    const gtag = browser();
+    expect(click("/booking")).toBe(false);
+    expect(trackContactClick({ target: { closest: () => null } } as unknown as Event)).toBe(false);
+    expect(trackContactClick({ target: null })).toBe(false);
+    expect(gtag).not.toHaveBeenCalled();
+  });
+
+  it("les variables d'environnement priment sur les valeurs par défaut", () => {
+    const gtag = browser();
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_PHONE_CONVERSION_SEND_TO", " AW-1/autre ");
+    click("tel:+33100000000");
+    expect(gtag).toHaveBeenCalledWith("event", "conversion", { send_to: "AW-1/autre" });
+  });
+});
+
+describe("Réservation confirmée de bout en bout", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("production et consentement : un envoi, aucun renvoi au rechargement", async () => {
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_SEND_TO", SEND_TO);
+    const storage = new Map<string, string>([[GOOGLE_CONSENT_STORAGE_KEY, "accepted"]]);
+    const gtag = vi.fn();
+    vi.stubGlobal("window", {
+      gtag,
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value),
+        removeItem: (key: string) => storage.delete(key),
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ paid: true, value: 60 })));
+
+    resetBookingConversionMemory();
+    await expect(trackBookingConversion("r1")).resolves.toBe("sent");
+    resetBookingConversionMemory();
+    await expect(trackBookingConversion("r1")).resolves.toBe("already-sent");
+
+    expect(gtag.mock.calls.filter((call) => call[1] === "conversion")).toEqual([
+      ["event", "conversion", { send_to: SEND_TO, value: 60, currency: "EUR", transaction_id: "r1" }],
+    ]);
   });
 });

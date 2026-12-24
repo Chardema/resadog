@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
       { source: "/contact", destination: "/#nous-trouver", permanent: true },
       // Doublon fusionné dans la page pilier chat (cannibalisation) : 308.
       { source: "/visite-chat-domicile-77", destination: "/garde-chat-77", permanent: true },
+      // Racines de langue sans page : on envoie vers la page de la langue.
+      // Temporaire (307) pour pouvoir créer un accueil /en, /es... plus tard.
+      { source: "/en", destination: "/en/dog-boarding-disneyland-paris", permanent: false },
+      { source: "/es", destination: "/es/guarderia-perros-disneyland-paris", permanent: false },
+      { source: "/de", destination: "/de/hundebetreuung-disneyland-paris", permanent: false },
+      { source: "/nl", destination: "/nl/hondenopvang-disneyland-parijs", permanent: false },
     ];
   },
   async headers() {
