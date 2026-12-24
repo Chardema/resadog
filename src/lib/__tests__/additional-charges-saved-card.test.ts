@@ -11,6 +11,7 @@ const ROOT = process.cwd();
 const SRC = join(ROOT, "src");
 const ADDITIONAL_CHARGES_ROUTE = "src/app/api/admin/additional-charges/route.ts";
 const BALANCE_COLLECTION = "src/lib/balance-collection.ts";
+const LATE_PICKUP = "src/lib/retard-reprise-server.ts";
 
 function listSourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -31,12 +32,12 @@ describe("carte du solde et suppléments", () => {
     expect(ADDITIONAL_CHARGES_ENABLED).toBe(false);
   });
 
-  it("ne débite hors session que le solde et la route de supplément neutralisée", () => {
+  it("ne débite hors session que le solde, le retard à la reprise et la route de supplément neutralisée", () => {
     const offSessionCharges = sources
       .filter(({ code }) => /off_session:\s*true/.test(code))
       .map(({ file }) => file)
       .sort();
-    expect(offSessionCharges).toEqual([ADDITIONAL_CHARGES_ROUTE, BALANCE_COLLECTION].sort());
+    expect(offSessionCharges).toEqual([ADDITIONAL_CHARGES_ROUTE, BALANCE_COLLECTION, LATE_PICKUP].sort());
   });
 
   it("refuse le supplément avant tout appel Stripe dans la route", () => {
@@ -56,9 +57,15 @@ describe("carte du solde et suppléments", () => {
       .filter(({ code }) => /stripePaymentMethodId/.test(code))
       .map(({ file }) => file)
       .sort();
+    // Retard à la reprise : accord distinct, avec sa propre carte
+    // (LatePickupConsent), jamais celle de l'échéance du solde.
     expect(readers).toEqual(
-      ["src/app/api/stripe/webhook/route.ts", BALANCE_COLLECTION, "src/lib/booking-balance.ts"].sort()
+      ["src/app/api/stripe/webhook/route.ts", BALANCE_COLLECTION, "src/lib/booking-balance.ts", LATE_PICKUP].sort()
     );
+  });
+
+  it("le retard à la reprise ignore la carte de l'échéance du solde", () => {
+    expect(read(LATE_PICKUP)).not.toMatch(/bookingInstallment|additionalCharge|booking-balance|balance-collection/);
   });
 
   it("ne crée aucun supplément depuis le prélèvement du solde", () => {

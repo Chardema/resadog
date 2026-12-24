@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { calculatePremiumSubscriptionPlan } from "@/lib/subscription-pricing";
 import { getLegalDocumentVersion, getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { useLatePickupEnabled } from "@/components/retard-reprise/LatePickupFlag";
 import { formatPremiumLegalVersion, PREMIUM_LEGAL_CONSENT } from "@/lib/premium-legal-consent";
 
 const SUBSCRIPTION_PHOTOS = [
@@ -50,6 +51,7 @@ export default function SubscriptionPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { locale } = useLanguage();
+  const latePickupEnabled = useLatePickupEnabled();
   const [loading, setLoading] = useState(false);
   const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
@@ -101,7 +103,7 @@ export default function SubscriptionPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           legalAccepted: true,
-          legalVersion: getLegalDocumentVersion(),
+          legalVersion: getLegalDocumentVersion(latePickupEnabled),
         }),
       });
       const result = await response.json();
@@ -249,7 +251,7 @@ export default function SubscriptionPage() {
                     />
                     {locale === "fr" ? (
                       <span>
-                        J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.
+                        J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel(latePickupEnabled)}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.
                       </span>
                     ) : (
                       <span lang={locale}>
@@ -257,7 +259,7 @@ export default function SubscriptionPage() {
                         <Link href="/legal/cgv" target="_blank" className="font-semibold text-orange-300 underline">
                           {PREMIUM_LEGAL_CONSENT[locale].terms(LEGAL_INFORMATION.commercialName)}
                         </Link>{" "}
-                        {PREMIUM_LEGAL_CONSENT[locale].version} {formatPremiumLegalVersion(getLegalDocumentVersion(), locale)}
+                        {PREMIUM_LEGAL_CONSENT[locale].version} {formatPremiumLegalVersion(getLegalDocumentVersion(latePickupEnabled), locale)}
                         {PREMIUM_LEGAL_CONSENT[locale].after}
                       </span>
                     )}

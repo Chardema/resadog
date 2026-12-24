@@ -51,6 +51,8 @@ import {
   isHoursGapMetadata,
 } from "@/lib/day-care-hours-gap";
 import { isExtraNightMetadata } from "@/lib/extra-night";
+import { isLatePickupEnabled } from "@/lib/retard-reprise";
+import { isLatePickupMetadata, settleLatePickupIntent, storeLatePickupCard } from "@/lib/retard-reprise-server";
 import { getExtraNightEmailOffer, handleExtraNightCheckoutCompleted, handleExtraNightCheckoutExpired } from "@/lib/extra-night-server";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
@@ -99,6 +101,8 @@ export async function POST(request: NextRequest) {
         if (isHoursGapMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
         // Nuit supplémentaire : autorisation libérée par le site, garde inchangée.
         if (isExtraNightMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
+        // Retard à la reprise : paiement refusé puis fermé, réservation inchangée.
+        if (isLatePickupMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
         assertExpiryNotified(await expireBookingAuthorization(event.data.object as Stripe.PaymentIntent));
         break;
 
@@ -336,6 +340,11 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
   // Nuit supplémentaire : traitée par checkout.session.completed seulement.
   if (isExtraNightMetadata(paymentIntent.metadata)) return;
+  // Retard à la reprise : issue du supplément, jamais de la réservation.
+  if (isLatePickupMetadata(paymentIntent.metadata)) {
+    await settleLatePickupIntent(paymentIntent);
+    return;
+  }
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -453,6 +462,11 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
   // Nuit supplémentaire : traitée par checkout.session.completed seulement.
   if (isExtraNightMetadata(paymentIntent.metadata)) return;
+  // Retard à la reprise : issue du supplément, jamais de la réservation.
+  if (isLatePickupMetadata(paymentIntent.metadata)) {
+    await settleLatePickupIntent(paymentIntent);
+    return;
+  }
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -821,6 +835,15 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
   // Lecture seule de la fin de réservation de la carte (écran du jour) ; une
   // erreur est journalisée et ne bloque pas le webhook.
   await storeAuthorizationExpiry(paymentIntentId, bookingIds);
+  // Retard à la reprise : carte de cette réservation, rattachée à l'accord. Une
+  // erreur ne bloque pas le webhook, la carte est relue au calcul du supplément.
+  if (isLatePickupEnabled()) {
+    try {
+      await storeLatePickupCard(paymentIntentId, bookingIds);
+    } catch (error) {
+      console.error("late_pickup_card_not_stored", error);
+    }
+  }
 
   // Offre 1re réservation : à la 2e autorisation (deux paiements ouverts en
   // parallèle), la demande remisée qui a perdu le droit est signalée ;

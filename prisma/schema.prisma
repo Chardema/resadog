@@ -284,6 +284,8 @@ model Booking {
   // Rien n'est consommé avant l'autorisation du paiement.
   returnCodePlan      Json?
   returnCodeUse       ReturnCodeUse?
+  latePickupConsent   LatePickupConsent?
+  latePickupFees      LatePickupFee[]
 
   @@index([clientId])
   @@index([petId])
@@ -1066,4 +1068,56 @@ model ReturnCodeUse {
   updatedAt         DateTime   @updatedAt
 
   @@index([userId])
+}
+
+// Retard à la reprise : accord donné à la réservation (case distincte des CGV
+// et du solde). Texte affiché et clause conservés tels quels. La carte est celle
+// du paiement de cette réservation (référence Stripe, jamais le numéro) : elle
+// ne suit pas la carte du profil. Sans ligne : aucun supplément possible.
+model LatePickupConsent {
+  id                    String   @id @default(cuid())
+  bookingId             String   @unique
+  booking               Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  locale                String
+  consentText           String
+  clauseText            String
+  legalVersion          String
+  cap                   String // "DOG", "CAT" ou "MIXED" (chien et chat)
+  acceptedAt            DateTime
+  stripeCustomerId      String?
+  stripePaymentMethodId String?
+  cardLast4             String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+// Retard à la reprise : décision de l'équipe, une seule par réservation et
+// reprise datée. Écrite avant tout appel à Stripe : deux clics ne donnent qu'un
+// débit. Montants en centimes, recalculés par le serveur.
+model LatePickupFee {
+  id                    String    @id @default(cuid())
+  bookingId             String
+  booking               Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  pickupDate            String // Jour de la reprise prévue, AAAA-MM-JJ
+  expectedAt            DateTime
+  actualAt              DateTime
+  agreedNote            String?
+  billableMinutes       Int
+  startedHours          Int
+  grossCents            Int
+  amountCents           Int
+  cap                   String
+  status                String // "PROCESSING", "CHARGED", "REFUSED" ou "WAIVED"
+  stripePaymentIntentId String?   @unique
+  failureCode           String?
+  decidedById           String
+  decidedByName         String?
+  decidedAt             DateTime
+  chargedAt             DateTime?
+  emailLockedUntil      DateTime?
+  emailSentAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([bookingId, pickupDate])
 }

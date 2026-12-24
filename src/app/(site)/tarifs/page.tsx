@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { LatePickupPricing } from "@/components/retard-reprise/LatePickupClause";
+import { isLatePickupEnabled } from "@/lib/retard-reprise";
 import {
   ArrowRight,
   Camera,
@@ -204,6 +206,7 @@ export default function PricingPage() {
               <PricingSentence name="catDayCare" />
             </p>
           </div>
+          {isLatePickupEnabled() && <LatePickupPricing />}
         </article>
 
         <article className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8">

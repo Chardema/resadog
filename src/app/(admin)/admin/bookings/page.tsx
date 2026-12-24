@@ -5,6 +5,9 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { DirectBookingActions } from "@/components/admin/DirectBookingActions";
 import { DayCareHoursEditor } from "@/components/admin/DayCareHoursEditor";
+import { LatePickupActions } from "@/components/admin/LatePickupActions";
+import { useLatePickupEnabled } from "@/components/retard-reprise/LatePickupFlag";
+import { isLatePickupService } from "@/lib/retard-reprise";
 import { ScheduleAlertNotice } from "@/components/admin/ScheduleAlertNotice";
 import { AcceptanceGateNotice, type AdminAcceptanceGate } from "@/components/admin/AcceptanceGateNotice";
 import { getAcceptButtonDescribedBy } from "@/lib/booking-acceptance-gate";
@@ -289,6 +292,7 @@ const getActionTitle = (action: AdminAction, booking: Booking) =>
 
 export default function AdminBookingsPage() {
   const { data: session, status } = useSession();
+  const latePickupEnabled = useLatePickupEnabled();
   const router = useRouter();
   const [filter, setFilter] = useState<BookingFilter>("all");
   const [search, setSearch] = useState("");
@@ -918,6 +922,7 @@ export default function AdminBookingsPage() {
                       <div className="grid gap-2">
                         {direct ? (session?.user?.role === "ADMIN" ? <DirectBookingActions booking={booking} onUpdated={fetchBookings} /> : <p className="text-sm">Le paiement direct est suivi par l’administration.</p>) : <BookingAttendanceActions booking={booking} onUpdated={fetchBookings} />}
                         <DayCareHoursEditor booking={booking} onUpdated={async (message) => { setError(""); setNotice(message); await fetchBookings(); }} />
+                        {latePickupEnabled && !direct && isLatePickupService(booking.serviceType) && ["CONFIRMED", "IN_PROGRESS", "COMPLETED"].includes(booking.status) && <LatePickupActions bookingId={booking.id} />}
                         {booking.status === "PENDING" && <ScheduleAlertNotice days={scheduleAlerts.get(booking.id) || []} />}
                         {booking.status === "PENDING" && booking.acceptanceGate && <AcceptanceGateNotice gate={booking.acceptanceGate} bookingId={booking.id} />}
                         {booking.status === "PENDING" && (

@@ -3551,3 +3551,39 @@ export async function sendAvailabilityAlertEmail(
     { maskRecipientInLog: true }
   );
 }
+
+// Retard à la reprise : détail du supplément, envoyé après confirmation du débit
+// ou quand l'équipe l'offre, dans la seule langue de l'accord.
+export function buildLatePickupEmail({ locale, outcome, content }: {
+  locale: Locale;
+  outcome: "CHARGED" | "WAIVED";
+  content: { subject: string; greeting: string; detail: string; outcome: string; question: string };
+}) {
+  const box = outcome === "CHARGED" ? "background:#fff7ed; border:1px solid #fed7aa;" : "background:#f0fdf4; border:1px solid #bbf7d0;";
+  const paragraph = (text: string) => `<p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(text)}</p>`;
+  return emailLayout({
+    preview: content.outcome,
+    title: content.subject,
+    subtitle: "MM Services · La Patte Dorée",
+    lang: locale,
+    footerContact: false,
+    children: `
+      <p style="margin:0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(content.greeting)}</p>
+      ${paragraph(content.detail)}
+      <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; ${box}">
+        <p style="margin:0; color:#202124; font-size:16px; font-weight:700; line-height:1.5;">${escapeHtml(content.outcome)}</p>
+      </div>
+      ${paragraph(content.question)}
+    `,
+  });
+}
+
+export async function sendLatePickupEmail(notice: Parameters<typeof buildLatePickupEmail>[0] & { id: string; to: string }) {
+  const { content } = notice;
+  return sendTransactionalEmail({
+    from: EMAIL_FROM, to: notice.to, replyTo: SUPPORT_EMAIL,
+    subject: content.subject,
+    text: [content.greeting, content.detail, content.outcome, content.question, "MM Services · La Patte Dorée"].join("\n\n"),
+    html: buildLatePickupEmail(notice),
+  }, `late-pickup-email-${notice.id}`);
+}
