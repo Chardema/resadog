@@ -227,7 +227,7 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("pack photos sur base réelle
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       const params = fake.current.calls.find((call) => call.method === "checkout.sessions.create")!.params as { line_items: { price_data: { unit_amount: number } }[] };
       expect(params.line_items[0].price_data.unit_amount).toBe(2500);
-      expect(await packOf(booking)).toMatchObject({ amountCents: 2500, consentVersion: "2026-12-22", cgvVersion: getLegalDocumentVersion(), termsVersion: PHOTO_PACK_TERMS_VERSION, source: "HISTORY" });
+      expect(await packOf(booking)).toMatchObject({ amountCents: 2500, consentVersion: "2026-12-24", cgvVersion: getLegalDocumentVersion(), termsVersion: PHOTO_PACK_TERMS_VERSION, source: "HISTORY" });
       expect((await packOf(booking))?.consentAt).toBeInstanceOf(Date);
     });
 

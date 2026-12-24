@@ -17,7 +17,7 @@ export const PHOTO_PACK_NAMES = {
 } as const;
 
 /** À changer dès que le texte de la case d'accord change. */
-export const PHOTO_PACK_CONSENT_VERSION = "2026-12-22";
+export const PHOTO_PACK_CONSENT_VERSION = "2026-12-24";
 
 /** Article 5 bis des CGV, enregistré à l'achat : à changer dès que son texte français change. */
 export const PHOTO_PACK_TERMS_VERSION = "2026-12-24";
