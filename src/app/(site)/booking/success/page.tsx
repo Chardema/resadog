@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
+import { PhotoPackCard } from "@/components/photo-pack/PhotoPackCard";
 import { Button } from "@/components/ui/button";
 import { trackBookingConversion } from "@/lib/google-analytics";
 import { clearBookingDrafts } from "@/lib/booking-draft";
+import type { PhotoPackView } from "@/lib/photo-pack";
 
 function BookingSuccessContent() {
   const searchParams = useSearchParams();
   const bookingId = searchParams.get("bookingId");
+  // undefined : réponse attendue. null : pas de pack à proposer.
+  const [photoPack, setPhotoPack] = useState<PhotoPackView | null | undefined>(bookingId ? undefined : null);
 
   useEffect(() => {
     if (!bookingId) return;
@@ -24,6 +28,26 @@ function BookingSuccessContent() {
   }, [bookingId]);
 
   useEffect(() => {
+    if (!bookingId) return;
+    let cancelled = false;
+    fetch(`/api/bookings/${encodeURIComponent(bookingId)}/photo-pack`, { cache: "no-store" })
+      // Corps toujours lu, même en erreur : sinon la requête reste ouverte.
+      .then((response) => response.json())
+      .catch(() => null)
+      .then((data: { photoPack?: PhotoPackView } | null) => {
+        if (cancelled) return;
+        const view = data?.photoPack;
+        setPhotoPack(view && (view.canAdd || view.notReady) && !view.declined ? view : null);
+      });
+    return () => { cancelled = true; };
+  }, [bookingId]);
+
+  const celebrate = photoPack === null;
+  const [declined, setDeclined] = useState(false);
+
+  useEffect(() => {
+    // Pack photos proposé : pas de confettis par-dessus la proposition.
+    if (!celebrate) return;
     // Lancer les confettis !
     const duration = 3 * 1000;
     const animationEnd = Date.now() + duration;
@@ -57,7 +81,7 @@ function BookingSuccessContent() {
     // Pas de redirection automatique : la page porte le numéro de réservation
     // et le délai de réponse, la personne passe à son espace client quand elle veut.
     return () => clearInterval(interval);
-  }, []);
+  }, [celebrate]);
 
   return (
     <div className="min-h-screen bg-[#FDFbf7] relative overflow-hidden">
@@ -107,6 +131,12 @@ function BookingSuccessContent() {
               <span>📧</span> Un email récapitulatif vous sera envoyé après validation du paiement.
             </p>
           </div>
+
+          {photoPack && !declined && (
+            <div className="-mx-6 mb-8 sm:mx-0">
+              <PhotoPackCard view={photoPack} variant="CONFIRMATION" placement="CONFIRMATION" onDeclined={() => setDeclined(true)} />
+            </div>
+          )}
 
           <div>
             <Link href="/dashboard">

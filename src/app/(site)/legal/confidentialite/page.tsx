@@ -3,6 +3,9 @@ import Link from "next/link";
 import { getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { isOfferLive } from "@/lib/offers";
+import { PhotoPackRecipientTranslation, PhotoPackRetentionTranslation } from "@/components/legal/PhotoPackTranslation";
+import { isPhotoPackEnabled } from "@/lib/photo-pack";
+import { PHOTO_PACK_LEGAL } from "@/lib/photo-pack-legal";
 
 export const metadata = buildMetadata({
   title: "Politique de confidentialité",
@@ -14,6 +17,8 @@ export const metadata = buildMetadata({
 export default function PrivacyPolicyPage() {
   const depositPlan = isPaymentPlanEnabled();
   const firstBookingOffer = isOfferLive("FIRST_BOOKING");
+  const photoPack = isPhotoPackEnabled();
+  const packLegal = PHOTO_PACK_LEGAL.fr;
   return (
     <div data-no-translate className="min-h-screen bg-[#FDFbf7] py-20">
       <div className="container mx-auto max-w-4xl px-6">
@@ -67,6 +72,9 @@ export default function PrivacyPolicyPage() {
               <li><strong>Vercel</strong> pour l’hébergement et l’exécution du site ;</li>
               <li><strong>Supabase</strong> pour le stockage des comptes, animaux, réservations et journaux applicatifs ;</li>
               <li><strong>UploadThing</strong> pour les photos d’animaux et justificatifs téléversés ;</li>
+              {photoPack && packLegal.recipient.map(({ label, text }) => (
+                <li key={label}><strong>{label}</strong> {text}</li>
+              ))}
               {depositPlan
                 ? <li><strong>Stripe</strong> pour les paiements, remboursements, abonnements et documents de facturation associés, ainsi que la conservation de la carte enregistrée pour le prélèvement du solde ;</li>
                 : <li><strong>Stripe</strong> pour les paiements, remboursements, abonnements et documents de facturation associés ;</li>}
@@ -75,6 +83,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>Google Maps Platform</strong> pour les avis publics, et Google Analytics/Ads uniquement selon le choix de consentement applicable ;</li>
               <li><strong>les autorités ou conseils professionnels</strong> lorsque la loi l’exige ou que la défense d’un droit le justifie.</li>
             </ul>
+            {photoPack && <PhotoPackRecipientTranslation />}
             <p className="mt-4">
               Certains prestataires peuvent traiter des données hors de l’Espace économique européen. Dans ce cas, le transfert doit reposer sur un mécanisme reconnu par la réglementation applicable et sur les garanties contractuelles du prestataire concerné.
             </p>
@@ -85,6 +94,10 @@ export default function PrivacyPolicyPage() {
             <p>
               Les données sont conservées pendant la durée nécessaire à la gestion du compte et des prestations, puis pendant les délais utiles au respect des obligations légales, comptables et fiscales ou à la défense de droits en justice. Les justificatifs relatifs aux animaux sont conservés tant qu’ils sont nécessaires à la vérification et à la sécurité des prestations. Les journaux techniques et choix de consentement sont conservés pour une durée proportionnée à leur finalité. À l’issue de ces délais, les données sont supprimées ou anonymisées lorsqu’une conservation identifiable n’est plus nécessaire.
             </p>
+            {photoPack && packLegal.retention.map(({ label, text }) => (
+              <p key={label} className="mt-3"><strong>{label}</strong> {text}</p>
+            ))}
+            {photoPack && <PhotoPackRetentionTranslation />}
           </section>
 
           <section>

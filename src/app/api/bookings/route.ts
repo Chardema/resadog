@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/prisma";
+import { listPhotoPackViews } from "@/lib/photo-pack-server";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { z } from "zod";
 import { distributedRateLimit } from "@/lib/rate-limit";
@@ -901,6 +902,8 @@ export async function GET() {
       };
     };
 
+    const photoPacks = await listPhotoPackViews(session.user.id);
+
     return NextResponse.json({
       bookings: bookings.map((b) => ({
         ...getBalanceSummary(b),
@@ -919,6 +922,8 @@ export async function GET() {
         // Combine old and new pets logic
         pets: b.pets.length > 0 ? b.pets : (b.pet ? [b.pet] : []),
         createdAt: b.createdAt.toISOString(),
+        // Pack photos : état ou proposition, sans l'adresse du transfert.
+        ...(photoPacks.has(b.id) ? { photoPack: photoPacks.get(b.id) } : {}),
         ...(b.hoursProposals[0] ? {
           hoursProposal: { gapCents: b.hoursProposals[0].gapCents, deadlineAt: b.hoursProposals[0].deadlineAt.toISOString() },
         } : {}),

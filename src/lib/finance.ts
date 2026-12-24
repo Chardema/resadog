@@ -1,4 +1,5 @@
 import { isDirectPayment } from "@/lib/direct-booking";
+import { PHOTO_PACK_NAMES } from "@/lib/photo-pack";
 import { z } from "zod";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
@@ -69,7 +70,7 @@ export type StripeFinanceSnapshot = {
 export type FinanceSource = {
   id: string;
   bookingId: string;
-  kind: "BOOKING" | "CHARGE";
+  kind: "BOOKING" | "CHARGE" | "PACK";
   clientName: string;
   pets: string[];
   serviceType: string;
@@ -156,6 +157,26 @@ export function toHoursGapFinanceSources(
   return sources;
 }
 
+// Pack photos : paiement à part, jamais mêlé au prix de la garde.
+export type PhotoPackFinancePack = {
+  id: string; bookingId: string; status: string; amountCents: number; stripePaymentIntentId: string | null;
+  capturedAt: Date | null; refundedAt: Date | null; createdAt: Date; updatedAt: Date;
+};
+export function toPhotoPackFinanceSource(
+  pack: PhotoPackFinancePack,
+  booking: Pick<FinanceSource, "clientName" | "pets" | "bookingStatus" | "startsAt" | "endsAt">,
+): FinanceSource {
+  const refunded = pack.status === "REFUNDED";
+  const captured = refunded || pack.status === "PAID" || pack.status === "DELIVERED";
+  return {
+    ...booking, id: pack.id, bookingId: pack.bookingId, kind: "PACK", serviceType: PHOTO_PACK_NAMES.fr,
+    amountCents: pack.amountCents, capturedCents: captured ? pack.amountCents : 0, refundCents: refunded ? pack.amountCents : 0,
+    paidAt: pack.capturedAt?.toISOString() || null, refundedAt: refunded ? pack.refundedAt?.toISOString() || null : null,
+    createdAt: pack.createdAt.toISOString(), updatedAt: pack.updatedAt.toISOString(),
+    status: refunded ? "REFUNDED" : captured ? "SUCCEEDED" : "PROCESSING", paymentIntentId: pack.stripePaymentIntentId,
+  };
+}
+
 export type FinanceAmounts = {
   grossCents: number;
   refundCents: number;
@@ -176,7 +197,7 @@ export type BookingFinance = FinanceAmounts & {
 };
 export type FinanceEvent = FinanceAmounts & {
   id: string; bookingId: string; clientName: string; pets: string[]; serviceType: string;
-  kind: "CAPTURE" | "REFUND"; sourceKind: "BOOKING" | "CHARGE";
+  kind: "CAPTURE" | "REFUND"; sourceKind: FinanceSource["kind"];
   occurredAt: string; rateBps: number; crossMonthRefund: boolean;
 };
 export type FinanceProjection = FinanceAmounts & {

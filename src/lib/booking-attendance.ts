@@ -52,13 +52,17 @@ export function reminderEvents(b: AttendanceBooking, now = new Date()) {
   const schedule = slots.length ? slots.map(s => `${s.startTime} (${s.duration} min)`).join(", ") : kind === "PICKUP" ? b.endTime : b.startTime;
   return [{ key: `booking-${b.id}-${kind.toLowerCase()}-${tomorrow}`, kind, date: tomorrow, schedule: schedule || "heure à convenir" }];
 }
-export function reminderMessage(b: AttendanceBooking, event: ReturnType<typeof reminderEvents>[number]) {
+// Une ligne sur le pack photos, seulement si la garde y a encore droit (getPhotoPackReminderOffer).
+export type ReminderPhotoPack = { path: string } & Record<"fr" | "en", { text: string; label: string }>;
+export function reminderMessage(b: AttendanceBooking, event: ReturnType<typeof reminderEvents>[number], photoPack: ReminderPhotoPack | null = null) {
+  const photoPackUrl = photoPack ? `https://www.lapatte-doree.fr${photoPack.path}` : "";
   return { subject: event.kind === "PICKUP" ? "Rappel : récupération de votre animal demain" : "Rappel : votre réservation de demain", text: [
     `Bonjour ${b.client.name || ""},`,
     `Rappel pour demain, le ${dateLabel(event.date)} : ${event.kind === "PICKUP" ? "récupération de votre animal" : getServiceLabel(b.serviceType)} à ${event.schedule} (heure de Paris).`,
     attendanceDetails(b),
     isDropOffService(b.serviceType) ? "À prévoir : nourriture et consignes, laisse, panier ou couverture, carnet de santé et tout traitement convenu avec nous." : "Merci de confirmer les modalités d’accès, les clés et les consignes utiles. Votre animal et son matériel doivent être accessibles à l’horaire convenu.",
     "Prévenez-nous immédiatement de tout retard au numéro indiqué. Un horaire modifié doit être accepté par notre équipe. Les conditions acceptées lors de votre réservation restent applicables.",
+    ...(photoPack ? [photoPack.fr.text, `${photoPack.fr.label} : ${photoPackUrl}`] : []),
     `Retrouvez votre réservation : https://www.lapatte-doree.fr/dashboard`,
     "À bientôt,\nMM Services · La Patte Dorée",
     "────────── ENGLISH ──────────",
@@ -66,6 +70,7 @@ export function reminderMessage(b: AttendanceBooking, event: ReturnType<typeof r
     attendanceDetailsEnglish(b),
     isDropOffService(b.serviceType) ? "Please bring food and feeding instructions, a leash, a bed or blanket, health records and any treatment agreed with us." : "Please confirm access arrangements, keys and care instructions. Your pet and their supplies must be accessible at the agreed time.",
     "If you expect a delay, contact us immediately on +33 7 64 46 12 70. Any change of time requires our agreement. The terms accepted when you booked remain applicable.",
+    ...(photoPack ? [photoPack.en.text, `${photoPack.en.label}: ${photoPackUrl}`] : []),
   ].join("\n\n") };
 }
 export function noShowMessage(b: AttendanceBooking, retainedAmount: number, recordedAt: Date) {

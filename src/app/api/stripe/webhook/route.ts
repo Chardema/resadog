@@ -52,6 +52,16 @@ import {
 } from "@/lib/day-care-hours-gap";
 import { isExtraNightMetadata } from "@/lib/extra-night";
 import { getExtraNightEmailOffer, handleExtraNightCheckoutCompleted, handleExtraNightCheckoutExpired } from "@/lib/extra-night-server";
+import { isPhotoPackMetadata } from "@/lib/photo-pack";
+import {
+  getPhotoPackEmailOffer,
+  handlePhotoPackChargeExpired,
+  handlePhotoPackCheckoutCompleted,
+  handlePhotoPackCheckoutExpired,
+  handlePhotoPackIntentChanged,
+  handlePhotoPackRefundChanged,
+  settlePhotoPackForBooking,
+} from "@/lib/photo-pack-server";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
@@ -99,10 +109,16 @@ export async function POST(request: NextRequest) {
         if (isHoursGapMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
         // Nuit supplémentaire : autorisation libérée par le site, garde inchangée.
         if (isExtraNightMetadata((event.data.object as Stripe.PaymentIntent).metadata)) break;
+        // Pack photos : seule l'autorisation du pack est close, garde inchangée.
+        if (isPhotoPackMetadata((event.data.object as Stripe.PaymentIntent).metadata)) {
+          await handlePhotoPackIntentChanged(event.data.object as Stripe.PaymentIntent);
+          break;
+        }
         assertExpiryNotified(await expireBookingAuthorization(event.data.object as Stripe.PaymentIntent));
         break;
 
       case "charge.expired":
+        if (await handlePhotoPackChargeExpired(event.data.object as Stripe.Charge)) break;
         assertExpiryNotified(await expireAuthorizationFromCharge(event.data.object as Stripe.Charge));
         break;
 
@@ -336,6 +352,11 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
   // Nuit supplémentaire : traitée par checkout.session.completed seulement.
   if (isExtraNightMetadata(paymentIntent.metadata)) return;
+  // Pack photos : ni confirmation, ni fidélité, ni facture de garde, ni Payment.
+  if (isPhotoPackMetadata(paymentIntent.metadata)) {
+    await handlePhotoPackIntentChanged(paymentIntent);
+    return;
+  }
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -413,6 +434,8 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     });
 
     if (repaired.count === 1) {
+      // Même règle que l'acceptation : le pack autorisé est débité avec la garde.
+      await settlePhotoPackForBooking(bookingId);
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
         include: { client: true, pets: true, pet: true, payment: true },
@@ -429,7 +452,11 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
             await sendBookingConfirmationEmail(
               booking.client.email,
               booking.client.name || "Client",
-              { ...getBookingEmailDetails(booking), extraNight: await getExtraNightEmailOffer(booking.id, booking.clientId) },
+              {
+                ...getBookingEmailDetails(booking),
+                extraNight: await getExtraNightEmailOffer(booking.id, booking.clientId),
+                photoPack: await getPhotoPackEmailOffer(booking.id),
+              },
               { idempotencyKey: `booking-confirmation-${booking.id}` }
             );
           }
@@ -453,6 +480,8 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
   if (isHoursGapMetadata(paymentIntent.metadata)) return;
   // Nuit supplémentaire : traitée par checkout.session.completed seulement.
   if (isExtraNightMetadata(paymentIntent.metadata)) return;
+  // Pack photos : carte refusée sur la page du pack, le client peut réessayer.
+  if (isPhotoPackMetadata(paymentIntent.metadata)) return;
 
   if (paymentIntent.metadata.type === "additional_charge") {
     const idempotencyKey = paymentIntent.metadata.idempotencyKey;
@@ -493,6 +522,11 @@ async function handleRefundChanged(refund: Stripe.Refund) {
   // Remboursement d'un écart de garderie payé hors délai.
   if (isHoursGapMetadata(refund.metadata)) {
     await handleHoursGapRefundChanged(refund);
+    return;
+  }
+
+  if (isPhotoPackMetadata(refund.metadata)) {
+    await handlePhotoPackRefundChanged(refund);
     return;
   }
 
@@ -552,6 +586,8 @@ async function handleRefundChanged(refund: Stripe.Refund) {
   // Plan acompte : le remboursement du solde porte sur le PaymentIntent de
   // l'échéance, jamais sur celui de l'acompte (Payment).
   if (payments.length === 0) {
+    // Remboursement du pack fait à la main dans Stripe : sans métadonnée.
+    if (await handlePhotoPackRefundChanged(refund)) return;
     await handleBalanceRefundChanged(refund);
     return;
   }
@@ -786,6 +822,11 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
     return;
   }
 
+  if (isPhotoPackMetadata(session.metadata)) {
+    await handlePhotoPackCheckoutCompleted(session);
+    return;
+  }
+
   // Gestion RÉSERVATION (existant)
   const bookingIds = getBookingIds(session.metadata);
 
@@ -997,6 +1038,11 @@ async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
 
   if (isExtraNightMetadata(session.metadata)) {
     await handleExtraNightCheckoutExpired(session);
+    return;
+  }
+
+  if (isPhotoPackMetadata(session.metadata)) {
+    await handlePhotoPackCheckoutExpired(session);
     return;
   }
 

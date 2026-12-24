@@ -8,6 +8,7 @@ import {
   sendBookingAuthorizationReminderEmail,
 } from "@/lib/email";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
+import { settlePhotoPackForBooking } from "@/lib/photo-pack-server";
 import { stripe } from "@/lib/stripe/config";
 
 // Lot 4 de la spec 07 : une autorisation carte non capturée expire (7 jours,
@@ -43,10 +44,10 @@ const bookingForExpiry = {
   pet: true,
 } as const;
 
-// Les PaymentIntents de supplément ou de solde ne sont jamais des demandes.
+// Les PaymentIntents de supplément, de solde ou de pack photos ne sont jamais des demandes.
 export function isBookingAuthorizationIntent(paymentIntent: Pick<Stripe.PaymentIntent, "metadata">) {
   const type = paymentIntent.metadata?.type;
-  if (type === "additional_charge" || type === "booking_balance") return false;
+  if (type === "additional_charge" || type === "booking_balance" || type === "photo_pack") return false;
   return Boolean(paymentIntent.metadata?.bookingIds || paymentIntent.metadata?.bookingId);
 }
 
@@ -117,6 +118,9 @@ export async function expireBookingAuthorization(
     return { outcome: "IGNORED", bookingId: booking.id, notifyErrors: [] };
   }
   if (outcome === "IGNORED") return { outcome, bookingId: booking.id, notifyErrors: [] };
+
+  // Garde non acceptée à temps : l'autorisation du pack est libérée aussi.
+  await settlePhotoPackForBooking(booking.id);
 
   const canceledAt = paymentIntent.canceled_at ? new Date(paymentIntent.canceled_at * 1000) : null;
   // E7 : jamais pour une demande dont l'adresse n'a pas été confirmée (C40).

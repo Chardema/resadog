@@ -19,6 +19,7 @@ const { WEBHOOK_SECRET, flags, prismaMock, txMock, stripeMock, emailMock, invoic
       payment: { updateMany: vi.fn(), findFirst: vi.fn() },
       booking: { updateMany: vi.fn(), findUnique: vi.fn() },
       bookingInstallment: { upsert: vi.fn() },
+      photoPack: { findUnique: vi.fn() },
       user: { update: vi.fn() },
       $transaction: vi.fn(async (callback: (tx: typeof txMock) => unknown) => callback(txMock)),
     },

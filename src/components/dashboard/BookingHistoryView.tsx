@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Keep } from "@/components/dashboard/ClientDashboardView";
+import { PhotoPackCard } from "@/components/photo-pack/PhotoPackCard";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { formatEuroAmount, formatGermanDateRange } from "@/lib/booking-locale-format";
 import { canResumeBooking } from "@/lib/booking-resume";
 import { LEGAL_INFORMATION } from "@/lib/legal";
 import { getCouponDiscountLabel } from "@/lib/offers";
+import type { PhotoPackView } from "@/lib/photo-pack";
 
 // Historique des réservations (/history), sans chargement de données : la page
 // passe les réservations et l’état de l’annulation, le test du dictionnaire
@@ -52,6 +54,8 @@ export interface HistoryBooking {
     dueAt: string;
     state: "PAYABLE" | "PAID" | "SCHEDULED" | "IN_PROGRESS" | "CLOSED";
   } | null;
+  // Pack photos : absent sans pack ni proposition possible.
+  photoPack?: PhotoPackView;
 }
 
 // Deux décimales, espace insécable : « 81,00 € » (allemand : de-DE).
@@ -340,6 +344,17 @@ export function BookingHistoryView({
                       )}
                     </div>
                   </div>
+                  {booking.photoPack && (booking.photoPack.canAdd || booking.photoPack.display !== "NONE") && (
+                    <div className="mt-4 max-w-xl">
+                      {/* Garde annulée entre-temps : la carte repart de l'état relu. */}
+                      <PhotoPackCard
+                        key={`${booking.status}-${booking.photoPack.display}`}
+                        view={booking.photoPack}
+                        variant="HISTORY"
+                        placement="HISTORY"
+                      />
+                    </div>
+                  )}
                 </motion.div>
               );
             })}

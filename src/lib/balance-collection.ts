@@ -18,6 +18,7 @@ import {
   type BalanceSchedule,
 } from "@/lib/payment-plan";
 import { assertPaymentPlanStripeTestMode } from "@/lib/payment-plan-stripe-guard";
+import { settlePhotoPackForBooking } from "@/lib/photo-pack-server";
 import { stripe } from "@/lib/stripe/config";
 
 // Lot 5 de la spec 07 : prélèvement hors session du solde à J-7, reprise par
@@ -785,6 +786,8 @@ async function cancelForPaymentDefault(installment: BalanceInstallment, now: Dat
     return true;
   });
   if (!cancelled) return false;
+  // Pack photos : aucune photo à livrer, il est remboursé en totalité.
+  await settlePhotoPackForBooking(installment.bookingId);
 
   const errors: string[] = [];
   await sendBookingBalanceEmail(

@@ -5,6 +5,7 @@ import { getBookingCompletionDate, sendGoogleReviewForBookings } from "@/lib/goo
 import { scanBookingAuthorizations } from "@/lib/authorization-expiry";
 import { sweepHoursProposals } from "@/lib/day-care-hours-gap";
 import { sendMorningRecap } from "@/lib/admin-morning-recap-server";
+import { runPhotoPackMaintenance } from "@/lib/photo-pack-server";
 import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
 import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 import { releaseEndedReturnCodes } from "@/lib/code-retour-server";
@@ -139,6 +140,11 @@ export async function GET(request: NextRequest) {
     // Paris, seulement s'il y a quelque chose à signaler. N'échoue jamais.
     const morningRecap = await sendMorningRecap({ now });
 
+    // Pack photos : règlements interrompus rattrapés, autorisations bientôt
+    // finies signalées, rappels du lien. Indépendant de isPaymentPlanEnabled().
+    // N'échoue jamais.
+    const photoPacks = await runPhotoPackMaintenance(now);
+
     // Compteurs du limiteur finis depuis plus de 24 h (anciennes clés en clair
     // comprises). Un échec ne bloque pas le reste de la tâche.
     let purgedRateLimits = 0;
@@ -159,6 +165,7 @@ export async function GET(request: NextRequest) {
       ...(authorizationExpiry ? { authorizationExpiry } : {}),
       hoursProposals,
       morningRecap,
+      photoPacks,
       message: `Nettoyage effectué : ${deletedAbandoned} réservation(s) abandonnée(s) supprimée(s), ${completedBookings} prestation(s) terminée(s).`
     });
   } catch (error) {

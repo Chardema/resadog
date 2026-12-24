@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { stripe } from "@/lib/stripe/config";
 import { reverseBookingLoyalty } from "@/lib/loyalty-ledger";
 import { STANDARD_FREE_CANCELLATION_HOURS } from "@/lib/subscription-pricing";
+import { settlePhotoPackForBooking } from "@/lib/photo-pack-server";
 import { isDepositBalanceBooking } from "@/lib/booking-balance";
 import {
   claimBalanceForCancellation,
@@ -70,7 +71,10 @@ export async function POST(
 
     if (!booking) return NextResponse.json({ error: "Réservation introuvable" }, { status: 404 });
     if (isDirectPayment(booking.payment?.paymentMethod)) return NextResponse.json({ error: "Pour annuler une réservation directe, contactez Mégane au 07 64 46 12 70." }, { status: 409 });
-    if (booking.status === "CANCELLED") return NextResponse.json({ success: true, unchanged: true });
+    if (booking.status === "CANCELLED") {
+      await settlePhotoPackForBooking(booking.id);
+      return NextResponse.json({ success: true, unchanged: true });
+    }
     if (!(["PENDING", "CONFIRMED"] as string[]).includes(booking.status)) {
       return NextResponse.json({ error: "Cette réservation ne peut plus être annulée en ligne" }, { status: 409 });
     }
@@ -159,6 +163,8 @@ export async function POST(
       });
       cancellationClaim = null;
       balanceClaim = null;
+      // Pack photos : libéré ou remboursé en totalité, hors barème de la garde.
+      await settlePhotoPackForBooking(booking.id);
       await releaseReturnCodeForBooking(booking.id)
         .catch((releaseError) => console.error("[code de retour] crédit non rendu :", releaseError));
       return NextResponse.json({
@@ -272,6 +278,8 @@ export async function POST(
       await reverseBookingLoyalty(booking.id, "Réservation annulée par le client", tx);
     });
     cancellationClaim = null;
+    // Pack photos : libéré ou remboursé en totalité, hors barème de la garde.
+    await settlePhotoPackForBooking(booking.id);
     await releaseReturnCodeForBooking(booking.id)
       .catch((releaseError) => console.error("[code de retour] crédit non rendu :", releaseError));
 

@@ -7,6 +7,7 @@ import { LEGAL_INFORMATION } from "@/lib/legal";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import type { BookingPricingSummary } from "@/lib/booking-pricing-summary";
 import type { ExtraNightEmailBlock } from "@/lib/extra-night-texts";
+import type { buildPhotoPackEmailContent, PhotoPackEmailBlock, PhotoPackEmailOffer } from "@/lib/photo-pack-emails";
 import { getCouponDiscountLabel } from "@/lib/offers";
 import { translateFrenchText } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n-core";
@@ -562,6 +563,20 @@ function extraNightEmailHtml(block: ExtraNightEmailBlock, url: string) {
 const extraNightEmailText = (block: ExtraNightEmailBlock, url: string) =>
   ["", block.heading, block.offer, ...(block.times ? [block.times] : []), `${block.button} : ${url}`];
 
+// Pack photos : proposition sans paiement, le bouton ouvre la page du pack.
+function photoPackEmailHtml(block: PhotoPackEmailBlock, url: string) {
+  return `
+    <div style="margin:20px 0 0; padding:16px 18px; border-radius:10px; background:#fff7ed;">
+      <p style="margin:0; color:#9a3412; font-size:15px; font-weight:700; line-height:1.5;">${escapeHtml(block.heading)}</p>
+      ${block.lines.map((line) => `<p style="margin:8px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(line)}</p>`).join("")}
+      ${actionButton(block.button, url, "#9a3412")}
+    </div>
+  `;
+}
+
+const photoPackEmailText = (block: PhotoPackEmailBlock, url: string) =>
+  ["", block.heading, ...block.lines, `${block.button} : ${url}`];
+
 export const sendBookingConfirmationEmail = async (
   email: string,
   userName: string,
@@ -576,12 +591,16 @@ export const sendBookingConfirmationEmail = async (
     pricingSummary?: BookingPricingSummary | null;
     // Réglage NUIT_SUPPLEMENTAIRE_ACTIVE seulement (getExtraNightEmailOffer).
     extraNight?: { path: string; fr: ExtraNightEmailBlock; en: ExtraNightEmailBlock } | null;
+    // Réglage PACK_PHOTOS_ACTIVE seulement (getPhotoPackEmailOffer).
+    photoPack?: PhotoPackEmailOffer | null;
   },
   options?: { idempotencyKey?: string }
 ) => {
   try {
     const extraNight = bookingDetails.extraNight ?? null;
     const extraNightUrl = extraNight ? `${APP_URL}${extraNight.path}` : "";
+    const photoPack = bookingDetails.photoPack ?? null;
+    const photoPackUrl = photoPack ? `${APP_URL}${photoPack.path}` : "";
     const rows = [
       ...(bookingDetails.bookingId ? [{ label: "Réservation", value: `#${bookingDetails.bookingId.slice(-8).toUpperCase()}` }] : []),
       { label: "Animal", value: bookingDetails.petName },
@@ -624,6 +643,7 @@ export const sendBookingConfirmationEmail = async (
             "",
             `Nous vous recontactons si nécessaire avant l'arrivée de ${bookingDetails.petName}.`,
             ...(extraNight ? extraNightEmailText(extraNight.fr, extraNightUrl) : []),
+            ...(photoPack ? photoPackEmailText(photoPack.fr, photoPackUrl) : []),
           ],
           rows,
           url: `${APP_URL}/dashboard`,
@@ -640,6 +660,7 @@ export const sendBookingConfirmationEmail = async (
             "",
             `We will contact you if needed before ${bookingDetails.petName} arrives.`,
             ...(extraNight ? extraNightEmailText(extraNight.en, extraNightUrl) : []),
+            ...(photoPack ? photoPackEmailText(photoPack.en, photoPackUrl) : []),
           ],
           rows: rowsEn,
           url: `${APP_URL}/dashboard`,
@@ -671,6 +692,7 @@ export const sendBookingConfirmationEmail = async (
           </p>
           ${actionButton("Voir ma réservation", `${APP_URL}/dashboard`, "#15803d")}
           ${extraNight ? extraNightEmailHtml(extraNight.fr, extraNightUrl) : ""}
+          ${photoPack ? photoPackEmailHtml(photoPack.fr, photoPackUrl) : ""}
         `,
         childrenEn: `
           <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">
@@ -690,6 +712,7 @@ export const sendBookingConfirmationEmail = async (
           </p>
           ${actionButton("View my booking", `${APP_URL}/dashboard`, "#15803d")}
           ${extraNight ? extraNightEmailHtml(extraNight.en, extraNightUrl) : ""}
+          ${photoPack ? photoPackEmailHtml(photoPack.en, photoPackUrl) : ""}
         `,
       }),
       replyTo: SUPPORT_EMAIL,
@@ -2247,18 +2270,27 @@ export function buildPaymentPlanEmail({
   sections,
   url,
   accent = "#15803d",
+  german,
+  photoPack = null,
 }: {
   subject: string;
   userName: string;
   sections: Record<PlanEmailLocale, PlanEmailSection>;
   url: string;
   accent?: string;
+  // Texte allemand complet, au début de la partie anglaise.
+  german?: Pick<PlanEmailSection, "title" | "paragraphs" | "buttonLabel">;
+  photoPack?: PhotoPackEmailOffer | null;
 }) {
+  const photoPackUrl = photoPack ? `${APP_URL}${photoPack.path}` : "";
+  const germanLines = german ? [german.title, `Guten Tag ${userName},`, ...german.paragraphs] : [];
+
   const text = PAYMENT_PLAN_LOCALES.map((locale) => {
     const section = sections[locale];
     return [
       ...(PLAN_SECTION_HEADER[locale] ? [`────────── ${PLAN_SECTION_HEADER[locale]} ──────────`, ""] : ["La Patte Dorée"]),
-      ...(locale === "en" ? [GERMAN_POINTER, ""] : []),
+      ...(locale === "en" && !german ? [GERMAN_POINTER, ""] : []),
+      ...(locale === "en" && german ? [...germanLines.flatMap((line) => [line, ""]), `${german.buttonLabel}: ${url}`, "", "──────────", ""] : []),
       section.title,
       "",
       PLAN_GREETING[locale](userName),
@@ -2267,10 +2299,19 @@ export function buildPaymentPlanEmail({
       ...(section.rows.length > 0 ? ["", ...section.rows.map((row) => `${row.label}${rowColon(locale)} ${row.value}`)] : []),
       "",
       `${section.buttonLabel}${rowColon(locale)} ${url}`,
+      ...(photoPack ? photoPackEmailText(photoPack[locale], photoPackUrl) : []),
       "",
       PLAN_SUPPORT_LINE[locale],
     ].join("\n");
   }).join("\n\n");
+
+  const germanHtml = german ? `
+    <div lang="de" style="margin:0 0 32px; padding:0 0 32px; border-bottom:2px solid #eadfce;">
+      <h2 style="margin:0 0 16px; color:#171717; font-size:22px; line-height:1.3;">${escapeHtml(german.title)}</h2>
+      ${germanLines.slice(1).map((line) => `<p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(line)}</p>`).join("")}
+      ${actionButton(german.buttonLabel, url, accent)}
+    </div>
+  ` : "";
 
   const sectionHtml = (locale: PlanEmailLocale) => {
     const section = sections[locale];
@@ -2280,12 +2321,13 @@ export function buildPaymentPlanEmail({
     `;
     return `
       <section lang="${locale}">
-        ${locale === "en" ? germanPointerHtml : ""}
+        ${locale === "en" && !german ? germanPointerHtml : ""}
+        ${locale === "en" && german ? germanHtml : ""}
         ${heading}
         <p style="margin:0; color:#344054; font-size:16px; line-height:1.7;">${escapeHtml(PLAN_GREETING[locale](userName))}</p>
         ${section.rows.length > 0 ? detailRows(section.rows, locale) : ""}
         ${section.paragraphs.map((line) => `<p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(line)}</p>`).join("")}
-        ${actionButton(section.buttonLabel, url, accent)}
+        ${actionButton(section.buttonLabel, url, accent)}${photoPack ? photoPackEmailHtml(photoPack[locale], photoPackUrl) : ""}
       </section>
     `;
   };
@@ -2307,6 +2349,57 @@ export function buildPaymentPlanEmail({
   };
 }
 
+// Pack photos : un seul bouton, vers la réservation. Le lien de téléchargement
+// n'est jamais reçu ici (voir photo-pack-emails.ts).
+export const buildPhotoPackEmail = (
+  content: ReturnType<typeof buildPhotoPackEmailContent>,
+  userName: string,
+  url: string
+) => buildPaymentPlanEmail({ ...content, userName, url, accent: "#9a3412" });
+
+export const sendPhotoPackEmail = async (
+  email: string,
+  userName: string,
+  content: ReturnType<typeof buildPhotoPackEmailContent>,
+  path: string,
+  options?: { idempotencyKey?: string }
+) => sendTransactionalEmail({
+  from: EMAIL_FROM,
+  to: email,
+  replyTo: SUPPORT_EMAIL,
+  ...buildPhotoPackEmail(content, userName, `${APP_URL}${path}`),
+}, options?.idempotencyKey);
+
+// Pack photos : alerte à l'équipe, sans adresse du client ni lien.
+export const sendPhotoPackTeamAlertEmail = async (
+  details: { bookingId: string; petName: string; title: string; lines: string[] },
+  options?: { idempotencyKey?: string }
+) => {
+  const url = `${APP_URL}/admin/bookings`;
+  const rows = [
+    { label: "Réservation", value: `#${details.bookingId.slice(-8).toUpperCase()}` },
+    { label: "Animal", value: details.petName },
+  ];
+  return sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to: ADMIN_EMAIL,
+    replyTo: SUPPORT_EMAIL,
+    subject: `${details.title} - ${details.petName}`,
+    text: plainTextEmail({ title: details.title, greeting: "Bonjour,", body: details.lines, rows, url }),
+    html: emailLayout({
+      preview: details.lines[0] ?? details.title,
+      title: details.title,
+      subtitle: "",
+      accent: "#9a3412",
+      children: `
+        ${details.lines.map((line) => `<p style="margin:0 0 14px; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(line)}</p>`).join("")}
+        ${detailRows(rows)}
+        ${actionButton("Ouvrir les réservations", url, "#9a3412")}
+      `,
+    }),
+  }, options?.idempotencyKey);
+};
+
 // Fond des boutons de E6 et E7 : blanc dessus >= 4,5:1 (le #c66a2d du site donne environ 3,8:1).
 const PLAN_NOTICE_ACCENT = "#b4470c";
 
@@ -2318,7 +2411,7 @@ export const sendBookingDepositConfirmationEmail = async (
   email: string,
   userName: string,
   schedule: DepositConfirmationSchedule,
-  options?: { idempotencyKey?: string }
+  options?: { idempotencyKey?: string; photoPack?: PhotoPackEmailOffer | null }
 ) => sendTransactionalEmail({
   from: EMAIL_FROM,
   to: email,
@@ -2328,6 +2421,7 @@ export const sendBookingDepositConfirmationEmail = async (
     userName,
     sections: planSections(getDepositConfirmationSection, schedule),
     url: `${APP_URL}/dashboard`,
+    photoPack: options?.photoPack,
   }),
 }, options?.idempotencyKey);
 

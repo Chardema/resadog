@@ -18,6 +18,9 @@ import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { isOfferLive } from "@/lib/offers";
 import { CGV_HOURS_GAP_CLAUSE } from "@/lib/legal-hours-gap";
 import { HoursGapClauseTranslation } from "@/components/legal/HoursGapClauseTranslation";
+import { PhotoPackTariffTranslation, PhotoPackConditionsTranslation, PhotoPackLoyaltyTranslation } from "@/components/legal/PhotoPackTranslation";
+import { isPhotoPackEnabled } from "@/lib/photo-pack";
+import { PHOTO_PACK_LEGAL } from "@/lib/photo-pack-legal";
 
 export const metadata = buildMetadata({
   title: "Conditions générales de vente (CGV)",
@@ -40,6 +43,9 @@ export default function CGVPage() {
   const weekdayOffer = isOfferLive("WEEKDAY");
   const firstBookingOffer = isOfferLive("FIRST_BOOKING");
   const dayPackOffer = isOfferLive("DAY_PACK");
+  // Pack photos : conditions publiées seulement avec l’option.
+  const photoPack = isPhotoPackEnabled();
+  const packLegal = PHOTO_PACK_LEGAL.fr;
 
   return (
     <div data-no-translate className="min-h-screen bg-[#FDFbf7] py-20">
@@ -184,12 +190,28 @@ export default function CGVPage() {
               {dayPackOffer && (
                 <li><strong>Forfait garderie 5 jours consécutifs (chien) :</strong> dans une même réservation de garderie, aux mêmes horaires et pour 10 h maximum par jour, chaque bloc complet de 5 dates consécutives (week-end compris) est facturé 150 € par chien au lieu de 175 €. Le supplément chiot reste dû : 175 € au lieu de 200 €. Les jours restants sont facturés au tarif habituel. Le forfait ne s’applique ni aux chats ni aux journées de plus de 10 h facturées au tarif 24 h. Dans une réservation qui comprend aussi un chat, seul le chien en bénéficie. Il ne s’agit pas d’un carnet : aucun solde de journées n’est constitué. L’offre s’applique aux demandes envoyées à partir de sa date de lancement.</li>
               )}
+              {photoPack && packLegal.tariff.map(({ label, text }) => (
+                <li key={label}><strong>{label}</strong> {text}</li>
+              ))}
             </ul>
+            {photoPack && <PhotoPackTariffTranslation />}
             <p className="mt-4">
               {LAST_MINUTE_DESCRIPTION} Le supplément de dernière minute est ajouté après les remises. Les jours fériés ne déclenchent aucune majoration automatique. Les frais exceptionnels nécessaires à la prestation, notamment parking, péages ou transports, sont facturés uniquement après accord préalable. Le total détaillé est affiché avant l’envoi de la réservation.
             </p>
             <p className="mt-4"><strong>{LEGAL_INFORMATION.vatMention}.</strong></p>
           </section>
+
+          {photoPack && (
+            <section id="pack-photos" className="scroll-mt-28">
+              <h2 className="mb-4 text-2xl font-bold text-gray-900">{packLegal.title}</h2>
+              <div className="space-y-3">
+                {packLegal.conditions.map(({ label, text }) => (
+                  <p key={label}><strong>{label}</strong> {text}</p>
+                ))}
+              </div>
+              <PhotoPackConditionsTranslation />
+            </section>
+          )}
 
           <section>
             <h2 className="mb-4 text-2xl font-bold text-gray-900">6. Fidélité et abonnement Premium</h2>
@@ -208,7 +230,11 @@ export default function CGVPage() {
               <li>Les abonnements souscrits avant la version du {PREMIUM_COMMITMENT_VERSION_LABEL} conservent la durée d’engagement acceptée lors de leur souscription.</li>
               <li>Toute période commencée est due, sauf droit légal contraire ou remboursement exceptionnel accordé par {LEGAL_INFORMATION.commercialName}.</li>
               <li>Les Pattes fidélité restent visibles après la résiliation Premium.</li>
+              {photoPack && packLegal.loyalty.map(({ label, text }) => (
+                <li key={label}><strong>{label}</strong> {text}</li>
+              ))}
             </ul>
+            {photoPack && <PhotoPackLoyaltyTranslation />}
           </section>
 
           <section>
