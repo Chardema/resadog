@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   ALERT_LINK_LIFETIME_MS,
@@ -153,6 +154,7 @@ function mailer() {
   return { mailer: m, confirmations, alerts };
 }
 
+const unsubscribeToken = (activeKey: string) => createHash("sha256").update(`fictif|${activeKey}`).digest("base64url");
 const tokenOf = (url: string) => url.slice(url.indexOf("#") + 1);
 
 async function subscribedAndConfirmed(overrides: Partial<AlertSearch> = {}) {
@@ -161,7 +163,7 @@ async function subscribedAndConfirmed(overrides: Partial<AlertSearch> = {}) {
   const search = { ...SEARCH, ...overrides };
   await subscribeToAvailabilityAlert(
     { email: EMAIL, ...search, locale: "fr", consent: true },
-    { repo: store.repo, mailer: mail.mailer, urls, now: NOW, createToken: tokens() }
+    { repo: store.repo, mailer: mail.mailer, urls, unsubscribeToken, now: NOW, createToken: tokens() }
   );
   const confirmed = await confirmAvailabilityAlert(tokenOf(mail.confirmations[0].confirmUrl), { repo: store.repo, now: NOW });
   expect(confirmed).toBe(true);
@@ -232,7 +234,7 @@ describe("inscription", () => {
     const { mailer: m, confirmations } = mailer();
     const result = await subscribeToAvailabilityAlert(
       { ...base, consent: true, locale: "fr" },
-      { repo, mailer: m, urls, now: NOW, createToken: tokens() }
+      { repo, mailer: m, urls, unsubscribeToken, now: NOW, createToken: tokens() }
     );
     expect(result).toBe("CREATED");
     expect(rows[0].status).toBe("PENDING");
@@ -245,7 +247,7 @@ describe("inscription", () => {
   it("une seule alerte par recherche identique et adresse", async () => {
     const { repo, rows } = memoryRepo();
     const { mailer: m, confirmations } = mailer();
-    const deps = { repo, mailer: m, urls, now: NOW, createToken: tokens() };
+    const deps = { repo, mailer: m, urls, unsubscribeToken, now: NOW, createToken: tokens() };
     const input = { ...base, consent: true as const, locale: "fr" as const };
     expect(await subscribeToAvailabilityAlert(input, deps)).toBe("CREATED");
     // Même adresse écrite autrement : même alerte, nouvelle confirmation.
@@ -267,7 +269,7 @@ describe("inscription", () => {
   it("création simultanée : la clé unique laisse passer une seule ligne", async () => {
     const { repo, rows } = memoryRepo();
     const { mailer: m, confirmations } = mailer();
-    const deps = { repo, mailer: m, urls, now: NOW, createToken: tokens() };
+    const deps = { repo, mailer: m, urls, unsubscribeToken, now: NOW, createToken: tokens() };
     const input = { ...base, consent: true as const, locale: "fr" as const };
     const results = await Promise.all([subscribeToAvailabilityAlert(input, deps), subscribeToAvailabilityAlert(input, deps)]);
     expect(rows).toHaveLength(1);
@@ -280,7 +282,7 @@ describe("inscription", () => {
     const { mailer: m, confirmations } = mailer();
     const result = await subscribeToAvailabilityAlert(
       { ...base, startDate: "2027-01-05", consent: true, locale: "fr" },
-      { repo, mailer: m, urls, now: NOW, createToken: tokens() }
+      { repo, mailer: m, urls, unsubscribeToken, now: NOW, createToken: tokens() }
     );
     expect(result).toBe("INVALID");
     expect(rows).toHaveLength(0);
@@ -297,7 +299,7 @@ describe("traitement", () => {
     const mail = mailer();
     await subscribeToAvailabilityAlert(
       { email: EMAIL, ...SEARCH, locale: "fr", consent: true },
-      { repo: store.repo, mailer: mail.mailer, urls, now: NOW, createToken: tokens() }
+      { repo: store.repo, mailer: mail.mailer, urls, unsubscribeToken, now: NOW, createToken: tokens() }
     );
     const result = await run(store, mail.mailer, async () => true);
     expect(result.notified).toBe(0);
@@ -391,7 +393,7 @@ describe("désinscription", () => {
     const mail = mailer();
     await subscribeToAvailabilityAlert(
       { email: EMAIL, ...SEARCH, locale: "fr", consent: true },
-      { repo: store.repo, mailer: mail.mailer, urls, now: NOW, createToken: tokens() }
+      { repo: store.repo, mailer: mail.mailer, urls, unsubscribeToken, now: NOW, createToken: tokens() }
     );
     await unsubscribeAvailabilityAlert(tokenOf(mail.confirmations[0].unsubscribeUrl), { repo: store.repo });
     expect(store.rows).toHaveLength(0);
@@ -401,6 +403,20 @@ describe("désinscription", () => {
     const { repo } = memoryRepo();
     expect(await unsubscribeAvailabilityAlert(createAlertToken(), { repo })).toBe(true);
     expect(await unsubscribeAvailabilityAlert("x", { repo })).toBe(false);
+  });
+});
+
+describe("désinscription après un renvoi de la confirmation", () => {
+  it("le lien du premier e-mail supprime toujours l'alerte", async () => {
+    const { repo, rows } = memoryRepo();
+    const { mailer: m, confirmations } = mailer();
+    const deps = { repo, mailer: m, urls, unsubscribeToken, now: NOW, createToken: tokens() };
+    const input = { email: EMAIL, ...SEARCH, locale: "fr" as const, consent: true as const };
+    await subscribeToAvailabilityAlert(input, deps);
+    await subscribeToAvailabilityAlert(input, deps);
+    await confirmAvailabilityAlert(tokenOf(confirmations[1].confirmUrl), { repo, now: NOW });
+    await unsubscribeAvailabilityAlert(tokenOf(confirmations[0].unsubscribeUrl), { repo });
+    expect(rows).toHaveLength(0);
   });
 });
 

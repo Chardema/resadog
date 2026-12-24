@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLegalDocumentVersionLabel, LEGAL_INFORMATION } from "@/lib/legal";
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { isOfferLive } from "@/lib/offers";
+import { isAvailabilityAlertEnabled } from "@/lib/availability-alert";
 
 export const metadata = buildMetadata({
   title: "Politique de confidentialité",
@@ -14,6 +15,7 @@ export const metadata = buildMetadata({
 export default function PrivacyPolicyPage() {
   const depositPlan = isPaymentPlanEnabled();
   const firstBookingOffer = isOfferLive("FIRST_BOOKING");
+  const availabilityAlert = isAvailabilityAlertEnabled();
   return (
     <div data-no-translate className="min-h-screen bg-[#FDFbf7] py-20">
       <div className="container mx-auto max-w-4xl px-6">
@@ -41,6 +43,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>Réservations :</strong> dates, horaires, adresse d’intervention, prestations demandées, instructions, messages, statut et historique.</li>
               <li><strong>Paiements et fidélité :</strong> montants, remises, statut des transactions, références Stripe, factures d’abonnement et mouvements de fidélité. Les numéros complets de carte ne sont pas stockés par {LEGAL_INFORMATION.commercialName}.</li>
               {depositPlan && <li><strong>Carte enregistrée et autorisation de prélèvement :</strong> pour une réservation payée en deux fois (acompte puis solde), la carte utilisée pour l’acompte est enregistrée et conservée par Stripe, et non par {LEGAL_INFORMATION.commercialName}, afin de prélever le solde à la date convenue. {LEGAL_INFORMATION.commercialName} conserve uniquement la référence Stripe de la carte, sa marque, ses quatre derniers chiffres et la preuve de l’autorisation donnée (date et heure, montant, date prévue du prélèvement, version des CGV). Ces informations servent à exécuter le prélèvement autorisé, à proposer un paiement en ligne en cas d’échec et à prouver l’accord du client en cas de contestation. Elles sont conservées pendant la durée de la réservation, puis pendant les délais légaux de conservation des pièces comptables et de contestation des paiements.</li>}
+              {availabilityAlert && <li><strong>Alerte de date libre :</strong> pour être prévenu lorsqu’une période complète se libère, vous pouvez laisser votre adresse e-mail. Elle est enregistrée avec votre recherche (service, animal, dates) et la langue choisie. Base légale : votre consentement, donné en cochant la case ; l’alerte n’est active qu’après confirmation de votre adresse. Les e-mails de l’alerte contiennent un lien de désinscription en un clic, sans connexion, qui supprime l’alerte. Après l’envoi de l’alerte, votre adresse est effacée de celle-ci ; la recherche, sans adresse, est gardée jusqu’au début de la période demandée pour que le lien reçu fonctionne. Au début de la période demandée, l’alerte est supprimée, au plus tard lors de la purge automatique du matin même. Le journal des envois ne garde que l’adresse masquée.</li>}
               <li><strong>Support et avis :</strong> demandes adressées à l’équipe, signalements, avis et informations nécessaires à leur suivi.</li>
               <li><strong>Données techniques :</strong> journaux de sécurité, adresse IP lorsque nécessaire, choix de langue et préférence relative à la mesure d’audience.</li>
             </ul>
