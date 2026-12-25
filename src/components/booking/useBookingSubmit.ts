@@ -8,6 +8,7 @@ import { RESIDENT_LOST_CODE } from "@/lib/residents";
 import { RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
 import { getCouponRefusal, getCouponSubmission, hasUnvalidatedCode } from "@/lib/coupon-recalc";
 import { getLegalDocumentVersion } from "@/lib/legal";
+import type { LatePickupCap } from "@/lib/retard-reprise";
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import type { ExtraNightSide } from "@/lib/pricing";
 import { getBalanceMandateRequiredError, type toPaymentPlanLocale } from "@/lib/payment-plan-text";
@@ -64,6 +65,9 @@ export function useBookingSubmit({
   balanceMandateAccepted,
   setServerDepositPlan,
   depositFormKey,
+  latePickupEnabled,
+  latePickup,
+  onLatePickupMissing,
 }: {
   reviewTotalPending: boolean;
   showNewTotal: () => void;
@@ -114,6 +118,11 @@ export function useBookingSubmit({
   balanceMandateAccepted: boolean;
   setServerDepositPlan: Dispatch<SetStateAction<ServerDepositPlan | null>>;
   depositFormKey: string;
+  // Retard à la reprise : réglage reçu de la page, puis accord (null si la
+  // prestation n'est pas concernée).
+  latePickupEnabled: boolean;
+  latePickup: { cap: LatePickupCap; accepted: boolean } | null;
+  onLatePickupMissing: () => void;
 }) {
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -135,6 +144,10 @@ export function useBookingSubmit({
     }
     if (balanceMandateMissing) {
       setError(getBalanceMandateRequiredError(planLocale));
+      return;
+    }
+    if (latePickup && !latePickup.accepted) {
+      onLatePickupMissing();
       return;
     }
     setIsLoading(true);
@@ -170,6 +183,7 @@ export function useBookingSubmit({
             ...(residentAddress ? { residentAddress } : {}),
             // Code de retour : le serveur compare et retient la meilleure offre.
             ...(returnCode ? { returnCode } : {}),
+            ...(latePickup ? { latePickupAccepted: true } : {}),
             totalPrice: price,
             depositAmount: price,
             notes: formData.notes,
@@ -212,6 +226,7 @@ export function useBookingSubmit({
                 depositAmount: finalPrice,
                 notes: formData.notes,
                 promoCode: appliedCouponCode ?? undefined,
+                ...(latePickup ? { latePickupAccepted: true } : {}),
                 serviceDetails: isHourlyService(formData.serviceType)
                   ? { visitSlots: getValidVisitSlots(config.visitSlots), serviceAddress: formData.serviceAddress }
                   : undefined,
@@ -274,7 +289,8 @@ export function useBookingSubmit({
               bookingIds: createdBookingIds,
               promoCode: appliedCouponCode ?? undefined,
               legalAccepted: true,
-              legalVersion: getLegalDocumentVersion(),
+              legalVersion: getLegalDocumentVersion(latePickupEnabled),
+              ...(latePickup ? { latePickupConsent: { accepted: true, cap: latePickup.cap, locale: planLocale } } : {}),
               ...(depositTerms ? {
                 balanceMandate: {
                   accepted: balanceMandateAccepted,

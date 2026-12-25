@@ -1,5 +1,10 @@
 import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { hasLiveOffer } from "@/lib/offers";
+import {
+  isLatePickupEnabled,
+  LATE_PICKUP_LEGAL_DOCUMENT_VERSION,
+  LATE_PICKUP_LEGAL_DOCUMENT_VERSION_LABEL,
+} from "@/lib/retard-reprise";
 
 export const LEGAL_INFORMATION = {
   brandName: "La Patte Dorée",
@@ -49,19 +54,22 @@ export const STANDARD_LEGAL_DOCUMENT_VERSION_LABEL = "13 septembre 2026";
 export const OFFERS_LEGAL_DOCUMENT_VERSION = "2026-11-30";
 export const OFFERS_LEGAL_DOCUMENT_VERSION_LABEL = "30 novembre 2026";
 
-// Version la plus récente parmi les clauses publiées.
-function getCurrentLegalVersion() {
+// Version la plus récente parmi les clauses publiées. Le réglage du retard à la
+// reprise n'existe que côté serveur : un composant client passe la valeur reçue
+// de sa page (useLatePickupEnabled), sinon les deux versions divergeraient.
+function getCurrentLegalVersion(latePickup: boolean) {
   const versions: Array<[string, string]> = [
     isPaymentPlanEnabled()
       ? [PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION, PAYMENT_PLAN_LEGAL_DOCUMENT_VERSION_LABEL]
       : [STANDARD_LEGAL_DOCUMENT_VERSION, STANDARD_LEGAL_DOCUMENT_VERSION_LABEL],
   ];
   if (hasLiveOffer()) versions.push([OFFERS_LEGAL_DOCUMENT_VERSION, OFFERS_LEGAL_DOCUMENT_VERSION_LABEL]);
+  if (latePickup) versions.push([LATE_PICKUP_LEGAL_DOCUMENT_VERSION, LATE_PICKUP_LEGAL_DOCUMENT_VERSION_LABEL]);
   return versions.reduce((latest, version) => version[0] > latest[0] ? version : latest);
 }
 // Fonctions (et non constantes) : la version suit l'environnement à l'appel.
-export const getLegalDocumentVersion = () => getCurrentLegalVersion()[0];
-export const getLegalDocumentVersionLabel = () => getCurrentLegalVersion()[1];
+export const getLegalDocumentVersion = (latePickup = isLatePickupEnabled()) => getCurrentLegalVersion(latePickup)[0];
+export const getLegalDocumentVersionLabel = (latePickup = isLatePickupEnabled()) => getCurrentLegalVersion(latePickup)[1];
 // Version des CGV qui a introduit l'engagement Premium de trois mois : ne suit
 // pas les versions ultérieures des CGV.
 export const PREMIUM_COMMITMENT_VERSION_LABEL = "13 septembre 2026";

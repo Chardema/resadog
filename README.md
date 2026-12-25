@@ -85,6 +85,8 @@ L'offre résidents de Bussy-Saint-Georges est désactivée tant que `RESIDENTS_B
 
 Le code de retour en hébergement est désactivé tant que `CODE_RETOUR_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/CODE_RETOUR.md).
 
+Le retard à la reprise est désactivé tant que `RETARD_REPRISE_ACTIF` n'est pas à `true` : voir [sa mise en service](docs/RETARD_REPRISE.md).
+
 ## Licence
 
 Projet propriétaire.

@@ -11,6 +11,8 @@ import { ResidentFlagProvider } from "@/components/residents/ResidentFlag";
 import { isResidentOfferEnabled } from "@/lib/residents";
 import { ReturnCodeFlagProvider } from "@/components/code-retour/ReturnCodeFlag";
 import { isReturnCodeEnabled } from "@/lib/code-retour";
+import { LatePickupFlagProvider } from "@/components/retard-reprise/LatePickupFlag";
+import { isLatePickupEnabled } from "@/lib/retard-reprise";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -28,6 +30,7 @@ export default function BookingLayout({ children }: { children: ReactNode }) {
   if (isReferralEnabled()) content = <ReferralFlagProvider>{content}</ReferralFlagProvider>;
   if (isResidentOfferEnabled()) content = <ResidentFlagProvider>{content}</ResidentFlagProvider>;
   if (isReturnCodeEnabled()) content = <ReturnCodeFlagProvider>{content}</ReturnCodeFlagProvider>;
+  if (isLatePickupEnabled()) content = <LatePickupFlagProvider>{content}</LatePickupFlagProvider>;
   if (!isAvailabilityAlertEnabled()) return content;
   return <AvailabilityAlertFlagProvider>{content}</AvailabilityAlertFlagProvider>;
 }
