@@ -144,7 +144,7 @@ export interface AvailabilityAlertRepository {
   claim(id: string, now: Date, data: { lockedUntil: Date; searchTokenHash: string; linkExpiresAt: Date }): Promise<AvailabilityAlertRecord | null>;
   /** SENDING → ACTIVE, lien retiré : l'alerte reste en attente. */
   release(id: string): Promise<void>;
-  /** SENDING → NOTIFIED, adresse et clé effacées. */
+  /** SENDING → NOTIFIED ; adresse, clé et jetons du premier e-mail effacés. */
   markNotified(id: string, now: Date): Promise<void>;
   findBySearchTokenHash(searchTokenHash: string): Promise<AvailabilityAlertRecord | null>;
 }
@@ -182,7 +182,15 @@ export type SubscribeResult = "CREATED" | "RESENT" | "ALREADY_ACTIVE" | "INVALID
  */
 export async function subscribeToAvailabilityAlert(
   input: AvailabilityAlertSubscription,
-  deps: { repo: AvailabilityAlertRepository; mailer: AlertMailer; urls: AlertUrls; now?: Date; createToken?: () => string }
+  deps: {
+    repo: AvailabilityAlertRepository;
+    mailer: AlertMailer;
+    urls: AlertUrls;
+    /** Même jeton à chaque renvoi : le lien des e-mails précédents reste valable. */
+    unsubscribeToken: (activeKey: string) => string;
+    now?: Date;
+    createToken?: () => string;
+  }
 ): Promise<SubscribeResult> {
   const now = deps.now ?? new Date();
   const createToken = deps.createToken ?? createAlertToken;
@@ -196,7 +204,7 @@ export async function subscribeToAvailabilityAlert(
   const email = normalizeEmail(input.email);
   const activeKey = alertActiveKey(email, search);
   const confirmToken = createToken();
-  const unsubscribeToken = createToken();
+  const unsubscribeToken = deps.unsubscribeToken(activeKey);
   const tokens = { confirmTokenHash: hashAlertToken(confirmToken), unsubscribeTokenHash: hashAlertToken(unsubscribeToken) };
 
   const existing = await deps.repo.findByActiveKey(activeKey);

@@ -1355,6 +1355,7 @@ export const generatedDeCatalogue: Record<string, string> = {
   "Obligations légales :": "Gesetzliche Verpflichtungen:",
   "Offre 1re réservation -10 %": "1. Buchungsangebot -10 %",
   "Offre 1re réservation :": "1. Buchungsangebot:",
+  "Alerte de date libre :": "Benachrichtigung bei freien Terminen:",
   "Offre 1re réservation en ligne :": "Erstes Online-Buchungsangebot:",
   "Offre semaine -15 % : détail par période de 24 h": "Wochenangebot -15 %: Einzelheiten pro 24-Stunden-Zeitraum",
   "Offre semaine -15 % (du lundi au jeudi, hors vacances scolaires et jours fériés)": "Wochenangebot -15 % (Montag bis Donnerstag, ausgenommen Schulferien und Feiertage)",

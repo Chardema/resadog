@@ -35,7 +35,9 @@ Le tunnel lit le réglage au rendu de `src/app/(site)/booking/layout.tsx`. Cette
 - Case de consentement vide par défaut, adresse confirmée par e-mail avant toute alerte.
 - Une seule alerte par adresse et par recherche identique (service, animaux, dates).
 - Aucune alerte si la période n'est que partiellement libre.
-- Désinscription sans connexion dès le premier e-mail ; elle supprime la ligne.
+- Désinscription sans connexion dès le premier e-mail ; elle supprime la ligne. Le lien de désinscription est le même à chaque renvoi de la confirmation (HMAC de la recherche avec `AUTH_SECRET`).
+- La tâche quotidienne `/api/cron/cleanup-bookings` supprime aussi les alertes dont le début est atteint, même si le traitement n'est pas branché ou si le réglage est coupé.
+- La politique de confidentialité décrit l'alerte seulement quand le réglage est actif.
 - Coordonnées supprimées à la désinscription, à l'envoi de l'alerte ou au début de la période demandée. Le journal des e-mails garde l'adresse masquée.
 - Lien de l'alerte sans adresse, utilisable jusqu'à 24 h après l'envoi ou jusqu'au début de la période, au premier des deux termes. Lien expiré et place reprise sont distingués ; une nouvelle alerte n'est proposée que si la période est toujours complète.
 - Jetons aléatoires, stockés sous forme d'empreinte, transmis après le `#` du lien.

@@ -1,3 +1,4 @@
+import { createHmac } from "crypto";
 import { Prisma, type AvailabilityAlert, type PrismaClient } from "@prisma/client";
 import { getAvailabilityRequest, parseUTCDate } from "@/lib/booking-availability";
 import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
@@ -109,7 +110,7 @@ export function createPrismaAlertRepository(db: PrismaClient = prisma): Availabi
     async markNotified(id, now) {
       await db.availabilityAlert.updateMany({
         where: { id, status: "SENDING" },
-        data: { status: "NOTIFIED", notifiedAt: now, email: null, activeKey: null, confirmTokenHash: null, lockedUntil: null },
+        data: { status: "NOTIFIED", notifiedAt: now, email: null, activeKey: null, confirmTokenHash: null, unsubscribeTokenHash: null, lockedUntil: null },
       });
     },
     async findBySearchTokenHash(searchTokenHash) {
@@ -117,6 +118,16 @@ export function createPrismaAlertRepository(db: PrismaClient = prisma): Availabi
       return row ? toRecord(row) : null;
     },
   };
+}
+
+/** Sans la table (migration pas encore appliquée), il n'y a rien à purger. */
+export async function purgeExpiredAvailabilityAlerts(now: Date, db: PrismaClient = prisma) {
+  try {
+    return await createPrismaAlertRepository(db).deleteExpired(now);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") return 0;
+    throw error;
+  }
 }
 
 /** Même règle que la vérification du tunnel : aucune date refusée sur toute la période. */
@@ -151,11 +162,18 @@ export const availabilityAlertUrls: AlertUrls = {
   search: (token) => `${siteUrl()}/alerte/disponibilites#${token}`,
 };
 
+export function createUnsubscribeToken(activeKey: string) {
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
+  if (!secret) throw new Error("AUTH_SECRET manquant pour la désinscription de l'alerte.");
+  return createHmac("sha256", secret).update(`alerte-desinscription|${activeKey}`).digest("base64url");
+}
+
 export function availabilityAlertDeps() {
   return {
     repo: createPrismaAlertRepository(),
     mailer: availabilityAlertMailer,
     isFullyAvailable: createAvailabilityChecker(),
     urls: availabilityAlertUrls,
+    unsubscribeToken: createUnsubscribeToken,
   };
 }

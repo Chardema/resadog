@@ -9,6 +9,7 @@ import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
 import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 import { releaseEndedReturnCodes } from "@/lib/code-retour-server";
 import { findLatePickupDecidedBookings } from "@/lib/retard-reprise-server";
+import { purgeExpiredAvailabilityAlerts } from "@/lib/availability-alert-server";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
 const ABANDONED_CHECKOUT_DELAY_MS = 60 * 60 * 1000;
@@ -19,6 +20,15 @@ export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Alertes de date libre dont le début est atteint, même réglage coupé.
+  // En premier et à part : un échec ici ou plus loin ne bloque pas l'autre.
+  let purgedAvailabilityAlerts = 0;
+  try {
+    purgedAvailabilityAlerts = await purgeExpiredAvailabilityAlerts(new Date());
+  } catch (purgeError) {
+    console.error("Erreur Cron Cleanup:", purgeError);
   }
 
   try {
@@ -155,6 +165,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       purgedRateLimits,
+      purgedAvailabilityAlerts,
       deletedPending: deletedAbandoned,
       deletedAbandoned,
       completedBookings,

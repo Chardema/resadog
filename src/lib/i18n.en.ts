@@ -32,6 +32,7 @@ function houseSittingRangeEntries(): Record<string, string> {
 }
 
 const curatedEnCatalogue: Record<string, string> = {
+  "Alerte de date libre :": "Available-date alert:",
   "La remise s’applique automatiquement si elle est plus avantageuse qu’une autre offre.": "The discount is applied automatically if it is better than any other offer.",
   "Report prioritaire": "Priority rescheduling",
   // Libellé de la visite dans le récapitulatif de /booking, suivi de sa durée.
