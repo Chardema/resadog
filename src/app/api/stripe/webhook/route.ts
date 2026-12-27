@@ -52,7 +52,7 @@ import {
 } from "@/lib/day-care-hours-gap";
 import { isExtraNightMetadata } from "@/lib/extra-night";
 import { isLatePickupEnabled } from "@/lib/retard-reprise";
-import { isLatePickupMetadata, settleLatePickupIntent, storeLatePickupCard } from "@/lib/retard-reprise-server";
+import { findLatePickupDecidedBookings, isLatePickupMetadata, settleLatePickupIntent, storeLatePickupCard } from "@/lib/retard-reprise-server";
 import { getExtraNightEmailOffer, handleExtraNightCheckoutCompleted, handleExtraNightCheckoutExpired } from "@/lib/extra-night-server";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
@@ -1039,12 +1039,15 @@ async function handleCheckoutSessionExpired(session: Stripe.Checkout.Session) {
     data: { status: "EXPIRED" },
   });
 
+  // Une demande portant une décision de supplément de retard est conservée.
+  const keptIds = await findLatePickupDecidedBookings({ bookingId: { in: bookingIds } });
+
   await prisma.$transaction(async (tx) => {
     // Une ancienne session expirée ne doit jamais supprimer une tentative plus
     // récente : on ne nettoie que le Payment rattaché à cette session précise.
     const abandonedBookings = await tx.booking.findMany({
       where: {
-        id: { in: bookingIds },
+        id: { in: bookingIds, notIn: keptIds },
         status: "PENDING",
         depositPaid: false,
         OR: [

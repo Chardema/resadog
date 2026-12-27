@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS "LatePickupFee" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "LatePickupFee_pkey" PRIMARY KEY ("id"),
-    CONSTRAINT "LatePickupFee_bookingId_fkey" FOREIGN KEY ("bookingId") REFERENCES "Booking"("id") ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT "LatePickupFee_bookingId_fkey" FOREIGN KEY ("bookingId") REFERENCES "Booking"("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS "LatePickupFee_stripePaymentIntentId_key" ON "LatePickupFee"("stripePaymentIntentId");

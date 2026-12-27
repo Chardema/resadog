@@ -1093,11 +1093,12 @@ model LatePickupConsent {
 
 // Retard à la reprise : décision de l'équipe, une seule par réservation et
 // reprise datée. Écrite avant tout appel à Stripe : deux clics ne donnent qu'un
-// débit. Montants en centimes, recalculés par le serveur.
+// débit. Montants en centimes, recalculés par le serveur. Une réservation qui en
+// porte une ne peut plus être supprimée.
 model LatePickupFee {
   id                    String    @id @default(cuid())
   bookingId             String
-  booking               Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking               Booking   @relation(fields: [bookingId], references: [id], onDelete: Restrict)
   pickupDate            String // Jour de la reprise prévue, AAAA-MM-JJ
   expectedAt            DateTime
   actualAt              DateTime

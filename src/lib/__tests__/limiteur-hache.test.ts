@@ -15,6 +15,7 @@ vi.mock("@/lib/db/prisma", () => ({
     $queryRaw: mocks.queryRaw,
     $transaction: mocks.transaction,
     rateLimitBucket: { deleteMany: mocks.deleteMany },
+    latePickupFee: { findMany: async () => [] },
     booking: { findMany: mocks.findMany, updateMany: vi.fn() },
   },
 }));

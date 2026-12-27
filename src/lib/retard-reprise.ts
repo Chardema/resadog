@@ -7,12 +7,13 @@
 // chat repris ensemble : 45 € au total. Le temps compté est le temps
 // réellement écoulé, y compris à minuit et au changement d'heure.
 //
-// En garderie, les réservations d'un même client pour un même jour de reprise
-// forment une reprise commune : elles partagent ce supplément et ce plafond.
+// Les réservations d'un même client reprises ensemble, en garderie comme en
+// hébergement (un seul lieu), forment une reprise commune : elles partagent ce
+// supplément et ce plafond, même après un report de date.
 //
 // Aucun débit à la saisie : l'équipe voit le calcul, puis offre ou valide.
 
-import { buildDateRange, isCompleteDateKey, parisAppointment } from "@/lib/booking-dates";
+import { buildDateRange, getTodayDateKey, isCompleteDateKey, parisAppointment } from "@/lib/booking-dates";
 
 export const LATE_PICKUP_FREE_MINUTES = 15;
 export const LATE_PICKUP_HOUR_CENTS = 500;
@@ -77,6 +78,19 @@ export function calculateLatePickup(expectedAt: Date, actualAt: Date, cap: LateP
     capped: grossCents > capCents,
   };
 }
+
+export type LatePickupPeriod = { expectedAt: Date; actualAt: Date };
+
+/** Deux périodes de retard qui se recouvrent : l'animal n'a pas pu être repris entre les deux. */
+export const isOverlappingPickup = (a: LatePickupPeriod, b: LatePickupPeriod) =>
+  a.expectedAt <= b.actualAt && b.expectedAt <= a.actualAt;
+
+/**
+ * Même reprise réelle pour deux réservations d'un client : même jour de
+ * référence à Paris (report compris) ou périodes de retard qui se recouvrent.
+ */
+export const isSamePickup = (a: LatePickupPeriod, b: LatePickupPeriod) =>
+  getTodayDateKey(a.expectedAt) === getTodayDateKey(b.expectedAt) || isOverlappingPickup(a, b);
 
 export type SharedLatePickupFee = { cap: LatePickupCap; status: string; amountCents: number };
 

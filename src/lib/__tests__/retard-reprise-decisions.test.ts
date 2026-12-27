@@ -9,16 +9,19 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { stripeMock, sendLatePickupEmail, auth } = vi.hoisted(() => ({
-  stripeMock: { paymentIntents: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), list: vi.fn() } },
+  stripeMock: { webhooks: { constructEvent: vi.fn() }, paymentIntents: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), list: vi.fn() } },
   sendLatePickupEmail: vi.fn(),
   auth: vi.fn(),
 }));
 vi.mock("@/lib/stripe/config", () => ({ stripe: stripeMock }));
-vi.mock("@/lib/email", () => ({ sendLatePickupEmail }));
+vi.mock("@/lib/email", async (original) => ({ ...(await original<object>()), sendLatePickupEmail }));
 vi.mock("@/lib/auth", () => ({ auth }));
 
 import type Stripe from "stripe";
 import { GET, POST } from "@/app/api/admin/bookings/[bookingId]/late-pickup/route";
+import { DELETE } from "@/app/api/admin/bookings/[bookingId]/status/route";
+import { GET as runCleanup } from "@/app/api/cron/cleanup-bookings/route";
+import { POST as stripeWebhook } from "@/app/api/stripe/webhook/route";
 import { prisma } from "@/lib/db/prisma";
 import { LATE_PICKUP_LEGAL_DOCUMENT_VERSION } from "@/lib/retard-reprise";
 import {
@@ -45,6 +48,7 @@ let sequence = 0;
 
 async function cleanUp() {
   const where = { client: { email: { endsWith: `@${EMAIL_DOMAIN}` } } };
+  await prisma.latePickupFee.deleteMany({ where: { booking: where } });
   await prisma.payment.deleteMany({ where: { booking: where } });
   await prisma.booking.deleteMany({ where });
   await prisma.user.deleteMany({ where: { email: { endsWith: `@${EMAIL_DOMAIN}` } } });
@@ -52,7 +56,7 @@ async function cleanUp() {
 
 async function createBooking({
   consent = true, card = true, legalVersion = LATE_PICKUP_LEGAL_DOCUMENT_VERSION,
-  cap = "DOG" as "DOG" | "CAT", serviceType = "DAY_CARE" as "DAY_CARE" | "BOARDING", endDate = "2026-12-22", clientId = "",
+  cap = "DOG" as "DOG" | "CAT", serviceType = "DAY_CARE" as "DAY_CARE" | "BOARDING", startDate = DATE, endDate = "2026-12-22", clientId = "",
 } = {}) {
   sequence += 1;
   const client = clientId
@@ -62,7 +66,7 @@ async function createBooking({
   const booking = await prisma.booking.create({
     data: {
       clientId: client.id, petId: pet.id, pets: { connect: { id: pet.id } }, serviceType, status: "CONFIRMED",
-      startDate: new Date(DATE), endDate: new Date(endDate), startTime: "08:00", endTime: "18:00", totalPrice: 50,
+      startDate: new Date(startDate), endDate: new Date(endDate), startTime: "08:00", endTime: "18:00", totalPrice: 50,
       payment: { create: { amount: 50, stripePaymentId: `pi_reservation_${sequence}` } },
     },
   });
@@ -196,6 +200,18 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("retard à la reprise, décis
     stripeMock.paymentIntents.list.mockResolvedValue({ data: [created], has_more: false });
     expect(await verifyLatePickup(bookingId, DATE, now)).toMatchObject({ status: "CHARGED", emailSent: true });
     expect(stripeMock.paymentIntents.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("vérification au-delà de 100 paiements : toutes les pages sont lues", async () => {
+    const bookingId = await createBooking();
+    stripeMock.paymentIntents.create.mockRejectedValue({ type: "StripeConnectionError" });
+    await chargeLatePickup(bookingId, charge, actor, now);
+    const others = Array.from({ length: 100 }, (_, index) => ({ id: `pi_autre_${index}`, metadata: {} }));
+    const created = intentOf(stripeMock.paymentIntents.create.mock.calls[0][0]);
+    stripeMock.paymentIntents.list.mockImplementation(async ({ starting_after }) =>
+      starting_after === "pi_autre_99" ? { data: [created], has_more: false } : { data: others, has_more: true });
+    expect(await verifyLatePickup(bookingId, DATE, new Date(now.getTime() + 11 * 60_000))).toMatchObject({ status: "CHARGED" });
+    expect(stripeMock.paymentIntents.list).toHaveBeenCalledTimes(2);
   });
 
   it("débit introuvable chez Stripe après dix minutes : non effectué", async () => {
@@ -367,16 +383,203 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("retard à la reprise, décis
       expect(sendLatePickupEmail).toHaveBeenCalledTimes(1);
     });
 
-    it("autre client, autre jour ou hébergement : calculs séparés", async () => {
+    it.each([["BOARDING", "BOARDING"], ["DAY_CARE", "BOARDING"], ["BOARDING", "DAY_CARE"]] as const)("chien %s et chat %s repris ensemble : 45 € au total", async (dogService, catService) => {
+      const dog = await createBooking({ serviceType: dogService, endDate: DATE });
+      const { clientId } = await prisma.booking.findUniqueOrThrow({ where: { id: dog } });
+      const cat = await createBooking({ cap: "CAT", serviceType: catService, endDate: DATE, clientId });
+      await pay(cat, 3500);
+      expect(await pay(dog, 1000)).toMatchObject({ status: "CHARGED", amountCents: 1000 });
+      expect(debited()).toBe(4500);
+    });
+
+    it("autre client ou autre jour : calculs séparés", async () => {
       await pay(await createBooking(), 4500);
       await pay(await createBooking({ cap: "CAT" }), 3500);
-      const stay = await createPair({ serviceType: "BOARDING", endDate: DATE });
-      await pay(stay.dog, 4500);
-      expect(await pay(stay.cat, 3500)).toMatchObject({ status: "CHARGED", amountCents: 3500 });
       const days = await createPair();
       await pay(days.dog, 4500);
       const nextDay = { pickupDate: "2026-12-22", actualDate: "2026-12-22", actualTime: "19:16", expectedAmountCents: 1000 };
       expect(await chargeLatePickup(days.cat, nextDay, actor, new Date("2026-12-23T12:00:00Z"))).toMatchObject({ status: "CHARGED" });
+    });
+
+    describe("après un report de date", () => {
+      // Chien prévu le 21, reporté au 22 à 18:00 ; chat prévu le 22 à 18:00.
+      // Tous deux repris le 23 à 04:15.
+      const later = new Date("2026-12-24T12:00:00Z");
+      const actual = { actualDate: "2026-12-23", actualTime: "04:15" };
+      const postponed = { pickupDate: DATE, ...actual, agreedDate: "2026-12-22", agreedTime: "18:00", agreedNote: "Appel du 21" };
+      const planned = { pickupDate: "2026-12-22", ...actual };
+      const createPostponed = async () => {
+        const dog = await createBooking({ endDate: DATE });
+        const { clientId } = await prisma.booking.findUniqueOrThrow({ where: { id: dog } });
+        return { dog, cat: await createBooking({ cap: "CAT", clientId, startDate: "2026-12-22" }) };
+      };
+      const payLate = (bookingId: string, late: typeof planned, expectedAmountCents: number) =>
+        chargeLatePickup(bookingId, { ...late, expectedAmountCents }, actor, later);
+
+      it("chien puis chat : 45 € au total", async () => {
+        const { dog, cat } = await createPostponed();
+        await payLate(dog, postponed, 4500);
+        expect(await previewLatePickup(cat, planned, later)).toMatchObject({ amountCents: 0, alreadyCents: 4500 });
+        await expect(payLate(cat, planned, 3500)).rejects.toThrow("déjà compté");
+        expect(debited()).toBe(4500);
+      });
+
+      it("chat puis chien : seul le reste est débité", async () => {
+        const { dog, cat } = await createPostponed();
+        await payLate(cat, planned, 3500);
+        await expect(payLate(dog, postponed, 4500)).rejects.toMatchObject({ code: "AMOUNT_CHANGED" });
+        expect(await payLate(dog, postponed, 1000)).toMatchObject({ status: "CHARGED", amountCents: 1000 });
+        expect(debited()).toBe(4500);
+      });
+
+      it("validations simultanées : jamais plus de 45 €", async () => {
+        for (let round = 0; round < 5; round += 1) {
+          stripeMock.paymentIntents.create.mockClear();
+          const { dog, cat } = await createPostponed();
+          await Promise.allSettled([payLate(dog, postponed, 4500), payLate(cat, planned, 3500), payLate(dog, postponed, 4500), payLate(cat, planned, 3500)]);
+          expect(debited()).toBeGreaterThan(0);
+          expect(debited()).toBeLessThanOrEqual(4500);
+        }
+      });
+
+      it("sans report saisi : même reprise réelle, même plafond", async () => {
+        const { dog, cat } = await createPostponed();
+        await payLate(dog, { pickupDate: DATE, ...actual }, 4500);
+        await expect(payLate(cat, planned, 3500)).rejects.toThrow("déjà compté");
+      });
+
+      it("supplément offert ou débit en cours : compté malgré le report", async () => {
+        const waived = await createPostponed();
+        await waiveLatePickup(waived.dog, postponed, actor, later);
+        await expect(payLate(waived.cat, planned, 3500)).rejects.toThrow("déjà offert");
+        const pending = await createPostponed();
+        stripeMock.paymentIntents.create.mockRejectedValueOnce({ type: "StripeConnectionError" });
+        await payLate(pending.dog, postponed, 4500);
+        await expect(payLate(pending.cat, planned, 3500)).rejects.toThrow("déjà compté");
+      });
+
+      it("refus non fermé malgré le report : aucun débit sur l'autre réservation", async () => {
+        const { dog, cat } = await createPostponed();
+        stripeMock.paymentIntents.create.mockRejectedValueOnce({ type: "StripeCardError", code: "card_declined", payment_intent: { id: `pi_refus_${dog}` } });
+        await payLate(dog, postponed, 4500);
+        stripeMock.paymentIntents.retrieve.mockRejectedValueOnce(new Error("réseau"));
+        await expect(payLate(cat, planned, 3500)).rejects.toMatchObject({ code: "TO_VERIFY" });
+        expect(stripeMock.paymentIntents.create).toHaveBeenCalledTimes(1);
+      });
+
+      it("même jour prévu mais reprises distinctes après report : calculs séparés", async () => {
+        const { dog, cat } = await createPair();
+        await pay(cat, 1000, input);
+        expect(await payLate(dog, postponed, 4500)).toMatchObject({ status: "CHARGED", amountCents: 4500 });
+      });
+
+      it("une réservation de plusieurs jours : une seule décision pour la même reprise réelle", async () => {
+        const bookingId = await createBooking();
+        await payLate(bookingId, postponed, 4500);
+        await expect(previewLatePickup(bookingId, planned, later)).rejects.toThrow("21/12/2026");
+        await expect(payLate(bookingId, planned, 4500)).rejects.toThrow("21/12/2026");
+        await expect(waiveLatePickup(bookingId, planned, actor, later)).rejects.toThrow("21/12/2026");
+        expect(debited()).toBe(4500);
+        stripeMock.paymentIntents.create.mockClear();
+        const both = await createBooking();
+        await Promise.allSettled([payLate(both, postponed, 4500), payLate(both, planned, 4500)]);
+        expect(debited()).toBe(4500);
+      });
+    });
+  });
+
+  describe("suppression d'une réservation", () => {
+    const params = (bookingId: string) => ({ params: Promise.resolve({ bookingId }) });
+    const remove = (bookingId: string) => DELETE(new NextRequest("http://localhost/", { method: "DELETE" }), params(bookingId));
+    /** Demande abandonnée, avec ou sans décision, et sans paiement Stripe. */
+    const createAbandoned = async (decided: boolean) => {
+      const bookingId = await createBooking();
+      if (decided) await waiveLatePickup(bookingId, input, actor, now);
+      await prisma.booking.update({ where: { id: bookingId }, data: { status: "PENDING", createdAt: new Date("2026-12-01") } });
+      await prisma.payment.update({ where: { bookingId }, data: { stripePaymentId: null, stripeCheckoutSessionId: `cs_${bookingId}` } });
+      return bookingId;
+    };
+    const expectKept = async (bookingId: string) => {
+      const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { payment: true, latePickupConsent: true, latePickupFees: true } });
+      expect(booking).toMatchObject({ payment: {}, latePickupConsent: {}, latePickupFees: [{}] });
+    };
+    beforeEach(() => auth.mockResolvedValue({ user: { id: "a", role: "ADMIN" } }));
+
+    it("API de l'équipe : refusée pour toute décision, rien n'est effacé", async () => {
+      for (const status of ["PROCESSING", "CHARGED", "REFUSED", "WAIVED"]) {
+        const bookingId = await createBooking();
+        await waiveLatePickup(bookingId, input, actor, now);
+        await prisma.latePickupFee.updateMany({ where: { bookingId }, data: { status } });
+        const response = await remove(bookingId);
+        expect(response.status).toBe(409);
+        expect((await response.json()).error).toContain("supplément de retard");
+        await expectKept(bookingId);
+      }
+    });
+
+    it("API de l'équipe : protégée même réglage éteint", async () => {
+      const bookingId = await createBooking();
+      await waiveLatePickup(bookingId, input, actor, now);
+      vi.stubEnv("RETARD_REPRISE_ACTIF", "");
+      expect((await remove(bookingId)).status).toBe(409);
+      await expectKept(bookingId);
+    });
+
+    it("API de l'équipe : une réservation avec accord seul reste supprimable", async () => {
+      const bookingId = await createBooking();
+      expect((await remove(bookingId)).status).toBe(200);
+      expect(await prisma.booking.count({ where: { id: bookingId } })).toBe(0);
+      expect(await prisma.latePickupConsent.count({ where: { bookingId } })).toBe(0);
+    });
+
+    it("code déployé avant la migration : la suppression reste possible", async () => {
+      const bookingId = await createBooking({ consent: false });
+      vi.spyOn(prisma.latePickupFee, "findMany").mockRejectedValueOnce(Object.assign(new Error("table absente"), { code: "P2021" }));
+      expect((await remove(bookingId)).status).toBe(200);
+    });
+
+    it("API de l'équipe : décision prise pendant la suppression, rien n'est effacé", async () => {
+      const bookingId = await createBooking();
+      await waiveLatePickup(bookingId, input, actor, now);
+      vi.spyOn(prisma.latePickupFee, "findMany").mockResolvedValueOnce([]);
+      expect((await remove(bookingId)).status).toBe(409);
+      await expectKept(bookingId);
+    });
+
+    it("base : la suppression directe est refusée, l'accord reste", async () => {
+      const bookingId = await createBooking();
+      await waiveLatePickup(bookingId, input, actor, now);
+      await prisma.payment.delete({ where: { bookingId } });
+      await expect(prisma.booking.delete({ where: { id: bookingId } })).rejects.toThrow();
+      await expect(prisma.$executeRaw`DELETE FROM "Booking" WHERE id = ${bookingId}`).rejects.toThrow();
+      expect(await prisma.latePickupConsent.count({ where: { bookingId } })).toBe(1);
+      expect(await prisma.latePickupFee.count({ where: { bookingId } })).toBe(1);
+    });
+
+    it("nettoyage quotidien : garde la réservation décidée, supprime l'autre demande abandonnée", async () => {
+      vi.stubEnv("CRON_SECRET", "secret-de-test");
+      const kept = await createAbandoned(true);
+      const abandoned = await createAbandoned(false);
+      const response = await runCleanup(new NextRequest("http://localhost/", { headers: { authorization: "Bearer secret-de-test" } }));
+      expect(response.status).toBe(200);
+      await expectKept(kept);
+      expect(await prisma.booking.count({ where: { id: abandoned } })).toBe(0);
+    });
+
+    it("session de paiement expirée : même protection", async () => {
+      const kept = await createAbandoned(true);
+      const abandoned = await createAbandoned(false);
+      for (const bookingId of [kept, abandoned]) {
+        const id = `evt_${bookingId}`;
+        stripeMock.webhooks.constructEvent.mockReturnValue({
+          id, type: "checkout.session.expired", data: { object: { id: `cs_${bookingId}`, metadata: { bookingId } } },
+        });
+        const response = await stripeWebhook(new NextRequest("http://localhost/", { method: "POST", body: "{}", headers: { "stripe-signature": "test" } }));
+        await prisma.stripeWebhookEvent.deleteMany({ where: { id } });
+        expect(response.status).toBe(200);
+      }
+      await expectKept(kept);
+      expect(await prisma.booking.count({ where: { id: abandoned } })).toBe(0);
     });
   });
 });

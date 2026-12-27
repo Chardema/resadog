@@ -12,18 +12,22 @@ import {
   isLatePickupEnabled,
   isLatePickupLegalVersion,
   isLatePickupService,
+  isOverlappingPickup,
+  isSamePickup,
   LATE_PICKUP_CAP_CENTS,
   resolveLatePickupTimes,
   shareLatePickup,
   type LatePickupCap,
   type LatePickupInput,
+  type LatePickupPeriod,
 } from "@/lib/retard-reprise";
 import { getLatePickupConsentText, getLatePickupEmailContent, isLatePickupLocale } from "@/lib/retard-reprise-texts";
 import { stripe } from "@/lib/stripe/config";
 
 // Retard à la reprise, côté serveur : accord et carte de la réservation, débit
 // décidé par l'équipe, offre, vérification et e-mail. Rien n'est lu ni écrit
-// ici tant que le réglage est éteint (sauf l'issue d'un débit déjà lancé).
+// ici tant que le réglage est éteint (sauf l'issue d'un débit déjà lancé et la
+// protection des réservations décidées contre la suppression).
 
 const METADATA_TYPE = "late_pickup_fee";
 const EMAIL_LOCK_MS = 2 * 60_000;
@@ -114,9 +118,31 @@ export async function getLatePickupReminders(bookingIds: string[]) {
   return reminders;
 }
 
+// --- Suppression d'une réservation -------------------------------------------
+
+export const LATE_PICKUP_DELETE_ERROR =
+  "Suppression impossible : une décision de supplément de retard est enregistrée pour cette réservation. Elle doit être conservée avec son accord.";
+
+/**
+ * Réservations portant une décision (débit, refus ou offre) : jamais supprimées,
+ * même réglage éteint. La base le refuse aussi (ON DELETE RESTRICT). À lire hors
+ * transaction : avant la migration, la table manque et il n'y a rien à protéger.
+ */
+export async function findLatePickupDecidedBookings(where: Prisma.LatePickupFeeWhereInput) {
+  try {
+    const fees = await prisma.latePickupFee.findMany({ where, select: { bookingId: true }, distinct: ["bookingId"] });
+    return fees.map(({ bookingId }) => bookingId);
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === "P2021") return [];
+    throw error;
+  }
+}
+
 // --- Calcul montré à l'équipe -----------------------------------------------
 
 export type LatePickupDecisionInput = LatePickupInput & { agreedNote?: string | null };
+
+const formatDay = (dateKey: string) => dateKey.split("-").reverse().join("/");
 
 const loadBooking = (bookingId: string) =>
   prisma.booking.findUnique({
@@ -176,6 +202,12 @@ export async function getLatePickupState(bookingId: string) {
   };
 }
 
+/** Après un report ou plusieurs jours de garderie : une seule décision par reprise réelle. */
+function requireSinglePickup(fees: LatePickupFee[], pickupDate: string, times: LatePickupPeriod) {
+  const other = fees.find((fee) => fee.pickupDate !== pickupDate && isOverlappingPickup(fee, times));
+  if (other) throw new LatePickupError(`Ce retard est déjà traité avec la reprise du ${formatDay(other.pickupDate)} de cette réservation.`);
+}
+
 function calculate(booking: LatePickupBooking, input: LatePickupDecisionInput, now: Date) {
   const blocked = getBlockingReason(booking);
   if (blocked) throw new LatePickupError(blocked);
@@ -184,6 +216,7 @@ function calculate(booking: LatePickupBooking, input: LatePickupDecisionInput, n
   }
   const times = resolveLatePickupTimes(booking, input, now);
   if ("error" in times) throw new LatePickupError(times.error);
+  requireSinglePickup(booking.latePickupFees, input.pickupDate, times);
   const consent = booking.latePickupConsent!;
   const cap = consent.cap as LatePickupCap;
   return { times, consent, cap, calculation: calculateLatePickup(times.expectedAt, times.actualAt, cap) };
@@ -201,26 +234,25 @@ async function resolveCard(booking: LatePickupBooking, consent: LatePickupConsen
   }
 }
 
-type SharedPickup = { id: string; clientId: string; serviceType: string };
+type SharedPickup = { id: string; clientId: string };
 
 /**
- * Décisions de la même reprise sur les autres réservations du client. La
- * garderie n'a qu'un lieu : même client et même jour suffisent. Le plafond
- * commun ne concerne pas l'hébergement.
+ * Décisions de la même reprise réelle sur les autres réservations du client,
+ * en garderie comme en hébergement (un seul lieu). Le jour prévu à la
+ * réservation ne suffit pas : un report a pu le déplacer.
  */
-async function findSharedFees(db: Prisma.TransactionClient, booking: SharedPickup, pickupDate: string) {
-  if (booking.serviceType !== "DAY_CARE") return [];
+async function findSharedFees(db: Prisma.TransactionClient, booking: SharedPickup, period: LatePickupPeriod) {
   const fees = await db.latePickupFee.findMany({
-    where: { pickupDate, bookingId: { not: booking.id }, booking: { clientId: booking.clientId, serviceType: "DAY_CARE" } },
+    where: { bookingId: { not: booking.id }, booking: { clientId: booking.clientId } },
   });
-  return fees.map((fee) => ({ ...fee, cap: fee.cap as LatePickupCap }));
+  return fees.filter((fee) => isSamePickup(fee, period)).map((fee) => ({ ...fee, cap: fee.cap as LatePickupCap }));
 }
 
 /** Calcul seul : rien n'est débité ni enregistré. */
 export async function previewLatePickup(bookingId: string, input: LatePickupDecisionInput, now = new Date()) {
   const booking = await requireBooking(bookingId);
   const { times, consent, cap, calculation } = calculate(booking, input, now);
-  const shared = shareLatePickup(calculation, cap, await findSharedFees(prisma, booking, input.pickupDate));
+  const shared = shareLatePickup(calculation, cap, await findSharedFees(prisma, booking, times));
   const card = shared.amountCents ? await resolveCard(booking, consent) : null;
   return {
     ...shared,
@@ -233,8 +265,9 @@ export async function previewLatePickup(bookingId: string, input: LatePickupDeci
 
 // --- Décision : une seule par réservation et reprise --------------------------
 //
-// Les réservations d'une reprise commune partagent un verrou : le montant dû est
-// recalculé et la décision écrite sous ce verrou, avant tout appel à Stripe.
+// Toutes les décisions d'un client partagent un verrou (après un report, le jour
+// prévu ne dit plus quelles reprises sont communes) : le montant dû est recalculé
+// et la décision écrite sous ce verrou, avant tout appel à Stripe.
 
 type Actor = { id: string; name?: string | null };
 
@@ -257,9 +290,9 @@ function requireAmount({ amountCents, alreadyCents, alreadyWaived }: ReturnType<
   throw new LatePickupError(NO_FEE);
 }
 
-const withPickupLock = <T>(booking: SharedPickup, pickupDate: string, run: (tx: Prisma.TransactionClient) => Promise<T>) =>
+const withPickupLock = <T>(booking: SharedPickup, run: (tx: Prisma.TransactionClient) => Promise<T>) =>
   prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`late-pickup:${booking.clientId}:${pickupDate}`}, 0))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`late-pickup:${booking.clientId}`}, 0))`;
     return run(tx);
   });
 
@@ -268,9 +301,9 @@ const withPickupLock = <T>(booking: SharedPickup, pickupDate: string, run: (tx: 
  * décision, sinon ils pourraient encore aboutir en plus. Renvoie les décisions
  * dont le paiement est définitivement annulé.
  */
-async function closeSharedRefusals(booking: SharedPickup, pickupDate: string) {
+async function closeSharedRefusals(booking: SharedPickup, period: LatePickupPeriod) {
   const closed = new Set<string>();
-  for (const fee of await findSharedFees(prisma, booking, pickupDate)) {
+  for (const fee of await findSharedFees(prisma, booking, period)) {
     if (fee.status !== "REFUSED" || !fee.stripePaymentIntentId) continue;
     let intent: Stripe.PaymentIntent;
     try {
@@ -296,10 +329,12 @@ async function createDecision(
   expectedAmountCents?: number
 ) {
   const { pickupDate } = input;
-  const closed = await closeSharedRefusals(booking, pickupDate);
-  return withPickupLock(booking, pickupDate, async (tx) => {
-    if (await tx.latePickupFee.findUnique({ where: feeKey(booking.id, pickupDate) })) return false;
-    const others = await findSharedFees(tx, booking, pickupDate);
+  const closed = await closeSharedRefusals(booking, times);
+  return withPickupLock(booking, async (tx) => {
+    const own = await tx.latePickupFee.findMany({ where: { bookingId: booking.id } });
+    if (own.some((fee) => fee.pickupDate === pickupDate)) return false;
+    requireSinglePickup(own, pickupDate, times);
+    const others = await findSharedFees(tx, booking, times);
     if (others.some((fee) => fee.status === "REFUSED" && fee.stripePaymentIntentId && !closed.has(fee.id))) {
       throw new LatePickupError(SHARED_TO_VERIFY, 409, "TO_VERIFY");
     }
@@ -363,7 +398,7 @@ export async function chargeLatePickup(
         payment_method_types: ["card"],
         off_session: true,
         confirm: true,
-        description: `Retard à la reprise du ${input.pickupDate.split("-").reverse().join("/")}, réservation #${bookingId.slice(-8).toUpperCase()}`,
+        description: `Retard à la reprise du ${formatDay(input.pickupDate)}, réservation #${bookingId.slice(-8).toUpperCase()}`,
         // Jamais « bookingId » : ce débit ne touche ni la réservation ni son paiement.
         metadata: { type: METADATA_TYPE, latePickupFeeId: fee.id, latePickupBookingId: bookingId },
       },
@@ -412,9 +447,9 @@ export async function waiveLatePickup(bookingId: string, input: LatePickupDecisi
     }
     const { id, expectedAt, actualAt } = fee;
     const cap = fee.cap as LatePickupCap;
-    await withPickupLock(booking, input.pickupDate, async (tx) => {
+    await withPickupLock(booking, async (tx) => {
       // Rien à offrir si le supplément est entièrement compté sur l'autre réservation.
-      requireAmount(shareLatePickup(calculateLatePickup(expectedAt, actualAt, cap), cap, await findSharedFees(tx, booking, input.pickupDate)));
+      requireAmount(shareLatePickup(calculateLatePickup(expectedAt, actualAt, cap), cap, await findSharedFees(tx, booking, { expectedAt, actualAt })));
       await tx.latePickupFee.updateMany({
         where: { id, status: "REFUSED" },
         data: { status: "WAIVED", amountCents: 0, decidedById: actor.id, decidedByName: actor.name ?? null, decidedAt: now },
@@ -434,13 +469,18 @@ export async function verifyLatePickup(bookingId: string, pickupDate: string, no
   if (fee.stripePaymentIntentId) {
     intent = await stripe.paymentIntents.retrieve(fee.stripePaymentIntentId);
   } else if (consent?.stripeCustomerId) {
-    const recent = await stripe.paymentIntents.list({
-      customer: consent.stripeCustomerId,
-      created: { gte: Math.floor(fee.decidedAt.getTime() / 1000) - 60 },
-      limit: 100,
-    });
-    intent = recent.data.find(({ metadata }) => metadata.latePickupFeeId === fee.id);
-    if (!intent && !recent.has_more && now.getTime() - fee.decidedAt.getTime() > LOST_CHARGE_MS) {
+    // Toutes les pages sont lues avant de conclure que le débit n'existe pas.
+    let page: Stripe.ApiList<Stripe.PaymentIntent> | undefined;
+    do {
+      page = await stripe.paymentIntents.list({
+        customer: consent.stripeCustomerId,
+        created: { gte: Math.floor(fee.decidedAt.getTime() / 1000) - 60 },
+        limit: 100,
+        ...(page ? { starting_after: page.data.at(-1)!.id } : {}),
+      });
+      intent = page.data.find(({ metadata }) => metadata.latePickupFeeId === fee.id);
+    } while (!intent && page.has_more && page.data.length);
+    if (!intent && !page.has_more && now.getTime() - fee.decidedAt.getTime() > LOST_CHARGE_MS) {
       await refuse(fee.id, "not_found");
     }
   }
@@ -530,7 +570,7 @@ export async function deliverLatePickupEmail(feeId: string) {
         include: {
           booking: {
             select: {
-              id: true, clientId: true, serviceType: true,
+              id: true, clientId: true,
               client: { select: { name: true, email: true } },
               pets: { select: { name: true } },
               pet: { select: { name: true } },
@@ -551,7 +591,7 @@ export async function deliverLatePickupEmail(feeId: string) {
       // pour une offre (0 €), elle est relue et ne peut plus augmenter.
       const alreadyCents = outcome === "CHARGED"
         ? calculation.amountCents - fee.amountCents
-        : shareLatePickup(calculation, cap, (await findSharedFees(prisma, booking, fee.pickupDate)).filter(({ status }) => status !== "WAIVED")).alreadyCents;
+        : shareLatePickup(calculation, cap, (await findSharedFees(prisma, booking, fee)).filter(({ status }) => status !== "WAIVED")).alreadyCents;
       const content = getLatePickupEmailContent({
         ...calculation,
         ...(outcome === "CHARGED" ? { amountCents: fee.amountCents } : {}),
