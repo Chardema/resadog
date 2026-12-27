@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import { LATE_PICKUP_CHECKBOX_ID } from "@/components/retard-reprise/LatePickupConsentBox";
+import { useLatePickupEnabled } from "@/components/retard-reprise/LatePickupFlag";
+import { getLatePickupCap, isLatePickupService } from "@/lib/retard-reprise";
 import { revealStepTitle } from "@/lib/booking-step-focus";
 import { resolveBookingDateParam } from "@/lib/booking-date-param";
 import { calculatePawsEarned } from "@/lib/loyalty";
@@ -176,6 +179,11 @@ export default function BookingPage() {
 
   // Validation légale
   const [legalAccepted, setLegalAccepted] = useState(false);
+  // Retard à la reprise : l'accord vaut pour le texte affiché (plafond et
+  // langue) ; tout changement décoche.
+  const latePickupEnabled = useLatePickupEnabled();
+  const [acceptedLatePickupKey, setAcceptedLatePickupKey] = useState<string | null>(null);
+  const [latePickupMissing, setLatePickupMissing] = useState(false);
   // Plan acompte + solde (spec 07) : clé des conditions dont le client a
   // autorisé le prélèvement du solde ; tout changement de conditions décoche.
   const [acceptedMandateKey, setAcceptedMandateKey] = useState<string | null>(null);
@@ -1552,6 +1560,12 @@ export default function BookingPage() {
   const balanceMandateAccepted = depositTermsKey !== null && acceptedMandateKey === depositTermsKey;
   const balanceMandateMissing = depositTerms !== null && !balanceMandateAccepted;
 
+  const latePickupCap = latePickupEnabled && isLatePickupService(formData.serviceType)
+    ? getLatePickupCap(pets.filter((pet) => formData.petIds.includes(pet.id)))
+    : null;
+  const latePickupKey = `${formData.serviceType}|${latePickupCap}|${locale}`;
+  const latePickup = latePickupCap ? { cap: latePickupCap, accepted: acceptedLatePickupKey === latePickupKey } : null;
+
   const handleSubmit = useBookingSubmit({
     reviewTotalPending,
     showNewTotal,
@@ -1599,6 +1613,12 @@ export default function BookingPage() {
     balanceMandateAccepted,
     setServerDepositPlan,
     depositFormKey,
+    latePickupEnabled,
+    latePickup,
+    onLatePickupMissing: () => {
+      setLatePickupMissing(true);
+      document.getElementById(LATE_PICKUP_CHECKBOX_ID)?.focus();
+    },
   });
 
   // Navigation helpers
@@ -2221,6 +2241,14 @@ export default function BookingPage() {
                 depositTermsKey={depositTermsKey}
                 balanceMandateAccepted={balanceMandateAccepted}
                 balanceMandateMissing={balanceMandateMissing}
+                latePickup={latePickup && {
+                  ...latePickup,
+                  missing: latePickupMissing && !latePickup.accepted,
+                  onChange: (accepted) => {
+                    setAcceptedLatePickupKey(accepted ? latePickupKey : null);
+                    setLatePickupMissing(false);
+                  },
+                }}
                 goBack={goBack}
                 canConfirmAndPay={canConfirmAndPay}
                 payBlocked={payBlocked}

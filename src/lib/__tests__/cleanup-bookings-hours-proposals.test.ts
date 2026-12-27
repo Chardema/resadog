@@ -11,6 +11,7 @@ const { mockSweep, mockScan, mockTransaction, mockFindMany } = vi.hoisted(() => 
 vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     $transaction: mockTransaction,
+    latePickupFee: { findMany: async () => [] },
     booking: { findMany: mockFindMany, updateMany: vi.fn() },
   },
 }));

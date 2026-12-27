@@ -48,7 +48,7 @@ describe("Case CGV de /subscriptions traduite (fiche 11, Traduction · Relecture
 
   it("garde la phrase française et la case inchangées", () => {
     expect(page).toContain(
-      "J&apos;accepte les <Link href=\"/legal/cgv\" target=\"_blank\" className=\"font-semibold text-orange-300 underline\">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.",
+      "J&apos;accepte les <Link href=\"/legal/cgv\" target=\"_blank\" className=\"font-semibold text-orange-300 underline\">CGV de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel(latePickupEnabled)}, l&apos;engagement initial de 3 mois facturé 9,99 € par mois (montant minimum total : 29,97 €), et je demande l&apos;activation immédiate de Premium.",
     );
     expect(page).toContain('locale === "fr" ? (');
     expect(page).toContain("disabled={loading || subscriptionLoading || isPremium || !legalAccepted}");

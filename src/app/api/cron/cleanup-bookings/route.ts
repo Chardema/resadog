@@ -8,6 +8,7 @@ import { sendMorningRecap } from "@/lib/admin-morning-recap-server";
 import { purgeExpiredRateLimitBuckets } from "@/lib/rate-limit";
 import { creditReferralAfterEvent } from "@/lib/parrainage-server";
 import { releaseEndedReturnCodes } from "@/lib/code-retour-server";
+import { findLatePickupDecidedBookings } from "@/lib/retard-reprise-server";
 import { purgeExpiredAvailabilityAlerts } from "@/lib/availability-alert-server";
 
 const REVIEW_REQUEST_DELAY_MS = 24 * 60 * 60 * 1000;
@@ -36,9 +37,12 @@ export async function GET(request: NextRequest) {
     // Le webhook d'expiration est le chemin normal. Ce nettoyage est le filet de
     // sécurité si Stripe n'a pas pu joindre le webhook. Les Checkout de
     // réservation expirent au bout de 31 minutes, donc une heure laisse une marge.
+    // Une demande portant une décision de supplément de retard est conservée.
+    const keptIds = await findLatePickupDecidedBookings({ booking: { status: "PENDING" } });
     const deletedAbandoned = await prisma.$transaction(async (tx) => {
       const candidates = await tx.booking.findMany({
         where: {
+          id: { notIn: keptIds },
           status: "PENDING",
           depositPaid: false,
           createdAt: { lt: abandonedBefore },

@@ -15,6 +15,7 @@ const { flags, prismaMock, txMock, stripeMock, emailMock } = vi.hoisted(() => {
     prismaMock: {
       booking: { findMany: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
       payment: { findFirst: vi.fn(), deleteMany: vi.fn() },
+      latePickupFee: { findMany: async () => [] },
       $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(txMock)),
     },
     stripeMock: { paymentIntents: { retrieve: vi.fn() } },

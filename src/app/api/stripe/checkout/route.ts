@@ -26,6 +26,9 @@ import { getResidentText } from "@/lib/residents-texts";
 import { RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
 import { readReturnCodePlan, recheckReturnCodeAtCheckout } from "@/lib/code-retour-server";
 import { getReturnCodeText } from "@/lib/code-retour-texts";
+import { LATE_PICKUP_CONSENT_REQUIRED_CODE } from "@/lib/retard-reprise";
+import { readLatePickupConsent, saveLatePickupConsent } from "@/lib/retard-reprise-server";
+import { getLatePickupText } from "@/lib/retard-reprise-texts";
 import {
   BOOKING_INVOICE_VERSION,
   getLegalDocumentVersion,
@@ -194,6 +197,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Retard à la reprise : accord distinct obligatoire, au plafond de la réservation.
+    const latePickupConsent = readLatePickupConsent(bookings[0], body.latePickupConsent);
+    if (latePickupConsent === "MISSING") {
+      return NextResponse.json(
+        { error: getLatePickupText(toPaymentPlanLocale(getStripeCheckoutLocale(request)), "consentError"), code: LATE_PICKUP_CONSENT_REQUIRED_CODE },
+        { status: 400 }
+      );
+    }
+
     // Offre 1re réservation : droit revérifié sous verrou avant toute session,
     // y compris la réutilisation d'une session ouverte. Droit perdu : la session
     // ouverte est expirée et le client revalide le nouveau prix (nouvelle demande).
@@ -314,6 +326,11 @@ export async function POST(request: NextRequest) {
       acceptedAt: legalAcceptedAt,
       legalVersion,
     });
+
+    // Preuve de l'accord écrite avant toute session Stripe, neuve ou réutilisée.
+    if (latePickupConsent) {
+      await saveLatePickupConsent(bookings[0].id, latePickupConsent, { legalVersion, acceptedAt: legalAcceptedAt });
+    }
 
     const checkoutAttempt = await claimCheckoutAttempt(bookings[0].id);
     if (checkoutAttempt.kind === "REUSE" && paymentPlanEnabled) {

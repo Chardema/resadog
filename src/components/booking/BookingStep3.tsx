@@ -8,9 +8,11 @@ import type { Dispatch, JSX, ReactNode, RefObject, SetStateAction } from "react"
 import AuthLink from "@/components/auth/AuthLink";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
+import { LatePickupConsentBox } from "@/components/retard-reprise/LatePickupConsentBox";
+import { useLatePickupEnabled } from "@/components/retard-reprise/LatePickupFlag";
+import { ATTENDANCE_DROP_OFF_SUMMARY, ATTENDANCE_SUMMARY } from "@/lib/booking-attendance";
 import { dateKeyToLocalDate, getInclusiveCalendarDayCount } from "@/lib/booking-dates";
-import { formatGermanLegalVersion, GERMAN_ATTENDANCE_SUMMARY, GERMAN_DEPOSIT_CANCELLATION_SUMMARY, GERMAN_FULL_CANCELLATION_SUMMARY, GERMAN_LEGAL_CONSENT, GERMAN_PREMIUM_POSTPONEMENT } from "@/lib/booking-legal-de";
+import { formatGermanLegalVersion, GERMAN_ATTENDANCE_DROP_OFF_SUMMARY, GERMAN_ATTENDANCE_SUMMARY, GERMAN_DEPOSIT_CANCELLATION_SUMMARY, GERMAN_FULL_CANCELLATION_SUMMARY, GERMAN_LEGAL_CONSENT, GERMAN_PREMIUM_POSTPONEMENT } from "@/lib/booking-legal-de";
 import { formatBookingDateRanges, formatBookingDateSpan, formatBookingNightsSpan, formatDailyDuration, formatPawCount, formatTimeRange, MINUS_SIGN, MULTIPLICATION_SIGN, pawsLabel } from "@/lib/booking-locale-format";
 import { getMergedVisitLine, getPetSubtotalBeforeDiscounts } from "@/lib/booking-recap-lines";
 import { countUnit } from "@/lib/count-units";
@@ -20,6 +22,7 @@ import { BEST_ADVANTAGE_NOTICE, DAY_PACK_DAYS, DAY_PACK_OFFER_NOTICE, type Disco
 import type { BalanceMandateTerms } from "@/lib/payment-plan";
 import { getBalanceMandateLabel, getPaymentPlanSummary, type PaymentPlanLocale } from "@/lib/payment-plan-text";
 import { calculateSameDayDurationMinutes, type DayPackStatus, EXTENDED_DAY_CARE_NOTICE, getDayPackHint, getHouseSittingDurationTier, isExtendedDayCareDuration, isValidDayCareSchedule, LAST_MINUTE_DESCRIPTION, LAST_MINUTE_LABEL, type OfferPeriod } from "@/lib/pricing";
+import type { LatePickupCap } from "@/lib/retard-reprise";
 import { isOvernightServiceType } from "@/lib/services";
 import { ResidentCatsNotice } from "./ResidentCatsNotice";
 import { RETOUR_TEXTS, RetourNotice } from "./RetourNotice";
@@ -102,6 +105,8 @@ type BookingStep3Props = {
   depositTermsKey: string | null;
   balanceMandateAccepted: boolean;
   balanceMandateMissing: boolean;
+  // Retard à la reprise (réglage actif, garderie ou hébergement) : case distincte.
+  latePickup: { cap: LatePickupCap; accepted: boolean; missing: boolean; onChange: (accepted: boolean) => void } | null;
   goBack: () => void;
   canConfirmAndPay: boolean;
   payBlocked: boolean;
@@ -170,6 +175,7 @@ export function BookingStep3({
   depositTermsKey,
   balanceMandateAccepted,
   balanceMandateMissing,
+  latePickup,
   goBack,
   canConfirmAndPay,
   payBlocked,
@@ -178,6 +184,7 @@ export function BookingStep3({
   renderStaleTotal,
   variants,
 }: BookingStep3Props) {
+  const latePickupEnabled = useLatePickupEnabled();
   return (
               <motion.div
                 key={3}
@@ -680,13 +687,13 @@ export function BookingStep3({
                               <label data-no-translate lang="de" htmlFor="legal-checkbox" className="text-sm text-gray-600 cursor-pointer">
                                 {GERMAN_LEGAL_CONSENT.before}
                                 <Link href="/legal/cgv" target="_blank" className="underline text-orange-700 hover:text-orange-800">{GERMAN_LEGAL_CONSENT.terms(LEGAL_INFORMATION.commercialName)}</Link>
-                                {GERMAN_LEGAL_CONSENT.version(formatGermanLegalVersion(getLegalDocumentVersion()))}
+                                {GERMAN_LEGAL_CONSENT.version(formatGermanLegalVersion(getLegalDocumentVersion(latePickupEnabled)))}
                                 <Link href="/legal/confidentialite" target="_blank" className="underline text-orange-700 hover:text-orange-800">{GERMAN_LEGAL_CONSENT.privacy}</Link>
-                                {GERMAN_LEGAL_CONSENT.after} {depositTerms ? GERMAN_DEPOSIT_CANCELLATION_SUMMARY : GERMAN_FULL_CANCELLATION_SUMMARY} {GERMAN_ATTENDANCE_SUMMARY} {GERMAN_PREMIUM_POSTPONEMENT}
+                                {GERMAN_LEGAL_CONSENT.after} {depositTerms ? GERMAN_DEPOSIT_CANCELLATION_SUMMARY : GERMAN_FULL_CANCELLATION_SUMMARY} {latePickup ? GERMAN_ATTENDANCE_DROP_OFF_SUMMARY : GERMAN_ATTENDANCE_SUMMARY} {GERMAN_PREMIUM_POSTPONEMENT}
                               </label>
                             ) : (
                             <label data-no-translate htmlFor="legal-checkbox" className="text-sm text-gray-600 cursor-pointer">
-                                J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="underline text-orange-700 hover:text-orange-800">Conditions générales de vente de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel()}, et je reconnais avoir pris connaissance de la <Link href="/legal/confidentialite" target="_blank" className="underline text-orange-700 hover:text-orange-800">Politique de confidentialité</Link>. {depositTerms ? DEPOSIT_CANCELLATION_SUMMARY : FULL_CANCELLATION_SUMMARY} {ATTENDANCE_SUMMARY} Premium permet de demander en priorité un report, au moins 24 h avant, sous réserve de disponibilité.
+                                J&apos;accepte les <Link href="/legal/cgv" target="_blank" className="underline text-orange-700 hover:text-orange-800">Conditions générales de vente de {LEGAL_INFORMATION.commercialName}</Link> dans leur version du {getLegalDocumentVersionLabel(latePickupEnabled)}, et je reconnais avoir pris connaissance de la <Link href="/legal/confidentialite" target="_blank" className="underline text-orange-700 hover:text-orange-800">Politique de confidentialité</Link>. {depositTerms ? DEPOSIT_CANCELLATION_SUMMARY : FULL_CANCELLATION_SUMMARY} {latePickup ? ATTENDANCE_DROP_OFF_SUMMARY : ATTENDANCE_SUMMARY} Premium permet de demander en priorité un report, au moins 24 h avant, sous réserve de disponibilité.
                             </label>
                             )}
                         </div>
@@ -714,6 +721,8 @@ export function BookingStep3({
                             </div>
                           );
                         })()}
+
+                        {latePickup && <LatePickupConsentBox {...latePickup} locale={locale} />}
 
                         {/* Téléphone : boutons l'un sous l'autre (paiement en haut), sur
                             toute la largeur du cadre ; le libellé peut passer à la ligne.

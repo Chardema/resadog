@@ -17,6 +17,9 @@ import { isPaymentPlanEnabled } from "@/lib/payment-plan";
 import { PREMIUM_SUBSCRIPTION } from "@/lib/subscription-pricing";
 import { isOfferLive } from "@/lib/offers";
 import { CGV_HOURS_GAP_CLAUSE } from "@/lib/legal-hours-gap";
+import { LatePickupClauseTranslation } from "@/components/retard-reprise/LatePickupClause";
+import { LATE_PICKUP_CLAUSE } from "@/lib/legal-late-pickup";
+import { isLatePickupEnabled, LATE_PICKUP_CLAUSE_ANCHOR } from "@/lib/retard-reprise";
 import { HoursGapClauseTranslation } from "@/components/legal/HoursGapClauseTranslation";
 
 export const metadata = buildMetadata({
@@ -40,6 +43,8 @@ export default function CGVPage() {
   const weekdayOffer = isOfferLive("WEEKDAY");
   const firstBookingOffer = isOfferLive("FIRST_BOOKING");
   const dayPackOffer = isOfferLive("DAY_PACK");
+  // Article 3 bis : publié seulement avec le retard à la reprise actif.
+  const latePickup = isLatePickupEnabled();
 
   return (
     <div data-no-translate className="min-h-screen bg-[#FDFbf7] py-20">
@@ -139,8 +144,18 @@ export default function CGVPage() {
             </div>
             <p className="mt-3"><strong>Au dépôt chez MM Services :</strong> une attente de 30 minutes est prévue à compter de l’heure convenue. En l’absence de présentation et de nouvelles, l’équipe adresse une relance écrite demandant au client de se présenter ou de la contacter dans un délai raisonnable, indiqué dans le message et adapté aux circonstances. Cette relance précise qu’à défaut la réservation pourra être annulée pour non-présentation. L’expiration des 30 minutes ne suffit pas à elle seule : le délai de la relance doit aussi être écoulé. L’annulation est décidée manuellement, après vérification des échanges et notification écrite de la décision et de ses motifs.</p>
             <p className="mt-3">Si un nouvel horaire est accepté, la prestation se termine à l’heure initialement prévue sauf prolongation expressément convenue. Le retard du client ne décale pas automatiquement le départ et ne réduit pas le prix du créneau réservé, sous réserve de ses droits légaux. Pour un séjour ou plusieurs journées, les prestations restantes et les possibilités de report ou de réattribution sont examinées séparément ; 30 minutes de retard ne rendent pas automatiquement exigible la totalité d’un séjour non exécuté.</p>
-            <p className="mt-3"><strong>À la récupération :</strong> une tolérance de 15 minutes est accordée sans supplément. Au-delà, le propriétaire contacte l’équipe pour convenir d’une heure de récupération. Toute prolongation payante fait l’objet d’un montant détaillé, proportionné à la garde supplémentaire, communiqué puis accepté expressément avant facturation. Aucun forfait punitif, nouvelle journée entière ou débit de carte ne s’applique automatiquement. L’équipe continue à assurer la sécurité et le bien-être de l’animal et contacte, si nécessaire, la personne de confiance désignée par le propriétaire.</p>
-            {depositPlan && <p className="mt-3">Un supplément accepté est réglé au moyen d’un lien de paiement sécurisé envoyé au client. La carte enregistrée pour le solde d’une réservation payée en deux fois n’est jamais débitée d’un supplément.</p>}
+            {latePickup ? (
+              <div id={LATE_PICKUP_CLAUSE_ANCHOR} className="mt-6 scroll-mt-28">
+                <h3 className="font-bold text-gray-900">{LATE_PICKUP_CLAUSE.fr.heading}</h3>
+                {LATE_PICKUP_CLAUSE.fr.paragraphs.map((paragraph) => <p key={paragraph} className="mt-3">{paragraph}</p>)}
+                <LatePickupClauseTranslation />
+              </div>
+            ) : (
+              <p className="mt-3"><strong>À la récupération :</strong> une tolérance de 15 minutes est accordée sans supplément. Au-delà, le propriétaire contacte l’équipe pour convenir d’une heure de récupération. Toute prolongation payante fait l’objet d’un montant détaillé, proportionné à la garde supplémentaire, communiqué puis accepté expressément avant facturation. Aucun forfait punitif, nouvelle journée entière ou débit de carte ne s’applique automatiquement. L’équipe continue à assurer la sécurité et le bien-être de l’animal et contacte, si nécessaire, la personne de confiance désignée par le propriétaire.</p>
+            )}
+            {depositPlan && !latePickup && <p className="mt-3">Un supplément accepté est réglé au moyen d’un lien de paiement sécurisé envoyé au client. La carte enregistrée pour le solde d’une réservation payée en deux fois n’est jamais débitée d’un supplément.</p>}
+            {depositPlan && latePickup && <p className="mt-3">{LATE_PICKUP_CLAUSE.fr.otherFees} {LATE_PICKUP_CLAUSE.fr.balance}</p>}
+            {depositPlan && latePickup && <LatePickupClauseTranslation balance />}
             <p className="mt-3"><strong>Visites et prestations chez le client :</strong> les modalités d’accès et les horaires sont convenus à l’avance. Un problème d’accès donne lieu à une tentative de contact et à un examen de la situation ; il n’est pas assimilé automatiquement à une absence au dépôt.</p>
             <p className="mt-3"><strong>Droits et réciprocité :</strong> ces règles ne limitent ni le droit de rétractation lorsqu’il s’applique, ni les conséquences d’un cas de force majeure, ni le droit de contester une retenue. Si MM Services annule de son fait une prestation non exécutée, les sommes correspondantes sont remboursées intégralement, sans préjudice du droit du client de demander réparation d’un préjudice justifié. Les retards imputables à MM Services ne sont pas facturés au client.</p>
             <p className="mt-3"><strong>Application dans le temps :</strong> ces règles détaillées s’appliquent aux réservations conclues après acceptation de cette version des CGV. Les réservations antérieures restent régies par les conditions acceptées à leur conclusion ; un nouveau délai ne leur est pas imposé rétroactivement.</p>

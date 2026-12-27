@@ -19,6 +19,7 @@ import { getExtraNightEmailOffer } from "@/lib/extra-night-server";
 import { getBookingEmailDetails } from "@/lib/booking-email-details";
 import { completeBookings } from "@/lib/complete-bookings";
 import { releaseReturnCodeForBooking } from "@/lib/code-retour-server";
+import { findLatePickupDecidedBookings, LATE_PICKUP_DELETE_ERROR } from "@/lib/retard-reprise-server";
 import type { BookingStatus } from "@prisma/client";
 import {
   processTeamCancellationPayment,
@@ -492,17 +493,32 @@ export async function DELETE(
       return NextResponse.json({ error: "Interdit" }, { status: 403 });
     }
     const { bookingId } = await params;
+    const hasLatePickupDecision = async () => (await findLatePickupDecidedBookings({ bookingId })).length > 0;
+
+    // Avant tout effet : une décision de supplément interdit la suppression.
+    if (await hasLatePickupDecision()) {
+      return NextResponse.json({ error: LATE_PICKUP_DELETE_ERROR }, { status: 409 });
+    }
 
     await reverseBookingLoyalty(bookingId, "Réservation supprimée par l'équipe");
     // Avant la suppression : la trace du crédit débité disparaît avec la demande.
     await releaseReturnCodeForBooking(bookingId, { deleting: true });
     
-    // Supprimer d'abord les paiements liés et charges additionnelles
-    await prisma.payment.deleteMany({ where: { bookingId } });
-    await prisma.additionalCharge.deleteMany({ where: { bookingId } });
-
-    // Puis supprimer la réservation
-    await prisma.booking.delete({ where: { id: bookingId } });
+    try {
+      // Paiements liés et charges additionnelles d'abord, puis la réservation :
+      // tout ou rien.
+      await prisma.$transaction([
+        prisma.payment.deleteMany({ where: { bookingId } }),
+        prisma.additionalCharge.deleteMany({ where: { bookingId } }),
+        prisma.booking.delete({ where: { id: bookingId } }),
+      ]);
+    } catch (error) {
+      // Décision prise entre-temps : la base a refusé, rien n'est supprimé.
+      if (await hasLatePickupDecision()) {
+        return NextResponse.json({ error: LATE_PICKUP_DELETE_ERROR }, { status: 409 });
+      }
+      throw error;
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

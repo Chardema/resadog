@@ -18,6 +18,8 @@ import { getReferralFinalAmount, isReferralEnabled } from "@/lib/parrainage";
 import { getRefereeOffer, linkReferralBooking } from "@/lib/parrainage-server";
 import { checkResidentCommune, getResidentFinalAmount, isResidentOfferEnabled, isResidentOfferService } from "@/lib/residents";
 import { getResidentOfferUsageForUser } from "@/lib/residents-server";
+import { isLatePickupEnabled, isLatePickupService, LATE_PICKUP_CONSENT_REQUIRED_CODE } from "@/lib/retard-reprise";
+import { LATE_PICKUP_TEXTS } from "@/lib/retard-reprise-texts";
 import { getReturnCodeFloorNote, isReturnCodeEnabled, RETURN_CODE_LOST_CODE } from "@/lib/code-retour";
 import { quoteReturnCodeForUser } from "@/lib/code-retour-server";
 import { getReturnCodeText } from "@/lib/code-retour-texts";
@@ -107,6 +109,8 @@ const createBookingSchema = z.object({
   // Code de retour saisi : bénéficiaire, code et crédit vérifiés ici ; rien
   // n'est consommé avant l'autorisation du paiement ou l'acceptation.
   returnCode: z.string().trim().min(1).max(40).optional(),
+  // Retard à la reprise : case cochée (l'accord lui-même est enregistré au paiement).
+  latePickupAccepted: z.boolean().optional(),
   depositAmount: z.number().nonnegative().optional(),
   notes: z.string().optional(),
   promoCode: z.string().optional(),
@@ -147,6 +151,12 @@ export async function POST(request: NextRequest) {
     }
 
     const validatedData = createBookingSchema.parse(body);
+    if (isLatePickupEnabled() && isLatePickupService(validatedData.serviceType) && !validatedData.latePickupAccepted) {
+      return NextResponse.json(
+        { error: LATE_PICKUP_TEXTS.fr.consentError, code: LATE_PICKUP_CONSENT_REQUIRED_CODE },
+        { status: 400 }
+      );
+    }
 
     const {
       petIds,

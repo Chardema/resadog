@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { LatePickupFlagProvider } from "@/components/retard-reprise/LatePickupFlag";
+import { isLatePickupEnabled } from "@/lib/retard-reprise";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
@@ -9,5 +11,7 @@ export const metadata = buildMetadata({
 });
 
 export default function SubscriptionsLayout({ children }: { children: ReactNode }) {
+  // La version des CGV acceptée ici doit être celle que le serveur attend.
+  if (isLatePickupEnabled()) return <LatePickupFlagProvider>{children}</LatePickupFlagProvider>;
   return children;
 }
