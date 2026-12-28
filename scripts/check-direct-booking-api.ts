@@ -17,7 +17,7 @@ const tx = {
   availability: { findMany: async () => unavailable ? [{ date: new Date(`${date}T12:00:00Z`), available: false, maxSlots: 0 }] : [] },
   booking: {
     findUnique: async ({ where }: Row) => bookings.find(b => b.id === where.id) || null,
-    findMany: async ({ where }: Row) => bookings.filter(b => b.id !== where.id.not && where.status.in.includes(b.status) && where.serviceType.in.includes(b.serviceType) && b.startDate <= where.startDate.lte && b.endDate >= where.endDate.gte),
+    findMany: async ({ where }: Row) => bookings.filter(b => b.id !== where.id?.not && where.OR.some((c: Row) => c.status.in.includes(b.status) && c.serviceType.in.includes(b.serviceType)) && b.startDate <= where.startDate.lte && b.endDate >= where.endDate.gte),
     create: async ({ data }: Row) => { const row = { ...data, createdAt: new Date(), payment: { id: `pay${++nextId}`, ...data.payment.create } }; bookings.push(row); return row; },
     update: async ({ where, data }: Row) => Object.assign(bookings.find(b => b.id === where.id)!, data),
   },
