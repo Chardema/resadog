@@ -660,7 +660,7 @@ export async function POST(request: NextRequest) {
 
     // Règle de disponibilité partagée avec la vérification du tunnel et
     // l'acceptation admin (hébergement : un seul animal par nuit, le jour du
-    // départ libre ; aucun blocage entre services différents).
+    // départ libre ; hébergement et garderie se bloquent le même jour).
     const availabilityRequest = isHourlyService
       ? {
           serviceType,

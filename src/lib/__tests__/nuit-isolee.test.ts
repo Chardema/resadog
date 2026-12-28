@@ -254,6 +254,12 @@ describe("nuit voisine libérée et nuit prise", () => {
     expect(recheckIsolatedNight(NIGHT, [booked("2027-04-09")])).toBe("LOST");
     expect(recheckIsolatedNight(NIGHT, [...NEIGHBOURS, booked(NIGHT)])).toBe("TAKEN");
   });
+
+  it("une garderie voisine n'est pas une nuit occupée, sur la nuit choisie elle la prend", () => {
+    const dayCare = (date: string) => ({ date, reason: "OTHER_SERVICE" as const });
+    expect(recheckIsolatedNight(NIGHT, [booked("2027-04-09"), dayCare("2027-04-11")])).toBe("LOST");
+    expect(recheckIsolatedNight(NIGHT, [...NEIGHBOURS, dayCare(NIGHT)])).toBe("TAKEN");
+  });
 });
 
 describe("textes", () => {

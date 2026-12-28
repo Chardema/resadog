@@ -1,7 +1,7 @@
 /**
  * Repère les réservations acceptées qui ne passeraient plus la règle de
  * disponibilité actuelle (un seul animal hébergé par nuit, limites d'un même
- * service, blocages manuels). LECTURE SEULE : transaction en READ ONLY, aucune
+ * service, hébergement et garderie le même jour, blocages manuels). LECTURE SEULE : transaction en READ ONLY, aucune
  * écriture, aucun e-mail.
  *
  * Usage : DATABASE_URL=... npx tsx scripts/find-availability-conflicts.ts [--from=AAAA-MM-JJ]
@@ -32,10 +32,10 @@ const pool = new Pool({ connectionString });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 async function main() {
-  const { bookings, availabilities } = await prisma.$transaction(async (tx) => {
+  const { storedBookings, availabilities } = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SET TRANSACTION READ ONLY`;
-    const bookings = await tx.booking.findMany({
-      where: { status: { in: [...CAPACITY_BOOKING_STATUSES] }, endDate: { gte: from } },
+    const storedBookings = await tx.booking.findMany({
+      where: { status: { in: [...CAPACITY_BOOKING_STATUSES, "COMPLETED"] }, endDate: { gte: from } },
       select: {
         id: true,
         status: true,
@@ -51,8 +51,11 @@ async function main() {
       where: { date: { gte: from } },
       select: { date: true, serviceType: true, available: true, maxSlots: true },
     });
-    return { bookings, availabilities };
+    return { storedBookings, availabilities };
   });
+  // Une garde terminée ne compte que face à l'autre service (hébergement et garderie).
+  const bookings = storedBookings.filter(({ status }) => status !== "COMPLETED");
+  const completedBookings = storedBookings.filter(({ status }) => status === "COMPLETED");
 
   const availabilitiesByService = new Map<string, AvailabilityBlock[]>();
   for (const availability of availabilities) {
@@ -61,7 +64,7 @@ async function main() {
     availabilitiesByService.set(availability.serviceType, list);
   }
 
-  const conflicts = findExistingConflicts(bookings, availabilitiesByService);
+  const conflicts = findExistingConflicts(bookings, availabilitiesByService, completedBookings);
   console.log(`${bookings.length} réservation(s) acceptée(s) examinée(s) depuis le ${from.toISOString().slice(0, 10)}.`);
   if (conflicts.length === 0) {
     console.log("Aucun conflit avec la règle actuelle.");

@@ -2492,6 +2492,60 @@ export const sendBookingAuthorizationAlertAdminEmail = async (
   }, options?.idempotencyKey);
 };
 
+export type AcceptanceConflictDetails = {
+  bookingId: string;
+  petName: string;
+  userName: string;
+  userEmail: string;
+  startDate: string;
+  endDate: string;
+  serviceLabel?: string;
+  capturedAmount: number;
+};
+
+// Alerte équipe : paiement encaissé, mais validation arrêtée parce qu'un
+// hébergement et une garderie tombent le même jour. Rien n'est envoyé au client.
+export const sendBookingAcceptanceConflictAdminEmail = async (
+  details: AcceptanceConflictDetails,
+  options?: { idempotencyKey?: string }
+) => {
+  const reference = `#${details.bookingId.slice(-8).toUpperCase()}`;
+  const rows = [
+    { label: "Réservation", value: reference },
+    { label: "Client", value: `${details.userName} (${details.userEmail})` },
+    { label: "Animal", value: details.petName },
+    ...(details.serviceLabel ? [{ label: "Prestation", value: details.serviceLabel }] : []),
+    { label: "Début", value: details.startDate },
+    { label: "Fin", value: details.endDate },
+    { label: "Montant encaissé", value: `${formatCurrency(details.capturedAmount)} €` },
+  ];
+  const title = "Réservation payée, mais non confirmée";
+  const body = [
+    `Le paiement de la réservation ${reference} est encaissé, mais un hébergement et une garderie tombent le même jour : elle n'est pas confirmée et reste en attente.`,
+    "Le client n'a reçu ni confirmation ni facture, et aucun remboursement n'a été fait.",
+    "Refusez la demande pour la rembourser, ou libérez le jour puis acceptez-la. Dans ce cas, la facture sera à envoyer à la main.",
+  ];
+
+  return sendTransactionalEmail({
+    from: EMAIL_FROM,
+    to: ADMIN_EMAIL,
+    replyTo: details.userEmail,
+    subject: `${title} - ${details.userName} - ${details.petName}`,
+    text: plainTextEmail({ title, greeting: "Bonjour,", body, rows, url: `${APP_URL}/admin/bookings` }),
+    html: emailLayout({
+      preview: body[0],
+      title,
+      subtitle: body[0],
+      accent: "#b42318",
+      children: `
+        ${detailRows(rows)}
+        ${body.slice(1).map((line) => `<p style="margin:16px 0 0; color:#344054; font-size:15px; line-height:1.7;">${escapeHtml(line)}</p>`).join("")}
+        ${actionButton("Ouvrir les réservations", `${APP_URL}/admin/bookings`)}
+      `,
+    }),
+  }, options?.idempotencyKey);
+};
+
 // Solde du plan acompte (lot 5) : rappel J-14, échec avec lien de reprise,
 // relances J-5 / J-3, solde réglé, annulation pour défaut de paiement.
 // Le lien de reprise mène à une page authentifiée qui crée une session

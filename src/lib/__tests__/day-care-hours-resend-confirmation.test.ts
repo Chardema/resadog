@@ -12,7 +12,11 @@ const { store, mockAuth, mockSend, prismaMock } = vi.hoisted(() => {
   const readBooking = vi.fn(async () => (store.booking ? structuredClone(store.booking) : null));
   const client = {
     $queryRaw: vi.fn(),
+    $executeRaw: vi.fn(),
+    // Aucun blocage, aucune autre garde acceptée ce jour-là.
+    availability: { findMany: vi.fn(async () => []) },
     booking: {
+      findMany: vi.fn(async () => []),
       findUnique: readBooking,
       update: vi.fn(async ({ data }: { data: Partial<StoredBooking> }) => {
         store.booking = { ...store.booking!, ...data };

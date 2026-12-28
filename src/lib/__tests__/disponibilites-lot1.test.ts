@@ -7,7 +7,7 @@ import {
   parseUTCDate,
   type AvailabilityBooking,
 } from "@/lib/booking-availability";
-import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
+import { findUnavailableDatesInDb, getCapacityLockKeys, hasOtherServiceConflictInDb } from "@/lib/booking-availability-server";
 import { assertBookingCapacity, BookingConfirmationError } from "@/lib/booking-confirmation";
 
 type StoredBooking = AvailabilityBooking & { status: string };
@@ -46,7 +46,8 @@ function fakeDb(
   type Where = {
     id?: { not?: string };
     status?: { in?: string[] };
-    serviceType?: string;
+    serviceType?: { in: string[] };
+    OR?: { status: { in: string[] }; serviceType: { in: string[] } }[];
     startDate?: { lte?: Date };
     endDate?: { gte?: Date };
     date?: { gte?: Date; lte?: Date };
@@ -54,7 +55,7 @@ function fakeDb(
   return {
     $executeRaw: async () => 0,
     availability: {
-      findMany: async ({ where }: { where: Where }) =>
+      findMany: async ({ where }: { where: Omit<Where, "serviceType"> & { serviceType: string } }) =>
         availabilities.filter((availability) =>
           availability.serviceType === where.serviceType &&
           (!where.date?.gte || availability.date >= where.date.gte) &&
@@ -66,7 +67,9 @@ function fakeDb(
         bookings.filter((stored) =>
           (!where.id?.not || stored.id !== where.id.not) &&
           (!where.status?.in || where.status.in.includes(stored.status)) &&
-          (!where.serviceType || stored.serviceType === where.serviceType) &&
+          (!where.serviceType || where.serviceType.in.includes(stored.serviceType)) &&
+          (!where.OR || where.OR.some(({ status, serviceType }) =>
+            status.in.includes(stored.status) && serviceType.in.includes(stored.serviceType))) &&
           (!where.startDate?.lte || stored.startDate <= where.startDate.lte) &&
           (!where.endDate?.gte || stored.endDate >= where.endDate.gte)
         ),
@@ -150,17 +153,130 @@ describe("hébergement : un seul animal par nuit, nuits en [arrivée, départ)",
   });
 });
 
-describe("services différents : aucun blocage croisé", () => {
-  it("ne bloque pas une garderie pendant un hébergement", async () => {
-    const db = fakeDb([booking("pension", "BOARDING", "2027-03-10", "2027-03-14")]);
-    const candidate = booking("garderie", "DAY_CARE", "2027-03-11", "2027-03-11", {
-      status: "PENDING",
-      startTime: "08:00",
-      endTime: "18:00",
-    });
+describe("hébergement et garderie : blocage croisé le même jour", () => {
+  const stay = booking("pension", "BOARDING", "2027-03-10", "2027-03-14");
+  const dayCare = (date: string, end = date) =>
+    booking("garderie", "DAY_CARE", date, end, { status: "PENDING", startTime: "08:00", endTime: "18:00" });
+  const boarding = (start: string, end: string) => booking("nouvelle", "BOARDING", start, end, { status: "PENDING" });
+
+  it.each([
+    ["arrivée", "2027-03-10"],
+    ["milieu du séjour", "2027-03-12"],
+    ["départ", "2027-03-14"],
+  ])("un hébergement bloque la garderie : %s", async (_label, date) => {
+    const db = fakeDb([stay]);
+
+    expect(await requestUnavailable(db, dayCare(date))).toEqual([{ date, reason: "OTHER_SERVICE" }]);
+    const error = await acceptanceError(db, dayCare(date));
+    expect(error).toBeInstanceOf(BookingConfirmationError);
+    expect(error).toMatchObject({ code: "UNAVAILABLE", blockedDates: [date] });
+    expect((error as Error).message).toContain("hébergement accepté");
+  });
+
+  it.each(["2027-03-09", "2027-03-15"])("la veille et le lendemain du séjour restent libres (%s)", async (date) => {
+    const db = fakeDb([stay]);
+
+    expect(await requestUnavailable(db, dayCare(date))).toEqual([]);
+    expect(await acceptanceError(db, dayCare(date))).toBeNull();
+  });
+
+  it("garderie de plusieurs jours : seuls les jours communs sont refusés", async () => {
+    expect(await requestUnavailable(fakeDb([stay]), dayCare("2027-03-13", "2027-03-16"))).toEqual([
+      { date: "2027-03-13", reason: "OTHER_SERVICE" },
+      { date: "2027-03-14", reason: "OTHER_SERVICE" },
+    ]);
+  });
+
+  it.each([
+    ["arrivée", "2027-03-11", "2027-03-13"],
+    ["milieu du séjour", "2027-03-10", "2027-03-12"],
+    ["départ", "2027-03-09", "2027-03-11"],
+  ])("sens inverse, une garderie bloque l'hébergement : %s", async (_label, start, end) => {
+    const db = fakeDb([booking("garderie", "DAY_CARE", "2027-03-11", "2027-03-11")]);
+
+    expect(await requestUnavailable(db, boarding(start, end))).toEqual([{ date: "2027-03-11", reason: "OTHER_SERVICE" }]);
+    const error = await acceptanceError(db, boarding(start, end));
+    expect(error).toMatchObject({ code: "UNAVAILABLE", blockedDates: ["2027-03-11"] });
+    expect((error as Error).message).toContain("garderie acceptée");
+  });
+
+  it("sens inverse : départ la veille ou arrivée le lendemain de la garderie possibles", async () => {
+    const db = fakeDb([booking("garderie", "DAY_CARE", "2027-03-11", "2027-03-11")]);
+
+    expect(await requestUnavailable(db, boarding("2027-03-08", "2027-03-10"))).toEqual([]);
+    expect(await requestUnavailable(db, boarding("2027-03-12", "2027-03-13"))).toEqual([]);
+  });
+
+  it.each(["ACCEPTING", "CANCELLING", "CONFIRMED", "IN_PROGRESS"])("statut %s : la date est occupée", async (status) => {
+    expect(await requestUnavailable(fakeDb([{ ...stay, status }]), dayCare("2027-03-11"))).toHaveLength(1);
+  });
+
+  it.each(["PENDING", "CANCELLED", "EXPIRED"])("statut %s : la date reste libre", async (status) => {
+    expect(await requestUnavailable(fakeDb([{ ...stay, status }]), dayCare("2027-03-11"))).toEqual([]);
+  });
+
+  it.each(["2027-03-10", "2027-03-12", "2027-03-14"])("hébergement terminé : la garderie reste refusée, départ compris (%s)", async (date) => {
+    const db = fakeDb([{ ...stay, status: "COMPLETED" }]);
+
+    expect(await requestUnavailable(db, dayCare(date))).toEqual([{ date, reason: "OTHER_SERVICE" }]);
+    expect(await acceptanceError(db, dayCare(date))).toMatchObject({ code: "UNAVAILABLE", blockedDates: [date] });
+    // Changement d'heures d'une garderie déjà acceptée : même contrôle.
+    expect(await hasOtherServiceConflictInDb(db, dayCare(date))).toBe(true);
+  });
+
+  it("garderie terminée : l'hébergement reste refusé ce jour-là", async () => {
+    const db = fakeDb([booking("garderie", "DAY_CARE", "2027-03-11", "2027-03-11", { status: "COMPLETED" })]);
+
+    expect(await requestUnavailable(db, boarding("2027-03-11", "2027-03-13"))).toEqual([{ date: "2027-03-11", reason: "OTHER_SERVICE" }]);
+    expect(await acceptanceError(db, boarding("2027-03-09", "2027-03-11"))).toMatchObject({ code: "UNAVAILABLE" });
+  });
+
+  it.each(["BOARDING", "DAY_CARE", "HOUSE_SITTING"])("même service (%s) : une garde terminée ne prend toujours pas de place", async (serviceType) => {
+    const db = fakeDb([booking("terminee", serviceType, "2027-03-11", "2027-03-12", { status: "COMPLETED" })]);
+    const candidate = booking("nouvelle", serviceType, "2027-03-11", "2027-03-12", { status: "PENDING" });
 
     expect(await requestUnavailable(db, candidate)).toEqual([]);
     expect(await acceptanceError(db, candidate)).toBeNull();
+  });
+
+  it("maxSlots reste propre à chaque service : deux places en garderie ne lèvent pas le blocage", async () => {
+    const twoSlots = [{ date: parseUTCDate("2027-03-11"), serviceType: "DAY_CARE", available: true, maxSlots: 2 }];
+    const other = booking("garderie-1", "DAY_CARE", "2027-03-11", "2027-03-11");
+
+    expect(await requestUnavailable(fakeDb([other], twoSlots), dayCare("2027-03-11"))).toEqual([]);
+    expect(await requestUnavailable(fakeDb([stay], twoSlots), dayCare("2027-03-11"))).toEqual([
+      { date: "2027-03-11", reason: "OTHER_SERVICE" },
+    ]);
+  });
+
+  it("un blocage manuel de la garderie ne ferme pas l'hébergement", async () => {
+    const db = fakeDb([], [{ date: parseUTCDate("2027-03-11"), serviceType: "DAY_CARE", available: false, maxSlots: 0 }]);
+    expect(await requestUnavailable(db, boarding("2027-03-10", "2027-03-12"))).toEqual([]);
+  });
+
+  it("les autres services ne bloquent ni l'un ni l'autre, et ne sont pas bloqués", async () => {
+    const others = [
+      booking("maison", "HOUSE_SITTING", "2027-03-10", "2027-03-14"),
+      visit("visite", "DROP_IN", "2027-03-11", "09:00", 30),
+      visit("promenade", "DOG_WALKING", "2027-03-11", "10:00", 60),
+    ];
+    expect(await requestUnavailable(fakeDb(others), dayCare("2027-03-11"))).toEqual([]);
+    expect(await requestUnavailable(fakeDb(others), boarding("2027-03-10", "2027-03-14"))).toEqual([]);
+    for (const other of others) {
+      expect(await requestUnavailable(fakeDb([stay, booking("garderie", "DAY_CARE", "2027-03-11", "2027-03-11")]), other)).toEqual([]);
+    }
+  });
+
+  it("les deux services prennent les mêmes verrous, dans le même ordre", () => {
+    const keys = getCapacityLockKeys("DAY_CARE", ["2027-03-12", "2027-03-11"]);
+    expect(keys).toEqual([
+      "booking-confirmation:BOARDING:2027-03-11",
+      "booking-confirmation:BOARDING:2027-03-12",
+      "booking-confirmation:DAY_CARE:2027-03-11",
+      "booking-confirmation:DAY_CARE:2027-03-12",
+    ]);
+    expect(getCapacityLockKeys("BOARDING", ["2027-03-11", "2027-03-12"])).toEqual(keys);
+    expect(getCapacityLockKeys("HOUSE_SITTING", ["2027-03-11"])).toEqual(["booking-confirmation:HOUSE_SITTING:2027-03-11"]);
   });
 });
 

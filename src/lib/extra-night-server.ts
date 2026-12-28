@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import type { BookingDiscountSource } from "@prisma/client";
 import { getAvailabilityRequest } from "@/lib/booking-availability";
-import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
+import { findUnavailableDatesInDb, lockCapacityDates } from "@/lib/booking-availability-server";
 import { prisma } from "@/lib/db/prisma";
 import {
   EXTRA_NIGHT_TYPE,
@@ -147,9 +147,7 @@ const nightFreeIn = (db: Db, lockDates = false) => async (booking: ExtraNightBoo
   if (lockDates) {
     // Mêmes verrous que la confirmation d'une garde (assertBookingCapacity) :
     // aucune autre garde ne prend la nuit entre ce contrôle et la capture.
-    for (const key of request.dayKeys.map((day) => `booking-confirmation:${booking.serviceType}:${day}`).sort()) {
-      await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
-    }
+    await lockCapacityDates(db, booking.serviceType, request.dayKeys);
   }
   const unavailable = await findUnavailableDatesInDb(db, request, { excludeBookingId: booking.id });
   return unavailable.length === 0;

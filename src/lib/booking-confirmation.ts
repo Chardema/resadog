@@ -4,7 +4,7 @@ import {
   getBookingDateKeys,
   type AvailabilityBooking,
 } from "@/lib/booking-availability";
-import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
+import { findUnavailableDatesInDb, hasOtherServiceConflictInDb, lockCapacityDates } from "@/lib/booking-availability-server";
 import { prisma } from "@/lib/db/prisma";
 import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
@@ -32,10 +32,13 @@ export class BookingConfirmationError extends Error {
   }
 }
 
+/** Au-delà, une prise ACCEPTING est considérée comme abandonnée. */
+export const STALE_ACCEPTING_MS = 10 * 60 * 1000;
+
 /**
  * Réserve atomiquement la capacité avant d'appeler Stripe. Les advisory locks
- * sérialisent les confirmations pour chaque couple service/date, y compris
- * lorsque plusieurs instances serveur traitent des requêtes concurrentes.
+ * sérialisent les confirmations pour chaque couple service/date (hébergement et
+ * garderie ensemble, voir getCapacityLockKeys), y compris lorsque plusieurs instances serveur traitent des requêtes concurrentes.
  */
 export async function claimBookingForConfirmation(bookingId: string) {
   return prisma.$transaction(async (tx) => {
@@ -52,7 +55,7 @@ export async function claimBookingForConfirmation(bookingId: string) {
       return { booking, unchanged: true };
     }
 
-    const staleAcceptingBefore = new Date(Date.now() - 10 * 60 * 1000);
+    const staleAcceptingBefore = new Date(Date.now() - STALE_ACCEPTING_MS);
     const isRecoverableAccepting =
       booking.status === "ACCEPTING" && booking.updatedAt <= staleAcceptingBefore;
 
@@ -77,15 +80,7 @@ export async function claimBookingForConfirmation(bookingId: string) {
       );
     }
 
-    const bookingDateKeys = getBookingDateKeys(booking);
-    const serviceType = booking.serviceType;
-    const lockKeys = bookingDateKeys
-      .map((dateKey) => `booking-confirmation:${serviceType}:${dateKey}`)
-      .sort();
-
-    for (const lockKey of lockKeys) {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
-    }
+    await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
 
     // Le statut peut avoir changé pendant l'attente du verrou.
     booking = await tx.booking.findUnique({
@@ -164,11 +159,77 @@ export async function claimBookingForConfirmation(bookingId: string) {
   }, { maxWait: 5_000, timeout: 15_000 });
 }
 
-export async function releaseBookingConfirmationClaim(bookingId: string) {
-  await prisma.booking.updateMany({
-    where: { id: bookingId, status: "ACCEPTING" },
-    data: { status: "PENDING" },
-  });
+export type InterruptedAcceptanceResult =
+  | { outcome: "CONFIRMED" | "UNCHANGED" }
+  | { outcome: "OTHER_SERVICE_CONFLICT"; claimedAt: Date };
+
+/**
+ * Termine une validation interrompue après la capture Stripe (ACCEPTING vers
+ * CONFIRMED), sous les mêmes verrous que les autres acceptations. Si l'autre
+ * service (hébergement face à garderie) prend un des jours, rien n'est modifié :
+ * l'appelant prévient l'équipe, puis libère la demande avec `claimedAt`, qui
+ * désigne la prise constatée sous le verrou.
+ */
+export async function confirmInterruptedAcceptance(bookingId: string): Promise<InterruptedAcceptanceResult> {
+  return prisma.$transaction(async (tx) => {
+    let booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return { outcome: "UNCHANGED" };
+
+    await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
+
+    // Le statut peut avoir changé pendant l'attente du verrou.
+    booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return { outcome: "UNCHANGED" };
+    if (await hasOtherServiceConflictInDb(tx, booking)) {
+      return { outcome: "OTHER_SERVICE_CONFLICT", claimedAt: booking.updatedAt };
+    }
+
+    const confirmed = await tx.booking.updateMany({
+      where: { id: bookingId, status: "ACCEPTING" },
+      data: { status: "CONFIRMED" },
+    });
+    return { outcome: confirmed.count === 1 ? "CONFIRMED" : "UNCHANGED" };
+  }, { maxWait: 5_000, timeout: 15_000 });
+}
+
+/** KEPT : la demande est toujours ACCEPTING, l'appelant doit faire rejouer le contrôle. */
+export type ReleaseClaimResult = "RELEASED" | "NOT_ACCEPTING" | "KEPT";
+
+/**
+ * Rend la demande à l'équipe. Sans `claimedAt`, l'appelant détient la prise :
+ * elle est libérée quoi qu'il arrive. Avec `claimedAt` (conflit constaté par
+ * `confirmInterruptedAcceptance`), une acceptation relancée entre-temps garde la
+ * sienne.
+ *
+ * `updatedAt` change aussi à chaque écriture ordinaire : une date différente ne
+ * prouve pas une nouvelle prise. Le conflit, relu sous les mêmes verrous que
+ * l'acceptation, tranche : aucune prise n'est accordée tant qu'il existe. S'il a
+ * disparu, le doute profite à la prise (KEPT).
+ */
+export async function releaseBookingConfirmationClaim(bookingId: string, claimedAt?: Date): Promise<ReleaseClaimResult> {
+  const release = async (db: Prisma.TransactionClient): Promise<ReleaseClaimResult> => {
+    const released = await db.booking.updateMany({
+      where: { id: bookingId, status: "ACCEPTING" },
+      data: { status: "PENDING" },
+    });
+    return released.count === 1 ? "RELEASED" : "NOT_ACCEPTING";
+  };
+  if (!claimedAt) return release(prisma);
+
+  return prisma.$transaction(async (tx) => {
+    let booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return "NOT_ACCEPTING";
+
+    await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
+
+    // La demande peut avoir changé pendant l'attente du verrou.
+    booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return "NOT_ACCEPTING";
+
+    const sameClaim = booking.updatedAt.getTime() === claimedAt.getTime();
+    if (!sameClaim && !(await hasOtherServiceConflictInDb(tx, booking))) return "KEPT";
+    return release(tx);
+  }, { maxWait: 5_000, timeout: 15_000 });
 }
 
 /**
@@ -178,20 +239,19 @@ export async function releaseBookingConfirmationClaim(bookingId: string) {
  */
 export async function assertBookingCapacity(tx: Prisma.TransactionClient, booking: AvailabilityBooking & { serviceType: ServiceType }) {
   const request = getAvailabilityRequest(booking);
-  for (const key of request.dayKeys.map(date => `booking-confirmation:${booking.serviceType}:${date}`).sort()) {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
-  }
+  await lockCapacityDates(tx, booking.serviceType, request.dayKeys);
 
   const unavailable = await findUnavailableDatesInDb(tx, request, { excludeBookingId: booking.id });
   if (unavailable.length > 0) {
     const blockedDateKeys = unavailable.map(({ date }) => date);
+    const otherServiceTaken = unavailable.some(({ reason }) => reason === "OTHER_SERVICE");
     throw new BookingConfirmationError(
       "UNAVAILABLE",
       isHourlyServiceType(booking.serviceType)
         ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} créneau(x) sont déjà bloqués ou réservés.`
         : isOvernightServiceType(booking.serviceType)
-          ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} nuit(s) ou date(s) sont déjà occupées ou bloquées (un seul animal hébergé par nuit).`
-          : `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} date(s) sont déjà bloquées ou réservées.`,
+          ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} nuit(s) ou date(s) sont déjà occupées ou bloquées (un seul animal hébergé par nuit${otherServiceTaken ? ", garderie acceptée sur un jour de présence" : ""}).`
+          : `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} date(s) sont déjà bloquées ou réservées${otherServiceTaken ? " (hébergement accepté, arrivée et départ compris)" : ""}.`,
       blockedDateKeys
     );
   }

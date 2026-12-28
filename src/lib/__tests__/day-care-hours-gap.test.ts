@@ -10,7 +10,7 @@ const { WEBHOOK_SECRET, db, fakeStripe, emailMock, mockAuth } = vi.hoisted(() =>
 
   type Row = Record<string, unknown> & { id: string };
   type Where = Record<string, unknown>;
-  const tables: Record<string, Row[]> = { booking: [], bookingHoursProposal: [], bookingHoursChange: [], stripeWebhookEvent: [] };
+  const tables: Record<string, Row[]> = { availability: [], booking: [], bookingHoursProposal: [], bookingHoursChange: [], stripeWebhookEvent: [] };
   let sequence = 0;
 
   const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -29,6 +29,9 @@ const { WEBHOOK_SECRET, db, fakeStripe, emailMock, mockAuth } = vi.hoisted(() =>
       if (isPlainObject(condition)) {
         if ("in" in condition) return (condition.in as unknown[]).includes(value);
         if ("not" in condition) return !same(value, condition.not);
+        if ("gte" in condition || "lte" in condition) {
+          return (!condition.gte || (value as Date) >= (condition.gte as Date)) && (!condition.lte || (value as Date) <= (condition.lte as Date));
+        }
         return Object.entries(condition).every(([sub, expected]) => same((value as Record<string, unknown>)?.[sub], expected));
       }
       return same(value, condition);
@@ -112,11 +115,13 @@ const { WEBHOOK_SECRET, db, fakeStripe, emailMock, mockAuth } = vi.hoisted(() =>
     tables,
     reset() { for (const key of Object.keys(tables)) tables[key] = []; sequence = 0; },
     client: {
+      availability: model("availability"),
       booking: model("booking"),
       bookingHoursProposal: model("bookingHoursProposal"),
       bookingHoursChange: model("bookingHoursChange"),
       stripeWebhookEvent: model("stripeWebhookEvent"),
       $queryRaw: vi.fn(async () => []),
+      $executeRaw: vi.fn(async () => 0),
       $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(db.client)),
     } as Record<string, unknown>,
   };
@@ -281,6 +286,16 @@ function seedProposal(overrides: Record<string, unknown> = {}) {
   return proposal;
 }
 
+// Hébergement accepté qui arrive (offset 0) ou repart (offset < 0) le jour de la garderie.
+function seedBoarding(startOffset: number, endOffset: number, overrides: Record<string, unknown> = {}) {
+  seedBooking({
+    id: "sejour", serviceType: "BOARDING", clientId: "client-2",
+    startDate: new Date(`${addCalendarDays(START_KEY, startOffset)}T00:00:00Z`),
+    endDate: new Date(`${addCalendarDays(START_KEY, endOffset)}T00:00:00Z`),
+    ...overrides,
+  });
+}
+
 const proposalRow = () => db.tables.bookingHoursProposal[0];
 const bookingRow = () => db.tables.booking.find((row) => row.id === "booking-1")!;
 
@@ -427,6 +442,17 @@ describe("session Checkout de l'écart (espace client)", () => {
     expect(fakeStripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
+  it("hébergement accepté le même jour : aucun paiement proposé, même si une session est ouverte", async () => {
+    seedBooking();
+    seedProposal();
+    expect((await createHoursGapCheckout(checkoutInput())).ok).toBe(true);
+    seedBoarding(-2, 0);
+    expect(await createHoursGapCheckout(checkoutInput())).toEqual({ ok: false, reason: "NOT_PAYABLE" });
+    expect(fakeStripe.checkout.sessions.create).toHaveBeenCalledTimes(1);
+    // Pas d'annulation automatique : l'équipe règle le conflit de dates.
+    expect(proposalRow().status).toBe("AWAITING_PAYMENT");
+  });
+
   it("accès refusé à un autre client : rien n'est trouvé, aucun appel Stripe", async () => {
     seedBooking();
     seedProposal();
@@ -557,6 +583,15 @@ describe("relance unique, sans tâche planifiée", () => {
     expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledTimes(1);
     expect(emailMock.sendDayCareHoursGapEmail).toHaveBeenCalledWith("REMINDER", "camille@example.com", expect.anything(), null, "day-care-hours-gap-reminder-proposal-1");
     expect(proposalRow().reminderSentAt).toEqual(at);
+  });
+
+  it("hébergement accepté le même jour : pas de relance pour un écart non payable", async () => {
+    seedBooking();
+    seedProposal({ clientNotifiedAt: notifiedAt(72) });
+    seedBoarding(0, 2);
+    expect(await sweepHoursProposals({ now: new Date(notifiedAt(72).getTime() + 24 * 3600_000) })).toMatchObject({ reminded: 0, cancelled: 0, errors: [] });
+    expect(emailMock.sendDayCareHoursGapEmail).not.toHaveBeenCalled();
+    expect(proposalRow()).toMatchObject({ status: "AWAITING_PAYMENT", reminderSentAt: null });
   });
 
   it("garde dans 36 h ou moins au moment de la relance : aucune relance", async () => {
@@ -748,6 +783,65 @@ describe("webhook Stripe : seule source de vérité", () => {
     expect(bookingRow().endTime).toBe("19:30");
     expect(proposalRow()).toMatchObject({ status: "CANCELLED", latePaymentIntentId: "pi_gap_1" });
     expect(fakeStripe.refunds.create).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["arrivée", 0, 2, false],
+    ["départ", -2, 0, false],
+    ["départ, garderie bloquée à la main", -2, 0, true],
+  ])("hébergement accepté le même jour (%s) : rien d'appliqué, remboursé en entier, équipe alertée", async (_label, start, end, blocked) => {
+    seedBooking();
+    seedProposal();
+    seedBoarding(start, end);
+    if (blocked) {
+      db.tables.availability.push({ id: "blocage", serviceType: "DAY_CARE", date: new Date(`${START_KEY}T00:00:00Z`), available: false, maxSlots: 0 });
+    }
+    const response = await signedWebhook("checkout.session.completed", paidSession());
+
+    expect(response.status).toBe(200);
+    expect(bookingRow()).toMatchObject({ startTime: "09:30", endTime: "19:30", totalPrice: ORIGINAL.total, status: "CONFIRMED" });
+    expect(db.tables.bookingHoursChange).toHaveLength(0);
+    expect(fakeStripe.refunds.create).toHaveBeenCalledTimes(1);
+    // Sans montant : Stripe rembourse tout le paiement.
+    expect(fakeStripe.refunds.create.mock.calls[0][0]).toMatchObject({ payment_intent: "pi_gap_1" });
+    expect(fakeStripe.refunds.create.mock.calls[0][0]).not.toHaveProperty("amount");
+    expect(proposalRow()).toMatchObject({
+      status: "CANCELLED", latePaymentIntentId: "pi_gap_1", lateAmountCents: GAP_CENTS, lateRefundStatus: "SUCCEEDED",
+      closeReason: "Paiement non appliqué : hébergement accepté le même jour (arrivée et départ compris)", teamAttentionAt: expect.any(Date),
+    });
+    expect(emailMock.sendDayCareHoursGapTeamEmail.mock.calls.map(([kind]) => kind)).toEqual(["LATE_PAYMENT"]);
+    expect(emailMock.sendDayCareHoursGapEmail).not.toHaveBeenCalled();
+
+    // Rejeu sous un autre événement : toujours un seul remboursement chez Stripe.
+    await signedWebhook("checkout.session.completed", paidSession(), "evt_rejeu");
+    expect(fakeStripe.idempotent.size).toBe(1);
+    expect(bookingRow().endTime).toBe("19:30");
+  });
+
+  it.each([
+    ["demande non acceptée", 0, 2, { status: "PENDING" }],
+    ["départ la veille", -3, -1, {}],
+  ])("hébergement sans conflit (%s) : le paiement est appliqué, sous les verrous de l'acceptation", async (_label, start, end, overrides) => {
+    seedBooking();
+    seedProposal();
+    seedBoarding(start, end, overrides);
+    await signedWebhook("checkout.session.completed", paidSession());
+
+    expect(bookingRow().endTime).toBe("23:30");
+    expect(proposalRow().status).toBe("PAID");
+    expect(fakeStripe.refunds.create).not.toHaveBeenCalled();
+    expect((db.client.$executeRaw as ReturnType<typeof vi.fn>).mock.calls.map(([, key]) => key)).toEqual([
+      `booking-confirmation:BOARDING:${START_KEY}`,
+      `booking-confirmation:DAY_CARE:${START_KEY}`,
+    ]);
+  });
+
+  it("blocage manuel seul : le paiement est appliqué", async () => {
+    seedBooking();
+    seedProposal();
+    db.tables.availability.push({ id: "blocage", serviceType: "DAY_CARE", date: new Date(`${START_KEY}T00:00:00Z`), available: false, maxSlots: 0 });
+    await signedWebhook("checkout.session.completed", paidSession());
+    expect(proposalRow().status).toBe("PAID");
   });
 
   it("remboursement impossible : 500 pour que Stripe rejoue, équipe alertée", async () => {

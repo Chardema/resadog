@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { getBookingDateKeys } from "@/lib/booking-availability";
+import { hasOtherServiceConflictInDb, lockCapacityDates } from "@/lib/booking-availability-server";
 import { prisma } from "@/lib/db/prisma";
 import {
   DAY_CARE_HOURS_NOTE_MAX_LENGTH,
@@ -34,6 +36,8 @@ const bookingInclude = {
   client: { select: { name: true, email: true } },
   payment: { select: { status: true } },
 } as const;
+
+const BOARDING_SAME_DAY = "Un hébergement est accepté ce jour-là (arrivée et départ compris) : la garderie ne peut pas changer d’horaires. Réglez d’abord ce conflit de dates.";
 
 class PlanRefused extends Error {
   constructor(readonly plan: DayCareHoursPlan, readonly reason?: string) {
@@ -69,6 +73,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const pending = await findAwaitingHoursProposal(prisma, bookingId);
   const blocker = pending
     ? new HoursProposalPendingError().message
+    : plan.ok && plan.allowed && await hasOtherServiceConflictInDb(prisma, booking) ? BOARDING_SAME_DAY
     : plan.ok && plan.action === "PROPOSE" ? getHoursGapProposalBlocker(booking, new Date()) : null;
   return NextResponse.json({ plan, blocker });
 }
@@ -96,6 +101,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (!plan.ok || !plan.allowed) throw new PlanRefused(plan);
       // Une seule modification en attente : aucune autre tant qu'elle n'est pas close.
       if (await findAwaitingHoursProposal(tx, bookingId)) throw new HoursProposalPendingError();
+      // Mêmes verrous et même règle que l'acceptation d'une garde.
+      await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
+      if (await hasOtherServiceConflictInDb(tx, booking)) throw new PlanRefused(plan, BOARDING_SAME_DAY);
       if (plan.action === "PROPOSE") {
         const blocker = getHoursGapProposalBlocker(booking, new Date());
         if (blocker) throw new PlanRefused(plan, blocker);

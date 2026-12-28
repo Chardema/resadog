@@ -1,4 +1,4 @@
-import type { UnavailableDate } from "@/lib/booking-availability";
+import { isDepartureRefused, type UnavailableDate } from "@/lib/booking-availability";
 import { addCalendarDays, getCalendarDayDifference, getTodayDateKey, parisAppointment } from "@/lib/booking-dates";
 import { getIsolatedNightDiscount, type Species } from "@/lib/pricing";
 
@@ -43,8 +43,9 @@ export function isInIsolatedNightWindow(input: {
 
 /**
  * États des trois nuits (veille, nuit choisie, lendemain) lus dans le
- * calendrier. Une nuit « occupée » est prise par une garde ; un blocage
- * manuel de l'équipe n'est pas une nuit occupée.
+ * calendrier. Une nuit « occupée » est prise par un hébergement ; un
+ * blocage manuel de l'équipe ou une garderie n'est pas une nuit occupée (même
+ * lecture que `noDeparture` côté navigateur).
  */
 export type IsolatedNightNeighbourhood = {
   previousOccupied: boolean;
@@ -54,10 +55,14 @@ export type IsolatedNightNeighbourhood = {
 
 export function readNeighbourhood(nightKey: string, entries: readonly Pick<UnavailableDate, "date" | "reason">[]): IsolatedNightNeighbourhood {
   const reasonOf = (key: string) => entries.find((entry) => entry.date === key)?.reason;
+  const occupied = (key: string) => {
+    const reason = reasonOf(key);
+    return reason !== undefined && !isDepartureRefused(reason);
+  };
   return {
-    previousOccupied: reasonOf(addCalendarDays(nightKey, -1)) === "BOOKED",
+    previousOccupied: occupied(addCalendarDays(nightKey, -1)),
     nightFree: reasonOf(nightKey) === undefined,
-    nextOccupied: reasonOf(addCalendarDays(nightKey, 1)) === "BOOKED",
+    nextOccupied: occupied(addCalendarDays(nightKey, 1)),
   };
 }
 
