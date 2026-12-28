@@ -246,6 +246,19 @@ export function getAvailabilityRequest(booking: AvailabilityBooking): Availabili
 }
 
 /**
+ * Jours de la demande pris par l'autre service (hébergement face à garderie),
+ * qu'un blocage manuel soit posé ou non ce jour-là.
+ */
+export function getOtherServiceDateKeys(request: AvailabilityRequest, existingBookings: AvailabilityBooking[]): string[] {
+  const otherService = getBlockingOtherService(request.serviceType);
+  if (!otherService) return [];
+  const takenDays = new Set(
+    existingBookings.filter((booking) => booking.serviceType === otherService).flatMap(getPresenceDateKeys)
+  );
+  return (BOARDING_DEPARTURE_DAY_BLOCKS ? request.dayKeys : request.occupiedKeys).filter((dateKey) => takenDays.has(dateKey));
+}
+
+/**
  * Règle de disponibilité unique, partagée par la vérification du tunnel, la
  * création de la demande et l'acceptation (en ligne ou réservation directe).
  *
@@ -277,14 +290,8 @@ export function findUnavailableDates(
     if (block && (!block.available || block.maxSlots <= 0)) reasons.set(dateKey, "BLOCKED");
   }
 
-  const otherService = getBlockingOtherService(request.serviceType);
-  if (otherService) {
-    const takenDays = new Set(
-      existingBookings.filter((booking) => booking.serviceType === otherService).flatMap(getPresenceDateKeys)
-    );
-    for (const dateKey of BOARDING_DEPARTURE_DAY_BLOCKS ? request.dayKeys : request.occupiedKeys) {
-      if (!reasons.has(dateKey) && takenDays.has(dateKey)) reasons.set(dateKey, "OTHER_SERVICE");
-    }
+  for (const dateKey of getOtherServiceDateKeys(request, existingBookings)) {
+    if (!reasons.has(dateKey)) reasons.set(dateKey, "OTHER_SERVICE");
   }
 
   if (isHourlyServiceType(request.serviceType)) {

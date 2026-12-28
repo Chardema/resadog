@@ -1,6 +1,8 @@
 import type Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import type { RefundStatus } from "@prisma/client";
+import { getBookingDateKeys } from "@/lib/booking-availability";
+import { hasOtherServiceConflictInDb, lockCapacityDates } from "@/lib/booking-availability-server";
 import { formatClockTime } from "@/lib/booking-locale-format";
 import { planDayCareHoursChange } from "@/lib/day-care-hours-change";
 import { prisma } from "@/lib/db/prisma";
@@ -43,8 +45,8 @@ import { stripe } from "@/lib/stripe/config";
 //   navigateur ;
 // - une seule modification en attente par réservation (index unique partiel) ;
 // - un paiement qui ne peut plus être appliqué (modification refusée, expirée
-//   ou annulée, réservation changée, montant différent) n'est jamais appliqué
-//   en silence : il est remboursé en entier et l'équipe est alertée ;
+//   ou annulée, réservation changée, montant différent, hébergement accepté le
+//   même jour) n'est jamais appliqué en silence : il est remboursé en entier et l'équipe est alertée ;
 // - aucune tâche planifiée : expiration et relance sont constatées quand une
 //   fiche est ouverte (client ou équipe), au chargement de « À faire » ou lors
 //   d'une action ; c'est là aussi que partent les e-mails à l'équipe « délai
@@ -356,6 +358,8 @@ async function settleHoursProposal(proposal: HoursProposal, { now, remind }: { n
     return "NONE";
   }
   if (!remind || !isHoursGapReminderDue(proposal, startsAt, now)) return "NONE";
+  // Hébergement accepté le même jour : l'écart n'est pas payable, pas de relance.
+  if (await hasOtherServiceConflictInDb(prisma, proposal.booking)) return "NONE";
 
   const claimed = await prisma.bookingHoursProposal.updateMany({
     where: { id: proposal.id, status: "AWAITING_PAYMENT", reminderSentAt: null },
@@ -470,6 +474,11 @@ export async function createHoursGapCheckout(input: {
   }
   if (proposal.deadlineAt.getTime() - now.getTime() < HOURS_GAP_CHECKOUT_MIN_MINUTES * MINUTE_MS) {
     return { ok: false, reason: "TOO_LATE" };
+  }
+  // Le webhook n'appliquerait pas ce paiement : autant ne pas le proposer.
+  if (await hasOtherServiceConflictInDb(prisma, proposal.booking)) {
+    console.error(`Écart ${proposal.id} non payable : hébergement accepté le même jour`);
+    return { ok: false, reason: "NOT_PAYABLE" };
   }
 
   if (proposal.stripeCheckoutSessionId) {
@@ -654,7 +663,15 @@ export async function handleHoursGapCheckoutCompleted(
     if (proposal.stripePaymentIntentId === paymentIntentId) return { kind: "DUPLICATE" as const, proposal };
 
     const amountOk = amountCents === proposal.gapCents && session.currency === "eur";
-    if (proposal.status === "AWAITING_PAYMENT" && amountOk && bookingMatches(proposal)) {
+    const applicable = proposal.status === "AWAITING_PAYMENT" && amountOk && bookingMatches(proposal);
+    let boardingSameDay = false;
+    if (applicable) {
+      // Mêmes verrous et même règle que l'acceptation : la proposition et un
+      // hébergement du même jour peuvent dater d'avant cette règle.
+      await lockCapacityDates(tx, proposal.booking.serviceType, getBookingDateKeys(proposal.booking));
+      boardingSameDay = await hasOtherServiceConflictInDb(tx, proposal.booking);
+    }
+    if (applicable && !boardingSameDay) {
       const change = await tx.bookingHoursChange.create({
         data: {
           bookingId: proposal.bookingId,
@@ -694,7 +711,9 @@ export async function handleHoursGapCheckoutCompleted(
       ? `modification déjà ${proposal.status === "PAID" ? "payée (second paiement)" : proposal.status === "REFUSED" ? "refusée" : proposal.status === "EXPIRED" ? "expirée" : "annulée"}`
       : !amountOk
         ? `montant payé ${amountCents / 100} ${session.currency} au lieu de ${proposal.gapCents / 100} eur`
-        : "réservation annulée ou modifiée avant le paiement";
+        : boardingSameDay
+          ? "hébergement accepté le même jour (arrivée et départ compris)"
+          : "réservation annulée ou modifiée avant le paiement";
     if (proposal.latePaymentIntentId !== paymentIntentId) {
       await tx.bookingHoursProposal.update({
         where: { id: proposal.id },

@@ -3,11 +3,23 @@
  *
  * Test d'intégration sur une vraie base PostgreSQL migrée : il ne s'exécute
  * que si AUTH_DB_TESTS=1 (verrous réels). Clients fictifs (example.test)
- * supprimés à la fin. Aucun appel à Stripe, aucun e-mail.
+ * supprimés à la fin. Aucun appel à Stripe, aucun e-mail (simulés).
  */
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import type Stripe from "stripe";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { getBookingDateKeys } from "@/lib/booking-availability";
+import { lockCapacityDates } from "@/lib/booking-availability-server";
 import { assertBookingCapacity, claimBookingForConfirmation } from "@/lib/booking-confirmation";
+import { handleHoursGapCheckoutCompleted } from "@/lib/day-care-hours-gap";
 import { prisma } from "@/lib/db/prisma";
+
+const { refund } = vi.hoisted(() => ({ refund: vi.fn(async () => ({ id: "re_blocage", status: "succeeded" })) }));
+vi.mock("@/lib/stripe/config", () => ({ stripe: { refunds: { create: refund } } }));
+vi.mock("@/lib/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/email")>()),
+  sendDayCareHoursGapEmail: vi.fn(async () => null),
+  sendDayCareHoursGapTeamEmail: vi.fn(async () => null),
+}));
 
 const EMAIL_DOMAIN = "blocage-croise.example.test";
 let sequence = 0;
@@ -89,6 +101,41 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("acceptations simultanées, h
       expect(settled).toBe(false);
     });
     expect(await secondResult).toEqual(["UNAVAILABLE"]);
+  });
+
+  it("écart payé pendant l'enregistrement d'un hébergement (ancienne règle) : le webhook attend, puis rembourse sans changer la garde", async () => {
+    const dayCare = await prisma.booking.update({
+      where: { id: await createRequest("DAY_CARE", "2035-03-12", "2035-03-12") }, data: { status: "CONFIRMED" },
+    });
+    const boarding = await prisma.booking.findUniqueOrThrow({ where: { id: await createRequest("BOARDING", "2035-03-10", "2035-03-12") } });
+    const proposal = await prisma.bookingHoursProposal.create({
+      data: {
+        bookingId: dayCare.id, proposedById: "equipe", proposedByName: "Équipe",
+        previousStartTime: "08:00", previousEndTime: "18:00", newStartTime: "08:00", newEndTime: "23:00",
+        previousTotalCents: 5000, newTotalCents: 6000, gapCents: 1000, deadlineAt: new Date("2035-03-11T19:00:00Z"),
+      },
+    });
+    const session = {
+      id: "cs_blocage", payment_status: "paid", payment_intent: "pi_ecart_blocage", amount_total: 1000, currency: "eur",
+      metadata: { type: "day_care_hours_gap", hoursProposalId: proposal.id },
+    } as unknown as Stripe.Checkout.Session;
+
+    let settled = false;
+    let payment: Promise<string> | undefined;
+    await prisma.$transaction(async (tx) => {
+      // Sans la règle croisée, qui refuserait cet hébergement aujourd'hui.
+      await lockCapacityDates(tx, boarding.serviceType, getBookingDateKeys(boarding));
+      await tx.booking.update({ where: { id: boarding.id }, data: { status: "ACCEPTING" } });
+      payment = handleHoursGapCheckoutCompleted(session).finally(() => { settled = true; });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(settled).toBe(false);
+    });
+
+    expect(await payment).toBe("LATE_REFUNDED");
+    expect(refund).toHaveBeenCalledTimes(1);
+    expect(await prisma.booking.findUniqueOrThrow({ where: { id: dayCare.id } })).toMatchObject({ endTime: "18:00", totalPrice: 50 });
+    expect(await prisma.bookingHoursProposal.findUniqueOrThrow({ where: { id: proposal.id } }))
+      .toMatchObject({ status: "CANCELLED", latePaymentIntentId: "pi_ecart_blocage", lateRefundStatus: "SUCCEEDED" });
   });
 
   it("les deux passent sans jour commun, et avec une garde à domicile", async () => {

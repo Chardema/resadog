@@ -84,4 +84,16 @@ describe("repérage des réservations acceptées en conflit", () => {
       { bookingId: "g", serviceType: "DAY_CARE", date: "2027-03-11", reason: "BLOCKED", withBookingIds: [] },
     ]);
   });
+
+  it("un jour bloqué ensuite ne cache pas l'hébergement et la garderie du même jour", () => {
+    const availabilities = new Map([["DAY_CARE", [{ date: parseUTCDate("2027-03-12"), available: false, maxSlots: 0 }]]]);
+    expect(findExistingConflicts([
+      accepted("pension", "BOARDING", "2027-03-10", "2027-03-12"),
+      accepted("garderie", "DAY_CARE", "2027-03-12", "2027-03-12"),
+    ], availabilities)).toEqual([
+      { bookingId: "garderie", serviceType: "DAY_CARE", date: "2027-03-12", reason: "BLOCKED", withBookingIds: [] },
+      { bookingId: "garderie", serviceType: "DAY_CARE", date: "2027-03-12", reason: "OTHER_SERVICE", withBookingIds: ["pension"] },
+      { bookingId: "pension", serviceType: "BOARDING", date: "2027-03-12", reason: "OTHER_SERVICE", withBookingIds: ["garderie"] },
+    ]);
+  });
 });

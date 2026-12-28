@@ -5,6 +5,7 @@ import {
   getBookingSlotsForDate,
   getHourlyBookingConflicts,
   getOccupiedDateKeys,
+  getOtherServiceDateKeys,
   getPresenceDateKeys,
   type AvailabilityBlock,
   type AvailabilityBooking,
@@ -25,6 +26,7 @@ export type ExistingConflict = {
  * Repère les réservations déjà acceptées qui ne passeraient plus la règle
  * partagée de `findUnavailableDates` (un seul animal hébergé par nuit, limites
  * d'un même service, hébergement et garderie le même jour, blocages manuels).
+ * Un jour bloqué à la main et pris par l'autre service donne deux lignes.
  * Les réservations passées en entrée doivent être les réservations acceptées ;
  * rien n'est modifié.
  */
@@ -42,7 +44,14 @@ export function findExistingConflicts(
     const request = getAvailabilityRequest(booking);
     const unavailable = findUnavailableDates(request, others, availabilitiesByService.get(booking.serviceType) || []);
 
-    for (const { date, reason } of unavailable) {
+    // Le blocage manuel passe avant dans la règle partagée : il ne doit pas
+    // cacher un hébergement et une garderie acceptés le même jour.
+    const blockedDates = new Set(unavailable.filter(({ reason }) => reason === "BLOCKED").map(({ date }) => date));
+    const hidden = getOtherServiceDateKeys(request, others)
+      .filter((date) => blockedDates.has(date))
+      .map((date) => ({ date, reason: "OTHER_SERVICE" as const }));
+
+    for (const { date, reason } of [...unavailable, ...hidden]) {
       const withBookingIds = reason === "BLOCKED"
         ? []
         : others

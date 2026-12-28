@@ -177,6 +177,21 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
       expect((await response.json()).blocker).toContain("Un hébergement est accepté ce jour-là");
     });
 
+    it("un blocage manuel le même jour ne cache pas l'hébergement (changement et aperçu)", async () => {
+      const blocked = [{ date: new Date("2026-12-12T00:00:00Z"), available: false, maxSlots: 0 }];
+      tx.booking.findUnique.mockResolvedValue(dbBooking());
+      tx.booking.findMany.mockResolvedValue([boarding("2026-12-10", "2026-12-12")]);
+      tx.availability.findMany.mockResolvedValue(blocked);
+      expect((await patchHours(patchRequest({ startTime: "08:00", endTime: "23:00" }), params)).status).toBe(409);
+      expect(tx.booking.update).not.toHaveBeenCalled();
+
+      prismaMock.booking.findUnique.mockResolvedValue(dbBooking());
+      prismaMock.booking.findMany.mockResolvedValue([boarding("2026-12-10", "2026-12-12")]);
+      prismaMock.availability.findMany.mockResolvedValue(blocked);
+      const preview = await previewHours(new NextRequest("http://localhost/api/admin/bookings/booking-1/hours?startTime=08:00&endTime=23:00"), params);
+      expect((await preview.json()).blocker).toContain("Un hébergement est accepté ce jour-là");
+    });
+
     it("un blocage manuel posé après l'acceptation n'empêche pas le changement", async () => {
       tx.booking.findUnique.mockResolvedValue(dbBooking());
       tx.availability.findMany.mockResolvedValue([{ date: new Date("2026-12-12T00:00:00Z"), available: false, maxSlots: 0 }]);
