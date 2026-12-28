@@ -4,7 +4,7 @@ import {
   getBookingDateKeys,
   type AvailabilityBooking,
 } from "@/lib/booking-availability";
-import { findUnavailableDatesInDb, lockCapacityDates } from "@/lib/booking-availability-server";
+import { findUnavailableDatesInDb, hasOtherServiceConflictInDb, lockCapacityDates } from "@/lib/booking-availability-server";
 import { prisma } from "@/lib/db/prisma";
 import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
@@ -153,6 +153,34 @@ export async function claimBookingForConfirmation(bookingId: string) {
       booking: { ...booking, status: "ACCEPTING" as const, updatedAt: new Date() },
       unchanged: false,
     };
+  }, { maxWait: 5_000, timeout: 15_000 });
+}
+
+export type InterruptedAcceptanceOutcome = "CONFIRMED" | "OTHER_SERVICE_CONFLICT" | "UNCHANGED";
+
+/**
+ * Termine une validation interrompue après la capture Stripe (ACCEPTING vers
+ * CONFIRMED), sous les mêmes verrous que les autres acceptations. Si l'autre
+ * service (hébergement face à garderie) prend un des jours, rien n'est modifié :
+ * l'appelant prévient l'équipe, puis libère la demande.
+ */
+export async function confirmInterruptedAcceptance(bookingId: string): Promise<InterruptedAcceptanceOutcome> {
+  return prisma.$transaction(async (tx) => {
+    let booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return "UNCHANGED";
+
+    await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
+
+    // Le statut peut avoir changé pendant l'attente du verrou.
+    booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return "UNCHANGED";
+    if (await hasOtherServiceConflictInDb(tx, booking)) return "OTHER_SERVICE_CONFLICT";
+
+    const confirmed = await tx.booking.updateMany({
+      where: { id: bookingId, status: "ACCEPTING" },
+      data: { status: "CONFIRMED" },
+    });
+    return confirmed.count === 1 ? "CONFIRMED" : "UNCHANGED";
   }, { maxWait: 5_000, timeout: 15_000 });
 }
 

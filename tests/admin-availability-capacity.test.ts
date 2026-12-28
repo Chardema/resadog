@@ -171,7 +171,11 @@ describe("GET /api/admin/availability : jours pleins selon la règle partagée",
 
     const { body } = await get("month=12&year=2026&serviceType=DAY_CARE");
 
-    expect(prismaMock.booking.findMany.mock.calls[0][0].where.serviceType).toEqual({ in: ["DAY_CARE", "BOARDING"] });
+    // L'hébergement compte même terminé, la garderie seulement si elle occupe une place.
+    expect(prismaMock.booking.findMany.mock.calls[0][0].where.OR).toEqual([
+      { status: { in: ["ACCEPTING", "CANCELLING", "CONFIRMED", "IN_PROGRESS"] }, serviceType: { in: ["DAY_CARE", "BOARDING"] } },
+      { status: { in: ["COMPLETED"] }, serviceType: { in: ["BOARDING"] } },
+    ]);
     expect(body.bookedDates).toEqual({});
     expect(body.unavailableDates).toEqual([
       { date: "2026-12-10", reason: "OTHER_SERVICE" },

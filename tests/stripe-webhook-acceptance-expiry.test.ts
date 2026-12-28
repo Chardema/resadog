@@ -7,7 +7,8 @@ const { WEBHOOK_SECRET, flags, prismaMock, txMock, stripeMock, emailMock, invoic
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_dummy";
   const txMock = {
-    booking: { updateMany: vi.fn() },
+    $executeRaw: vi.fn(),
+    booking: { updateMany: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
     payment: { updateMany: vi.fn() },
   };
   return {
@@ -103,6 +104,8 @@ beforeEach(() => {
   prismaMock.booking.updateMany.mockResolvedValue({ count: 1 });
   prismaMock.bookingInstallment.upsert.mockResolvedValue({ id: "inst_1" });
   txMock.booking.updateMany.mockResolvedValue({ count: 1 });
+  txMock.booking.findUnique.mockResolvedValue({ ...depositBooking, status: "ACCEPTING" });
+  txMock.booking.findMany.mockResolvedValue([]);
   txMock.payment.updateMany.mockResolvedValue({ count: 1 });
   stripeMock.paymentMethods.retrieve.mockResolvedValue({ id: "pm_saved", card: { last4: "4242", brand: "visa" } });
   invoiceMock.ensureBookingInvoice.mockResolvedValue(null);
@@ -142,7 +145,7 @@ describe("webhook payment_intent.succeeded : acompte capturé (lot 3)", () => {
   });
 
   it("validation déjà faite par l'équipe : ni échéance ni e-mail en double", async () => {
-    prismaMock.booking.updateMany.mockResolvedValue({ count: 0 });
+    txMock.booking.findUnique.mockResolvedValue(depositBooking);
 
     const response = await post("payment_intent.succeeded", depositIntent);
 

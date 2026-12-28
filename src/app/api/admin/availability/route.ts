@@ -11,7 +11,7 @@ import {
   getOccupiedDateKeys,
   type UnavailableDate,
 } from "@/lib/booking-availability";
-import { CAPACITY_BOOKING_STATUSES, getCapacityServiceTypes } from "@/lib/booking-availability-server";
+import { getCapacityBookingWhere } from "@/lib/booking-availability-server";
 
 const availabilitySchema = z.object({
   date: z.string().datetime(),
@@ -158,9 +158,8 @@ export async function GET(request: Request) {
     if (serviceType && SERVICE_TYPES.includes(serviceType as AppServiceType)) {
       const confirmedBookings = await prisma.booking.findMany({
         where: {
-          status: { in: [...CAPACITY_BOOKING_STATUSES] },
           // Avec le service qui le bloque (hébergement et garderie), pour les jours pleins.
-          serviceType: { in: getCapacityServiceTypes(serviceType) },
+          ...getCapacityBookingWhere(serviceType),
           startDate: { lte: endDate },
           endDate: { gte: startDate },
         },

@@ -53,6 +53,7 @@ function fakeDb(bookings: StoredBooking[], blocks: Block[] = []) {
   type Where = {
     status?: { in?: string[] };
     serviceType?: { in: string[] };
+    OR?: { status: { in: string[] }; serviceType: { in: string[] } }[];
     startDate?: { lte?: Date };
     endDate?: { gte?: Date };
     date?: { gte?: Date; lte?: Date };
@@ -72,6 +73,8 @@ function fakeDb(bookings: StoredBooking[], blocks: Block[] = []) {
         bookings.filter((stored) =>
           (!where.status?.in || where.status.in.includes(stored.status)) &&
           (!where.serviceType || where.serviceType.in.includes(stored.serviceType)) &&
+          (!where.OR || where.OR.some(({ status, serviceType }) =>
+            status.in.includes(stored.status) && serviceType.in.includes(stored.serviceType))) &&
           (!where.startDate?.lte || stored.startDate <= where.startDate.lte) &&
           (!where.endDate?.gte || stored.endDate >= where.endDate.gte)
         ),
@@ -161,6 +164,18 @@ describe("C45 : le calendrier utilise la règle de la vérification de la demand
     expect(isValidEnd(rules, "2027-04-08", "2027-04-10")).toBe(false);
     expect(isValidEnd(rules, "2027-04-08", "2027-04-09")).toBe(true);
     expect(isValidStart(rules, "2027-04-11")).toBe(true);
+  });
+
+  it("garde terminée : le jour reste pris pour l'autre service, pas pour le même", async () => {
+    const db = fakeDb([
+      booking("pension", "BOARDING", "2027-04-10", "2027-04-12", "COMPLETED"),
+      booking("garderie", "DAY_CARE", "2027-04-20", "2027-04-20", "COMPLETED"),
+    ]);
+    const dayCare = await getPublicCalendar(db, "DAY_CARE", TODAY);
+    expect(dayCare.unavailableDates).toEqual(["2027-04-10", "2027-04-11", "2027-04-12"]);
+    const boarding = await getPublicCalendar(db, "BOARDING", TODAY);
+    expect(boarding.unavailableDates).toEqual(["2027-04-20"]);
+    expect(boarding.noDepartureDates).toEqual(["2027-04-20"]);
   });
 
   it("garde à domicile : ni l'hébergement ni la garderie ne la bloquent", async () => {

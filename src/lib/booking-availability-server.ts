@@ -19,6 +19,22 @@ export function getCapacityServiceTypes(serviceType: string): ServiceType[] {
 }
 
 /**
+ * Réservations qui comptent pour `serviceType` : celles qui occupent une date,
+ * et celles de l'autre service même terminées. Hébergement et garderie se
+ * bloquent toute la journée : terminer une garde ne libère pas ce jour pour
+ * l'autre service, mais le libère toujours pour le même service.
+ */
+export function getCapacityBookingWhere(serviceType: string): Prisma.BookingWhereInput {
+  const otherService = getBlockingOtherService(serviceType);
+  return {
+    OR: [
+      { status: { in: [...CAPACITY_BOOKING_STATUSES] }, serviceType: { in: getCapacityServiceTypes(serviceType) } },
+      ...(otherService ? [{ status: { in: ["COMPLETED" as const] }, serviceType: { in: [otherService] } }] : []),
+    ],
+  };
+}
+
+/**
  * Verrous à prendre avant d'accepter une garde sur ces jours. Hébergement et
  * garderie se bloquent l'un l'autre : chacun prend les clés des deux services,
  * dans un ordre unique (tri global) pour éviter tout interblocage.
@@ -37,14 +53,13 @@ export async function lockCapacityDates(tx: Prisma.TransactionClient, serviceTyp
   }
 }
 
-/** Réservations acceptées qui comptent pour la demande : même service et service qui le bloque. */
+/** Réservations qui comptent pour la demande : même service et service qui le bloque. */
 function findCapacityBookings(db: Prisma.TransactionClient, request: AvailabilityRequest, excludeBookingId?: string) {
   const { start, end } = getDateRangeBounds(request.dayKeys);
   return db.booking.findMany({
     where: {
       ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
-      status: { in: [...CAPACITY_BOOKING_STATUSES] },
-      serviceType: { in: getCapacityServiceTypes(request.serviceType) },
+      ...getCapacityBookingWhere(request.serviceType),
       startDate: { lte: end },
       endDate: { gte: start },
     },

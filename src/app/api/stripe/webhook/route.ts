@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { stripe } from "@/lib/stripe/config";
 import {
+  sendBookingAcceptanceConflictAdminEmail,
   sendBookingConfirmationEmail,
   sendBookingRefundCompletedEmail,
   sendBookingRefundFailedAdminEmail,
@@ -13,6 +14,7 @@ import {
   sendSubscriptionRefundCompletedEmail,
 } from "@/lib/email";
 import { ensureBookingInvoice } from "@/lib/booking-invoices";
+import { confirmInterruptedAcceptance, releaseBookingConfirmationClaim } from "@/lib/booking-confirmation";
 import Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
@@ -418,13 +420,17 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     },
   });
 
+  let hasConflict = false;
   for (const bookingId of bookingIds) {
-    const repaired = await prisma.booking.updateMany({
-      where: { id: bookingId, status: "ACCEPTING" },
-      data: { status: "CONFIRMED" },
-    });
+    const outcome = await confirmInterruptedAcceptance(bookingId);
 
-    if (repaired.count === 1) {
+    if (outcome === "OTHER_SERVICE_CONFLICT") {
+      hasConflict = true;
+      await reportAcceptanceConflict(bookingId, paymentIntent);
+      continue;
+    }
+
+    if (outcome === "CONFIRMED") {
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
         include: { client: true, pets: true, pet: true, payment: true },
@@ -455,8 +461,38 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     await creditReferralAfterEvent(bookingId);
   }
 
-  await ensureBookingInvoice(paymentIntent);
+  // La facture part au client : pas avant une réservation confirmée.
+  if (!hasConflict) await ensureBookingInvoice(paymentIntent);
 
+}
+
+/**
+ * Paiement encaissé, mais jour pris par l'autre service (hébergement face à
+ * garderie). L'équipe est prévenue, puis la demande repasse en attente pour
+ * qu'elle puisse la refuser ou l'accepter. Aucun remboursement ni message au
+ * client. L'alerte part avant : si elle échoue, la demande reste ACCEPTING et
+ * le rejeu de Stripe recommence ici (clé d'envoi stable).
+ */
+async function reportAcceptanceConflict(bookingId: string, paymentIntent: Stripe.PaymentIntent) {
+  const booking = await prisma.booking.findUniqueOrThrow({
+    where: { id: bookingId },
+    include: { client: true, pets: true, pet: true },
+  });
+  const details = getBookingEmailDetails(booking);
+  await sendBookingAcceptanceConflictAdminEmail(
+    {
+      bookingId,
+      petName: details.petName,
+      userName: booking.client.name || "Client",
+      userEmail: booking.client.email,
+      startDate: details.startDate,
+      endDate: details.endDate,
+      serviceLabel: details.serviceLabel,
+      capturedAmount: paymentIntent.amount_received / 100,
+    },
+    { idempotencyKey: `booking-acceptance-conflict-${bookingId}` }
+  );
+  await releaseBookingConfirmationClaim(bookingId);
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {

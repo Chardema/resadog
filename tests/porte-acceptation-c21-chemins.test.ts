@@ -10,7 +10,7 @@ const { WEBHOOK_SECRET, prismaMock, txMock, stripeMock, emailMock } = vi.hoisted
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_dummy";
   const txMock = {
-    booking: { updateMany: vi.fn() },
+    booking: { updateMany: vi.fn(), findUnique: vi.fn() },
     payment: { update: vi.fn(), updateMany: vi.fn() },
   };
   return {
@@ -97,10 +97,8 @@ beforeEach(() => {
 
 describe("webhook payment_intent.succeeded : répare seulement ACCEPTING", () => {
   it("une demande PENDING (capture faite hors du site) ne passe jamais en CONFIRMED", async () => {
-    // Aucune ligne ACCEPTING : la réparation ne trouve rien.
-    prismaMock.booking.updateMany.mockImplementation(async ({ where }: { where: { status?: string } }) => ({
-      count: where.status === "ACCEPTING" ? 0 : 1,
-    }));
+    // Demande restée PENDING : la réparation s'arrête avant toute écriture.
+    txMock.booking.findUnique.mockResolvedValue(incompleteBooking);
     const body = JSON.stringify({
       id: "evt_pi_succeeded",
       object: "event",
@@ -115,9 +113,8 @@ describe("webhook payment_intent.succeeded : répare seulement ACCEPTING", () =>
     }));
 
     expect(response.status).toBe(200);
-    const confirmations = confirmedTransitions();
-    expect(confirmations).toHaveLength(1);
-    expect(confirmations[0][0].where).toEqual({ id: "booking_1", status: "ACCEPTING" });
+    expect(txMock.booking.findUnique).toHaveBeenCalled();
+    expect(confirmedTransitions()).toHaveLength(0);
     expect(emailMock.sendBookingConfirmationEmail).not.toHaveBeenCalled();
     expect(stripeMock.paymentIntents.capture).not.toHaveBeenCalled();
   });

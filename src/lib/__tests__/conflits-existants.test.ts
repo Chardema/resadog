@@ -58,6 +58,19 @@ describe("repérage des réservations acceptées en conflit", () => {
     ]);
   });
 
+  it("une garde terminée compte face à l'autre service seulement, sans être listée elle-même", () => {
+    expect(findExistingConflicts(
+      [
+        accepted("garderie", "DAY_CARE", "2027-03-12", "2027-03-12"),
+        accepted("suivante", "BOARDING", "2027-03-10", "2027-03-11"),
+      ],
+      new Map(),
+      [accepted("terminee", "BOARDING", "2027-03-10", "2027-03-12")]
+    )).toEqual([
+      { bookingId: "garderie", serviceType: "DAY_CARE", date: "2027-03-12", reason: "OTHER_SERVICE", withBookingIds: ["terminee"] },
+    ]);
+  });
+
   it("ignore les autres services différents", () => {
     expect(findExistingConflicts([
       accepted("pension", "BOARDING", "2027-03-10", "2027-03-14"),

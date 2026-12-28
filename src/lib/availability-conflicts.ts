@@ -28,19 +28,24 @@ export type ExistingConflict = {
  * d'un même service, hébergement et garderie le même jour, blocages manuels).
  * Un jour bloqué à la main et pris par l'autre service donne deux lignes.
  * Les réservations passées en entrée doivent être les réservations acceptées ;
- * rien n'est modifié.
+ * les réservations terminées, à part, ne comptent que face à l'autre service.
+ * Rien n'est modifié.
  */
 export function findExistingConflicts(
   bookings: AvailabilityBooking[],
-  availabilitiesByService: Map<string, AvailabilityBlock[]> = new Map()
+  availabilitiesByService: Map<string, AvailabilityBlock[]> = new Map(),
+  completedBookings: AvailabilityBooking[] = []
 ): ExistingConflict[] {
   const conflicts: ExistingConflict[] = [];
 
   for (const booking of bookings) {
     const otherService = getBlockingOtherService(booking.serviceType);
-    const others = bookings.filter((other) =>
-      other.id !== booking.id && (other.serviceType === booking.serviceType || other.serviceType === otherService)
-    );
+    const others = [
+      ...bookings.filter((other) =>
+        other.id !== booking.id && (other.serviceType === booking.serviceType || other.serviceType === otherService)
+      ),
+      ...completedBookings.filter((other) => other.serviceType === otherService),
+    ];
     const request = getAvailabilityRequest(booking);
     const unavailable = findUnavailableDates(request, others, availabilitiesByService.get(booking.serviceType) || []);
 
