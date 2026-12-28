@@ -14,9 +14,9 @@ import {
   sendSubscriptionRefundCompletedEmail,
 } from "@/lib/email";
 import { ensureBookingInvoice } from "@/lib/booking-invoices";
-import { confirmInterruptedAcceptance, releaseBookingConfirmationClaim } from "@/lib/booking-confirmation";
+import { confirmInterruptedAcceptance, releaseBookingConfirmationClaim, STALE_ACCEPTING_MS } from "@/lib/booking-confirmation";
 import Stripe from "stripe";
-import { Prisma } from "@prisma/client";
+import { Prisma, type BookingStatus } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { awardBookingLoyalty } from "@/lib/loyalty-ledger";
 import { creditReferralAfterEvent } from "@/lib/parrainage-server";
@@ -420,17 +420,15 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     },
   });
 
-  let hasConflict = false;
   for (const bookingId of bookingIds) {
-    const outcome = await confirmInterruptedAcceptance(bookingId);
+    const acceptance = await confirmInterruptedAcceptance(bookingId);
 
-    if (outcome === "OTHER_SERVICE_CONFLICT") {
-      hasConflict = true;
-      await reportAcceptanceConflict(bookingId, paymentIntent);
+    if (acceptance.outcome === "OTHER_SERVICE_CONFLICT") {
+      await reportAcceptanceConflict(bookingId, paymentIntent, acceptance.claimedAt);
       continue;
     }
 
-    if (outcome === "CONFIRMED") {
+    if (acceptance.outcome === "CONFIRMED") {
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
         include: { client: true, pets: true, pet: true, payment: true },
@@ -461,9 +459,20 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     await creditReferralAfterEvent(bookingId);
   }
 
-  // La facture part au client : pas avant une réservation confirmée.
-  if (!hasConflict) await ensureBookingInvoice(paymentIntent);
+  // La facture part au client : pas avant une réservation confirmée. Statut relu
+  // en base : un rejeu après un conflit trouve la demande en attente.
+  if (await areBookingsConfirmed(bookingIds)) await ensureBookingInvoice(paymentIntent);
 
+}
+
+// IN_PROGRESS et COMPLETED : webhook rejoué après le début de la garde.
+const CONFIRMED_BOOKING_STATUSES: BookingStatus[] = ["CONFIRMED", "IN_PROGRESS", "COMPLETED"];
+
+async function areBookingsConfirmed(bookingIds: string[]) {
+  const bookings = await Promise.all(bookingIds.map((id) =>
+    prisma.booking.findUnique({ where: { id }, select: { status: true } })
+  ));
+  return bookings.every((booking) => booking && CONFIRMED_BOOKING_STATUSES.includes(booking.status));
 }
 
 /**
@@ -471,9 +480,10 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
  * garderie). L'équipe est prévenue, puis la demande repasse en attente pour
  * qu'elle puisse la refuser ou l'accepter. Aucun remboursement ni message au
  * client. L'alerte part avant : si elle échoue, la demande reste ACCEPTING et
- * le rejeu de Stripe recommence ici (clé d'envoi stable).
+ * le rejeu de Stripe recommence ici (clé d'envoi stable). Une acceptation
+ * relancée par l'équipe pendant l'envoi garde sa prise (`claimedAt`).
  */
-async function reportAcceptanceConflict(bookingId: string, paymentIntent: Stripe.PaymentIntent) {
+async function reportAcceptanceConflict(bookingId: string, paymentIntent: Stripe.PaymentIntent, claimedAt: Date) {
   const booking = await prisma.booking.findUniqueOrThrow({
     where: { id: bookingId },
     include: { client: true, pets: true, pet: true },
@@ -492,7 +502,7 @@ async function reportAcceptanceConflict(bookingId: string, paymentIntent: Stripe
     },
     { idempotencyKey: `booking-acceptance-conflict-${bookingId}` }
   );
-  await releaseBookingConfirmationClaim(bookingId);
+  await releaseBookingConfirmationClaim(bookingId, claimedAt);
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
@@ -534,8 +544,15 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
 
   const bookingIds = getBookingIds(paymentIntent.metadata);
   if (bookingIds.length > 0) {
+    // Échec reçu en retard (premier essai de carte refusé, puis autorisation) :
+    // l'acceptation en cours garde sa prise et la libère elle-même si la capture
+    // échoue. Seule une prise abandonnée est libérée ici.
     await prisma.booking.updateMany({
-      where: { id: { in: bookingIds }, status: "ACCEPTING" },
+      where: {
+        id: { in: bookingIds },
+        status: "ACCEPTING",
+        updatedAt: { lte: new Date(Date.now() - STALE_ACCEPTING_MS) },
+      },
       data: { status: "PENDING" },
     });
   }

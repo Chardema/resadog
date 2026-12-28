@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 // Validation interrompue après la capture Stripe : le webhook la termine, sauf
 // si un hébergement et une garderie tombent le même jour. Stripe simulé (seule
 // la vérification de signature est réelle, locale), réservations en mémoire.
-type Stored = Record<string, unknown> & { id: string; status: string; serviceType: string; startDate: Date; endDate: Date };
+type Stored = Record<string, unknown> & { id: string; status: string; serviceType: string; startDate: Date; endDate: Date; updatedAt: Date };
 
 const { WEBHOOK_SECRET, store, locks, prismaMock, emailMock, invoiceMock, loyaltyMock, refundMock } = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
@@ -18,10 +18,13 @@ const { WEBHOOK_SECRET, store, locks, prismaMock, emailMock, invoiceMock, loyalt
     bookingInstallment: { upsert: vi.fn() },
     user: { update: vi.fn() },
     booking: {
-      updateMany: vi.fn(async ({ where, data }: { where: { id: string | { in: string[] }; status?: string }; data: object }) => {
+      updateMany: vi.fn(async ({ where, data }: { where: { id: string | { in: string[] }; status?: string; updatedAt?: Date | { lte: Date } }; data: object }) => {
         const ids = typeof where.id === "string" ? [where.id] : where.id.in;
-        const rows = store.bookings.filter((row) => ids.includes(row.id) && (!where.status || row.status === where.status));
-        rows.forEach((row) => Object.assign(row, data));
+        const rows = store.bookings.filter((row) => ids.includes(row.id) && (!where.status || row.status === where.status) && (
+          !where.updatedAt || (where.updatedAt instanceof Date ? +row.updatedAt === +where.updatedAt : row.updatedAt <= where.updatedAt.lte)
+        ));
+        // Comme @updatedAt : chaque écriture change la date.
+        rows.forEach((row) => Object.assign(row, data, { updatedAt: new Date(Math.max(Date.now(), +row.updatedAt + 1)) }));
         return { count: rows.length };
       }),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
@@ -81,7 +84,7 @@ vi.mock("@/lib/extra-night-server", async (importOriginal) => ({
 import { POST } from "@/app/api/stripe/webhook/route";
 
 const booking = (id: string, serviceType: string, start: string, end: string, status: string, extra: object = {}): Stored => ({
-  id, serviceType, status,
+  id, serviceType, status, updatedAt: new Date(),
   startDate: new Date(`${start}T00:00:00.000Z`), endDate: new Date(`${end}T00:00:00.000Z`),
   startTime: "08:00", endTime: "18:00", specialRequests: null, totalPrice: 50, paymentPlan: "FULL", clientId: "user_1",
   client: { email: "client@example.test", name: "Client" }, pets: [{ name: "Rex" }], pet: null,
@@ -89,16 +92,18 @@ const booking = (id: string, serviceType: string, start: string, end: string, st
   ...extra,
 });
 
-const paymentSucceeded = (eventId = "evt_1") => {
+const paymentEvent = (type: string, status: string, eventId: string) => {
   const body = JSON.stringify({
-    id: eventId, object: "event", type: "payment_intent.succeeded",
-    data: { object: { id: "pi_1", object: "payment_intent", status: "succeeded", amount_received: 5000, payment_method: null, metadata: { bookingIds: "payee" } } },
+    id: eventId, object: "event", type,
+    data: { object: { id: "pi_1", object: "payment_intent", status, amount_received: 5000, payment_method: null, metadata: { bookingIds: "payee" } } },
   });
   return POST(new NextRequest("http://localhost/api/stripe/webhook", {
     method: "POST", body,
     headers: { "stripe-signature": Stripe.webhooks.generateTestHeaderString({ payload: body, secret: WEBHOOK_SECRET }) },
   }));
 };
+const paymentSucceeded = (eventId = "evt_1") => paymentEvent("payment_intent.succeeded", "succeeded", eventId);
+const paymentFailed = () => paymentEvent("payment_intent.payment_failed", "requires_payment_method", "evt_failed");
 const paidStatus = () => store.bookings.find(({ id }) => id === "payee")!.status;
 
 beforeEach(() => {
@@ -150,7 +155,7 @@ describe("payment_intent.succeeded : hébergement et garderie le même jour", ()
     expect(emailMock.sendBookingAcceptanceConflictAdminEmail).toHaveBeenCalledTimes(1);
   });
 
-  it("rejeu de Stripe : ni confirmation, ni seconde alerte, même si le jour s'est libéré", async () => {
+  it("rejeu de Stripe : ni confirmation, ni facture, ni seconde alerte, même si le jour s'est libéré", async () => {
     store.bookings = [booking("payee", "DAY_CARE", "2027-03-12", "2027-03-12", "ACCEPTING"), booking("sejour", "BOARDING", "2027-03-10", "2027-03-12", "CONFIRMED")];
     await paymentSucceeded();
     store.bookings[1].status = "CANCELLED";
@@ -160,6 +165,33 @@ describe("payment_intent.succeeded : hébergement et garderie le même jour", ()
     expect(paidStatus()).toBe("PENDING");
     expect(emailMock.sendBookingAcceptanceConflictAdminEmail).toHaveBeenCalledTimes(1);
     expect(emailMock.sendBookingConfirmationEmail).not.toHaveBeenCalled();
+    expect(invoiceMock.ensureBookingInvoice).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["PENDING", 0], ["CANCELLING", 0], ["CANCELLED", 0], ["EXPIRED", 0],
+    ["CONFIRMED", 1], ["IN_PROGRESS", 1], ["COMPLETED", 1],
+  ])("facture selon le statut en base : %s, %i envoi", async (status, invoices) => {
+    store.bookings = [booking("payee", "DAY_CARE", "2027-03-12", "2027-03-12", status)];
+
+    expect((await paymentSucceeded()).status).toBe(200);
+
+    expect(paidStatus()).toBe(status);
+    expect(invoiceMock.ensureBookingInvoice).toHaveBeenCalledTimes(invoices);
+  });
+
+  it("acceptation relancée par l'équipe pendant l'alerte : sa prise n'est pas libérée", async () => {
+    store.bookings = [booking("payee", "DAY_CARE", "2027-03-12", "2027-03-12", "ACCEPTING"), booking("sejour", "BOARDING", "2027-03-10", "2027-03-12", "CONFIRMED")];
+    emailMock.sendBookingAcceptanceConflictAdminEmail.mockImplementationOnce(async () => {
+      // Demande libérée par un autre rejeu, puis reprise par la route d'acceptation.
+      await prismaMock.booking.updateMany({ where: { id: "payee" }, data: { status: "PENDING" } });
+      await prismaMock.booking.updateMany({ where: { id: "payee" }, data: { status: "ACCEPTING" } });
+    });
+
+    expect((await paymentSucceeded()).status).toBe(200);
+
+    expect(paidStatus()).toBe("ACCEPTING");
+    expect(invoiceMock.ensureBookingInvoice).not.toHaveBeenCalled();
   });
 
   it("alerte en échec : 500 et demande inchangée, le rejeu renvoie l'alerte avec la même clé", async () => {
@@ -187,5 +219,23 @@ describe("payment_intent.succeeded : hébergement et garderie le même jour", ()
     expect(emailMock.sendBookingConfirmationEmail).toHaveBeenCalledTimes(1);
     expect(invoiceMock.ensureBookingInvoice).toHaveBeenCalled();
     expect(emailMock.sendBookingAcceptanceConflictAdminEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("payment_intent.payment_failed : prise d'acceptation", () => {
+  it("échec reçu en retard pendant une acceptation : la prise reste en place", async () => {
+    store.bookings = [booking("payee", "DAY_CARE", "2027-03-12", "2027-03-12", "ACCEPTING")];
+
+    expect((await paymentFailed()).status).toBe(200);
+
+    expect(paidStatus()).toBe("ACCEPTING");
+  });
+
+  it("prise abandonnée depuis plus de 10 minutes : la demande repasse en attente", async () => {
+    store.bookings = [booking("payee", "DAY_CARE", "2027-03-12", "2027-03-12", "ACCEPTING", { updatedAt: new Date(Date.now() - 11 * 60 * 1000) })];
+
+    expect((await paymentFailed()).status).toBe(200);
+
+    expect(paidStatus()).toBe("PENDING");
   });
 });

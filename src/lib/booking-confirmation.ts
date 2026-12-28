@@ -32,6 +32,9 @@ export class BookingConfirmationError extends Error {
   }
 }
 
+/** Au-delà, une prise ACCEPTING est considérée comme abandonnée. */
+export const STALE_ACCEPTING_MS = 10 * 60 * 1000;
+
 /**
  * Réserve atomiquement la capacité avant d'appeler Stripe. Les advisory locks
  * sérialisent les confirmations pour chaque couple service/date (hébergement et
@@ -52,7 +55,7 @@ export async function claimBookingForConfirmation(bookingId: string) {
       return { booking, unchanged: true };
     }
 
-    const staleAcceptingBefore = new Date(Date.now() - 10 * 60 * 1000);
+    const staleAcceptingBefore = new Date(Date.now() - STALE_ACCEPTING_MS);
     const isRecoverableAccepting =
       booking.status === "ACCEPTING" && booking.updatedAt <= staleAcceptingBefore;
 
@@ -156,37 +159,46 @@ export async function claimBookingForConfirmation(bookingId: string) {
   }, { maxWait: 5_000, timeout: 15_000 });
 }
 
-export type InterruptedAcceptanceOutcome = "CONFIRMED" | "OTHER_SERVICE_CONFLICT" | "UNCHANGED";
+export type InterruptedAcceptanceResult =
+  | { outcome: "CONFIRMED" | "UNCHANGED" }
+  | { outcome: "OTHER_SERVICE_CONFLICT"; claimedAt: Date };
 
 /**
  * Termine une validation interrompue après la capture Stripe (ACCEPTING vers
  * CONFIRMED), sous les mêmes verrous que les autres acceptations. Si l'autre
  * service (hébergement face à garderie) prend un des jours, rien n'est modifié :
- * l'appelant prévient l'équipe, puis libère la demande.
+ * l'appelant prévient l'équipe, puis libère la demande avec `claimedAt`, qui
+ * désigne la prise constatée sous le verrou.
  */
-export async function confirmInterruptedAcceptance(bookingId: string): Promise<InterruptedAcceptanceOutcome> {
+export async function confirmInterruptedAcceptance(bookingId: string): Promise<InterruptedAcceptanceResult> {
   return prisma.$transaction(async (tx) => {
     let booking = await tx.booking.findUnique({ where: { id: bookingId } });
-    if (booking?.status !== "ACCEPTING") return "UNCHANGED";
+    if (booking?.status !== "ACCEPTING") return { outcome: "UNCHANGED" };
 
     await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
 
     // Le statut peut avoir changé pendant l'attente du verrou.
     booking = await tx.booking.findUnique({ where: { id: bookingId } });
-    if (booking?.status !== "ACCEPTING") return "UNCHANGED";
-    if (await hasOtherServiceConflictInDb(tx, booking)) return "OTHER_SERVICE_CONFLICT";
+    if (booking?.status !== "ACCEPTING") return { outcome: "UNCHANGED" };
+    if (await hasOtherServiceConflictInDb(tx, booking)) {
+      return { outcome: "OTHER_SERVICE_CONFLICT", claimedAt: booking.updatedAt };
+    }
 
     const confirmed = await tx.booking.updateMany({
       where: { id: bookingId, status: "ACCEPTING" },
       data: { status: "CONFIRMED" },
     });
-    return confirmed.count === 1 ? "CONFIRMED" : "UNCHANGED";
+    return { outcome: confirmed.count === 1 ? "CONFIRMED" : "UNCHANGED" };
   }, { maxWait: 5_000, timeout: 15_000 });
 }
 
-export async function releaseBookingConfirmationClaim(bookingId: string) {
+/**
+ * Rend la demande à l'équipe. Avec `claimedAt`, seule cette prise est libérée :
+ * une acceptation relancée entre-temps garde la sienne.
+ */
+export async function releaseBookingConfirmationClaim(bookingId: string, claimedAt?: Date) {
   await prisma.booking.updateMany({
-    where: { id: bookingId, status: "ACCEPTING" },
+    where: { id: bookingId, status: "ACCEPTING", ...(claimedAt ? { updatedAt: claimedAt } : {}) },
     data: { status: "PENDING" },
   });
 }

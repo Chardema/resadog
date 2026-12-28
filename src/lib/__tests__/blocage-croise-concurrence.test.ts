@@ -9,7 +9,7 @@ import type Stripe from "stripe";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getBookingDateKeys } from "@/lib/booking-availability";
 import { lockCapacityDates } from "@/lib/booking-availability-server";
-import { assertBookingCapacity, claimBookingForConfirmation, confirmInterruptedAcceptance } from "@/lib/booking-confirmation";
+import { assertBookingCapacity, claimBookingForConfirmation, confirmInterruptedAcceptance, releaseBookingConfirmationClaim } from "@/lib/booking-confirmation";
 import { handleHoursGapCheckoutCompleted } from "@/lib/day-care-hours-gap";
 import { prisma } from "@/lib/db/prisma";
 
@@ -152,7 +152,7 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("acceptations simultanées, h
     await prisma.booking.update({ where: { id: dayCare }, data: { status: "ACCEPTING" } });
 
     let settled = false;
-    let repair: Promise<string> | undefined;
+    let repair: ReturnType<typeof confirmInterruptedAcceptance> | undefined;
     await prisma.$transaction(async (tx) => {
       await lockCapacityDates(tx, boarding.serviceType, getBookingDateKeys(boarding));
       await tx.booking.update({ where: { id: boarding.id }, data: { status: "CONFIRMED" } });
@@ -160,12 +160,31 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("acceptations simultanées, h
       await new Promise((resolve) => setTimeout(resolve, 500));
       expect(settled).toBe(false);
     });
-    expect(await repair).toBe("OTHER_SERVICE_CONFLICT");
+    expect(await repair).toMatchObject({ outcome: "OTHER_SERVICE_CONFLICT" });
     expect((await prisma.booking.findUniqueOrThrow({ where: { id: dayCare } })).status).toBe("ACCEPTING");
 
     await prisma.booking.update({ where: { id: boarding.id }, data: { status: "CANCELLED" } });
-    expect(await confirmInterruptedAcceptance(dayCare)).toBe("CONFIRMED");
-    expect(await confirmInterruptedAcceptance(dayCare)).toBe("UNCHANGED");
+    expect(await confirmInterruptedAcceptance(dayCare)).toEqual({ outcome: "CONFIRMED" });
+    expect(await confirmInterruptedAcceptance(dayCare)).toEqual({ outcome: "UNCHANGED" });
+  });
+
+  it("conflit constaté par le webhook : ne libère que cette prise, pas celle relancée par l'équipe", async () => {
+    const boarding = await createRequest("BOARDING", "2035-03-10", "2035-03-12");
+    const dayCare = await createRequest("DAY_CARE", "2035-03-12", "2035-03-12");
+    const status = async () => (await prisma.booking.findUniqueOrThrow({ where: { id: dayCare } })).status;
+    await prisma.booking.update({ where: { id: boarding }, data: { status: "CONFIRMED" } });
+    await prisma.booking.update({ where: { id: dayCare }, data: { status: "ACCEPTING" } });
+    const conflict = await confirmInterruptedAcceptance(dayCare);
+    if (conflict.outcome !== "OTHER_SERVICE_CONFLICT") throw new Error(conflict.outcome);
+
+    // Un autre rejeu libère la demande, le jour se libère, l'équipe accepte de nouveau.
+    await releaseBookingConfirmationClaim(dayCare, conflict.claimedAt);
+    expect(await status()).toBe("PENDING");
+    await prisma.booking.update({ where: { id: boarding }, data: { status: "CANCELLED" } });
+    expect(await acceptTogether(dayCare)).toEqual(["ACCEPTED"]);
+
+    await releaseBookingConfirmationClaim(dayCare, conflict.claimedAt);
+    expect(await status()).toBe("ACCEPTING");
   });
 
   it("les deux passent sans jour commun, et avec une garde à domicile", async () => {
