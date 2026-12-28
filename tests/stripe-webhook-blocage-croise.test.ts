@@ -180,18 +180,37 @@ describe("payment_intent.succeeded : hébergement et garderie le même jour", ()
     expect(invoiceMock.ensureBookingInvoice).toHaveBeenCalledTimes(invoices);
   });
 
-  it("acceptation relancée par l'équipe pendant l'alerte : sa prise n'est pas libérée", async () => {
+  it("écriture ordinaire pendant l'alerte (plan d'acompte) : la demande est quand même libérée", async () => {
     store.bookings = [booking("payee", "DAY_CARE", "2027-03-12", "2027-03-12", "ACCEPTING"), booking("sejour", "BOARDING", "2027-03-10", "2027-03-12", "CONFIRMED")];
     emailMock.sendBookingAcceptanceConflictAdminEmail.mockImplementationOnce(async () => {
-      // Demande libérée par un autre rejeu, puis reprise par la route d'acceptation.
-      await prismaMock.booking.updateMany({ where: { id: "payee" }, data: { status: "PENDING" } });
-      await prismaMock.booking.updateMany({ where: { id: "payee" }, data: { status: "ACCEPTING" } });
+      await prismaMock.booking.updateMany({ where: { id: "payee" }, data: { paymentPlan: "DEPOSIT_BALANCE", depositAmount: 15 } });
     });
 
     expect((await paymentSucceeded()).status).toBe(200);
 
+    expect(paidStatus()).toBe("PENDING");
+    expect(invoiceMock.ensureBookingInvoice).not.toHaveBeenCalled();
+  });
+
+  it("acceptation relancée par l'équipe pendant l'alerte : sa prise n'est pas libérée, Stripe rejoue", async () => {
+    store.bookings = [booking("payee", "DAY_CARE", "2027-03-12", "2027-03-12", "ACCEPTING"), booking("sejour", "BOARDING", "2027-03-10", "2027-03-12", "CONFIRMED")];
+    emailMock.sendBookingAcceptanceConflictAdminEmail.mockImplementationOnce(async () => {
+      // Demande libérée par un autre rejeu, jour libéré, puis reprise par la route d'acceptation.
+      await prismaMock.booking.updateMany({ where: { id: "payee" }, data: { status: "PENDING" } });
+      await prismaMock.booking.updateMany({ where: { id: "sejour" }, data: { status: "CANCELLED" } });
+      await prismaMock.booking.updateMany({ where: { id: "payee" }, data: { status: "ACCEPTING" } });
+    });
+
+    expect((await paymentSucceeded()).status).toBe(500);
+
     expect(paidStatus()).toBe("ACCEPTING");
     expect(invoiceMock.ensureBookingInvoice).not.toHaveBeenCalled();
+    expect(prismaMock.stripeWebhookEvent.deleteMany).toHaveBeenCalled();
+
+    // Rejeu : une acceptation restée interrompue est terminée, jamais bloquée.
+    expect((await paymentSucceeded()).status).toBe(200);
+    expect(paidStatus()).toBe("CONFIRMED");
+    expect(emailMock.sendBookingAcceptanceConflictAdminEmail).toHaveBeenCalledTimes(1);
   });
 
   it("alerte en échec : 500 et demande inchangée, le rejeu renvoie l'alerte avec la même clé", async () => {

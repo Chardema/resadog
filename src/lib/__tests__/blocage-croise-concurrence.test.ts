@@ -187,6 +187,21 @@ describe.skipIf(process.env.AUTH_DB_TESTS !== "1")("acceptations simultanées, h
     expect(await status()).toBe("ACCEPTING");
   });
 
+  it("conflit constaté par le webhook, puis écriture ordinaire : la prise est quand même libérée", async () => {
+    const boarding = await createRequest("BOARDING", "2035-03-10", "2035-03-12");
+    const dayCare = await createRequest("DAY_CARE", "2035-03-12", "2035-03-12");
+    await prisma.booking.update({ where: { id: boarding }, data: { status: "CONFIRMED" } });
+    await prisma.booking.update({ where: { id: dayCare }, data: { status: "ACCEPTING" } });
+    const conflict = await confirmInterruptedAcceptance(dayCare);
+    if (conflict.outcome !== "OTHER_SERVICE_CONFLICT") throw new Error(conflict.outcome);
+
+    await prisma.booking.update({ where: { id: dayCare }, data: { paymentPlan: "DEPOSIT_BALANCE", depositAmount: 15 } });
+
+    expect(await releaseBookingConfirmationClaim(dayCare, conflict.claimedAt)).toBe("RELEASED");
+    expect((await prisma.booking.findUniqueOrThrow({ where: { id: dayCare } })).status).toBe("PENDING");
+    expect(await releaseBookingConfirmationClaim(dayCare, conflict.claimedAt)).toBe("NOT_ACCEPTING");
+  });
+
   it("les deux passent sans jour commun, et avec une garde à domicile", async () => {
     expect(await acceptTogether(
       await createRequest("BOARDING", "2035-03-10", "2035-03-12"),

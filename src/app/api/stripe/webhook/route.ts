@@ -481,7 +481,8 @@ async function areBookingsConfirmed(bookingIds: string[]) {
  * qu'elle puisse la refuser ou l'accepter. Aucun remboursement ni message au
  * client. L'alerte part avant : si elle échoue, la demande reste ACCEPTING et
  * le rejeu de Stripe recommence ici (clé d'envoi stable). Une acceptation
- * relancée par l'équipe pendant l'envoi garde sa prise (`claimedAt`).
+ * relancée par l'équipe pendant l'envoi garde sa prise (`claimedAt`) ; le rejeu
+ * vérifie alors qu'elle aboutit.
  */
 async function reportAcceptanceConflict(bookingId: string, paymentIntent: Stripe.PaymentIntent, claimedAt: Date) {
   const booking = await prisma.booking.findUniqueOrThrow({
@@ -502,7 +503,10 @@ async function reportAcceptanceConflict(bookingId: string, paymentIntent: Stripe
     },
     { idempotencyKey: `booking-acceptance-conflict-${bookingId}` }
   );
-  await releaseBookingConfirmationClaim(bookingId, claimedAt);
+  if (await releaseBookingConfirmationClaim(bookingId, claimedAt) === "KEPT") {
+    // Conflit disparu, demande toujours ACCEPTING : Stripe doit rejouer.
+    throw new Error(`Prise ACCEPTING maintenue, rejeu requis : ${bookingId}`);
+  }
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {

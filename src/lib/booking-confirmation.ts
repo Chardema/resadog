@@ -192,15 +192,44 @@ export async function confirmInterruptedAcceptance(bookingId: string): Promise<I
   }, { maxWait: 5_000, timeout: 15_000 });
 }
 
+/** KEPT : la demande est toujours ACCEPTING, l'appelant doit faire rejouer le contrôle. */
+export type ReleaseClaimResult = "RELEASED" | "NOT_ACCEPTING" | "KEPT";
+
 /**
- * Rend la demande à l'équipe. Avec `claimedAt`, seule cette prise est libérée :
- * une acceptation relancée entre-temps garde la sienne.
+ * Rend la demande à l'équipe. Sans `claimedAt`, l'appelant détient la prise :
+ * elle est libérée quoi qu'il arrive. Avec `claimedAt` (conflit constaté par
+ * `confirmInterruptedAcceptance`), une acceptation relancée entre-temps garde la
+ * sienne.
+ *
+ * `updatedAt` change aussi à chaque écriture ordinaire : une date différente ne
+ * prouve pas une nouvelle prise. Le conflit, relu sous les mêmes verrous que
+ * l'acceptation, tranche : aucune prise n'est accordée tant qu'il existe. S'il a
+ * disparu, le doute profite à la prise (KEPT).
  */
-export async function releaseBookingConfirmationClaim(bookingId: string, claimedAt?: Date) {
-  await prisma.booking.updateMany({
-    where: { id: bookingId, status: "ACCEPTING", ...(claimedAt ? { updatedAt: claimedAt } : {}) },
-    data: { status: "PENDING" },
-  });
+export async function releaseBookingConfirmationClaim(bookingId: string, claimedAt?: Date): Promise<ReleaseClaimResult> {
+  const release = async (db: Prisma.TransactionClient): Promise<ReleaseClaimResult> => {
+    const released = await db.booking.updateMany({
+      where: { id: bookingId, status: "ACCEPTING" },
+      data: { status: "PENDING" },
+    });
+    return released.count === 1 ? "RELEASED" : "NOT_ACCEPTING";
+  };
+  if (!claimedAt) return release(prisma);
+
+  return prisma.$transaction(async (tx) => {
+    let booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return "NOT_ACCEPTING";
+
+    await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
+
+    // La demande peut avoir changé pendant l'attente du verrou.
+    booking = await tx.booking.findUnique({ where: { id: bookingId } });
+    if (booking?.status !== "ACCEPTING") return "NOT_ACCEPTING";
+
+    const sameClaim = booking.updatedAt.getTime() === claimedAt.getTime();
+    if (!sameClaim && !(await hasOtherServiceConflictInDb(tx, booking))) return "KEPT";
+    return release(tx);
+  }, { maxWait: 5_000, timeout: 15_000 });
 }
 
 /**
