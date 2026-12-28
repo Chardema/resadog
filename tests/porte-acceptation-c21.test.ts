@@ -46,7 +46,10 @@ vi.mock("@/lib/stripe/config", () => ({ stripe: stripeMock }));
 vi.mock("@/lib/email", () => emailMock);
 vi.mock("@/lib/loyalty-ledger", () => ({ awardBookingLoyalty: vi.fn(), reverseBookingLoyalty: vi.fn() }));
 vi.mock("@/lib/complete-bookings", () => ({ completeBookings: vi.fn() }));
-vi.mock("@/lib/booking-availability-server", () => ({ findUnavailableDatesInDb: vi.fn(async () => []) }));
+vi.mock("@/lib/booking-availability-server", async (original) => ({
+  ...(await original<object>()),
+  findUnavailableDatesInDb: vi.fn(async () => []),
+}));
 vi.mock("@/lib/first-booking-offer", () => ({
   FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE: "Offre déjà utilisée",
   findFirstBookingConflictForAcceptance: vi.fn(async () => null),

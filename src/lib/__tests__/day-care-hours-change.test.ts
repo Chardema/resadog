@@ -4,13 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockAuth, mockTransaction, tx, prismaMock, mockSendHoursEmail, mockSendGapEmail } = vi.hoisted(() => {
   const tx = {
     $queryRaw: vi.fn(),
-    booking: { findUnique: vi.fn(), update: vi.fn() },
+    $executeRaw: vi.fn(),
+    availability: { findMany: vi.fn() },
+    booking: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     bookingHoursChange: { create: vi.fn() },
     bookingHoursProposal: { findFirst: vi.fn(), create: vi.fn() },
   };
   const prismaMock = {
     $transaction: vi.fn(),
-    booking: { findUnique: vi.fn() },
+    availability: { findMany: vi.fn() },
+    booking: { findUnique: vi.fn(), findMany: vi.fn() },
     bookingHoursChange: { update: vi.fn() },
     bookingHoursProposal: { findFirst: vi.fn(), findMany: vi.fn(), findUnique: vi.fn() },
   };
@@ -136,7 +139,49 @@ describe("route de l'équipe /api/admin/bookings/[id]/hours", () => {
     tx.bookingHoursProposal.findFirst.mockResolvedValue(null);
     prismaMock.bookingHoursProposal.findFirst.mockResolvedValue(null);
     prismaMock.bookingHoursProposal.findMany.mockResolvedValue([]);
+    for (const client of [tx, prismaMock]) {
+      client.availability.findMany.mockResolvedValue([]);
+      client.booking.findMany.mockResolvedValue([]);
+    }
     mockSendHoursEmail.mockResolvedValue({ id: "email-1" });
+  });
+
+  describe("hébergement accepté le même jour", () => {
+    const boarding = (start: string, end: string) => ({
+      id: "sejour", serviceType: "BOARDING", startDate: new Date(`${start}T00:00:00Z`), endDate: new Date(`${end}T00:00:00Z`),
+      startTime: null, endTime: null, specialRequests: null,
+    });
+
+    it.each([
+      ["arrivée", "2026-12-12", "2026-12-14"],
+      ["départ", "2026-12-10", "2026-12-12"],
+    ])("jour de l'%s : refus sous verrou, rien n'est modifié", async (_label, start, end) => {
+      tx.booking.findUnique.mockResolvedValue(dbBooking());
+      tx.booking.findMany.mockResolvedValue([boarding(start, end)]);
+      const response = await patchHours(patchRequest({ startTime: "08:00", endTime: "23:00" }), params);
+
+      expect(response.status).toBe(409);
+      expect(JSON.stringify(await response.json())).toContain("Un hébergement est accepté ce jour-là");
+      expect(tx.$executeRaw.mock.calls.map(([, key]) => key)).toEqual([
+        "booking-confirmation:BOARDING:2026-12-12",
+        "booking-confirmation:DAY_CARE:2026-12-12",
+      ]);
+      expect(tx.booking.update).not.toHaveBeenCalled();
+      expect(mockSendHoursEmail).not.toHaveBeenCalled();
+    });
+
+    it("l'aperçu annonce le refus", async () => {
+      prismaMock.booking.findUnique.mockResolvedValue(dbBooking());
+      prismaMock.booking.findMany.mockResolvedValue([boarding("2026-12-12", "2026-12-14")]);
+      const response = await previewHours(new NextRequest("http://localhost/api/admin/bookings/booking-1/hours?startTime=08:00&endTime=23:00"), params);
+      expect((await response.json()).blocker).toContain("Un hébergement est accepté ce jour-là");
+    });
+
+    it("un blocage manuel posé après l'acceptation n'empêche pas le changement", async () => {
+      tx.booking.findUnique.mockResolvedValue(dbBooking());
+      tx.availability.findMany.mockResolvedValue([{ date: new Date("2026-12-12T00:00:00Z"), available: false, maxSlots: 0 }]);
+      expect((await patchHours(patchRequest({ startTime: "08:00", endTime: "23:00" }), params)).status).toBe(200);
+    });
   });
 
   it("écart nul : horaires changés, trace complète, e-mail d'information au client", async () => {

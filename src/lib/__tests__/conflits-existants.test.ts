@@ -35,10 +35,34 @@ describe("repérage des réservations acceptées en conflit", () => {
     ], availabilities)).toEqual([]);
   });
 
-  it("ignore les services différents", () => {
+  it.each(["2027-03-10", "2027-03-11", "2027-03-14"])("signale une garderie pendant un hébergement, des deux côtés (%s)", (date) => {
     expect(findExistingConflicts([
       accepted("pension", "BOARDING", "2027-03-10", "2027-03-14"),
-      accepted("garderie", "DAY_CARE", "2027-03-11", "2027-03-11"),
+      accepted("garderie", "DAY_CARE", date, date),
+    ])).toEqual([
+      { bookingId: "garderie", serviceType: "DAY_CARE", date, reason: "OTHER_SERVICE", withBookingIds: ["pension"] },
+      { bookingId: "pension", serviceType: "BOARDING", date, reason: "OTHER_SERVICE", withBookingIds: ["garderie"] },
+    ]);
+  });
+
+  it("jour de départ et d'arrivée : les deux hébergements ne sont pas en conflit entre eux", () => {
+    const conflicts = findExistingConflicts([
+      accepted("a", "BOARDING", "2027-03-10", "2027-03-12"),
+      accepted("b", "BOARDING", "2027-03-12", "2027-03-14"),
+      accepted("garderie", "DAY_CARE", "2027-03-12", "2027-03-12"),
+    ]);
+    expect(conflicts.map(({ bookingId, withBookingIds }) => ({ bookingId, withBookingIds }))).toEqual([
+      { bookingId: "a", withBookingIds: ["garderie"] },
+      { bookingId: "b", withBookingIds: ["garderie"] },
+      { bookingId: "garderie", withBookingIds: ["a", "b"] },
+    ]);
+  });
+
+  it("ignore les autres services différents", () => {
+    expect(findExistingConflicts([
+      accepted("pension", "BOARDING", "2027-03-10", "2027-03-14"),
+      accepted("maison", "HOUSE_SITTING", "2027-03-11", "2027-03-12"),
+      accepted("visite", "DROP_IN", "2027-03-11", "2027-03-11", slot("2027-03-11", "09:00", 30)),
     ])).toEqual([]);
   });
 

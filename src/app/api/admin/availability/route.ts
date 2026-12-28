@@ -11,7 +11,7 @@ import {
   getOccupiedDateKeys,
   type UnavailableDate,
 } from "@/lib/booking-availability";
-import { CAPACITY_BOOKING_STATUSES } from "@/lib/booking-availability-server";
+import { CAPACITY_BOOKING_STATUSES, getCapacityServiceTypes } from "@/lib/booking-availability-server";
 
 const availabilitySchema = z.object({
   date: z.string().datetime(),
@@ -159,7 +159,8 @@ export async function GET(request: Request) {
       const confirmedBookings = await prisma.booking.findMany({
         where: {
           status: { in: [...CAPACITY_BOOKING_STATUSES] },
-          serviceType: serviceType as ServiceType,
+          // Avec le service qui le bloque (hébergement et garderie), pour les jours pleins.
+          serviceType: { in: getCapacityServiceTypes(serviceType) },
           startDate: { lte: endDate },
           endDate: { gte: startDate },
         },
@@ -172,6 +173,8 @@ export async function GET(request: Request) {
       });
 
       for (const booking of confirmedBookings) {
+        // Le détail du jour ne montre que les gardes du service affiché.
+        if (booking.serviceType !== serviceType) continue;
         // Même règle que la vérification et l'acceptation : pour l'hébergement,
         // seules les nuits sont occupées, le jour du départ reste libre.
         for (const dateKey of getOccupiedDateKeys(booking)) {
@@ -214,6 +217,13 @@ export async function GET(request: Request) {
         confirmedBookings,
         availabilities
       );
+      // Hors équipe, rien n'indique qu'un autre service occupe le jour.
+      if (!canSeeBookingDetails) {
+        unavailableDates = unavailableDates.map(({ date, reason }) => ({
+          date,
+          reason: reason === "OTHER_SERVICE" ? "BOOKED" : reason,
+        }));
+      }
     }
 
     // Les notes du jour sont internes à l'équipe : on garde la forme de la

@@ -1,14 +1,42 @@
 import type { Prisma, ServiceType } from "@prisma/client";
 import {
   findUnavailableDates,
+  getAvailabilityRequest,
+  getBlockingOtherService,
   getDateRangeBounds,
+  type AvailabilityBooking,
   type AvailabilityRequest,
 } from "@/lib/booking-availability";
 
 /** Statuts qui occupent une date : demandes acceptées ou en cours d'acceptation. */
 export const CAPACITY_BOOKING_STATUSES = ["ACCEPTING", "CANCELLING", "CONFIRMED", "IN_PROGRESS"] as const;
 
-/** Charge blocages et réservations du service, puis applique la règle partagée. */
+/** Services dont les réservations comptent pour `serviceType` : lui-même et celui qui le bloque. */
+export function getCapacityServiceTypes(serviceType: string): ServiceType[] {
+  const otherService = getBlockingOtherService(serviceType);
+  return [serviceType as ServiceType, ...(otherService ? [otherService] : [])];
+}
+
+/**
+ * Verrous à prendre avant d'accepter une garde sur ces jours. Hébergement et
+ * garderie se bloquent l'un l'autre : chacun prend les clés des deux services,
+ * dans un ordre unique (tri global) pour éviter tout interblocage.
+ */
+export function getCapacityLockKeys(serviceType: string, dayKeys: string[]): string[] {
+  const serviceTypes = serviceType === "BOARDING" || serviceType === "DAY_CARE" ? ["BOARDING", "DAY_CARE"] : [serviceType];
+  return serviceTypes
+    .flatMap((type) => dayKeys.map((dateKey) => `booking-confirmation:${type}:${dateKey}`))
+    .sort();
+}
+
+/** Prend les verrous de `getCapacityLockKeys`. L'appelant doit fournir une transaction. */
+export async function lockCapacityDates(tx: Prisma.TransactionClient, serviceType: string, dayKeys: string[]) {
+  for (const key of getCapacityLockKeys(serviceType, dayKeys)) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
+}
+
+/** Charge blocages du service et réservations qui comptent pour lui, puis applique la règle partagée. */
 export async function findUnavailableDatesInDb(
   db: Prisma.TransactionClient,
   request: AvailabilityRequest,
@@ -26,7 +54,7 @@ export async function findUnavailableDatesInDb(
       where: {
         ...(options.excludeBookingId ? { id: { not: options.excludeBookingId } } : {}),
         status: { in: [...CAPACITY_BOOKING_STATUSES] },
-        serviceType,
+        serviceType: { in: getCapacityServiceTypes(serviceType) },
         startDate: { lte: end },
         endDate: { gte: start },
       },
@@ -43,4 +71,14 @@ export async function findUnavailableDatesInDb(
   ]);
 
   return findUnavailableDates(request, existingBookings, availabilities);
+}
+
+/**
+ * Changement d'heures d'une garde déjà acceptée : les dates ne bougent pas,
+ * seul un jour pris par l'autre service (hébergement face à garderie) refuse.
+ * Un blocage posé après l'acceptation n'empêche pas d'ajuster les heures.
+ */
+export async function hasOtherServiceConflictInDb(db: Prisma.TransactionClient, booking: AvailabilityBooking) {
+  const unavailable = await findUnavailableDatesInDb(db, getAvailabilityRequest(booking), { excludeBookingId: booking.id });
+  return unavailable.some(({ reason }) => reason === "OTHER_SERVICE");
 }

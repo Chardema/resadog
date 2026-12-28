@@ -25,7 +25,7 @@ interface Availability {
 }
 
 type AvailabilityApiItem = Omit<Availability, "date"> & { date: string };
-type CapacityReason = "BLOCKED" | "BOOKED" | "SLOT_TAKEN";
+type CapacityReason = "BLOCKED" | "OTHER_SERVICE" | "BOOKED" | "SLOT_TAKEN";
 type BookedDateSummary = {
   count: number;
   bookings: Array<{
@@ -303,6 +303,7 @@ export default function AdminCalendarPage() {
   const dayNames = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
   const currentService = serviceOptions.find((service) => service.value === selectedServiceType) || serviceOptions[0];
   const isHourlyService = isHourlyServiceType(selectedServiceType);
+  const otherServiceLabel = selectedServiceType === "DAY_CARE" ? "Héberg." : "Garderie";
   const today = new Date(new Date().setHours(0, 0, 0, 0));
   const currentMonthDateKeys = Array.from({ length: daysInMonth }).map((_, index) => {
     const day = index + 1;
@@ -538,7 +539,9 @@ export default function AdminCalendarPage() {
                 // Plein : le serveur refuserait une nouvelle garde ce jour-là. Un jour
                 // réservé mais pas plein (capacité réglée au-dessus de 1, passages à
                 // l'heure) reste cliquable pour le bloquer.
-                const isFull = fullDates[dateKey] === "BOOKED";
+                // Hébergement et garderie : l'autre service peut aussi remplir le jour.
+                const isTakenByOther = fullDates[dateKey] === "OTHER_SERVICE";
+                const isFull = fullDates[dateKey] === "BOOKED" || isTakenByOther;
                 const isAvailable = !isManuallyUnavailable && !isFull;
                 const isPast = date < new Date(new Date().setHours(0, 0, 0, 0));
                 const bookingPreview = bookedDate?.bookings?.[0];
@@ -548,7 +551,9 @@ export default function AdminCalendarPage() {
                       .join("\n")
                   : isBooked
                     ? `${bookedDate?.count} réservation(s) acceptée(s)`
-                    : undefined;
+                    : isTakenByOther
+                      ? `Jour pris par l'autre service (${otherServiceLabel})`
+                      : undefined;
 
                 return (
                   <button
@@ -587,6 +592,11 @@ export default function AdminCalendarPage() {
                         )}
                       </>
                     )}
+                    {isTakenByOther && !isBooked && (
+                      <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[9px] font-extrabold uppercase leading-none text-white">
+                        {otherServiceLabel}
+                      </span>
+                    )}
                     {/* Un jour réservé mais pas plein peut aussi être bloqué : le
                         blocage doit rester visible à côté de la réservation. */}
                     {isManuallyUnavailable && (
@@ -603,7 +613,9 @@ export default function AdminCalendarPage() {
           {isHourlyService
             ? "Les dates bleues contiennent déjà un passage accepté, mais seuls les créneaux horaires concernés sont occupés. Vous pouvez encore bloquer toute la journée manuellement si besoin."
             : selectedServiceType === "BOARDING"
-            ? "Les dates bleues sont les nuits déjà occupées par une réservation acceptée (un seul animal par nuit). Le jour du départ reste libre pour une nouvelle arrivée. Annulez la réservation pour libérer une nuit. Les blocages rouges restent des indisponibilités manuelles."
+            ? "Les dates bleues sont les nuits déjà occupées par une réservation acceptée (un seul animal par nuit). Le jour du départ reste libre pour une nouvelle arrivée. Les jours marqués « Garderie » sont pris par une garderie acceptée : ni arrivée, ni départ, ni nuit ce jour-là. Annulez la réservation pour libérer une nuit. Les blocages rouges restent des indisponibilités manuelles."
+            : selectedServiceType === "DAY_CARE"
+            ? "Les dates bleues viennent des réservations acceptées et bloquent la journée complète. Les jours marqués « Héberg. » sont pris par un hébergement accepté, arrivée et départ compris. Annulez la réservation pour libérer la date. Les blocages rouges restent des indisponibilités manuelles."
             : "Les dates bleues viennent des réservations acceptées et bloquent la journée complète. Annulez la réservation pour libérer la date. Les blocages rouges restent des indisponibilités manuelles."}
         </div>
       </section>

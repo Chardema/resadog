@@ -52,7 +52,7 @@ function block(serviceType: string, date: string, available = false, maxSlots = 
 function fakeDb(bookings: StoredBooking[], blocks: Block[] = []) {
   type Where = {
     status?: { in?: string[] };
-    serviceType?: string;
+    serviceType?: { in: string[] };
     startDate?: { lte?: Date };
     endDate?: { gte?: Date };
     date?: { gte?: Date; lte?: Date };
@@ -60,7 +60,7 @@ function fakeDb(bookings: StoredBooking[], blocks: Block[] = []) {
   return {
     $executeRaw: async () => 0,
     availability: {
-      findMany: async ({ where }: { where: Where }) =>
+      findMany: async ({ where }: { where: Omit<Where, "serviceType"> & { serviceType: string } }) =>
         blocks.filter((item) =>
           item.serviceType === where.serviceType &&
           (!where.date?.gte || item.date >= where.date.gte) &&
@@ -71,7 +71,7 @@ function fakeDb(bookings: StoredBooking[], blocks: Block[] = []) {
       findMany: async ({ where }: { where: Where }) =>
         bookings.filter((stored) =>
           (!where.status?.in || where.status.in.includes(stored.status)) &&
-          (!where.serviceType || stored.serviceType === where.serviceType) &&
+          (!where.serviceType || where.serviceType.in.includes(stored.serviceType)) &&
           (!where.startDate?.lte || stored.startDate <= where.startDate.lte) &&
           (!where.endDate?.gte || stored.endDate >= where.endDate.gte)
         ),
@@ -129,9 +129,43 @@ describe("C45 : le calendrier utilise la règle de la vérification de la demand
     expect(calendar.unavailableDates).not.toContain("2027-03-25");
   });
 
-  it("un séjour d'un autre service ne bloque pas", async () => {
+  it("garderie : chaque jour d'hébergement est pris, arrivée et départ compris", async () => {
     const calendar = await getPublicCalendar(fakeDb(stored, blocks), "DAY_CARE", TODAY);
-    expect(calendar.unavailableDates).toEqual(["2027-03-11", "2027-03-13"]);
+    // a et b : présence du 10 au 15. La garde à domicile (20 au 22) ne compte pas.
+    expect(calendar.unavailableDates).toEqual([
+      "2027-03-10",
+      "2027-03-11",
+      "2027-03-12",
+      "2027-03-13",
+      "2027-03-14",
+      "2027-03-15",
+    ]);
+  });
+
+  it("hébergement : un jour de garderie n'est ni une arrivée, ni un départ", async () => {
+    const db = fakeDb([booking("g", "DAY_CARE", "2027-04-10", "2027-04-10")]);
+    const calendar = await getPublicCalendar(db, "BOARDING", TODAY);
+    expect(calendar.unavailableDates).toEqual(["2027-04-10"]);
+    expect(calendar.noDepartureDates).toEqual(["2027-04-10"]);
+
+    const rules: CalendarRules = {
+      mode: "nights",
+      min: TODAY,
+      max: calendar.to,
+      unavailable: new Set(calendar.unavailableDates),
+      noDeparture: new Set(calendar.noDepartureDates),
+    };
+    expect(isValidStart(rules, "2027-04-10")).toBe(false);
+    // Arriver la veille imposerait un départ le jour de la garderie.
+    expect(isValidStart(rules, "2027-04-09")).toBe(false);
+    expect(isValidEnd(rules, "2027-04-08", "2027-04-10")).toBe(false);
+    expect(isValidEnd(rules, "2027-04-08", "2027-04-09")).toBe(true);
+    expect(isValidStart(rules, "2027-04-11")).toBe(true);
+  });
+
+  it("garde à domicile : ni l'hébergement ni la garderie ne la bloquent", async () => {
+    const calendar = await getPublicCalendar(fakeDb(stored, blocks), "HOUSE_SITTING", TODAY);
+    expect(calendar.unavailableDates).toEqual(["2027-03-20", "2027-03-21", "2027-03-22", "2027-03-30"]);
   });
 
   it("la requête du calendrier est celle de la vérification : mêmes jours, mêmes nuits", () => {
@@ -156,7 +190,7 @@ describe("C44 : aucune raison, aucune donnée d'un autre client", () => {
     expect(Object.keys(calendar).sort()).toEqual(["from", "noDepartureDates", "serviceType", "to", "unavailableDates"]);
     expect(calendar.unavailableDates.every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))).toBe(true);
     const json = JSON.stringify(calendar);
-    for (const word of ["BLOCKED", "BOOKED", "SLOT_TAKEN", "reason", "status", "CONFIRMED", "PENDING", "specialRequests", "attente"]) {
+    for (const word of ["BLOCKED", "BOOKED", "OTHER_SERVICE", "DAY_CARE", "SLOT_TAKEN", "reason", "status", "CONFIRMED", "PENDING", "specialRequests", "attente"]) {
       expect(json).not.toContain(word);
     }
   });
@@ -221,7 +255,8 @@ describe("calendar-grid : règles de sélection", () => {
       unavailable: new Set(calendar.unavailableDates),
       noDeparture: new Set(calendar.noDepartureDates),
     };
-    expect(calendar.noDepartureDates).toEqual(["2027-03-18"]);
+    // Le 11 porte aussi une garderie : pas de départ ce jour-là.
+    expect(calendar.noDepartureDates).toEqual(["2027-03-11", "2027-03-18"]);
     expect(isValidEnd(r, "2027-03-17", "2027-03-18")).toBe(false);
     expect(selectDate(r, { start: "2027-03-17", end: "2027-03-18", awaitingEnd: true }, "2027-03-18")).toBeNull();
     // Départ un jour dont la nuit est prise : accepté par le serveur, donc par le calendrier.

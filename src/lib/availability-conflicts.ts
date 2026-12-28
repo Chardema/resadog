@@ -1,9 +1,11 @@
 import {
   findUnavailableDates,
   getAvailabilityRequest,
+  getBlockingOtherService,
   getBookingSlotsForDate,
   getHourlyBookingConflicts,
   getOccupiedDateKeys,
+  getPresenceDateKeys,
   type AvailabilityBlock,
   type AvailabilityBooking,
   type UnavailableReason,
@@ -22,8 +24,9 @@ export type ExistingConflict = {
 /**
  * Repère les réservations déjà acceptées qui ne passeraient plus la règle
  * partagée de `findUnavailableDates` (un seul animal hébergé par nuit, limites
- * d'un même service, blocages manuels). Les réservations passées en entrée
- * doivent être les réservations acceptées ; rien n'est modifié.
+ * d'un même service, hébergement et garderie le même jour, blocages manuels).
+ * Les réservations passées en entrée doivent être les réservations acceptées ;
+ * rien n'est modifié.
  */
 export function findExistingConflicts(
   bookings: AvailabilityBooking[],
@@ -32,7 +35,10 @@ export function findExistingConflicts(
   const conflicts: ExistingConflict[] = [];
 
   for (const booking of bookings) {
-    const others = bookings.filter((other) => other.id !== booking.id && other.serviceType === booking.serviceType);
+    const otherService = getBlockingOtherService(booking.serviceType);
+    const others = bookings.filter((other) =>
+      other.id !== booking.id && (other.serviceType === booking.serviceType || other.serviceType === otherService)
+    );
     const request = getAvailabilityRequest(booking);
     const unavailable = findUnavailableDates(request, others, availabilitiesByService.get(booking.serviceType) || []);
 
@@ -41,9 +47,11 @@ export function findExistingConflicts(
         ? []
         : others
             .filter((other) =>
-              isHourlyServiceType(booking.serviceType)
-                ? getHourlyBookingConflicts([other], getBookingSlotsForDate(booking, date)).length > 0
-                : getOccupiedDateKeys(other).includes(date)
+              other.serviceType !== booking.serviceType
+                ? getPresenceDateKeys(other).includes(date)
+                : isHourlyServiceType(booking.serviceType)
+                  ? getHourlyBookingConflicts([other], getBookingSlotsForDate(booking, date)).length > 0
+                  : request.occupiedKeys.includes(date) && getOccupiedDateKeys(other).includes(date)
             )
             .map((other) => other.id)
             .sort();

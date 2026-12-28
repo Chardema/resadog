@@ -13,6 +13,13 @@ export type AvailabilityBooking = {
 
 const FULL_DAY_MINUTES = 24 * 60;
 
+// Hébergement et garderie partagent le même lieu : un hébergement bloque la
+// garderie chaque jour de présence. Deux choix réversibles, une ligne chacun.
+/** Sens inverse : une garderie bloque aussi un hébergement présent ce jour-là. */
+export const DAY_CARE_BLOCKS_BOARDING: boolean = true;
+/** Le jour du départ d'un hébergement compte comme un jour de présence face à la garderie. */
+export const BOARDING_DEPARTURE_DAY_BLOCKS: boolean = true;
+
 export type BookingDateSlot = {
   date?: string;
   startTime: string;
@@ -73,6 +80,21 @@ export function getOccupiedDateKeys(booking: AvailabilityBooking): string[] {
     return getNightDateKeys(booking.startDate, booking.endDate);
   }
   return getBookingDateKeys(booking);
+}
+
+/** Service dont les gardes bloquent aussi `serviceType` (garderie et hébergement seulement). */
+export function getBlockingOtherService(serviceType: string): "BOARDING" | "DAY_CARE" | null {
+  if (serviceType === "DAY_CARE") return "BOARDING";
+  if (serviceType === "BOARDING" && DAY_CARE_BLOCKS_BOARDING) return "DAY_CARE";
+  return null;
+}
+
+/**
+ * Jours de présence face à l'autre service. Hébergement : arrivée et départ
+ * compris (départ exclu si BOARDING_DEPARTURE_DAY_BLOCKS est coupé).
+ */
+export function getPresenceDateKeys(booking: AvailabilityBooking): string[] {
+  return BOARDING_DEPARTURE_DAY_BLOCKS ? getBookingDateKeys(booking) : getOccupiedDateKeys(booking);
 }
 
 function timeToMinutes(value: string) {
@@ -183,7 +205,16 @@ export type AvailabilityBlock = {
   maxSlots: number;
 };
 
-export type UnavailableReason = "BLOCKED" | "BOOKED" | "SLOT_TAKEN";
+/** OTHER_SERVICE : jour pris par l'autre service (hébergement face à garderie). */
+export type UnavailableReason = "BLOCKED" | "OTHER_SERVICE" | "BOOKED" | "SLOT_TAKEN";
+
+/**
+ * Hébergement : la date refuse aussi un départ. Une nuit déjà prise n'empêche
+ * pas de repartir ce jour-là ; un blocage manuel ou une garderie, oui.
+ */
+export function isDepartureRefused(reason: UnavailableReason): boolean {
+  return reason === "BLOCKED" || (reason === "OTHER_SERVICE" && BOARDING_DEPARTURE_DAY_BLOCKS);
+}
 
 export type UnavailableDate = {
   date: string;
@@ -224,8 +255,13 @@ export function getAvailabilityRequest(booking: AvailabilityBooking): Availabili
  * - Visites et promenades : pas deux passages qui se chevauchent ; un passage
  *   sans heure occupe la journée entière.
  *
- * Seules les réservations du même service comptent : aucun blocage entre
- * services différents.
+ * - Hébergement et garderie : un hébergement bloque la garderie chaque jour de
+ *   présence, arrivée et départ compris, et inversement, quelle que soit la
+ *   capacité réglée (voir DAY_CARE_BLOCKS_BOARDING et
+ *   BOARDING_DEPARTURE_DAY_BLOCKS).
+ *
+ * Aucun autre blocage entre services différents. `existingBookings` doit donc
+ * contenir le service demandé et celui de `getBlockingOtherService`.
  */
 export function findUnavailableDates(
   request: AvailabilityRequest,
@@ -239,6 +275,16 @@ export function findUnavailableDates(
   for (const dateKey of request.dayKeys) {
     const block = blockByDate.get(dateKey);
     if (block && (!block.available || block.maxSlots <= 0)) reasons.set(dateKey, "BLOCKED");
+  }
+
+  const otherService = getBlockingOtherService(request.serviceType);
+  if (otherService) {
+    const takenDays = new Set(
+      existingBookings.filter((booking) => booking.serviceType === otherService).flatMap(getPresenceDateKeys)
+    );
+    for (const dateKey of BOARDING_DEPARTURE_DAY_BLOCKS ? request.dayKeys : request.occupiedKeys) {
+      if (!reasons.has(dateKey) && takenDays.has(dateKey)) reasons.set(dateKey, "OTHER_SERVICE");
+    }
   }
 
   if (isHourlyServiceType(request.serviceType)) {

@@ -10,7 +10,7 @@ const { WEBHOOK_SECRET, db, fakeStripe, emailMock, mockAuth } = vi.hoisted(() =>
 
   type Row = Record<string, unknown> & { id: string };
   type Where = Record<string, unknown>;
-  const tables: Record<string, Row[]> = { booking: [], bookingHoursProposal: [], bookingHoursChange: [], stripeWebhookEvent: [] };
+  const tables: Record<string, Row[]> = { availability: [], booking: [], bookingHoursProposal: [], bookingHoursChange: [], stripeWebhookEvent: [] };
   let sequence = 0;
 
   const isPlainObject = (value: unknown): value is Record<string, unknown> =>
@@ -29,6 +29,9 @@ const { WEBHOOK_SECRET, db, fakeStripe, emailMock, mockAuth } = vi.hoisted(() =>
       if (isPlainObject(condition)) {
         if ("in" in condition) return (condition.in as unknown[]).includes(value);
         if ("not" in condition) return !same(value, condition.not);
+        if ("gte" in condition || "lte" in condition) {
+          return (!condition.gte || (value as Date) >= (condition.gte as Date)) && (!condition.lte || (value as Date) <= (condition.lte as Date));
+        }
         return Object.entries(condition).every(([sub, expected]) => same((value as Record<string, unknown>)?.[sub], expected));
       }
       return same(value, condition);
@@ -112,11 +115,13 @@ const { WEBHOOK_SECRET, db, fakeStripe, emailMock, mockAuth } = vi.hoisted(() =>
     tables,
     reset() { for (const key of Object.keys(tables)) tables[key] = []; sequence = 0; },
     client: {
+      availability: model("availability"),
       booking: model("booking"),
       bookingHoursProposal: model("bookingHoursProposal"),
       bookingHoursChange: model("bookingHoursChange"),
       stripeWebhookEvent: model("stripeWebhookEvent"),
       $queryRaw: vi.fn(async () => []),
+      $executeRaw: vi.fn(async () => 0),
       $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(db.client)),
     } as Record<string, unknown>,
   };

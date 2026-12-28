@@ -30,8 +30,9 @@ export type PublicCalendarResponse = {
   /** Dates indisponibles. Jamais la raison, jamais une réservation. */
   unavailableDates: string[];
   /**
-   * Parmi elles, les dates où un départ est aussi refusé (jour bloqué). Une
-   * nuit déjà prise n'empêche pas de repartir ce jour-là, un blocage oui.
+   * Parmi elles, les dates où un départ est aussi refusé (jour bloqué ou,
+   * pour l'hébergement, jour de garderie). Une nuit déjà prise n'empêche pas
+   * de repartir ce jour-là.
    */
   noDepartureDates: string[];
 };

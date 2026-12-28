@@ -166,6 +166,29 @@ describe("GET /api/admin/availability : jours pleins selon la règle partagée",
     ]);
   });
 
+  it("garderie : les jours d'hébergement sont pleins, sans apparaître dans les gardes du jour", async () => {
+    prismaMock.booking.findMany.mockResolvedValue([booking("a", "BOARDING", "2026-12-10", "2026-12-11")]);
+
+    const { body } = await get("month=12&year=2026&serviceType=DAY_CARE");
+
+    expect(prismaMock.booking.findMany.mock.calls[0][0].where.serviceType).toEqual({ in: ["DAY_CARE", "BOARDING"] });
+    expect(body.bookedDates).toEqual({});
+    expect(body.unavailableDates).toEqual([
+      { date: "2026-12-10", reason: "OTHER_SERVICE" },
+      { date: "2026-12-11", reason: "OTHER_SERVICE" },
+    ]);
+  });
+
+  it("hors équipe : le jour est pris, sans dire par quel service", async () => {
+    mockAuth.mockResolvedValue(null);
+    prismaMock.booking.findMany.mockResolvedValue([booking("a", "BOARDING", "2026-12-10", "2026-12-10")]);
+
+    const { body } = await get("month=12&year=2026&serviceType=DAY_CARE");
+
+    expect(body.unavailableDates).toEqual([{ date: "2026-12-10", reason: "BOOKED" }]);
+    expect(JSON.stringify(body)).not.toMatch(/OTHER_SERVICE|Client a/);
+  });
+
   it("visites : un passage accepté ne rend pas le jour plein, un blocage oui", async () => {
     prismaMock.availability.findMany.mockResolvedValue([
       { id: "av1", date: day("2026-12-11"), available: false, maxSlots: 1, notes: null, serviceType: "DROP_IN" },

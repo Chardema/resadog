@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { parseUTCDate, toDateKey } from "@/lib/booking-availability";
+import { isDepartureRefused, parseUTCDate, toDateKey } from "@/lib/booking-availability";
 import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
 import { getTodayDateKey } from "@/lib/booking-dates";
 import {
@@ -21,11 +21,11 @@ export async function getPublicCalendar(
     serviceType,
     from,
     to,
-    // Seules les dates sortent, jamais la raison. Le blocage s'applique aussi au
-    // jour du départ (dayKeys), la nuit prise non : voir findUnavailableDates.
+    // Seules les dates sortent, jamais la raison. Le blocage et la garderie
+    // s'appliquent aussi au jour du départ, la nuit prise non : voir isDepartureRefused.
     unavailableDates: unavailable.map(({ date }) => toDateKey(parseUTCDate(date))),
     noDepartureDates: unavailable
-      .filter(({ reason }) => reason === "BLOCKED")
+      .filter(({ reason }) => isDepartureRefused(reason))
       .map(({ date }) => toDateKey(parseUTCDate(date))),
   };
 }

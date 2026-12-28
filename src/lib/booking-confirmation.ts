@@ -4,7 +4,7 @@ import {
   getBookingDateKeys,
   type AvailabilityBooking,
 } from "@/lib/booking-availability";
-import { findUnavailableDatesInDb } from "@/lib/booking-availability-server";
+import { findUnavailableDatesInDb, lockCapacityDates } from "@/lib/booking-availability-server";
 import { prisma } from "@/lib/db/prisma";
 import { isHourlyServiceType, isOvernightServiceType } from "@/lib/services";
 import { FIRST_BOOKING_CONFLICT_ADMIN_MESSAGE, findFirstBookingConflictForAcceptance } from "@/lib/first-booking-offer";
@@ -34,8 +34,8 @@ export class BookingConfirmationError extends Error {
 
 /**
  * Réserve atomiquement la capacité avant d'appeler Stripe. Les advisory locks
- * sérialisent les confirmations pour chaque couple service/date, y compris
- * lorsque plusieurs instances serveur traitent des requêtes concurrentes.
+ * sérialisent les confirmations pour chaque couple service/date (hébergement et
+ * garderie ensemble, voir getCapacityLockKeys), y compris lorsque plusieurs instances serveur traitent des requêtes concurrentes.
  */
 export async function claimBookingForConfirmation(bookingId: string) {
   return prisma.$transaction(async (tx) => {
@@ -77,15 +77,7 @@ export async function claimBookingForConfirmation(bookingId: string) {
       );
     }
 
-    const bookingDateKeys = getBookingDateKeys(booking);
-    const serviceType = booking.serviceType;
-    const lockKeys = bookingDateKeys
-      .map((dateKey) => `booking-confirmation:${serviceType}:${dateKey}`)
-      .sort();
-
-    for (const lockKey of lockKeys) {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
-    }
+    await lockCapacityDates(tx, booking.serviceType, getBookingDateKeys(booking));
 
     // Le statut peut avoir changé pendant l'attente du verrou.
     booking = await tx.booking.findUnique({
@@ -178,20 +170,19 @@ export async function releaseBookingConfirmationClaim(bookingId: string) {
  */
 export async function assertBookingCapacity(tx: Prisma.TransactionClient, booking: AvailabilityBooking & { serviceType: ServiceType }) {
   const request = getAvailabilityRequest(booking);
-  for (const key of request.dayKeys.map(date => `booking-confirmation:${booking.serviceType}:${date}`).sort()) {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
-  }
+  await lockCapacityDates(tx, booking.serviceType, request.dayKeys);
 
   const unavailable = await findUnavailableDatesInDb(tx, request, { excludeBookingId: booking.id });
   if (unavailable.length > 0) {
     const blockedDateKeys = unavailable.map(({ date }) => date);
+    const otherServiceTaken = unavailable.some(({ reason }) => reason === "OTHER_SERVICE");
     throw new BookingConfirmationError(
       "UNAVAILABLE",
       isHourlyServiceType(booking.serviceType)
         ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} créneau(x) sont déjà bloqués ou réservés.`
         : isOvernightServiceType(booking.serviceType)
-          ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} nuit(s) ou date(s) sont déjà occupées ou bloquées (un seul animal hébergé par nuit).`
-          : `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} date(s) sont déjà bloquées ou réservées.`,
+          ? `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} nuit(s) ou date(s) sont déjà occupées ou bloquées (un seul animal hébergé par nuit${otherServiceTaken ? ", garderie acceptée sur un jour de présence" : ""}).`
+          : `Cette réservation ne peut plus être acceptée : ${blockedDateKeys.length} date(s) sont déjà bloquées ou réservées${otherServiceTaken ? " (hébergement accepté, arrivée et départ compris)" : ""}.`,
       blockedDateKeys
     );
   }

@@ -1,7 +1,7 @@
 /**
  * Repère les réservations acceptées qui ne passeraient plus la règle de
  * disponibilité actuelle (un seul animal hébergé par nuit, limites d'un même
- * service, blocages manuels). LECTURE SEULE : transaction en READ ONLY, aucune
+ * service, hébergement et garderie le même jour, blocages manuels). LECTURE SEULE : transaction en READ ONLY, aucune
  * écriture, aucun e-mail.
  *
  * Usage : DATABASE_URL=... npx tsx scripts/find-availability-conflicts.ts [--from=AAAA-MM-JJ]
